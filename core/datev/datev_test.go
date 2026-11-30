@@ -183,3 +183,46 @@ func TestFiscalYearStart(t *testing.T) {
 		t.Fatal("month label")
 	}
 }
+
+func TestSmallBusinessAccountStatus(t *testing.T) {
+	for _, c := range []struct {
+		chart, account string
+		year           int
+		want           string
+	}{
+		{"SKR03", "8195", 2024, AccountFits},
+		{"SKR03", "8195", 2025, AccountOutdated},
+		{"SKR03", "8195", 2026, AccountReserved},
+		{"SKR03", "8192", 2024, AccountOutdated},
+		{"SKR03", "8192", 2025, AccountFits},
+		{"SKR03", "8192", 2026, AccountFits},
+		{"SKR04", "4185", 2024, AccountFits},
+		{"SKR04", "4185", 2025, AccountOutdated},
+		{"SKR04", "4185", 2027, AccountReserved},
+		{"SKR04", "4184", 2024, AccountOutdated},
+		{"SKR04", "4184", 2026, AccountFits},
+		{"03", "8195", 2026, AccountReserved},
+		{"SKR03", "81950", 2026, AccountReserved},
+		{"SKR03", "819500", 2025, AccountOutdated},
+		{"SKR03", "8190", 2026, AccountFits},
+		{"SKR03", "8400", 2026, AccountFits},
+		{"SKR03", "", 2026, AccountFits},
+		{"SKR05", "8195", 2026, AccountFits},
+	} {
+		if got := SmallBusinessAccountStatus(c.chart, c.account, c.year); got != c.want {
+			t.Errorf("%s %s %d: got %q, want %q", c.chart, c.account, c.year, got, c.want)
+		}
+	}
+}
+
+func TestStandardSmallBusinessAccountIsTheCurrentOne(t *testing.T) {
+	for chart, want := range map[string]string{"SKR03": "8192", "SKR04": "4184"} {
+		a, err := DefaultAccounts(chart, 4)
+		if err != nil || a.Revenue.SmallBusiness != want {
+			t.Errorf("%s: %q, %v", chart, a.Revenue.SmallBusiness, err)
+		}
+		if SmallBusinessAccountStatus(chart, a.Revenue.SmallBusiness, 2026) != AccountFits {
+			t.Errorf("%s: the standard must fit the current chart", chart)
+		}
+	}
+}

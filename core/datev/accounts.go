@@ -52,8 +52,10 @@ type Accounts struct {
 	Creditor string `json:"creditor"`
 }
 
-// Standard accounts with four digits. Sources: DATEV-Kontenrahmen SKR 03
-// (Stand 2024) and SKR 04 (Stand 2026). The revenue accounts for 19 %, 7 %,
+// Standard accounts with four digits. Sources: DATEV-Kontenrahmen SKR 03 and
+// SKR 04 (Stand 2026). The small-business account is the one of the current
+// chart; SmallBusinessAccountStatus tells when a stored one belongs to an
+// earlier year. The revenue accounts for 19 %, 7 %,
 // 0 %, tax-free, intra-community and § 13b cases are automatic accounts (AM),
 // so bookings carry no BU-Schlüssel; the small-business and margin accounts
 // book no tax. They are suggestions to agree with the tax advisor.
@@ -61,7 +63,7 @@ var standard = map[string]Accounts{
 	"SKR03": {Revenue: RevenueAccounts{
 		Standard19: "8400", Reduced7: "8300", ZeroRated: "8290", Exempt: "8100", Export: "8120",
 		IntraCommunity: "8125", ReverseCharge: "8337", ReverseChargeEU: "8336", OutOfScope: "8338",
-		SmallBusiness: "8195", Margin: "8193",
+		SmallBusiness: "8192", Margin: "8193",
 	}, Expense: "4980", Bank: "1200"},
 	"SKR04": {Revenue: RevenueAccounts{
 		Standard19: "4400", Reduced7: "4300", ZeroRated: "4290", Exempt: "4100", Export: "4120",
@@ -151,4 +153,47 @@ func CheckAccount(label, account string, length int, person bool) error {
 		return fmt.Errorf("%s: Sachkonten haben bei Sachkontenlänge %d höchstens %d Stellen.", label, length, length)
 	}
 	return nil
+}
+
+// Small-business account results of SmallBusinessAccountStatus.
+const (
+	AccountFits     = ""         // the account is in the chart of that year
+	AccountOutdated = "outdated" // the chart marks it "a. F." or does not have it yet
+	AccountReserved = "reserved" // the chart reserves it; DATEV does not book to it
+)
+
+// smallBusinessAccounts holds the revenue account for turnover under § 19 UStG
+// per chart (SKR 03 and SKR 04) and the years DATEV valid it for: Until 2024
+// 8195 and 4185, from 2025 8192 and 4184. The old numbers are marked "a. F." in
+// 2025 and reserved from 2026 (Kontenrahmen 2025 and 2026).
+var smallBusinessAccounts = map[string]struct{ old, current string }{
+	"SKR03": {"8195", "8192"},
+	"SKR04": {"4185", "4184"},
+}
+
+// SmallBusinessAccountStatus says whether the small-business revenue account
+// fits the DATEV chart of the fiscal year. The year is the one the fiscal year
+// starts in. Accounts that are none of the two known are left alone: the user
+// chose them with the tax advisor.
+func SmallBusinessAccountStatus(chart, account string, year int) string {
+	pair, ok := smallBusinessAccounts["SKR"+strings.TrimPrefix(chart, "SKR")]
+	if !ok {
+		return AccountFits
+	}
+	// An account with more digits keeps its four first ones and zeros.
+	base := strings.TrimRight(account, "0")
+	switch {
+	case base == strings.TrimRight(pair.old, "0"):
+		switch {
+		case year >= 2026:
+			return AccountReserved
+		case year == 2025:
+			return AccountOutdated
+		}
+	case base == strings.TrimRight(pair.current, "0"):
+		if year <= 2024 {
+			return AccountOutdated
+		}
+	}
+	return AccountFits
 }

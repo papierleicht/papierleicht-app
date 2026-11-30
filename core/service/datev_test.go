@@ -142,7 +142,7 @@ func TestDatevBookingsAndChecklist(t *testing.T) {
 	}
 	find("RE-6", "8336")
 	find("RE-7", "8193")
-	find("RE-8", "8195")
+	find("RE-8", "8192")
 	find("RE-2", "8290")
 	find("RE-3", "8100")
 	find("RE-4", "8120")
@@ -339,5 +339,48 @@ func TestDatevNamesThePaymentOfASoldAsset(t *testing.T) {
 	in.Expenses = []store.Expense{{ID: "v", Date: "2026-04-02", PaidDate: "2026-03-30", Advance: true, Supplier: "X", Category: "edv", Gross: "119.00", Net: "100.00", Tax: "19.00", TaxRate: "19", PaidWith: store.PaidBank}}
 	if b := buildDatevExport(in); b.Preview.Expenses != 0 {
 		t.Fatalf("booked before the receipt: %+v", b.Bookings)
+	}
+}
+
+// The small-business account changed with the DATEV chart of 2025: the old
+// number is only marked in 2025, reserved from 2026, and a new one is not yet
+// in the chart of 2024.
+func TestDatevChecksTheSmallBusinessAccountAgainstTheFiscalYear(t *testing.T) {
+	run := func(chart, account, from, to string, smallBusiness bool) DatevPreview {
+		in := datevCases(chart)
+		in.SmallBusiness = smallBusiness
+		in.From, in.To = from, to
+		in.Settings.Accounts.Revenue.SmallBusiness = account
+		return buildDatevExport(in).Preview
+	}
+	if p := run("SKR03", "8195", "2026-01-01", "2026-03-31", true); p.Ready || datevIssue(p, "small_business_account").Severity != severityBlocking {
+		t.Fatalf("8195 in 2026 must block: %+v", p.Issues)
+	}
+	if p := run("SKR04", "4185", "2026-01-01", "2026-03-31", true); p.Ready || datevIssue(p, "small_business_account") == nil {
+		t.Fatalf("4185 in 2026 must block: %+v", p.Issues)
+	}
+	if p := run("SKR03", "8195", "2025-01-01", "2025-03-31", true); datevIssue(p, "small_business_account").Severity != severityReview {
+		t.Fatalf("8195 in 2025 is a note: %+v", p.Issues)
+	}
+	if p := run("SKR03", "8195", "2024-01-01", "2024-03-31", true); datevIssue(p, "small_business_account") != nil {
+		t.Fatalf("8195 in 2024 fits: %+v", p.Issues)
+	}
+	if p := run("SKR03", "8192", "2024-01-01", "2024-03-31", true); datevIssue(p, "small_business_account").Severity != severityReview {
+		t.Fatalf("8192 in 2024 is a note: %+v", p.Issues)
+	}
+	if p := run("SKR03", "8192", "2026-01-01", "2026-03-31", true); datevIssue(p, "small_business_account") != nil {
+		t.Fatalf("8192 in 2026 fits: %+v", p.Issues)
+	}
+	if p := run("SKR03", "8195", "2026-01-01", "2026-03-31", false); datevIssue(p, "small_business_account") != nil {
+		t.Fatalf("a business that charges VAT is not asked: %+v", p.Issues)
+	}
+	// A fiscal year from July 2025 counts as 2025.
+	in := datevCases("SKR03")
+	in.SmallBusiness = true
+	in.Settings.FiscalYearStartMonth = 7
+	in.Settings.Accounts.Revenue.SmallBusiness = "8195"
+	in.From, in.To = "2025-07-01", "2026-06-30"
+	if p := buildDatevExport(in).Preview; datevIssue(p, "small_business_account").Severity != severityReview {
+		t.Fatalf("fiscal year 2025/26 is 2025: %+v", p.Issues)
 	}
 }
