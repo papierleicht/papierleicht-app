@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.4.1](https://github.com/papierleicht/papierleicht-app/compare/v1.4.0...v1.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* **expenses:** ask small businesses to check only documents that matter ([12e4350](https://github.com/papierleicht/papierleicht-app/commit/12e4350663ab8b9dab10d46898c3c6b0edb07b57))
+* **finance:** ask only once for a missing balance ([89b6b1e](https://github.com/papierleicht/papierleicht-app/commit/89b6b1e4294fe3ed9316ab97470344977db9ac27))
+* **finance:** show purchases written off over years as a note ([89b6b1e](https://github.com/papierleicht/papierleicht-app/commit/89b6b1e4294fe3ed9316ab97470344977db9ac27))
+* **invoices:** show the payment QR switch only where a code can exist ([#43](https://github.com/papierleicht/papierleicht-app/issues/43)) ([6bcdb18](https://github.com/papierleicht/papierleicht-app/commit/6bcdb1813693bdf629eededb867399aa68df3a8c))
+* **taxes:** ask small businesses for the Voranmeldung only once it matters ([12e4350](https://github.com/papierleicht/papierleicht-app/commit/12e4350663ab8b9dab10d46898c3c6b0edb07b57))
+* **taxes:** count unpaid advance invoices once the supply is made ([#37](https://github.com/papierleicht/papierleicht-app/issues/37)) ([1d7022e](https://github.com/papierleicht/papierleicht-app/commit/1d7022ee344640cd8a3c17d07c29316ef277f435))
+* **taxes:** no second scrollbar beside the values of a tax task ([#44](https://github.com/papierleicht/papierleicht-app/issues/44)) ([fd453c5](https://github.com/papierleicht/papierleicht-app/commit/fd453c5ea4a710ac654f917e984c31a042dca77d))
+* **ui:** leave the trade tax out for freelancers ([1377ee9](https://github.com/papierleicht/papierleicht-app/commit/1377ee90f475fe5b95e27be41ee4feb1975ae95d))
+* **ui:** let small businesses change the prefilled rate of 0 % ([#38](https://github.com/papierleicht/papierleicht-app/issues/38)) ([d54c1a9](https://github.com/papierleicht/papierleicht-app/commit/d54c1a9bc3ee989f80406821e31c0f65810fefe0))
+* **ui:** speak of data for the tax advisor where one files the taxes ([1377ee9](https://github.com/papierleicht/papierleicht-app/commit/1377ee90f475fe5b95e27be41ee4feb1975ae95d))
+* **ui:** warn small businesses before they issue an invoice with tax ([#39](https://github.com/papierleicht/papierleicht-app/issues/39)) ([64c4f85](https://github.com/papierleicht/papierleicht-app/commit/64c4f85417024f1f252774f3207505a3c8b7d530))
+
 ## [1.4.0](https://github.com/papierleicht/papierleicht-app/compare/v1.3.0...v1.4.0) (2026-11-30)
 
 
