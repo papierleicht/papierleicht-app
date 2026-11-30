@@ -3,22 +3,23 @@ body { font-family: sans; font-size: 9pt; line-height: 1.45; color: #293f3a; }
 p { margin: 0 0 1.5mm; }
 table { width: 100%; border-collapse: collapse; }
 td { vertical-align: top; }
-.eyebrow { color: #397e6b; font-size: 8pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1.4pt; }
-h1 { font-family: serif; font-size: 24pt; color: #293f3a; margin: 3mm 0 2mm; }
+.eyebrow { color: #397e6b; font-size: 8pt; font-weight: bold; }
+/* One family in two weights: sizes and weight alone set the headings apart. */
+h1 { font-size: 20pt; color: #293f3a; margin: 3mm 0 2mm; }
 /* Long seller names: see splitSellerName. Short names keep the h1 above. */
-h1.seller-compact { font-size: 16pt; line-height: 1.4; }
-.seller-subtitle { font-family: serif; font-size: 13pt; font-weight: bold; line-height: 1.4; color: #293f3a; margin: 0 0 2mm; }
-h2 { font-family: serif; font-size: 16pt; color: #293f3a; margin: 0 0 2mm; }
+h1.seller-compact { font-size: 14pt; line-height: 1.4; }
+.seller-subtitle { font-size: 11pt; font-weight: bold; line-height: 1.4; color: #293f3a; margin: 0 0 2mm; }
+h2 { font-size: 14pt; color: #293f3a; margin: 0 0 2mm; }
 .invoice-head { border-bottom: 0.8mm solid #397e6b; }
 .invoice-head td { padding: 0 0 8mm; }
-.identity { text-align: right; font-size: 13pt; font-weight: bold; color: #293f3a; padding-left: 4mm; }
+.identity { text-align: right; font-size: 11pt; font-weight: bold; color: #293f3a; padding-left: 4mm; }
 /* htmlbag ignores paragraph margins in table cells; a div's margin is kept. */
 .invoice-logo { margin: 0 0 4mm; text-align: right; }
 .invoice-logo p { margin: 0; line-height: 1; }
 .sender { line-height: 1.55; }
 .recipient { width: 98mm; margin: 10mm 0 8mm; padding: 3mm; min-height: 38mm; }
 .return-address { font-size: 7pt; color: #586b63; padding-bottom: 1mm; border-bottom: 0.2mm solid #d2dbd1; margin-bottom: 5mm; }
-.recipient-name { font-family: serif; font-size: 13pt; font-weight: bold; color: #293f3a; }
+.recipient-name { font-size: 11pt; font-weight: bold; color: #293f3a; }
 .small { font-size: 8pt; color: #586b63; }
 .invoice-meta { margin-bottom: 8mm; }
 .invoice-meta td { padding: 1mm 3mm; }

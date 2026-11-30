@@ -5,7 +5,7 @@
 <td>{{range .Seller.DefinedTradeContact}}{{if .PersonName}}{{.PersonName}}<br/>{{end}}{{if .EMail}}{{.EMail}}<br/>{{end}}{{if .PhoneNumber}}{{.PhoneNumber}}<br/>{{end}}{{end}}{{if .Seller.VATaxRegistration}}USt-IdNr.: {{.Seller.VATaxRegistration}}{{end}}{{if .Seller.FCTaxRegistration}}<br/>Steuernummer: {{.Seller.FCTaxRegistration}}{{end}}</td>
 </tr></table></footer>
 <table class="invoice-head"><colgroup><col data-width="72*"/><col data-width="28*"/></colgroup><tr><td>
-<p class="eyebrow">{{eyebrow .Letter.Title}}</p>
+<p class="eyebrow">{{.Letter.Title}}</p>
 {{with sellerHeading .Seller.Name}}<h1{{if .Compact}} class="seller-compact"{{end}}>{{.Title}}</h1>{{if .Subtitle}}<p class="seller-subtitle">{{.Subtitle}}</p>{{end}}{{end}}<p class="sender">{{.Seller.PostalAddress.Line1}}{{if .Seller.PostalAddress.Line2}}<br/>{{.Seller.PostalAddress.Line2}}{{end}}<br/>{{.Seller.PostalAddress.PostcodeCode}} {{.Seller.PostalAddress.City}}{{if ne .Seller.PostalAddress.CountryID "DE"}} · {{.Seller.PostalAddress.CountryID}}{{end}}</p>
 </td><td class="identity">{{if .Logo}}<div class="invoice-logo"><p><img {{.Logo}}/></p></div><p>{{.InvoiceNumber}}</p>{{else}}{{.InvoiceNumber}}{{end}}</td></tr></table>
 <div class="recipient"><p class="return-address">{{.Seller.Name}} · {{.Seller.PostalAddress.Line1}} · {{.Seller.PostalAddress.PostcodeCode}} {{.Seller.PostalAddress.City}}</p>

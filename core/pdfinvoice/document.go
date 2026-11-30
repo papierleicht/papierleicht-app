@@ -158,7 +158,7 @@ var documentSource string
 const documentCSS = `
 .doc-head-gap { margin-top: 10mm; }
 .doc-text { white-space: pre-wrap; font-size: 9pt; line-height: 1.55; margin: 0 0 3mm; }
-.doc-heading { font-family: serif; font-size: 12pt; font-weight: bold; color: #293f3a; margin: 5mm 0 2mm; break-after: avoid; }
+.doc-heading { font-size: 11pt; font-weight: bold; color: #293f3a; margin: 5mm 0 2mm; break-after: avoid; }
 .doc-fields { margin: 0 0 4mm; }
 .doc-fields td { padding: 1.5mm 3mm 1.5mm 0; border-bottom: 0.2mm solid #d2dbd1; white-space: pre-wrap; }
 .doc-fields td.doc-label { color: #586b63; font-size: 8pt; }
@@ -187,7 +187,7 @@ const documentCSS = `
 .doc-group > tbody > tr > td, .doc-group td.doc-group-cell { padding: 0; }
 `
 
-var documentTemplate = template.Must(template.Must(invoiceTemplate.Clone()).Funcs(template.FuncMap{"eyebrow": eyebrowText}).New("pdf-document").Parse(documentSource))
+var documentTemplate = template.Must(template.Must(invoiceTemplate.Clone()).New("pdf-document").Parse(documentSource))
 
 // A document page shows at most this many characters of one cell or field in
 // one table row; longer values continue in further rows, as the positions

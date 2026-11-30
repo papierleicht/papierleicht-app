@@ -49,7 +49,6 @@ var invoiceCSS string
 const pdfCSS = `
 body { -bag-leading-model: trailing; }
 .total-entry.grand { border-top: none; padding: 0; }
-.eyebrow-gap { letter-spacing: 0; }
 @page { @bottom-center { vertical-align: top; } }
 .identity, .invoice-meta, .recipient, .payment, .payment-qr, .pagefooter, .attributes { hyphenate-character: ""; hyphenate-limit-chars: auto 3 3; }
 `

@@ -4,7 +4,6 @@ export const paperCSS = `
 html { background: transparent; width:210mm; }
 body { margin:0; font-family:'sans'; background:transparent; --body-leading:13.05pt; }
 * { box-sizing:border-box; }
-h1,h2,.recipient-name,.seller-subtitle { font-family:'serif'; }
 /* htmlbag ignores paragraph padding, borders and text-transform. Match those
    semantics in the browser. */
 /* htmlbag sets these headings on their own 1.45 leading but places the glyphs
@@ -12,6 +11,7 @@ h1,h2,.recipient-name,.seller-subtitle { font-family:'serif'; }
    PDF page plan; each further line adds the real leading, so long names wrap
    without overlapping. */
 h1:not(.seller-compact),h2,.recipient-name { --leading:1.45em; --gap:2mm; line-height:var(--leading); position:relative; top:calc((var(--body-leading) - var(--leading)) / 2); margin-bottom:calc(var(--gap) + var(--body-leading) - var(--leading)); }
+.invoice-head h1 { margin-top:1.5mm; }
 .recipient-name { --gap:1.5mm; }
 /* htmlbag hyphenates by default; long names need that here too. */
 .invoice-head td,.recipient { hyphens:auto; overflow-wrap:anywhere; }
