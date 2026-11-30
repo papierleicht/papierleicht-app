@@ -253,7 +253,12 @@
         Was im gewählten Zeitraum geflossen ist. Den steuerlichen Gewinn mit Abschreibungen und
         10-Tage-Regel zeigt die EÜR unter „Steuern“.
       </p>
-      <ResultBars income={report.income} expenses={report.expenses} result={report.result} />
+      <ResultBars
+        income={report.income}
+        expenses={report.expenses}
+        result={report.result}
+        notes={report.notes ?? []}
+      />
       <div class="detail-list payments-detail">
         <details>
           <summary
