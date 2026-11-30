@@ -119,3 +119,56 @@ func TestAdviceIssuesOnlyForInvoicesAndShortensLongNames(t *testing.T) {
 		}
 	}
 }
+
+func TestAdviceIssuesPointOutAPartnerWhoseCountryAndNumberDoNotFit(t *testing.T) {
+	draft := func(treatment, country, postcode, vat string) model.InvoiceDraft {
+		d := model.NewDraft()
+		d.TaxTreatment = treatment
+		d.Lines = []model.InvoiceLine{{Name: "Webdesign Relaunch"}}
+		d.Customer = model.Customer{Name: "Kunde", VATID: vat, Address: model.Address{Country: country, Postcode: postcode}}
+		return d
+	}
+	rules := func(d model.InvoiceDraft) string {
+		var out []string
+		for _, issue := range AdviceIssues(d) {
+			if issue.Severity != "information" || issue.Stage != "advice" {
+				t.Errorf("a hint must never block: %+v", issue)
+			}
+			out = append(out, issue.RuleID)
+		}
+		return strings.Join(out, ",")
+	}
+	for _, tc := range []struct {
+		name string
+		d    model.InvoiceDraft
+		want string
+	}{
+		{"matching number", draft("standard", "FR", "75001", "FR40303265045"), ""},
+		{"greek number under GR", draft("standard", "GR", "", "EL123456789"), ""},
+		{"number of another country", draft("standard", "DE", "10115", "FR40303265045"), "APP-VAT-COUNTRY"},
+		{"badly built number is the format check's job", draft("standard", "FR", "", "FR123"), ""},
+		{"supply to another member state", draft("intra-community", "AT", "1010", "ATU12345678"), ""},
+		{"intra-community to a German address", draft("intra-community", "DE", "10115", "DE123456789"), "APP-IC-COUNTRY"},
+		{"intra-community to Switzerland", draft("intra-community", "CH", "8001", "CHE123456789MWST"), "APP-IC-COUNTRY"},
+		{"intra-community to Northern Ireland", draft("intra-community", "GB", "BT1 1AA", "XI123456789"), ""},
+		{"intra-community to Great Britain", draft("intra-community", "GB", "SW1A 1AA", "GB123456789"), "APP-IC-COUNTRY"},
+		{"reverse charge in Germany", draft("reverse-charge", "DE", "10115", "DE123456789"), ""},
+		{"reverse charge in the EU", draft("reverse-charge", "FR", "", "FR40303265045"), ""},
+		{"reverse charge outside the EU", draft("reverse-charge", "CH", "", ""), "APP-RC-COUNTRY"},
+		{"reverse charge to Northern Ireland", draft("reverse-charge", "GB", "", "XI123456789"), "APP-RC-COUNTRY"},
+		{"Helgoland", draft("standard", "DE", "27498", ""), "APP-TERRITORY"},
+		{"Büsingen with a supply to a member state", draft("intra-community", "DE", "78266", ""), "APP-IC-COUNTRY,APP-TERRITORY"},
+		{"Helgoland as an export", draft("export", "DE", "27498", ""), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := rules(tc.d); got != tc.want {
+				t.Fatalf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+	mixed := draft("mixed", "DE", "10115", "")
+	mixed.Lines = []model.InvoiceLine{{Name: "Webdesign Relaunch", TaxTreatment: "standard"}, {Name: "Hosting Jahresbeitrag", TaxTreatment: "intra-community"}}
+	if got := rules(mixed); got != "APP-IC-COUNTRY" {
+		t.Fatalf("mixed treatments: %q", got)
+	}
+}
