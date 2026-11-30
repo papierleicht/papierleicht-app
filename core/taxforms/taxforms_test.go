@@ -386,3 +386,44 @@ func TestZMReportNamesAVATIDWithTheWrongShape(t *testing.T) {
 		t.Fatalf("flagged %v, issues %+v", ids, r.Issues)
 	}
 }
+
+func TestHomeOfficeFlatRatePerDayWithItsLimit(t *testing.T) {
+	for _, c := range []struct {
+		days   int
+		amount string
+		label  string
+		note   string
+	}{
+		{1, "6", "1 Tage × 6 €", ""},
+		{100, "600", "100 Tage × 6 €", ""},
+		{210, "1260", "210 Tage × 6 €", ""},
+		{250, "1260", "210 Tage × 6 €", "250 Tage"},
+	} {
+		f, ok := HomeOfficeFlat(2025, c.days)
+		if !ok || f.Amount.String() != c.amount || f.Zeile != "66" || f.Kz != "163" || !strings.HasSuffix(f.Entry.Label, c.label) || !strings.Contains(f.Note, c.note) || (c.note == "" && f.Note != "") {
+			t.Errorf("%d days: %+v", c.days, f)
+		}
+	}
+	for _, days := range []int{0, -3} {
+		if _, ok := HomeOfficeFlat(2025, days); ok {
+			t.Errorf("%d days give a flat rate", days)
+		}
+	}
+	if f, _ := HomeOfficeFlat(2026, 10); !strings.Contains(f.Note, "2026") {
+		t.Errorf("2026 asks to check the line: %q", f.Note)
+	}
+}
+
+func TestEURCarriesTheHomeOfficeFlatRateInZeile66(t *testing.T) {
+	income := []Income{{Entry: Entry{ID: "i1"}, Category: "S", Net: d("5000")}}
+	expenses := []Expense{{Entry: Entry{ID: "x"}, Category: "werbung", Net: d("1000")}}
+	flat, _ := HomeOfficeFlat(2025, 120)
+	r := BuildEUR(2025, true, income, nil, nil, expenses, nil, flat)
+	line, ok := field(r.Expenses, "163")
+	if !ok || line.Zeile != "66" || line.Amount != "720.00" || r.ExpenseTotal != "1720.00" || r.Profit != "3280.00" || len(line.Entries) != 1 {
+		t.Fatalf("line %+v total %s profit %s", line, r.ExpenseTotal, r.Profit)
+	}
+	if without := BuildEUR(2025, true, income, nil, nil, expenses, nil); without.Profit != "4000.00" {
+		t.Fatalf("no days, no flat rate: %s", without.Profit)
+	}
+}

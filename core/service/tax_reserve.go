@@ -243,7 +243,7 @@ func yearProfit(in financeInput, year int) decimal.Decimal {
 	last := time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC)
 	in.From, in.To = first.Format(time.DateOnly), last.Format(time.DateOnly)
 	income, vat, expenses, assets, _ := eurRecordsOf(in, year)
-	profit, _ := decimal.NewFromString(taxforms.BuildEUR(year, in.SmallBusiness, income, vat, tradeTaxRecords(in, year), expenses, assets).Profit)
+	profit, _ := decimal.NewFromString(taxforms.BuildEUR(year, in.SmallBusiness, income, vat, tradeTaxRecords(in, year), expenses, assets, homeOfficeFlats(in, year)...).Profit)
 	if today, err := time.Parse(time.DateOnly, in.Today); err == nil && today.Year() == year {
 		for _, a := range assets {
 			profit = profit.Add(a.DepreciationBetween(in.SmallBusiness, first, last)).Sub(a.DepreciationBetween(in.SmallBusiness, first, today))

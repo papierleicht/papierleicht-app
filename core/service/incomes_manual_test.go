@@ -292,3 +292,43 @@ func TestAnIncomeFromTheEUNeedsAUsableVATID(t *testing.T) {
 		}
 	}
 }
+
+func TestHomeOfficeDaysReachTheEURAndTheDatevChecklist(t *testing.T) {
+	s, _ := reconciliationService(t)
+	view, err := s.EUR(2026)
+	if err != nil || view.HomeOfficeDays != 0 || eurAmount(view.EUR.Expenses, "163") != "" {
+		t.Fatalf("without days: %+v %v", view.EUR.Expenses, err)
+	}
+	if err := s.SaveHomeOfficeDays(2025, 100); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SaveHomeOfficeDays(2026, 90); err != nil {
+		t.Fatal(err)
+	}
+	view, err = s.EUR(2026)
+	if err != nil || view.HomeOfficeDays != 90 || eurAmount(view.EUR.Expenses, "163") != "540.00" {
+		t.Fatalf("2026: %d %+v %v", view.HomeOfficeDays, view.EUR.Expenses, err)
+	}
+	if view2, _ := s.EUR(2025); view2.HomeOfficeDays != 100 || eurAmount(view2.EUR.Expenses, "163") != "600.00" {
+		t.Fatalf("each year keeps its days: %+v", view2.EUR.Expenses)
+	}
+	// 250 days are kept as typed but count for 210.
+	if err := s.SaveHomeOfficeDays(2026, 250); err != nil {
+		t.Fatal(err)
+	}
+	if view, _ = s.EUR(2026); view.HomeOfficeDays != 250 || eurAmount(view.EUR.Expenses, "163") != "1260.00" {
+		t.Fatalf("limit: %d %+v", view.HomeOfficeDays, view.EUR.Expenses)
+	}
+	for _, days := range []int{-1, 367} {
+		if err := s.SaveHomeOfficeDays(2026, days); err == nil {
+			t.Errorf("%d days accepted", days)
+		}
+	}
+	// Zero takes the flat rate away again.
+	if err := s.SaveHomeOfficeDays(2026, 0); err != nil {
+		t.Fatal(err)
+	}
+	if view, _ = s.EUR(2026); view.HomeOfficeDays != 0 || eurAmount(view.EUR.Expenses, "163") != "" {
+		t.Fatalf("removed: %+v", view.EUR.Expenses)
+	}
+}

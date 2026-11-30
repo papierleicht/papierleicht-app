@@ -317,6 +317,8 @@ func settingLabel(key string) string {
 		return "DATEV-Einstellungen"
 	case numberingKey:
 		return "Rechnungsnummern"
+	case homeOfficeKey:
+		return "Tage im Homeoffice"
 	}
 	return key
 }

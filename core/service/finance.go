@@ -205,6 +205,8 @@ type financeInput struct {
 	ReceivedTax map[string]receivedTax
 	// InputTaxChoices holds the user's decisions on the Vorsteuer, by document ID.
 	InputTaxChoices map[string]model.InputTaxChoice
+	// HomeOfficeDays are the days worked at home by year, for the flat rate.
+	HomeOfficeDays map[string]int
 	// VATFilings and AnnualFilings are the transmission notes by period ID.
 	VATFilings    map[string]store.VATFiling
 	AnnualFilings map[string]store.VATFiling
@@ -286,6 +288,9 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 		return in, err
 	}
 	if in.AnnualFilings, err = s.store.Filings(store.FilingAnnual); err != nil {
+		return in, err
+	}
+	if in.HomeOfficeDays, err = s.store.HomeOfficeDays(); err != nil {
 		return in, err
 	}
 	if in.Expenses, err = s.store.ActiveExpenses(); err != nil {
