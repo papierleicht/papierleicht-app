@@ -103,6 +103,9 @@ func (s *InvoiceService) ConvertQuoteToInvoice(id string) (model.InvoiceView, er
 	}
 	d.CorrectsInvoiceID, d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "", "", ""
 	d.IssueDate, d.DeliveryDate, d.PaymentReference = today, today, ""
+	if model.SupplyDateOptional(d) {
+		d.DeliveryDate = ""
+	}
 	days := 14
 	if d.Customer.PaymentTermDays != nil {
 		days = *d.Customer.PaymentTermDays

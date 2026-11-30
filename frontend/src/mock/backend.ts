@@ -61,6 +61,7 @@ import {
 } from "./money";
 import { emit } from "./events";
 import { paymentMoney } from "../lib/paymentWorkflow";
+import { supplyDateOptional } from "../lib/tax";
 import { applyStress, stressMode } from "./stress";
 import appVersion from "../../../version.txt?raw";
 
@@ -2088,7 +2089,7 @@ const handlers: Record<string, Handler> = {
       automaticNumber: true,
       status: "draft",
       issueDate: day(),
-      deliveryDate: day(),
+      deliveryDate: supplyDateOptional(d) ? "" : day(),
       dueDate: addDays(day(), d.customer.paymentTermDays ?? 14),
       quoteId: q.id,
       quoteNumber: q.number,

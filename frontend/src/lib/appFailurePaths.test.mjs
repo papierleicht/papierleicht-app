@@ -681,6 +681,7 @@ test("template selection creates a fresh draft and preserves the editor when loa
     invoiceStep: "customer",
     hasUnsavedChanges: () => false,
     invoiceFromTemplate: (draft) => ({ ...draft, id: "", status: "draft" }),
+    supplyDateOptional: () => false,
     API: {
       OpenInvoice: async () => {
         if (fail) throw new Error("Load failed");

@@ -109,6 +109,7 @@
     documentLabel,
     invoiceTaxDefaults,
     initializePositionTaxes,
+    supplyDateOptional,
   } from "./lib/tax";
   import {
     clone,
@@ -850,6 +851,7 @@
     if (!draft) return;
     unfinishedInvoice = false;
     let leitwegNotice = false;
+    const first = !draft.customer.name;
     draft.customer = clone(customer);
     draft.customerId = customer.id;
     draft.buyerReference = customer.buyerReference;
@@ -867,6 +869,8 @@
       if (draft.taxTreatment === "mixed")
         initializePositionTaxes(draft, data.company.smallBusiness ? "small-business" : "standard");
     }
+    // The first customer decides the format and may decide the tax.
+    if (first) draft.deliveryDate = supplyDateOptional(draft) ? "" : draft.issueDate;
     draft.businessProcess = defaults?.businessProcess || "";
     draft.paymentMeansCode = defaults?.paymentMeansCode || "";
     draft.disablePaymentQR = defaults?.disablePaymentQR ?? false;
@@ -1378,6 +1382,7 @@
     draft.lines = [newLine()];
     if (draft.taxTreatment === "mixed")
       initializePositionTaxes(draft, data.company.smallBusiness ? "small-business" : "standard");
+    if (supplyDateOptional(draft)) draft.deliveryDate = "";
     view = null;
     unfinishedInvoice = true;
     pushPage();
@@ -1660,8 +1665,9 @@
     invoiceStep = "document";
     prospectiveCustomer = newCustomer();
     restoreSettings();
-    message =
-      "Neuer Entwurf aus der Vorlage erstellt. Prüfe Leistungsdatum, Leistungszeitraum und Zahlungsbedingungen.";
+    message = `Neuer Entwurf aus der Vorlage erstellt. Prüfe ${
+      supplyDateOptional(result.draft) ? "Positionen" : "Leistungsdatum, Leistungszeitraum"
+    } und Zahlungsbedingungen.`;
     await run(refreshApplicationLists);
     scrollPageToTop();
   }

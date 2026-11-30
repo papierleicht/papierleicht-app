@@ -103,6 +103,8 @@ test("an invoice template gets fresh dates and identity while preserving indepen
   assert.equal(draft.automaticNumber, true);
   assert.equal(draft.issueDate, "2026-09-20");
   assert.equal(draft.deliveryDate, "2026-09-20");
+  const small = { ...source, taxTreatment: "small-business", profile: "facturx-en16931" };
+  assert.equal(invoiceFromTemplate(small, "2026-09-20").deliveryDate, "");
   assert.equal(draft.dueDate, "2026-10-20");
   for (const key of [
     "id",
