@@ -70,7 +70,11 @@ export const nextDeadline = (deadlines: TaxDeadline[]) =>
     (a, b) => Number(b.overdue) - Number(a.overdue) || a.due.localeCompare(b.due),
   )[0];
 
-export const taxesTile = (deadline: TaxDeadline | undefined, onclick: () => void): ActionTile => ({
+export const taxesTile = (
+  deadline: TaxDeadline | undefined,
+  onclick: () => void,
+  advisor = false,
+): ActionTile => ({
   id: "taxes",
   status: true,
   icon: CalculatorIcon,
@@ -78,10 +82,14 @@ export const taxesTile = (deadline: TaxDeadline | undefined, onclick: () => void
   label: "Steuern erledigen",
   hint: deadline
     ? `${deadline.overdue ? "Überfällig seit" : "Fällig am"} ${dateLabel(deadline.due)}`
-    : "Werte für ELSTER ablesen",
+    : advisor
+      ? "Daten für die Steuerkanzlei"
+      : "Werte für ELSTER ablesen",
   title: deadline
     ? `${deadline.label}: ${deadline.overdue ? "überfällig seit" : "fällig am"} ${dateLabel(deadline.due)}`
-    : "Werte für Umsatzsteuer und EÜR Schritt für Schritt ablesen",
+    : advisor
+      ? "Daten für deine Steuerkanzlei vorbereiten"
+      : "Werte für Umsatzsteuer und EÜR Schritt für Schritt ablesen",
   onclick,
 });
 

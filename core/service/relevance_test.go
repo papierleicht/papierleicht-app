@@ -32,3 +32,14 @@ func TestSmallBusinessReviewsNoDocumentForTheVorsteuer(t *testing.T) {
 		t.Fatal("a document without a date needs one")
 	}
 }
+
+func TestDashboardSaysWhoFiles(t *testing.T) {
+	in := baseInput()
+	if got := buildDashboard(in, buildFinanceReport(in)).Filing; got != "self" {
+		t.Fatal(got)
+	}
+	in.Settings.Filing = "advisor"
+	if got := buildDashboard(in, buildFinanceReport(in)).Filing; got != "advisor" {
+		t.Fatal(got)
+	}
+}
