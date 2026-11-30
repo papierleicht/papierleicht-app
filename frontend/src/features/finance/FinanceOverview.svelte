@@ -78,7 +78,11 @@
   );
   const accountKey = (id: string) => id.replaceAll(" ", "").toUpperCase();
   const balanceOutdated = $derived(
-    (openIssues ?? []).some((i) => i.code === "missing_balance" || i.code === "stale_balance"),
+    (openIssues ?? []).some(
+      (i) =>
+        (i.code === "missing_balance" && (i.entries ?? []).length > 0) ||
+        i.code === "stale_balance",
+    ),
   );
   // Balances and reserve rate show what is stored; the form opens on "Ändern" and by
   // itself once, when a balance is missing or old or no reserve rate is set.
