@@ -88,6 +88,19 @@ func TestAdvanceIsNamedOnTheDocument(t *testing.T) {
 	}
 }
 
+func TestRemainderInvoiceIsNamedOnTheDocument(t *testing.T) {
+	remainder := &einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Restrechnung. Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR"}}}
+	if !isRemainder(remainder) || isAdvance(remainder) {
+		t.Error("remainder invoice not recognised")
+	}
+	if got := title(remainder, nil); got != "Restrechnung" {
+		t.Errorf("title %q", got)
+	}
+	if isRemainder(&einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Die Restrechnung folgt später."}}}) {
+		t.Error("a note that only mentions it makes an ordinary invoice a remainder invoice")
+	}
+}
+
 func TestGermanMoneyGroupsThousands(t *testing.T) {
 	for in, want := range map[string]string{"3400": "3.400,00", "1234567.5": "1.234.567,50", "999.99": "999,99", "-1000": "-1.000,00"} {
 		if got := germanMoney(decimal.RequireFromString(in)); got != want {

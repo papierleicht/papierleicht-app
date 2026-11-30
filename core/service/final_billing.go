@@ -8,7 +8,14 @@ import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
+	"papierleicht.de/core/taxforms"
 )
+
+// finalModeOpen says whether a final invoice that deducts the advances in the
+// document (BT-113) can be issued. Only the remainder invoice, which states what
+// is left, is offered so far; the arithmetic and the records are ready for the
+// other.
+var finalModeOpen = false
 
 // finalBilling completes what the user chose on a draft: for each advance the
 // payments, the tax groups and the amounts the invoice takes over at this moment.
@@ -22,6 +29,9 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 	}
 	if f.Mode != model.FinalModeFinal && f.Mode != model.FinalModeRemainder {
 		return nil, errors.New("Wähle, ob du eine Schlussrechnung oder eine Restrechnung ausstellst.")
+	}
+	if f.Mode == model.FinalModeFinal && !finalModeOpen {
+		return nil, errors.New("Eine Schlussrechnung, die die Anzahlungen absetzt, schreibt die App noch nicht. Stelle eine Restrechnung aus: Sie nennt nur den Rest und die Steuer darauf.")
 	}
 	switch {
 	case d.Kind != "invoice":
@@ -89,6 +99,9 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 		return nil, errors.New(finalIssueMessage(res.Issues[0]))
 	}
 	out := &model.FinalBilling{Mode: f.Mode, Construction: f.Construction}
+	if f.Mode == model.FinalModeRemainder {
+		out.Note = remainderNote(in, res, byID)
+	}
 	for i, taken := range res.Absorbed {
 		doc := byID[taken.AdvanceID]
 		a := model.FinalAdvance{
@@ -133,4 +146,32 @@ func finalIssueMessage(i finalIssue) string {
 		return fmt.Sprintf("Auf die Anzahlungen sind %s € mehr eingegangen, als die Rechnung ausweist. Zahle den Betrag zurück und erfasse die Erstattung bei der Anzahlungsrechnung.", i.Amount.StringFixed(2))
 	}
 	return "Die Anzahlungen lassen sich nicht abrechnen."
+}
+
+// remainderNote is the text of a Restrechnung about the whole supply (Abschnitt
+// 14.8 Abs. 11 Satz 3 UStAE): the total without Umsatzsteuer and what the
+// advances took in before the supply, also without. Money that came in after the
+// supply is no Teilentgelt received in advance and stands apart.
+func remainderNote(in finalInput, res finalResult, byID map[string]store.IssuedDocument) string {
+	net := func(g finalGroups) decimal.Decimal {
+		sum := decimal.Zero
+		for _, v := range g {
+			sum = sum.Add(v.Basis)
+		}
+		return sum
+	}
+	eur := func(v decimal.Decimal) string { return taxforms.FormatGerman(v.StringFixed(2), true) + " EUR" }
+	before, _ := sumAbsorbed(in.absorb(in.Supplied))
+	upToIssue, _ := sumAbsorbed(res.Absorbed)
+	beforeNet := net(before)
+	numbers := []string{}
+	for _, a := range res.Absorbed {
+		numbers = append(numbers, byID[a.AdvanceID].Draft.Number)
+	}
+	note := "Restrechnung. Gesamtentgelt ohne Umsatzsteuer " + eur(net(res.Total)) + ", abzüglich im Voraus vereinnahmter Teilentgelte ohne Umsatzsteuer " + eur(beforeNet) +
+		" (Anzahlungsrechnungen " + strings.Join(numbers, ", ") + ")."
+	if later := net(upToIssue).Sub(beforeNet); later.IsPositive() {
+		note += " Nach der Leistung eingegangen: " + eur(later) + " ohne Umsatzsteuer."
+	}
+	return note
 }

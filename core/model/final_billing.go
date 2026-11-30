@@ -21,6 +21,9 @@ type FinalBilling struct {
 	// only when the user chooses it.
 	Construction bool           `json:"construction,omitempty"`
 	Advances     []FinalAdvance `json:"advances"`
+	// Note is the text a remainder invoice carries in BT-22 about the whole
+	// supply and what the advances paid. The service writes it from the documents.
+	Note string `json:"note,omitempty"`
 }
 
 // FinalAdvance is one advance invoice a final or remainder invoice takes over.

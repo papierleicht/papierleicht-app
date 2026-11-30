@@ -66,6 +66,16 @@ func isAdvance(inv *einvoice.Invoice) bool {
 	return false
 }
 
+// isRemainder reports a Restrechnung by the note the service writes into it.
+func isRemainder(inv *einvoice.Invoice) bool {
+	for _, n := range inv.Notes {
+		if strings.HasPrefix(n.Text, "Restrechnung.") {
+			return true
+		}
+	}
+	return false
+}
+
 var invoiceTemplate = template.Must(template.New("pdf-invoice").Funcs(template.FuncMap{
 	"iban": displayIBAN,
 	"price": func(v decimal.Decimal) string {
