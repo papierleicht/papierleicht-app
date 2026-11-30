@@ -11,6 +11,7 @@
     busy,
     error,
     takesOverInvoice = false,
+    smallBusiness = false,
     onsave,
     onpause,
     ondelete,
@@ -21,6 +22,8 @@
     error: string;
     /** Opened from an invoice of this recurring invoice: its content comes along. */
     takesOverInvoice?: boolean;
+    /** Small businesses have no Anzahlungsrechnung to mark. */
+    smallBusiness?: boolean;
     onsave: () => void;
     onpause?: () => void;
     ondelete?: () => void;
@@ -72,7 +75,9 @@
       : ""}.
     {#if periodEnd}Leistungszeitraum {dateLabel(plan.periodStart)} bis {dateLabel(periodEnd)}.{/if}
   </p>
-  {#if billsInAdvance(plan.nextDate, plan.periodStart)}<p class="recurring-summary">
+  {#if !smallBusiness && billsInAdvance(plan.nextDate, plan.periodStart)}<p
+      class="recurring-summary"
+    >
       Die Rechnung liegt vor dem Ende des Zeitraums. Steht die Leistung beim Ausstellen noch aus,
       kannst du den Entwurf als Anzahlungsrechnung kennzeichnen. Das entscheidest du.
     </p>{/if}

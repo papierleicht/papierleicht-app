@@ -9,6 +9,7 @@
   import ElectronicAddress from "../../components/ElectronicAddress.svelte";
   import { invoiceFormats } from "../../lib/formats";
   import {
+    chooseTaxTreatment,
     taxChoices,
     taxLabel,
     documentLabel,
@@ -197,14 +198,7 @@
               >Steuerfall<select
                 disabled={working.taxTreatment === "mixed"}
                 value={working.taxTreatment === "mixed" ? uniformTax : working.taxTreatment}
-                onchange={(event) => {
-                  working.taxTreatment = event.currentTarget.value;
-                  working.taxSource = "manual";
-                  working.taxExemptionReason =
-                    working.taxTreatment === "small-business"
-                      ? "Umsatzsteuerbefreit nach § 19 UStG"
-                      : "";
-                }}
+                onchange={(event) => chooseTaxTreatment(working, event.currentTarget.value)}
               >
                 <optgroup label="Übliche Abrechnung"
                   >{#each taxChoices.filter( (c) => ["standard", "small-business"].includes(c.id) ) as choice}<option

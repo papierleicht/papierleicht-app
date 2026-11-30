@@ -628,9 +628,8 @@
             {reverseChargeHint(split.net, smallBusiness)}
           </p>
         {:else if split}<p class="form-help wide">
-            {#if smallBusiness}Als Kleinunternehmer zählt der volle Betrag von {amountLabel(
-                split.net + split.tax,
-              )}.
+            {#if smallBusiness}Kein Vorsteuerabzug als Kleinunternehmer, es zählt der volle Betrag
+              von {amountLabel(split.net + split.tax)}.
             {:else}Netto {amountLabel(split.net)} · Vorsteuer {amountLabel(split.tax)}{/if}
           </p>{/if}
 

@@ -7,6 +7,7 @@
   import { typedPrice } from "../../lib/priceInput";
   let {
     product = $bindable(),
+    smallBusiness = false,
     busy,
     error,
     onsave,
@@ -15,6 +16,8 @@
     onclose,
   }: {
     product: Product;
+    /** The rate stays stored and counts once Umsatzsteuer is charged. */
+    smallBusiness?: boolean;
     busy: boolean;
     error: string;
     onsave: () => void;
@@ -51,7 +54,12 @@
             value={product.unit}>{product.unit}</option
           >{/if}</select
       ></label
-    ><label>USt. %<input bind:value={product.taxRate} /></label><label
+    ><label
+      >USt. %<input bind:value={product.taxRate} />{#if smallBusiness}<small class="own-rate"
+          >Zurzeit gilt 0 % (Kleinunternehmer, § 19). Dieser Satz zählt, sobald du Umsatzsteuer
+          ausweist.</small
+        >{/if}</label
+    ><label
       >Steuerkategorie<select bind:value={product.taxCategory}
         ><option value="S">Mit Umsatzsteuer</option><option value="Z">Nullsteuersatz (0 %)</option
         ><option value="E">Von Umsatzsteuer befreit</option><option value="AE"
@@ -80,3 +88,12 @@
     >
   {/snippet}
 </FormDialog>
+
+<style>
+  .own-rate {
+    margin: 0;
+    color: var(--theme-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+</style>
