@@ -85,7 +85,7 @@ func exampleDraft(issuer model.Company, own bool) model.InvoiceDraft {
 	d.Notes = "Beispielrechnung zur Ansicht, bitte nicht bezahlen."
 	d.Customer = model.Customer{Name: "Beispielkunde GmbH", ContactName: "Erika Beispiel", Email: "erika@beispielkunde.example",
 		Address: model.Address{Street: "Beispielweg 5", Postcode: "54321", City: "Beispielstadt", Country: "DE"}}
-	line := model.InvoiceLine{ID: "1", Name: "papierleicht Plus", Description: "Jahresabo\nMehr Automatik und ein Änderungsprotokoll, das von außen geschützt ist",
+	line := model.InvoiceLine{ID: "1", Name: "papierleicht Plus", Description: "Jahresabo\nMehr Automatik und ein Änderungsprotokoll, dessen Stand täglich bestätigt wird",
 		Quantity: "1", Unit: "LS", UnitPrice: "94.00", TaxRate: "19", TaxCategory: "S"}
 	d.Lines = []model.InvoiceLine{line}
 	if own {
