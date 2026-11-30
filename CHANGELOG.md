@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.4.0](https://github.com/papierleicht/papierleicht-app/compare/v1.3.0...v1.4.0) (2026-11-30)
+
+
+### Features
+
+* **banking:** keep one journal and record money without an invoice ([#32](https://github.com/papierleicht/papierleicht-app/issues/32)) ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **expenses:** add every document with one button and prove entries by themselves ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **incomes:** record money without an invoice, with its proof ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **invoices:** describe each position with attributes such as serial numbers ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **payments:** record whether a payment was made in cash or settled by offset ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **reminders:** send a due reminder from the top of the invoice ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **shops:** connect self-built shops and send issued invoices back ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **ui:** type and paste dates, and go back with the side button of the mouse ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+
+
+### Bug Fixes
+
+* **audit:** explain what the check of the change log found ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **banking:** catch bookings that a CSV file repeats ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **banking:** settle credit notes with the right sign and count a booking only once ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **datev:** stop booking cash payments against the bank account ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **expenses:** delete wrong documents in one step and choose a useful life of one's own ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **invoices:** show drafts without a stale number in lists ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **margin:** say when a credit note lowers a price but keeps the purchase price ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+* **tax:** count returns, refunds and assets in the right place ([22be408](https://github.com/papierleicht/papierleicht-app/commit/22be408f04a3ec6ec0918874fe84390c14a0052e))
+
 ## [1.3.0](https://github.com/papierleicht/papierleicht-app/compare/v1.2.0...v1.3.0) (2026-11-18)
 
 
