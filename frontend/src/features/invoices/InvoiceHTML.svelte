@@ -3,15 +3,13 @@
 </script>
 
 <script lang="ts">
+  import { forwardSideButtons } from "../../lib/mouseBack";
   import { onMount, onDestroy } from "svelte";
   import {
     InvoiceDocumentHTML,
     InvoicePreviewFonts,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { prepareInvoice, paginateInvoice, enableInvoiceEditing } from "../../lib/htmlInvoice";
   let {
     draft,
@@ -164,7 +162,10 @@
     title="Rechnung als HTML"
     sandbox="allow-same-origin allow-scripts"
     srcdoc={"<!doctype html><html lang=\"de\"><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:\"></head><body></body></html>"}
-    onload={() => frameReady()}
+    onload={() => {
+      forwardSideButtons(frame);
+      frameReady();
+    }}
     style:height={error ? "0px" : `${height}px`}
     style:visibility={rendered ? "visible" : "hidden"}
   ></iframe>

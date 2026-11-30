@@ -1,4 +1,4 @@
-import * as API from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+import * as API from "../../bindings/papierleicht.de/core/service/invoiceservice";
 import * as ChatAPI from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/chatservice";
 import * as AccountAPI from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
 import { remember } from "./cache";

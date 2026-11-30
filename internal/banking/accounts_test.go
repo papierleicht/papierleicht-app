@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	fints "github.com/BergerAPI/go-fints"
+	"papierleicht.de/core/model"
 )
 
 func TestSameLoginCannotBeConnectedTwice(t *testing.T) {
@@ -116,7 +117,7 @@ func TestAccountLabel(t *testing.T) {
 	if got, _ := s.store.account(a.ID); got.Label != "" {
 		t.Fatalf("label not cleared: %q", got.Label)
 	}
-	if e := s.SetAccountLabel(a.ID, strings.Repeat("ä", maxAccountLabel+1)); e == nil {
+	if e := s.SetAccountLabel(a.ID, strings.Repeat("ä", model.MaxBankAccountLabel+1)); e == nil {
 		t.Fatal("overlong label accepted")
 	}
 	if e := s.SetAccountLabel("unknown", "x"); e == nil {

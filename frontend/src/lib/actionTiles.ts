@@ -6,11 +6,11 @@ import FileUpIcon from "@lucide/svelte/icons/file-up";
 import CalculatorIcon from "@lucide/svelte/icons/calculator";
 import ArrowDownLeftIcon from "@lucide/svelte/icons/arrow-down-left";
 import ArrowUpRightIcon from "@lucide/svelte/icons/arrow-up-right";
-import type { PaymentBalance } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+import type { PaymentBalance } from "../../bindings/papierleicht.de/core/store/models";
 import type {
   DashboardBucket,
   TaxDeadline,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+} from "../../bindings/papierleicht.de/core/service/models";
 import { amountLabel, dateLabel } from "./format";
 import { collectable } from "./paymentWorkflow";
 
@@ -59,8 +59,8 @@ export const addReceiptTile = (onclick: () => void): ActionTile => ({
   id: "receipt",
   icon: FileUpIcon,
   label: "Beleg hinzufügen",
-  hint: "E-Rechnung oder PDF",
-  title: "E-Rechnung oder PDF ablegen oder auswählen (bis 20 MB)",
+  hint: "E-Rechnung, PDF oder Foto",
+  title: "E-Rechnung, PDF, Foto oder E-Mail ablegen oder auswählen",
   onclick,
 });
 

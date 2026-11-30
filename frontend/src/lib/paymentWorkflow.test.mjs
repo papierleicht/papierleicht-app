@@ -1,7 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { decimalInput, plainDecimal } from "./format.ts";
-import { collectable, paymentTitle, paymentDescription } from "./paymentWorkflow.ts";
+import {
+  collectable,
+  defaultPaymentWay,
+  paymentTitle,
+  paymentDescription,
+  paymentWayLabel,
+  offsetTotal,
+} from "./paymentWorkflow.ts";
 const invoice = {
   state: "teilbezahlt",
   remaining: "600.00",
@@ -44,4 +51,44 @@ test("typed German amounts reach the services as plain decimals", () => {
   assert.equal(plainDecimal("452,20"), "452.20");
   assert.equal(plainDecimal("916.30"), "916.30");
   assert.equal(decimalInput("916.30"), "916,30");
+});
+
+test("a new payment starts as cash only on a cash invoice", () => {
+  assert.equal(defaultPaymentWay({ meansCode: "10" }), "cash");
+  assert.equal(defaultPaymentWay({ meansCode: "58" }), "noncash");
+  assert.equal(defaultPaymentWay({}), "noncash");
+  assert.equal(defaultPaymentWay(null), "noncash");
+});
+
+test("the payment list says when the way of a payment is derived", () => {
+  assert.equal(paymentWayLabel({ cash: true, derived: false }), "bar");
+  assert.equal(paymentWayLabel({ cash: false, derived: false }), "nicht bar");
+  assert.match(paymentWayLabel({ cash: true, derived: true }), /^bar \(abgeleitet/);
+  assert.match(paymentWayLabel({ cash: false, derived: true }), /ohne Angabe/);
+  assert.equal(paymentWayLabel(undefined), "");
+});
+
+test("a payment settled by offset is named as such and never as cash", () => {
+  assert.equal(paymentWayLabel({ cash: false, offset: true, derived: false }), "verrechnet");
+  const methods = { a: { cash: false, offset: true, derived: false }, b: { cash: true } };
+  assert.equal(
+    offsetTotal(
+      [
+        { id: "a", amount: "100.10" },
+        { id: "b", amount: "50.00" },
+        { id: "c", amount: "20.00", revokedAt: "2026-10-01" },
+      ],
+      { ...methods, c: { offset: true } },
+    ),
+    "100.10",
+  );
+  assert.equal(offsetTotal([{ id: "b", amount: "50.00" }], methods), "");
+});
+
+test("a credit note says which way the money goes", () => {
+  const credit = { credit: true, state: "offen", remaining: "50.00", currency: "EUR" };
+  assert.equal(paymentTitle({ ...credit, direction: "outgoing" }), "Auszuzahlen");
+  assert.equal(paymentTitle({ ...credit, direction: "incoming" }), "Erstattung offen");
+  assert.match(paymentDescription({ ...credit, direction: "outgoing" }), /an den Kunden/);
+  assert.match(paymentDescription({ ...credit, direction: "incoming" }), /vom Lieferanten/);
 });

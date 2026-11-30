@@ -1,6 +1,7 @@
 <script lang="ts">
-  import * as MailAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/mailservice";
-  import type { DocumentMailDraft } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
+  import type { DocumentMailDraft } from "../../../bindings/papierleicht.de/core/service/models";
+  import MailIcon from "@lucide/svelte/icons/mail";
   import InvoiceMailDialog from "./InvoiceMailDialog.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
 
@@ -10,20 +11,27 @@
     documentId,
     level = 0,
     label = "Per E-Mail senden",
+    tooltip,
+    primary = false,
     busy = false,
     onsent,
     onerror,
     onsettings,
+    onpdf,
   }: {
     documentType: "reminder" | "quote";
     documentId: string;
     /** Reminder level; 0 uses the proposed level. */
     level?: number;
     label?: string;
+    tooltip?: string;
+    primary?: boolean;
     busy?: boolean;
     onsent?: (message: string) => void;
     onerror?: (message: string) => void;
     onsettings?: () => void;
+    /** Saves the document instead while no e-mail account is set up. */
+    onpdf?: () => void;
   } = $props();
 
   let prepared = $state<DocumentMailDraft | null>(null);
@@ -42,11 +50,20 @@
   }
 </script>
 
-<button type="button" class="secondary" disabled={busy || opening} onclick={open}>{label}</button>
+<button
+  type="button"
+  class={primary ? "primary" : "secondary"}
+  title={tooltip}
+  disabled={busy || opening}
+  onclick={open}><MailIcon size={16} aria-hidden="true" /> {label}</button
+>
 {#if prepared}
   <InvoiceMailDialog
-    title={`${prepared.title} per E-Mail senden`}
+    title={onpdf && !(prepared.configured && prepared.hasPassword)
+      ? prepared.title
+      : `${prepared.title} per E-Mail senden`}
     {prepared}
+    previewFirst={documentType === "reminder"}
     send={(fields) =>
       MailAPI.SendDocumentMail({
         documentType,
@@ -63,5 +80,11 @@
       prepared = null;
       onsettings?.();
     }}
+    onpdf={onpdf
+      ? () => {
+          prepared = null;
+          onpdf();
+        }
+      : undefined}
   />
 {/if}

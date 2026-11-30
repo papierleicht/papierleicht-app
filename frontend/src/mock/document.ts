@@ -1,12 +1,12 @@
 /**
  * Totals, input checks and the document HTML for the browser demo.
  *
- * The markup follows `internal/pdfinvoice/invoice.html` and uses the same
+ * The markup follows `core/pdfinvoice/invoice.html` and uses the same
  * stylesheet, so the preview looks like the desktop app's. The page plan is an
  * estimate; the desktop app takes it from the PDF typesetter.
  */
-import invoiceCSS from "../../../internal/pdfinvoice/invoice.css?raw";
-import catalog from "../../../internal/catalog/invoice.json" with { type: "json" };
+import invoiceCSS from "../../../core/pdfinvoice/invoice.css?raw";
+import catalog from "../../../core/catalog/invoice.json" with { type: "json" };
 import type {
   Company,
   InvoiceDraft,
@@ -14,7 +14,7 @@ import type {
   Totals,
   ValidationIssue,
   ValidationResult,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 import { cents, displayIBAN, fixed, germanDate, money, parseAmount, plainNumber } from "./money";
 
 type Tax = { category: string; rate: string; reason: string };
@@ -219,7 +219,7 @@ function paymentLabel(code: string) {
 
 export type DocumentOptions = { quoteValidUntil?: string };
 
-/** Mirrors `splitSellerName` in internal/pdfinvoice/heading.go. */
+/** Mirrors `splitSellerName` in core/pdfinvoice/heading.go. */
 function sellerHeading(name: string): { html: string; lines: number } {
   const max = 32;
   name = name.trim();
@@ -319,9 +319,18 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   const rows = (d.lines ?? []).map((line, i) => {
     const tax = lineTax(d, line);
     const details = line.description ? `<p class="description">${esc(line.description)}</p>` : "";
+    const attributes = (line.attributes ?? [])
+      .filter((a) => a.name.trim() && a.value.trim())
+      .map((a) => `${a.name.trim()}: ${a.value.trim()}`);
+    const attributeText = attributes.length
+      ? `<p class="attributes">${esc(attributes.join("\n"))}</p>`
+      : "";
     return {
-      height: 11 + (line.description ? textLines(line.description, 55) * 4 : 0),
-      html: `<tr data-flow><td><p style="margin:0">${i + 1}</p></td><td>${line.name ? `<b>${esc(line.name)}</b>` : ""}${details}</td><td class="num">${esc(plainNumber(line.quantity))}<br/><span class="small">${esc(units[line.unit] ?? line.unit)}</span></td><td class="num">${esc(price(line.unitPrice))}</td><td class="num">${plainNumber(tax.rate)} %</td><td class="num">${money(calc.lineCents[i])}</td></tr>`,
+      height:
+        11 +
+        (line.description ? textLines(line.description, 55) * 4 : 0) +
+        (attributes.length ? textLines(attributes.join("\n"), 55) * 4 : 0),
+      html: `<tr data-flow><td><p style="margin:0">${i + 1}</p></td><td>${line.name ? `<b>${esc(line.name)}</b>` : ""}${details}${attributeText}</td><td class="num">${esc(plainNumber(line.quantity))}<br/><span class="small">${esc(units[line.unit] ?? line.unit)}</span></td><td class="num">${esc(price(line.unitPrice))}</td><td class="num">${plainNumber(tax.rate)} %</td><td class="num">${money(calc.lineCents[i])}</td></tr>`,
     };
   });
   blocks.push({

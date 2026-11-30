@@ -15,12 +15,14 @@
     sourceName: string;
     busy?: boolean;
     error?: string;
-    onconfirm: () => void;
+    /** side sorts files without invoice data: "outgoing", "incoming" or "". */
+    onconfirm: (side: string) => void;
     onclose: () => void;
   } = $props();
   // Long exports show their first rows; the counts above cover all of them.
   const shown = $derived(preview.items.slice(0, 300));
   let showSkipped = $state(false);
+  let side = $state("");
   function money(value: string, currency: string) {
     return value ? paymentMoney(value, currency || "EUR") : "—";
   }
@@ -32,7 +34,7 @@
   {busy}
   {error}
   {onclose}
-  onsubmit={onconfirm}
+  onsubmit={() => onconfirm(side)}
 >
   <ul class="move-counts" aria-label="Ergebnis der Prüfung">
     <li><strong>{preview.new}</strong> neu</li>
@@ -59,8 +61,8 @@
               <td
                 >{item.duplicate
                   ? "schon vorhanden"
-                  : kindLabel(item.kind, item.basis)}{#if item.basis}<small
-                    >{directionLabels[item.direction] ?? item.direction}</small
+                  : kindLabel(item.kind, item.basis)}{#if item.kind !== "export"}<small
+                    >{directionLabels[item.direction || side] ?? item.direction}</small
                   >{:else if item.kind === "export"}<small
                     >{item.files === 1 ? "1 Datei" : `${item.files} Dateien`}</small
                   >{/if}</td
@@ -79,6 +81,20 @@
     {/if}
   {:else}
     <p class="move-note">In der Auswahl gibt es keine PDF-, XML- oder Bilddateien.</p>
+  {/if}
+  {#if preview.unsorted}
+    <label class="move-side"
+      >{preview.unsorted === 1
+        ? "1 Beleg sagt nicht, wozu er gehört. Was ist er?"
+        : `${preview.unsorted} Belege sagen nicht, wozu sie gehören. Was sind sie?`}<select
+        bind:value={side}
+        disabled={busy}
+      >
+        <option value="">Gemischt, später einzeln sortieren</option>
+        <option value="outgoing">Einnahmen: meine Rechnungen an Kunden</option>
+        <option value="incoming">Ausgaben: Rechnungen und Belege von Lieferanten</option>
+      </select></label
+    >
   {/if}
   {#if preview.tables.length}
     <ul class="move-tables" aria-label="Listen im Export">
@@ -130,6 +146,16 @@
 </FormDialog>
 
 <style>
+  .move-side {
+    display: grid;
+    gap: 6px;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+  .move-side select {
+    width: 100%;
+    min-width: 0;
+  }
   .move-counts {
     display: flex;
     flex-wrap: wrap;

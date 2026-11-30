@@ -5,11 +5,11 @@
  */
 import { desktopOnly } from "./hints";
 
-const metadata = import.meta.glob("../../../internal/umzug/quellen/*/quelle.json", {
+const metadata = import.meta.glob("../../../core/umzug/quellen/*/quelle.json", {
   import: "default",
   eager: true,
 }) as Record<string, { id: string; name: string; deadline?: string } & Record<string, unknown>>;
-const texts = import.meta.glob("../../../internal/umzug/quellen/*/anleitung.md", {
+const texts = import.meta.glob("../../../core/umzug/quellen/*/anleitung.md", {
   query: "?raw",
   import: "default",
   eager: true,
@@ -169,7 +169,30 @@ const years = [
 
 type Filter = { year?: string; direction?: string; query?: string };
 
+export function legacyMatches(side: string, query: string) {
+  const text = (query ?? "").trim().toLowerCase();
+  return documents
+    .filter(
+      (doc) =>
+        doc.kind !== "export" &&
+        (!doc.direction || doc.direction === side) &&
+        !(side === "outgoing" && doc.kind === "credit-note") &&
+        (!text ||
+          [doc.number, doc.partner, doc.files[0].name].some((v) => v.toLowerCase().includes(text))),
+    )
+    .map((document) => ({
+      document,
+      paid: "0.00",
+      reasons: [],
+      taxRate: document.tax ? "19" : "",
+    }));
+}
+
 export const migrationHandlers = {
+  "MigrationService.SetArchiveSide": (ids: string[], side: string) => {
+    for (const doc of documents)
+      if (ids.includes(doc.id)) Object.assign(doc, { direction: side, directionBy: "user" });
+  },
   "MigrationService.Overview": () => ({
     sources: sources(),
     years,
@@ -180,7 +203,10 @@ export const migrationHandlers = {
     return documents.filter(
       (doc) =>
         (!filter?.year || doc.date.startsWith(filter.year)) &&
-        (!filter?.direction || doc.direction === filter.direction) &&
+        (!filter?.direction ||
+          (filter.direction === "unsorted"
+            ? !doc.direction && doc.kind !== "export"
+            : doc.direction === filter.direction)) &&
         (!query ||
           [doc.number, doc.partner, doc.files[0].name].some((v) =>
             v.toLowerCase().includes(query),

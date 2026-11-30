@@ -1,0 +1,1 @@
+async function e(e){let t=[],n=e.streamTextContent().getReader();try{for(;;){let{value:e,done:r}=await n.read();if(r)break;t.push(...e.items)}}finally{n.releaseLock()}return{items:t}}export{e as readPageText};

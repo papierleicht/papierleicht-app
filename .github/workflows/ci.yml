@@ -125,6 +125,10 @@ jobs:
         run: npm --prefix frontend run build
       - if: env.BUILD == 'true'
         run: go test ./...
+      - name: Test the shared core module
+        if: env.BUILD == 'true'
+        working-directory: core
+        run: go test ./...
       - name: Build desktop executable
         if: env.BUILD == 'true'
         run: go build -tags production -o bin/papierleicht${{ runner.os == 'Windows' && '.exe' || '' }} .

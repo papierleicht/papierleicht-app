@@ -18,15 +18,17 @@ import type {
   QuoteView,
   ReceivedInvoice,
   RecurringInvoice,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 import type {
   DeletedInvoice,
+  Expense,
+  Income,
   InstallmentPlan,
   Payment,
   PaymentBalance,
   Reminder,
   ReminderProposal,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+} from "../../bindings/papierleicht.de/core/store/models";
 import type {
   BookingReview,
   FinanceEntry,
@@ -34,7 +36,7 @@ import type {
   FinanceReport,
   FinanceYear,
   PaymentBooking,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+} from "../../bindings/papierleicht.de/core/service/models";
 import type { Booking } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/banking/models";
 import * as seed from "./data";
 import { calculate, documentHTML, previewFonts, validate } from "./document";
@@ -42,7 +44,9 @@ import { awaitsInputTaxDecision, countsForInputTax } from "../lib/received";
 import { receivedAttachments } from "./attachments";
 import { desktopOnly } from "./hints";
 import { inspectFile } from "./inspect";
-import { migrationHandlers } from "./migration";
+import { legacyMatches, migrationHandlers } from "./migration";
+import { callModule, editions } from "./editions";
+import { droppedFile } from "./filedrop";
 import {
   addDays,
   cents,
@@ -55,6 +59,7 @@ import {
   parseAmount,
 } from "./money";
 import { emit } from "./events";
+import { paymentMoney } from "../lib/paymentWorkflow";
 import { applyStress, stressMode } from "./stress";
 import appVersion from "../../../version.txt?raw";
 
@@ -76,6 +81,7 @@ const db = structuredClone({
   bookings: seed.bookings,
   payments: seed.payments,
   treatments: seed.treatments,
+  incomes: [] as Income[],
   reminders: seed.reminders,
   reminderSettings: seed.reminderSettings,
   financeSettings: seed.financeSettings,
@@ -174,7 +180,8 @@ function summaries(): InvoiceSummary[] {
       const sent = db.mailLog.find((entry) => entry.documentId === d.id && entry.status === "sent");
       return {
         id: d.id,
-        number: d.number,
+        // Like the app: a draft's number is only a preview.
+        number: d.status === "draft" ? "" : d.number,
         customerId: d.customerId,
         customerName: d.customer.name,
         issueDate: d.issueDate,
@@ -353,6 +360,128 @@ function partyOf(direction: string, id: string) {
   };
 }
 
+/** Payment means the invoice names, as the store reads it. */
+function meansOf(direction: string, id: string): string {
+  if (direction === "outgoing") {
+    const d = db.invoices.find((x) => x.id === id);
+    if (!d) return "";
+    return d.paymentMeansCode || (d.issuerSnapshot ?? db.company).paymentMeansCode || "58";
+  }
+  return db.received.find((x) => x.id === id)?.inspection.paymentMeansCode ?? "";
+}
+
+/** Mirrors store.PaymentCash: the recorded method wins, older entries are derived. */
+function methodOf(p: Payment) {
+  if (p.method === "cash" || p.method === "noncash" || p.method === "offset")
+    return { cash: p.method === "cash", offset: p.method === "offset", derived: false };
+  return {
+    cash: p.source === "manual" && meansOf(p.direction, p.invoiceId) === "10",
+    offset: false,
+    derived: true,
+  };
+}
+
+/**
+ * Cash limits like InvoiceService.CashLimit, for the invoice alone: from
+ * 10.000 € a GwG hint until 09.07.2027, above 10.000 € the Art. 80 warning from
+ * 10.07.2027 on. The demo does not follow linked documents.
+ */
+function cashLimit(direction: string, id: string, extra?: Payment) {
+  const list = [...db.payments, ...(extra ? [extra] : [])]
+    .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
+    .filter((p) => p.currency === "EUR" && methodOf(p).cash)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  for (const received of [true, false]) {
+    const flow = list.filter(
+      (p) => ((direction === "outgoing") === cents(p.amount) > 0) === received,
+    );
+    const total = flow.reduce((sum, p) => sum + Math.abs(cents(p.amount)), 0);
+    let running = 0;
+    for (const p of flow) {
+      running += Math.abs(cents(p.amount));
+      const ban = p.date >= "2027-07-10";
+      if (ban ? running > 1_000_000 : running >= 1_000_000) {
+        return cashNotice("Zu dieser Rechnung", received, total, p.date, p.id);
+      }
+    }
+  }
+  return null;
+}
+
+/** The notice of CashLimit and ExpenseCashLimit, worded for the documents. */
+function cashNotice(scope: string, received: boolean, total: number, date: string, id: string) {
+  const ban = date >= "2027-07-10";
+  const amount = paymentMoney(fixed(total));
+  const way = received ? "bar erhalten" : "bar geleistet";
+  const day = date.split("-").reverse().join(".");
+  const general = ban
+    ? "Seit dem 10.07.2027 dürfen Unternehmen Barzahlungen über 10.000 € nach Art. 80 der Verordnung (EU) 2024/1624 weder entgegennehmen noch leisten, auch nicht verteilt auf verbundene Vorgänge. Es gibt Ausnahmen, etwa für Zahlungen zwischen Privatpersonen oder Einzahlungen in den Räumen einer Bank. Ob das Verbot für dich gilt, prüft papierleicht nicht."
+    : "Für Händler von Gütern gelten bei Barzahlungen ab 10.000 € Sorgfaltspflichten nach § 10 Abs. 6a des Geldwäschegesetzes, etwa die Identifizierung des Vertragspartners. Es gibt Ausnahmen und Besonderheiten. Ob die Pflichten für dich gelten, prüft papierleicht nicht.";
+  return {
+    rule: ban ? "ban" : "due-diligence",
+    received,
+    total: fixed(total),
+    date,
+    paymentId: id,
+    invoices: 1,
+    title: ban ? "Barzahlung über 10.000 €" : "Barzahlungen ab 10.000 €",
+    message: ban
+      ? `${scope} hast du ${amount} ${way}, mehr als 10.000 € ab der Zahlung vom ${day}. ${general}`
+      : `${scope} hast du ${amount} ${way}, die Schwelle von 10.000 € ist mit der Zahlung vom ${day} erreicht. ${general}`,
+    general,
+  };
+}
+
+/** The invoices of the audit data view. */
+function invoiceTable() {
+  return {
+    name: "ausgangsrechnungen",
+    title: "Ausgangsrechnungen",
+    columns: ["Rechnungsnummer", "Rechnungsdatum", "Kunde", "Brutto"],
+    numeric: [false, false, false, true],
+    rows: db.invoices
+      .filter((d) => d.status !== "draft")
+      .map((d) => [
+        d.number,
+        d.issueDate.split("-").reverse().join("."),
+        d.customer.name,
+        calculate(d).totals.gross.replace(".", ","),
+      ]),
+  };
+}
+
+/** The payments of the audit data view, with their way like the export. */
+function paymentTable() {
+  const way = (p: Payment) => {
+    const m = methodOf(p);
+    if (m.offset) return "verrechnet";
+    return (m.cash ? "bar" : "nicht bar") + (m.derived ? " (abgeleitet)" : "");
+  };
+  return {
+    name: "zahlungen",
+    title: "Zahlungen",
+    columns: ["Zahlungs_ID", "Richtung", "Betrag", "Zahlungsdatum", "Quelle", "Zahlungsweg"],
+    numeric: [false, false, true, false, false, false],
+    rows: db.payments.map((p) => [
+      p.id,
+      p.direction === "incoming" ? "Ausgang" : "Eingang",
+      p.amount.replace(".", ","),
+      p.date.split("-").reverse().join("."),
+      p.source,
+      way(p),
+    ]),
+  };
+}
+
+/** Like InvoiceService.ExpenseCashLimit: a receipt paid in cash, alone. */
+function expenseCashLimit(x: Expense) {
+  const total = cents(String(x.gross ?? ""));
+  if (x.paidWith !== "cash" || !x.paidDate || !(total > 0)) return null;
+  const ban = x.paidDate >= "2027-07-10";
+  if (ban ? total <= 1_000_000 : total < 1_000_000) return null;
+  return cashNotice("Zu dieser Ausgabe", false, total, x.paidDate, x.id || "preview");
+}
+
 function balanceOf(direction: string, id: string): PaymentBalance {
   const party = partyOf(direction, id);
   const paid = db.payments
@@ -382,6 +511,7 @@ function balanceOf(direction: string, id: string): PaymentBalance {
       ? fixed(Math.max(0, Math.min(overdue - paid + cents(plan.baselinePaid), remaining)))
       : "",
     planNeedsReview: false,
+    meansCode: meansOf(direction, id),
   };
 }
 
@@ -390,7 +520,8 @@ function overview() {
     ...db.invoices.filter((d) => d.status !== "draft").map((d) => balanceOf("outgoing", d.id)),
     ...db.received.filter((r) => r.status !== "misimport").map((r) => balanceOf("incoming", r.id)),
   ];
-  return { invoices, payments: clone(db.payments) };
+  const methods = Object.fromEntries(db.payments.map((p) => [p.id, methodOf(p)]));
+  return { invoices, payments: clone(db.payments), methods };
 }
 
 function paymentBooking(b: Booking): PaymentBooking {
@@ -412,18 +543,22 @@ function reconcile() {
   const pending: BookingReview[] = [];
   for (const b of db.bookings) {
     if (used.has(b.id) || treated.has(b.id)) continue;
+    const taken = db.incomes
+      .filter((x) => x.bookingId === b.id && !x.cancelledAt)
+      .reduce((sum, x) => sum + cents(x.gross), 0);
+    if (taken && taken >= Math.abs(b.data.amount)) continue;
     const direction = b.data.amount > 0 ? "outgoing" : "incoming";
-    const amount = Math.abs(b.data.amount); // FinTS amounts are in cents
+    const amount = Math.abs(b.data.amount) - taken; // FinTS amounts are in cents
     const text = `${b.data.description ?? ""} ${b.data.counterparty_name ?? ""}`.toLowerCase();
     const suggestions = open
       .filter((invoice) => invoice.direction === direction)
       .map((invoice) => {
         const reasons: string[] = [];
         if (invoice.number && text.includes(invoice.number.toLowerCase()))
-          reasons.push("Rechnungsnummer steht im Verwendungszweck");
-        if (cents(invoice.remaining) === amount) reasons.push("Betrag entspricht dem offenen Rest");
+          reasons.push("Rechnungsnummer");
+        if (cents(invoice.remaining) === amount) reasons.push("Betrag");
         if (invoice.partner && text.includes(invoice.partner.toLowerCase().split(" ")[0]))
-          reasons.push("Name passt zum Zahlenden");
+          reasons.push("Geschäftspartner");
         return { invoice, reasons, certain: reasons.length >= 2 };
       })
       .filter((s) => s.reasons.length > 0)
@@ -433,12 +568,174 @@ function reconcile() {
       remaining: fixed(Math.sign(b.data.amount) * amount),
       suggestions,
       expenses: [],
+      incomes: db.incomes
+        .filter(
+          (x) =>
+            b.data.amount > 0 &&
+            !x.bookingId &&
+            !x.cancelledAt &&
+            (x.paidWith || "bank") === "bank" &&
+            cents(x.gross) <= amount,
+        )
+        .map((x) => ({
+          id: x.id,
+          number: x.number,
+          documentNumber: x.documentNumber ?? "",
+          partner: x.partner,
+          date: x.date,
+          gross: x.gross,
+          reasons: cents(x.gross) === amount ? ["Betrag"] : [],
+        })),
     });
   }
   const other = db.bookings
     .filter((b) => treated.has(b.id))
     .map((b) => ({ booking: paymentBooking(b), treatment: treated.get(b.id)! }));
-  return { other, automatic: 0, pending, overview: overview() };
+  return { other, automatic: 0, pending, incomes: [...db.incomes], overview: overview() };
+}
+
+// The journal of the demo, from the same data as the lists.
+function journal(from: string, to: string) {
+  const inside = (date: string) => date >= from && date <= to;
+  const balances = new Map(overview().invoices.map((b) => [b.id, b]));
+  const account = (id?: string) => db.bookings.find((b) => b.id === id)?.accountId ?? "";
+  const base = {
+    text: "",
+    number: "",
+    currency: "EUR",
+    parts: null as { refId: string; number: string; partner: string; amount: string }[] | null,
+    proof: "document",
+    refId: "",
+    direction: "",
+    bookingId: "",
+    account: "",
+  };
+  // The payments of one bank booking are one movement of money.
+  const payment = (p: Payment) => {
+    const b = balances.get(p.invoiceId);
+    const out = p.direction === "incoming";
+    const amount = fixed((out ? -1 : 1) * cents(p.amount));
+    return {
+      ...base,
+      key: `payment:${p.id}`,
+      kind: "payment",
+      id: p.id,
+      refId: p.invoiceId,
+      direction: p.direction,
+      bookingId: p.bookingId ?? "",
+      account: account(p.bookingId),
+      date: p.date,
+      partner: b?.partner ?? "",
+      number: b?.number ?? "",
+      text: p.reason,
+      group: out ? "out" : "in",
+      category: out ? "Eingangsrechnung" : "Kundenrechnung",
+      amount,
+      currency: p.currency,
+      parts: [{ refId: p.invoiceId, number: b?.number ?? "", partner: b?.partner ?? "", amount }],
+    };
+  };
+  const merged = new Map<string, ReturnType<typeof payment>>();
+  const payments: ReturnType<typeof payment>[] = [];
+  for (const p of db.payments.filter((p) => !p.revokedAt && inside(p.date))) {
+    const entry = payment(p);
+    const first = p.bookingId ? merged.get(`${p.bookingId}|${p.direction}`) : undefined;
+    if (!first) {
+      if (p.bookingId) merged.set(`${p.bookingId}|${p.direction}`, entry);
+      payments.push(entry);
+      continue;
+    }
+    first.amount = fixed(cents(first.amount) + cents(entry.amount));
+    first.parts.push(...entry.parts);
+    first.text = `auf ${first.parts.length} Rechnungen aufgeteilt`;
+    if (!first.number.split(", ").includes(entry.number)) first.number += `, ${entry.number}`;
+    if (!first.partner.split(", ").includes(entry.partner)) first.partner += `, ${entry.partner}`;
+  }
+  return [
+    ...payments,
+    ...db.incomes
+      .filter((x) => !x.cancelledAt && inside(x.date))
+      .map((x) => ({
+        ...base,
+        key: `income:${x.id}`,
+        kind: "income",
+        id: x.id,
+        bookingId: x.bookingId,
+        account: account(x.bookingId) || (x.paidWith === "cash" ? "bar" : "per Bank"),
+        date: x.date,
+        partner: x.partner,
+        number: x.documentNumber || x.number,
+        text: x.note ?? "",
+        group: x.kind === "refund" || x.kind === "return" ? "out" : "in",
+        category: "Einnahme ohne Rechnung",
+        amount: x.gross,
+        proof: x.fileSum || x.legacyId ? "document" : x.selfProof ? "self" : "",
+      })),
+    ...db.treatments
+      .filter((t) => t.kind)
+      .map((t) => ({ t, b: db.bookings.find((b) => b.id === t.bookingId) }))
+      .filter(({ b }) => b && inside(b.data.booking_date))
+      .map(({ t, b }) => ({
+        ...base,
+        key: `booking:${b!.id}`,
+        kind: "treatment",
+        id: b!.id,
+        bookingId: b!.id,
+        account: b!.accountId,
+        date: b!.data.booking_date,
+        partner: b!.data.counterparty_name ?? "",
+        text: t.note || b!.data.description || "",
+        group: t.kind === "vat" ? (b!.data.amount > 0 ? "in" : "out") : "other",
+        category: t.kind === "vat" ? "Umsatzsteuer (Finanzamt)" : "Sonstiges",
+        amount: fixed(b!.data.amount),
+        proof: "statement",
+      })),
+    ...reconcile()
+      .pending.filter((r) => inside(r.booking.data.booking_date))
+      .map((r) => ({
+        ...base,
+        key: `booking:${r.booking.id}`,
+        kind: "open",
+        id: r.booking.id,
+        bookingId: r.booking.id,
+        account: r.booking.accountId,
+        date: r.booking.data.booking_date,
+        partner: r.booking.data.counterparty_name ?? "",
+        text: r.booking.data.description ?? "",
+        group: "open",
+        category: "Nicht zugeordnet",
+        amount: r.remaining,
+        proof: "",
+      })),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+}
+
+// Incomes without an invoice live in the demo's memory only.
+function saveIncome(upload: { income: Income }): Income {
+  const x = upload.income;
+  const booking = db.bookings.find((b) => b.id === x.bookingId);
+  if (x.bookingId && (!booking || booking.data.amount <= 0))
+    throw new Error("Bankumsatz nicht gefunden.");
+  const date = booking?.data.booking_date ?? x.date;
+  if (!date) throw new Error("Gib an, wann das Geld kam.");
+  const gross = Number(x.gross);
+  const rate = { "19": 19, "7": 7 }[x.taxRate] ?? 0;
+  const net = Math.round((gross * 10000) / (100 + rate)) / 100;
+  const stored: Income = {
+    ...x,
+    id: newID("inc"),
+    number: `E-2026-${String(db.incomes.length + 1).padStart(4, "0")}`,
+    date,
+    taxDate: x.taxDate || date,
+    gross: gross.toFixed(2),
+    net: net.toFixed(2),
+    tax: (gross - net).toFixed(2),
+    bookingAmount: booking ? (booking.data.amount / 100).toFixed(2) : "",
+    fileSum: x.attachmentName ? "demo" : "",
+    createdAt: now(),
+  };
+  db.incomes.unshift(stored);
+  return stored;
 }
 
 function recordPayment(p: Payment): Payment {
@@ -454,6 +751,11 @@ function recordPayment(p: Payment): Payment {
     currency: p.currency || "EUR",
     date: p.date || booking?.data.booking_date || day(),
     source: p.source || "manual",
+    method:
+      p.method ||
+      ((p.source || "manual") === "manual" && meansOf(p.direction, p.invoiceId) === "10"
+        ? "cash"
+        : "noncash"),
     bookingId: p.bookingId || "",
     reason: p.reason || "",
     createdAt: now(),
@@ -485,7 +787,9 @@ function proposal(id: string): ReminderProposal {
       ? addDays(d.dueDate, settings.waitDays)
       : "";
   const fee = cents(settings.fee) || 0;
-  const eligible = d.status !== "draft" && cents(balance.remaining) > 0 && history.length < 3;
+  const overdue = d.dueDate !== "" && d.dueDate < today;
+  const eligible =
+    d.status !== "draft" && overdue && cents(balance.remaining) > 0 && history.length < 3;
   return {
     today,
     invoiceId: id,
@@ -497,7 +801,9 @@ function proposal(id: string): ReminderProposal {
       ? ""
       : history.length >= 3
         ? "Alle drei Mahnstufen sind schon erstellt."
-        : "Die Rechnung ist komplett bezahlt.",
+        : cents(balance.remaining) > 0
+          ? "Die Rechnung ist noch nicht fällig."
+          : "Die Rechnung ist komplett bezahlt.",
     due: eligible && nextDate !== "" && nextDate <= today,
     complete: cents(balance.remaining) <= 0,
     level,
@@ -575,7 +881,7 @@ function quoteView(q: Quote): QuoteView {
     totals: calc.totals,
     lineTotals: calc.lineTotals,
     validation,
-    ...(invoice ? { invoiceNumber: invoice.number } : {}),
+    ...(invoice && invoice.status !== "draft" ? { invoiceNumber: invoice.number } : {}),
   };
 }
 
@@ -627,7 +933,8 @@ function quoteSummaries(): QuoteSummary[] {
       status: q.status,
       gross: calculate(q.document).totals.gross,
       invoiceId: q.invoiceId ?? "",
-      invoiceNumber: db.invoices.find((d) => d.id === q.invoiceId)?.number ?? "",
+      invoiceNumber:
+        db.invoices.find((d) => d.id === q.invoiceId && d.status !== "draft")?.number ?? "",
       updatedAt: q.updatedAt,
     }));
 }
@@ -1103,6 +1410,9 @@ const datevCharts: Record<string, typeof seed.datevSettings.accounts> = {
     },
     expense: "6850",
     bank: "1800",
+    cashReceived: "",
+    cashPaid: "",
+    offset: "",
     debtor: "10000",
     creditor: "70000",
   },
@@ -1121,6 +1431,9 @@ function datevAccounts(chart: string, length: number) {
     revenue,
     expense: pad(base.expense),
     bank: pad(base.bank),
+    cashReceived: "",
+    cashPaid: "",
+    offset: "",
     debtor: "1" + "0".repeat(length),
     creditor: "7" + "0".repeat(length),
   };
@@ -1132,11 +1445,76 @@ function datevPreview(from: string, to: string) {
   const received = db.received.filter(
     (r) => r.status === "active" && r.inspection.issueDate && inRange(r.inspection.issueDate),
   );
-  const payments = db.payments.filter((p) => !p.revokedAt && inRange(p.date)).length;
+  const inPeriod = db.payments.filter((p) => !p.revokedAt && inRange(p.date));
   const settings = clone(db.datevSettings);
+  // Cash goes to the cash account of its direction, or stays out with a note.
+  const cashOut = inPeriod.filter((p) => {
+    if (!methodOf(p).cash) return false;
+    const received = (p.direction === "outgoing") === Number(p.amount) > 0;
+    return !(received ? settings.accounts.cashReceived : settings.accounts.cashPaid);
+  });
+  const cashIn = inPeriod.filter((p) => methodOf(p).cash && !cashOut.includes(p));
+  const offsetEntry = (p: Payment) => ({ ...cashEntry(p), note: "manuell erfasst, verrechnet" });
+  // Offsets moved no money: their own account, or no booking with a note.
+  const offsets = inPeriod.filter((p) => methodOf(p).offset);
+  const payments =
+    inPeriod.length - cashOut.length - (settings.accounts.offset ? 0 : offsets.length);
+  const cashEntry = (p: Payment) => ({
+    kind: "payment",
+    id: p.id,
+    date: p.date,
+    label: `Zahlung zu ${partyOf(p.direction, p.invoiceId).number}`,
+    amount: p.amount,
+    note: "manuell erfasst, bar",
+  });
+  const cashIssues = settings.includePayments
+    ? [
+        ...(cashOut.length
+          ? [
+              {
+                code: "payment_cash",
+                severity: "review",
+                message:
+                  "Bar bezahlte Rechnungen und bare Einnahmen stehen ohne Zahlungsbuchung im Export, weil das Geld nicht über das Bankkonto lief. Deine Kanzlei bucht sie aus den Kassenaufzeichnungen oder auf Privat. Soll der Export sie buchen, trage mit deiner Kanzlei ein Gegenkonto für Barzahlungen ein.",
+                entries: cashOut.map(cashEntry),
+              },
+            ]
+          : []),
+        ...(cashIn.length
+          ? [
+              {
+                code: "payment_cash_account",
+                severity: "review",
+                message:
+                  "Barzahlungen sind gegen das Gegenkonto für bar erhaltene oder bar geleistete Zahlungen aus deinen Einstellungen gebucht, nicht gegen das Bankkonto. Ob das Konto passt und ob die Kanzlei sie nicht schon aus den Kassenaufzeichnungen bucht, klärst du mit ihr.",
+                entries: cashIn.map(cashEntry),
+              },
+            ]
+          : []),
+        ...(offsets.length
+          ? [
+              settings.accounts.offset
+                ? {
+                    code: "payment_offset_account",
+                    severity: "review",
+                    message:
+                      "Verrechnete Zahlungen sind gegen das Gegenkonto für verrechnete Zahlungen aus deinen Einstellungen gebucht, nicht gegen das Bankkonto. Ob das Konto passt und ob die Kanzlei die Verrechnung nicht schon selbst bucht, klärst du mit ihr.",
+                    entries: offsets.map(offsetEntry),
+                  }
+                : {
+                    code: "payment_offset",
+                    severity: "review",
+                    message:
+                      "Verrechnete Zahlungen stehen ohne Zahlungsbuchung im Export, weil kein Geld geflossen ist: Der Betrag wurde mit einer Gegenforderung oder einer Gegenleistung ausgeglichen. Deine Kanzlei bucht die Verrechnung. Soll der Export sie buchen, trage mit deiner Kanzlei ein Gegenkonto für verrechnete Zahlungen ein.",
+                    entries: offsets.map(offsetEntry),
+                  },
+            ]
+          : []),
+      ]
+    : [];
   const issues =
     settings.consultantNumber && settings.clientNumber
-      ? []
+      ? cashIssues
       : [
           {
             code: "numbers",
@@ -1150,7 +1528,7 @@ function datevPreview(from: string, to: string) {
     from,
     to,
     fiscalYearStart: `${from.slice(0, 4)}-${String(settings.fiscalYearStartMonth).padStart(2, "0")}-01`,
-    ready: issues.length === 0,
+    ready: !issues.some((i) => i.severity === "blocking"),
     bookings: invoices.length + received.length + (settings.includePayments ? payments : 0),
     invoices: invoices.filter((d) => d.kind !== "credit-note").length,
     creditNotes: invoices.filter((d) => d.kind === "credit-note").length,
@@ -1304,7 +1682,11 @@ const handlers: Record<string, Handler> = {
     draft: newDraft(),
   }),
   "InvoiceService.ApplicationLists": lists,
-  "InvoiceService.SetUnsavedChanges": () => undefined,
+  "WindowService.SetUnsavedChanges": () => undefined,
+  // The demo is the app without editions, so it has no modules either.
+  "EditionService.Editions": editions,
+  "EditionService.DroppedFile": droppedFile,
+  "InvoiceService.CallModule": callModule,
   "InvoiceService.CompleteSetup": (c: Company) => (db.company = { ...c, setupCompleted: true }),
   "InvoiceService.SaveCompany": (c: Company) => {
     if (!c.name.trim()) throw new Error("Der Name deines Unternehmens fehlt. Trag ihn ein.");
@@ -1349,6 +1731,8 @@ const handlers: Record<string, Handler> = {
       );
     db.customers = db.customers.filter((c) => c.id !== id);
   },
+  // The demo brings no modules, so nothing refers to a record.
+  "InvoiceService.UsedBy": () => [],
   "InvoiceService.SaveProduct": (p: Product) => {
     if (!p.name.trim()) throw new Error("Die Bezeichnung des Artikels fehlt. Trag sie ein.");
     const stored = { ...p, updatedAt: now() };
@@ -1455,7 +1839,10 @@ const handlers: Record<string, Handler> = {
   },
   "InvoiceService.SetPurchasePrices": (
     id: string,
-    prices: Record<string, { price: string; source: string; sourceLabel: string }>,
+    prices: Record<
+      string,
+      { price: string; source?: { kind: string; id: string; label?: string } | null }
+    >,
   ) => {
     const d = find(db.invoices, id, "Rechnung");
     if (d.status === "draft")
@@ -1464,8 +1851,8 @@ const handlers: Record<string, Handler> = {
       const next = prices[line.id];
       if (!next) continue;
       line.purchasePrice = next.price.replace(",", ".") || undefined;
-      line.purchaseSource = next.source || undefined;
-      line.purchaseSourceLabel = next.source ? next.sourceLabel : undefined;
+      if (next.source?.kind && next.source.id) line.purchaseLink = next.source;
+      else delete line.purchaseLink;
     }
   },
   // Receipts a purchase price can come from, with the invoices using them.
@@ -1473,20 +1860,20 @@ const handlers: Record<string, Handler> = {
     const uses: Record<string, string[]> = {};
     for (const d of db.invoices)
       for (const line of d.lines ?? [])
-        if (line.purchaseSource)
-          (uses[line.purchaseSource] ??= []).push(d.status === "draft" ? "Entwurf" : d.number);
+        if (line.purchaseLink)
+          (uses[`${line.purchaseLink.kind}:${line.purchaseLink.id}`] ??= []).push(
+            d.status === "draft" ? "Entwurf" : d.number,
+          );
     // The demo records no receipts; two sample purchases show how linking works.
     return [
       ["demo-ankauf-2", "B-2026-0012", "Ankauf von Privat · Jana Weber", "2026-10-28", "3800.00"],
       ["demo-ankauf-1", "B-2026-0009", "Ankauf von Privat · Tom Schulz", "2026-10-14", "950.00"],
     ].map(([id, number, partner, date, gross]) => ({
-      source: `expense:${id}`,
-      kind: "expense",
+      link: { kind: "expense", id, label: `Beleg ${number} · ${partner}` },
       number,
       partner,
       date,
       gross,
-      label: `Beleg ${number} · ${partner}`,
       usedBy: uses[`expense:${id}`] ?? [],
     }));
   },
@@ -1580,6 +1967,9 @@ const handlers: Record<string, Handler> = {
     throw desktopOnly("der DATEV-Export als Datei");
   },
   "InvoiceService.OpenDatevExportFolder": () => {
+    throw desktopOnly("das Öffnen des Exportordners");
+  },
+  "InvoiceService.ShowExport": () => {
     throw desktopOnly("das Öffnen des Exportordners");
   },
 
@@ -1710,6 +2100,9 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.DeleteReceivedMisimport": (id: string) => {
     db.received = db.received.filter((r) => r.id !== id);
   },
+  "InvoiceService.DeleteReceived": (id: string) => {
+    db.received = db.received.filter((r) => r.id !== id);
+  },
   "InvoiceService.ExpenseCategories": () => [
     { id: "buero", label: "Büro und Material", hint: "", zeile: "", kz: "" },
     { id: "software", label: "Software und Lizenzen", hint: "", zeile: "", kz: "" },
@@ -1754,9 +2147,91 @@ const handlers: Record<string, Handler> = {
 
   // Payments and bank reconciliation
   "InvoiceService.Payments": overview,
+  "InvoiceService.Journal": journal,
+  "InvoiceService.JournalTasks": () =>
+    journal("0001-01-01", "9999-12-31").filter(
+      (e) => e.kind === "open" || (!e.proof && e.kind === "income"),
+    ),
+  "InvoiceService.SaveIncome": saveIncome,
+  "InvoiceService.JournalSince": () =>
+    Math.min(
+      ...[...db.invoices.map((d) => d.issueDate), ...db.bookings.map((b) => b.data.booking_date)]
+        .filter(Boolean)
+        .map((date) => Number(String(date).slice(0, 4))),
+      new Date().getFullYear(),
+    ),
+  "InvoiceService.IncomeCashLimit": () => null,
+  "InvoiceService.BookingsForIncome": (id: string) => {
+    const x = find(db.incomes, id, "Einnahme");
+    return reconcile()
+      .pending.filter((r) => r.booking.data.amount > 0 && r.remaining === x.gross)
+      .map((r) => r.booking);
+  },
+  "InvoiceService.AssignBookingToIncome": (bookingId: string, id: string) => {
+    const booking = find(db.bookings, bookingId, "Bankumsatz");
+    return Object.assign(find(db.incomes, id, "Einnahme"), {
+      bookingId,
+      bookingAmount: (booking.data.amount / 100).toFixed(2),
+      date: booking.data.booking_date,
+    });
+  },
+  "InvoiceService.Incomes": () => [...db.incomes],
+  "InvoiceService.CancelIncome": (id: string, reason: string) => {
+    const x = find(db.incomes, id, "Einnahme");
+    x.cancelledAt = now();
+    x.cancelReason = reason;
+    return x;
+  },
+  "InvoiceService.AttachIncomeFile": (id: string, name: string, type: string) =>
+    Object.assign(find(db.incomes, id, "Einnahme"), {
+      attachmentName: name,
+      attachmentType: type,
+      fileSum: "demo",
+    }),
+  "InvoiceService.OpenIncomeFile": () => {
+    throw desktopOnly("das Öffnen gespeicherter Belege");
+  },
+  "InvoiceService.ConfirmIncomeProof": (id: string, note: string, reason: string) => {
+    const x = find(db.incomes, id, "Einnahme");
+    return Object.assign(x, {
+      note: x.note || note,
+      selfProof: true,
+      proofReason: reason,
+      proofAt: now(),
+    });
+  },
+  "InvoiceService.ReadMail": () => {
+    throw desktopOnly("das Lesen von E-Mails");
+  },
+  "InvoiceService.MailInvoice": () => {
+    throw desktopOnly("das Lesen von E-Mails");
+  },
+  "InvoiceService.LegacyPDF": () => "",
+  "InvoiceService.ReceivedPDF": () => "",
+  "InvoiceService.SuggestFromText": () => ({
+    number: "",
+    date: "",
+    partner: "",
+    gross: "",
+    taxRate: "",
+    side: "",
+  }),
+  "InvoiceService.LegacyMatches": (side: string, _booking: string, query: string) =>
+    legacyMatches(side, query),
   "InvoiceService.ReconcilePayments": reconcile,
   "InvoiceService.PaymentBookings": () => db.bookings.map(paymentBooking),
   "InvoiceService.RecordPayment": recordPayment,
+  "InvoiceService.CashLimit": (direction: string, id: string) => cashLimit(direction, id),
+  "InvoiceService.CashLimitPreview": (p: Payment) =>
+    p.method === "cash" && p.date && Number(p.amount)
+      ? cashLimit(p.direction, p.invoiceId, {
+          ...p,
+          id: "preview",
+          createdAt: "9999",
+          revokedAt: "",
+          amount: String(p.amount),
+        })
+      : null,
   "InvoiceService.RevokePayment": (id: string, reason: string) => {
     const p = find(db.payments, id, "Zahlung");
     p.revokedAt = now();
@@ -1772,6 +2247,15 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.ImportPaymentCSV": () => {
     throw desktopOnly("der Import von Kontoauszügen als CSV-Datei");
   },
+  "InvoiceService.ImportPaymentCSVWith": () => {
+    throw desktopOnly("der Import von Kontoauszügen als CSV-Datei");
+  },
+  "InvoiceService.RemovePaymentBooking": () => {
+    throw desktopOnly("das Entfernen importierter Bankumsätze");
+  },
+  "InvoiceService.ExpenseCashLimit": expenseCashLimit,
+  "InvoiceService.BookingsForExpense": () => [],
+  "InvoiceService.SimilarExpenses": () => [],
   "InvoiceService.InstallmentPlan": (id: string) =>
     db.plans.find((p) => p.invoiceId === id) ?? {
       invoiceId: id,
@@ -1930,6 +2414,7 @@ const handlers: Record<string, Handler> = {
     files: 0,
     head: "",
     anchors: 1,
+    replaced: 0,
     checkedAt: now(),
     lastAnchor: "2026-10-29T08:00:00Z",
     problems: [],
@@ -1951,21 +2436,9 @@ const handlers: Record<string, Handler> = {
   ],
   "AuditService.Tables": () => [
     { name: "ausgangsrechnungen", title: "Ausgangsrechnungen", rows: db.invoices.length },
+    { name: "zahlungen", title: "Zahlungen", rows: db.payments.length },
   ],
-  "AuditService.Table": () => ({
-    name: "ausgangsrechnungen",
-    title: "Ausgangsrechnungen",
-    columns: ["Rechnungsnummer", "Rechnungsdatum", "Kunde", "Brutto"],
-    numeric: [false, false, false, true],
-    rows: db.invoices
-      .filter((d) => d.status !== "draft")
-      .map((d) => [
-        d.number,
-        d.issueDate.split("-").reverse().join("."),
-        d.customer.name,
-        calculate(d).totals.gross.replace(".", ","),
-      ]),
-  }),
+  "AuditService.Table": (name: string) => (name === "zahlungen" ? paymentTable() : invoiceTable()),
   "AuditService.SaveTable": () => {
     throw desktopOnly("das Speichern von Dateien");
   },

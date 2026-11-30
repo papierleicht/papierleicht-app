@@ -1,4 +1,7 @@
-import type { PaymentBalance } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+import type {
+  PaymentBalance,
+  PaymentMethod,
+} from "../../bindings/papierleicht.de/core/store/models";
 import { dateLabel } from "./format.ts";
 
 export function paymentMoney(amount: string | number, currency = "EUR"): string {
@@ -22,7 +25,7 @@ export function paymentTitle(balance: PaymentBalance): string {
   if (balance.state === "bezahlt") return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
   if (balance.state === "gutschrift-offen") return "Gutschrift fehlt";
-  if (balance.credit) return "Auszuzahlen";
+  if (balance.credit) return balance.direction === "incoming" ? "Erstattung offen" : "Auszuzahlen";
   if (balance.state === "überfällig")
     return balance.installments ? "Rate überfällig" : "Überfällig";
   if (balance.installments) return "Ratenzahlung";
@@ -39,8 +42,56 @@ export function paymentDescription(balance: PaymentBalance): string {
     return `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Gutschrift ausgeglichen`;
   if (balance.state === "gutschrift-offen")
     return `${paymentMoney(balance.awaitingCredit ?? 0, balance.currency)} erstattet`;
-  if (balance.credit) return `${paymentMoney(balance.remaining, balance.currency)} an den Kunden`;
+  if (balance.credit)
+    return `${paymentMoney(balance.remaining, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
   if (balance.installments && balance.nextDate)
     return `${paymentMoney(balance.nextAmount, balance.currency)} ${balance.state === "überfällig" ? "fällig seit" : "am"} ${dateLabel(balance.nextDate)}`;
   return `${paymentMoney(collectable(balance), balance.currency)} offen`;
+}
+
+/** Payment means code (BT-81) of cash. */
+export const meansCash = "10";
+
+/** The ways a payment can be made, as the form offers them. */
+export const paymentWays = [
+  { id: "cash", label: "Bar", hint: "Bargeld erhalten oder ausgezahlt." },
+  {
+    id: "noncash",
+    label: "Nicht bar",
+    hint: "Überweisung, Lastschrift, Karte oder ein anderer Zahlungsdienst.",
+  },
+  {
+    id: "offset",
+    label: "Verrechnet",
+    hint: "Mit einer Gegenforderung oder Gegenleistung ausgeglichen, ohne Geldfluss.",
+  },
+] as const;
+
+/** A way the form offers: cash, not cash or settled by offset. */
+export type PaymentWay = (typeof paymentWays)[number]["id"];
+
+/** The way a new payment starts with: cash if the invoice asks for cash. */
+export function defaultPaymentWay(balance: PaymentBalance | null): PaymentWay {
+  return balance?.meansCode === meansCash ? "cash" : "noncash";
+}
+
+/** How the payment list names the way of a payment, saying when it is derived. */
+export function paymentWayLabel(method: PaymentMethod | undefined): string {
+  if (!method) return "";
+  if (method.offset) return "verrechnet";
+  if (!method.derived) return method.cash ? "bar" : "nicht bar";
+  return method.cash
+    ? "bar (abgeleitet: Zahlungsart der Rechnung ist Barzahlung)"
+    : "nicht bar (ohne Angabe erfasst)";
+}
+
+/** The part of the payments settled by offset, as a plain decimal; "" if none. */
+export function offsetTotal(
+  payments: { id: string; amount: string; revokedAt?: string }[],
+  methods: Record<string, PaymentMethod | undefined>,
+): string {
+  const cents = payments
+    .filter((p) => !p.revokedAt && methods[p.id]?.offset)
+    .reduce((sum, p) => sum + Math.round(Number(p.amount) * 100), 0);
+  return cents ? (cents / 100).toFixed(2) : "";
 }

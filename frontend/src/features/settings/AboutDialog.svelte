@@ -4,6 +4,7 @@
   import catalog from "../../lib/license-catalog.json";
   import notices from "../../../../docs/third-party-notices.md?raw";
   import ReleaseNotesDialog from "../updates/ReleaseNotesDialog.svelte";
+  import Slot from "../../editions/Slot.svelte";
   import * as UpdateAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/updateservice";
   import type { VersionNotes } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   let { onclose }: { onclose: () => void } = $props();
@@ -72,6 +73,7 @@
       topic="plus"
       text="Mit Plus kannst du optional Konten per FinTS abrufen, dein Änderungsprotokoll extern bestätigen lassen und bekommst Software-Support per E-Mail."
     />
+    <Slot name="about.notice" />
     <div class="about-actions">
       <button type="button" class="secondary" onclick={showReleaseNotes}>Versionshinweise</button>
       <button type="button" class="secondary" onclick={() => (licenses = true)}
@@ -80,8 +82,11 @@
     </div>
   {/if}
   {#snippet footer()}
-    {#if licenses}<button type="button" class="secondary" onclick={() => (licenses = false)}
-        >Zurück</button
+    {#if licenses}<button
+        type="button"
+        class="secondary"
+        data-back
+        onclick={() => (licenses = false)}>Zurück</button
       >{/if}
     <button type="button" class="secondary" onclick={onclose}>Schließen</button>
   {/snippet}

@@ -1,4 +1,4 @@
-// Generate fixtures first: E_RECHNUNG_STUDIO_QR_TEST_OUTPUT="$PWD/tmp/qr-preview" go test ./internal/app -run TestPaymentQRDisplaySettings
+// Generate fixtures first: E_RECHNUNG_STUDIO_QR_TEST_OUTPUT="$PWD/tmp/qr-preview" go -C core test ./service -run TestPaymentQRDisplaySettings
 const fs = require("fs");
 const path = require("path");
 const assert = require("assert/strict");

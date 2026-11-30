@@ -10,8 +10,10 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/mail"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -21,6 +23,7 @@ import (
 	"time"
 
 	"github.com/zalando/go-keyring"
+	"papierleicht.de/core/model"
 	"papierleicht.de/e-rechnung-studio/internal/entitlement"
 )
 
@@ -84,15 +87,25 @@ func (SystemVault) Delete(id string) error {
 type Config struct {
 	// ServerURL and PublicKey are required; without them Status reports
 	// Configured=false and every call fails with ErrNotConfigured.
-	ServerURL  string
-	PublicKey  ed25519.PublicKey
-	ManageURL  string
-	DeviceName string
+	ServerURL string
+	PublicKey ed25519.PublicKey
+	// RetiredKeys recognize receipts from before a key change. They never
+	// make a receipt or an entitlement valid.
+	RetiredKeys []RetiredKey
+	ManageURL   string
+	DeviceName  string
 	// DataDir holds the non-secret device ID.
 	DataDir string
 	Vault   Vault
 	HTTP    *http.Client
 	Now     func() time.Time
+}
+
+// RetiredKey is a former key of the account server and the time it was
+// replaced.
+type RetiredKey struct {
+	Key   ed25519.PublicKey
+	Until time.Time
 }
 
 var ErrNotConfigured = errors.New("Die Konto-Anmeldung ist in dieser Version nicht eingerichtet.")
@@ -213,6 +226,46 @@ func (m *Manager) OnChange(fn func(Status)) {
 func (m *Manager) DeviceID() string { return m.deviceID }
 
 func (m *Manager) DeviceName() string { return m.cfg.DeviceName }
+
+// PublicKey is the key the account server signs with; nil when none is set.
+func (m *Manager) PublicKey() ed25519.PublicKey { return slices.Clone(m.cfg.PublicKey) }
+
+// SignedIn reports whether Call can send requests: the account is set up
+// and this device holds a session token. It never touches the network.
+func (m *Manager) SignedIn() bool {
+	_, err := m.authToken()
+	return err == nil
+}
+
+// serverPath reports whether path stays on the account server: an absolute
+// path with an optional query, never a URL of its own ("//host" included).
+func serverPath(path string) bool {
+	_, err := url.ParseRequestURI(path)
+	return err == nil && strings.HasPrefix(path, "/") && !strings.HasPrefix(path, "//") && !strings.ContainsAny(path, `\#`)
+}
+
+// Call sends a JSON request to path on the account server with the session
+// token, the way the manager's own authenticated calls do, and decodes the
+// JSON answer into out (nil: ignore it). path is a path of the account
+// server, beginning with "/", with an optional query. Without a session it
+// fails without network access. An answer of the server that is not a
+// success is an *APIError; a rejected token (401) carries the message the
+// app shows for an expired sign-in. Network failures and server errors wrap
+// ErrOffline.
+func (m *Manager) Call(ctx context.Context, method, path string, in, out any) error {
+	if !serverPath(path) {
+		return fmt.Errorf("Ungültiger Pfad für den Kontoserver: %q", path)
+	}
+	token, err := m.authToken()
+	if err != nil {
+		return err
+	}
+	err = m.client.json(ctx, method, path, token, in, out)
+	if api := (*APIError)(nil); errors.As(err, &api) && api.Status == http.StatusUnauthorized {
+		return &APIError{Status: api.Status, Message: sessionExpired, Plan: api.Plan}
+	}
+	return err
+}
 
 func (m *Manager) load() {
 	raw, err := m.cfg.Vault.Get(sessionKey)
@@ -634,10 +687,14 @@ func (m *Manager) forgetSession() (Status, error) {
 	return m.changed(), nil
 }
 
+// sessionExpired is what an authenticated call reports when the server
+// rejects the token.
+const sessionExpired = "Deine Anmeldung ist abgelaufen. Melde dich bitte noch einmal mit einem E-Mail-Code an."
+
 func (m *Manager) authError(err error) error {
 	switch StatusOf(err) {
 	case http.StatusUnauthorized:
-		return errors.New("Deine Anmeldung ist abgelaufen. Melde dich bitte noch einmal mit einem E-Mail-Code an.")
+		return errors.New(sessionExpired)
 	case http.StatusPaymentRequired:
 		return errors.New("Die verschlüsselte Sicherung gehört zum Backup-Zusatz von papierleicht Plus. Für dein Konto ist er nicht gebucht.")
 	}
@@ -740,13 +797,7 @@ func (m *Manager) AnchorAudit(ctx context.Context, seq int64, hash string) (Audi
 }
 
 // StoredReceipt is one entry of the server's list of receipts.
-type StoredReceipt struct {
-	DeviceID string    `json:"deviceId"`
-	Seq      int64     `json:"seq"`
-	Hash     string    `json:"hash"`
-	At       time.Time `json:"at"`
-	Receipt  string    `json:"receipt"`
-}
+type StoredReceipt = model.StoredAuditReceipt
 
 // AuditReceipts returns the server's list for all devices of the account. It
 // needs a sign-in, not an active plan.
@@ -759,9 +810,19 @@ func (m *Manager) AuditReceipts(ctx context.Context) ([]StoredReceipt, error) {
 	return receipts, m.authError(err)
 }
 
-// CheckAuditReceipt verifies a receipt's signature.
+// CheckAuditReceipt verifies a receipt's signature. A receipt from before a
+// key change is recognized, but comes with model.ErrReplacedKey.
 func (m *Manager) CheckAuditReceipt(receipt string) (entitlement.Anchor, error) {
-	return entitlement.VerifyAnchor(m.cfg.PublicKey, receipt)
+	a, err := entitlement.VerifyAnchor(m.cfg.PublicKey, receipt)
+	if !errors.Is(err, entitlement.ErrSignature) {
+		return a, err
+	}
+	for _, k := range m.cfg.RetiredKeys {
+		if old, oldErr := entitlement.VerifyAnchor(k.Key, receipt); oldErr == nil && time.Unix(old.At, 0).Before(k.Until) {
+			return old, model.ErrReplacedKey
+		}
+	}
+	return a, err
 }
 
 func (m *Manager) CancelBackupDeletion(ctx context.Context) error {

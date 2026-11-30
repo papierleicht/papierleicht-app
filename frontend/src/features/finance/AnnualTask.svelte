@@ -1,10 +1,10 @@
 <script lang="ts">
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     EURView,
     TaxSetup,
     VATReturnView,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { yearsLabel } from "../../lib/expenses";

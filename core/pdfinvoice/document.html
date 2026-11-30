@@ -1,0 +1,30 @@
+<html lang="de"><body>
+<footer class="pagefooter"><table><colgroup><col data-width="33*"/><col data-width="34*"/><col data-width="33*"/></colgroup><tr>
+{{range .Footer}}<td>{{range $i, $line := .}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</td>{{end}}
+</tr></table></footer>
+<table class="invoice-head"><colgroup><col data-width="72*"/><col data-width="28*"/></colgroup><tr><td>
+<p class="eyebrow">{{eyebrow .Title}}</p>
+{{with .Heading}}<h1{{if .Compact}} class="seller-compact"{{end}}>{{.Title}}</h1>{{if .Subtitle}}<p class="seller-subtitle">{{.Subtitle}}</p>{{end}}{{end}}<p class="sender">{{range $i, $line := .Sender}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</p>
+</td><td class="identity">{{if .Logo}}<div class="invoice-logo"><p><img {{.Logo}}/></p></div>{{if .Number}}<p>{{.Number}}</p>{{end}}{{else}}{{.Number}}{{end}}</td></tr></table>
+{{if .RecipientName}}<div class="recipient"><p class="return-address">{{.Return}}</p>
+<p class="recipient-name">{{.RecipientName}}</p><p>{{range $i, $line := .Recipient}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</p>
+</div>{{else}}<div class="doc-head-gap"></div>{{end}}
+<table class="invoice-meta"><colgroup><col data-width="57*"/><col data-width="24*"/><col data-width="19*"/></colgroup>
+<tr><td><h2>{{.Title}}{{if .Number}} {{.Number}}{{end}}</h2></td><td class="date-label">{{if .Date}}Datum{{end}}</td><td class="date-value">{{.Date}}</td></tr>
+</table>
+{{range .Blocks}}{{template "doc-block" .}}{{end}}
+</body></html>
+{{define "doc-spans"}}{{range .}}{{if .Bold}}<b>{{.Text}}</b>{{else}}{{.Text}}{{end}}{{end}}{{end}}
+{{define "doc-block"}}{{if eq .Kind "heading"}}{{if .Keep}}<div class="doc-keep{{if .Break}} doc-break{{end}}"><h3 class="doc-heading">{{.Text}}</h3>{{range .Keep}}{{template "doc-block" .}}{{end}}</div>{{else}}<h3 class="doc-heading{{if .Break}} doc-break{{end}}">{{.Text}}</h3>{{end}}
+{{else if eq .Kind "paragraph"}}<p class="doc-text{{if .Break}} doc-break{{end}}">{{template "doc-spans" .Spans}}</p>
+{{else if eq .Kind "fields"}}<table class="doc-fields{{if .Break}} doc-break{{end}}"><colgroup><col data-width="34*"/><col data-width="66*"/></colgroup><tbody>{{range .Rows}}<tr{{with .Class}} class="{{.}}"{{end}}><td class="doc-label">{{index .Cells 0}}</td><td>{{index .Cells 1}}</td></tr>{{end}}</tbody></table>
+{{else if eq .Kind "table"}}<table class="positions doc-table{{if .Break}} doc-break{{end}}"><colgroup>{{range .Columns}}<col data-width="{{.Width}}*"/>{{end}}</colgroup>
+<thead><tr>{{range .Columns}}<th{{if .Numeric}} class="num"{{end}}>{{.Title}}</th>{{end}}</tr></thead>
+<tbody>{{$columns := .Columns}}{{range .Rows}}<tr{{with .Class}} class="{{.}}"{{end}}>{{range $i, $cell := .Cells}}<td{{if (index $columns $i).Numeric}} class="num"{{end}}>{{$cell}}</td>{{end}}</tr>{{end}}</tbody></table>
+{{else if eq .Kind "notice"}}<div class="doc-notice{{if .Break}} doc-break{{end}}">{{if .Title}}<p class="caption">{{.Title}}</p>{{end}}<p class="doc-text">{{template "doc-spans" .Spans}}</p></div>
+{{else if eq .Kind "checkbox"}}<table class="doc-check{{if .Break}} doc-break{{end}}"><colgroup><col data-width="4*"/><col data-width="96*"/></colgroup><tr><td><div class="doc-box"></div></td><td><p class="doc-text">{{template "doc-spans" .Spans}}</p></td></tr></table>
+{{else if eq .Kind "signatures"}}<table class="doc-signatures{{if .Break}} doc-break{{end}}"><colgroup><col data-width="46*"/><col data-width="8*"/><col data-width="46*"/></colgroup><tr>{{range $i, $sign := .Signs}}{{if $i}}<td></td>{{end}}<td><div class="doc-sign-space"></div><p class="doc-sign-line">Ort, Datum</p><div class="doc-sign-space"></div><p class="doc-sign-line">{{.Label}}</p>{{if .Name}}<p class="doc-sign-name">{{.Name}}</p>{{end}}</td>{{end}}{{if not .SignPair}}<td></td><td></td>{{end}}</tr></table>
+{{else if eq .Kind "keep"}}<table class="doc-group{{if .Break}} doc-break{{end}}"><colgroup><col data-width="100*"/></colgroup><tr><td class="doc-group-cell">{{range .Keep}}{{template "doc-block" .}}{{end}}</td></tr></table>
+{{else if eq .Kind "flow"}}{{range .Keep}}{{template "doc-block" .}}{{end}}
+{{else if eq .Kind "space"}}<div{{if .Break}} class="doc-break"{{end}} style="height: {{.Height}}"></div>
+{{end}}{{end}}

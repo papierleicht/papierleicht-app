@@ -9,8 +9,10 @@ import (
 	"slices"
 	"testing"
 
+	"papierleicht.de/core/extension/notes"
+	"papierleicht.de/core/service"
+	"papierleicht.de/core/store"
 	"papierleicht.de/e-rechnung-studio/internal/account"
-	"papierleicht.de/e-rechnung-studio/internal/store"
 )
 
 type fakeResetAccount struct {
@@ -76,7 +78,7 @@ func TestResetNeedsTheTypedConfirmation(t *testing.T) {
 
 func TestResetSignsOutClearsSecretsAndRemovesTheFolder(t *testing.T) {
 	s, acc, deleted, dir := newResetFixture(t)
-	s.invoices.close.setDirty(true)
+	windowClose.setDirty(true)
 	quit := make(chan struct{})
 	s.quit = func() { close(quit) }
 	if _, err := s.ResetApp(" "+ResetConfirmation+" ", false); err != nil {
@@ -92,7 +94,7 @@ func TestResetSignsOutClearsSecretsAndRemovesTheFolder(t *testing.T) {
 	if key, _ := s.vault.Get(backupKeyName); key != "key" {
 		t.Fatal("the cloud backup recovery key must stay")
 	}
-	if s.invoices.close.needsConfirmation() {
+	if windowClose.needsConfirmation() {
 		t.Fatal("quitting after a reset must not ask about unsaved changes")
 	}
 	if err := s.QuitAfterReset(); err != nil {
@@ -183,25 +185,25 @@ func TestResetKeepingTheSetupStartsFreshWithTheSetupAnswers(t *testing.T) {
 	s, acc, deleted, dir := newResetFixture(t)
 	inv := s.invoices
 	issueNumbered(t, inv, "RST-2026-001")
-	c, err := inv.store.Company()
+	c, err := inv.Store().Company()
 	if err != nil {
 		t.Fatal(err)
 	}
 	c.SetupCompleted = true
 	c.Logo = "bG9nbw=="
-	if err = inv.store.SaveCompany(c); err != nil {
+	if err = inv.Store().SaveCompany(c); err != nil {
 		t.Fatal(err)
 	}
-	f, err := inv.store.FinanceSettings()
+	f, err := inv.Store().FinanceSettings()
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.Activity, f.Filing, f.VATPeriod = "freelance", "advisor", "quarterly"
 	f.Balances = []store.AccountBalance{{AccountID: "a", Amount: "12.00", Date: "2026-11-01"}}
-	if _, err = inv.store.SaveFinanceSettings(f); err != nil {
+	if _, err = inv.Store().SaveFinanceSettings(f); err != nil {
 		t.Fatal(err)
 	}
-	db := inv.store.DB()
+	db := inv.Store().DB()
 	if _, err = db.Exec(`CREATE TABLE IF NOT EXISTS mail_settings (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
@@ -237,27 +239,27 @@ func TestResetKeepingTheSetupStartsFreshWithTheSetupAnswers(t *testing.T) {
 		t.Fatalf("after the reset the folder holds %v", names)
 	}
 
-	fresh, err := NewInvoiceService(dir)
+	fresh, err := service.NewInvoiceService(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { fresh.Close() })
-	if _, err = fresh.store.DB().Exec(`CREATE TABLE IF NOT EXISTS mail_settings (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL)`); err != nil {
+	if _, err = fresh.Store().DB().Exec(`CREATE TABLE IF NOT EXISTS mail_settings (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL)`); err != nil {
 		t.Fatal(err)
 	}
 	if err = restoreKeptSetup(dir, fresh); err != nil {
 		t.Fatal(err)
 	}
-	got, err := fresh.store.Company()
+	got, err := fresh.Store().Company()
 	if err != nil || got.Name != c.Name || got.Logo != c.Logo || !got.SetupCompleted || got.IBAN != c.IBAN {
 		t.Fatalf("company %+v %v", got, err)
 	}
-	gf, err := fresh.store.FinanceSettings()
+	gf, err := fresh.Store().FinanceSettings()
 	if err != nil || gf.Activity != "freelance" || gf.Filing != "advisor" || gf.VATPeriod != "quarterly" || len(gf.Balances) != 0 {
 		t.Fatalf("finance %+v %v", gf, err)
 	}
 	var mail []byte
-	if err = fresh.store.DB().QueryRow(`SELECT data FROM mail_settings WHERE id=1`).Scan(&mail); err != nil || string(mail) != `{"account":{"host":"smtp.example.de"}}` {
+	if err = fresh.Store().DB().QueryRow(`SELECT data FROM mail_settings WHERE id=1`).Scan(&mail); err != nil || string(mail) != `{"account":{"host":"smtp.example.de"}}` {
 		t.Fatalf("mail %s %v", mail, err)
 	}
 	o, err := (&ResetService{dataDir: dir, invoices: fresh}).ResetOverview()
@@ -266,5 +268,54 @@ func TestResetKeepingTheSetupStartsFreshWithTheSetupAnswers(t *testing.T) {
 	}
 	if _, err = os.Stat(filepath.Join(dir, resetKeepFile)); !errors.Is(err, os.ErrNotExist) {
 		t.Fatal("the keep file stays after the restore")
+	}
+}
+
+// Module data lives in the company database, so both kinds of reset take it
+// along; only the setup's answers come back.
+func TestResetRemovesModuleData(t *testing.T) {
+	for _, keep := range []bool{false, true} {
+		dir := filepath.Join(t.TempDir(), "ERechnungStudio")
+		inv, err := service.NewInvoiceService(dir, notes.New())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = inv.SaveCompany(testCompany()); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = notes.Save(inv.Store(), notes.Note{ID: "n1", Day: "2026-11-01", Text: "geht mit"}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err = inv.Store().DB().Exec(`CREATE TABLE IF NOT EXISTS mail_settings (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL)`); err != nil {
+			t.Fatal(err)
+		}
+		s := NewResetService(dir, inv, &fakeResetAccount{state: account.StateSignedIn}, &memoryVault{m: map[string]string{}})
+		s.deleteSecrets = func(string) error { return nil }
+		if _, err = s.ResetApp(ResetConfirmation, keep); err != nil {
+			t.Fatal(err)
+		}
+		inv.Close()
+		if err = finishPendingReset(dir); err != nil {
+			t.Fatal(err)
+		}
+		fresh, err := service.NewInvoiceService(dir, notes.New())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = restoreKeptSetup(dir, fresh); err != nil {
+			t.Fatal(err)
+		}
+		left, err := notes.List(fresh.Store().DB())
+		if err != nil || len(left) != 0 {
+			t.Fatalf("keep %v: notes %v %v", keep, left, err)
+		}
+		entries, err := fresh.Store().AuditEntries(store.AuditFilter{Object: "ext:notes:note"})
+		if err != nil || len(entries) != 0 {
+			t.Fatalf("keep %v: log %v %v", keep, entries, err)
+		}
+		if c, _ := fresh.Store().Company(); (c.Name != "") != keep {
+			t.Fatalf("keep %v: company %q", keep, c.Name)
+		}
+		fresh.Close()
 	}
 }

@@ -1,9 +1,9 @@
 <script lang="ts">
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     ImportInspection,
     ReceivedInvoice,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel } from "../../lib/format";
 

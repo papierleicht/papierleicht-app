@@ -4,12 +4,10 @@
  */
 import { Events } from "@wailsio/runtime";
 import { derived, writable, type Readable } from "svelte/store";
-import * as AuditService from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/auditservice";
+import * as AuditService from "../../bindings/papierleicht.de/core/service/auditservice";
 import * as BackupService from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/backupservice";
-import type {
-  AuditHealth,
-  CloudBackupStatus,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+import type { AuditHealth } from "../../bindings/papierleicht.de/core/service/models";
+import type { CloudBackupStatus } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
 import { backupOverdueDays } from "./backup";
 import { plan } from "./plan";
 import { banking } from "./banking-api";

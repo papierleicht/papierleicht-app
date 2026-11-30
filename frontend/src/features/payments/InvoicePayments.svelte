@@ -1,17 +1,34 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onDestroy } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     Payment,
     PaymentBalance,
+    PaymentMethod,
     InstallmentPlan,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../../../bindings/papierleicht.de/core/store/models";
+  import type { CashNotice } from "../../../bindings/papierleicht.de/core/service/models";
   import PaymentStatus from "./PaymentStatus.svelte";
+  import AmountBar from "../../components/AmountBar.svelte";
+  import { allocate, typedCents } from "../../lib/allocation";
+  import Notice from "../../components/Notice.svelte";
   import Icon from "../../components/Icon.svelte";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
-  import { dateLabel, decimalInput, plainDecimal } from "../../lib/format";
+  import {
+    defaultPaymentWay,
+    offsetTotal,
+    type PaymentWay,
+    paymentDescription,
+    paymentMoney as money,
+    paymentTitle,
+    paymentWayLabel,
+    paymentWays,
+  } from "../../lib/paymentWorkflow";
+  import { dateLabel, decimalInput, localToday, plainDecimal } from "../../lib/format";
+  import { shiftDate } from "../../lib/dateInput";
   import { serviceErrorMessage } from "../../lib/errors";
+  import Slot from "../../editions/Slot.svelte";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
   import Undo2Icon from "@lucide/svelte/icons/undo-2";
   import CalendarClockIcon from "@lucide/svelte/icons/calendar-clock";
@@ -31,12 +48,17 @@
   } = $props();
   let balance = $state<PaymentBalance | null>(null),
     history = $state<Payment[]>([]),
+    methods = $state<Record<string, PaymentMethod | undefined>>({}),
+    cashLimit = $state<CashNotice | null>(null),
+    cashPreview = $state<CashNotice | null>(null),
     plan = $state<InstallmentPlan | null>(null);
   let mode = $state<"" | "payment" | "refund" | "plan" | "cancel">("");
   let amount = $state(""),
-    date = $state(new Date().toLocaleDateString("sv-SE")),
+    date = $state(""),
     note = $state(""),
     refundKind = $state<"" | "repaid" | "reduction">(""),
+    way = $state<PaymentWay>("noncash"),
+    wayOpen = $state(false),
     rate = $state(""),
     first = $state(new Date().toLocaleDateString("sv-SE"));
   let proposed = $state<InstallmentPlan | null>(null),
@@ -55,14 +77,17 @@
     loading = true;
     error = "";
     try {
-      const [o, p] = await Promise.all([
+      const [o, p, limit] = await Promise.all([
         API.Payments(),
         direction === "outgoing" ? API.InstallmentPlan(id) : Promise.resolve(null),
+        API.CashLimit(direction, id),
       ]);
       if (disposed || v !== version) return;
       balance = o.invoices?.find((b) => b.id === id && b.direction === direction) ?? null;
       history = o.payments?.filter((p) => p.invoiceId === id && p.direction === direction) ?? [];
+      methods = o.methods ?? {};
       plan = p;
+      cashLimit = limit;
     } catch (e) {
       if (!disposed && v === version)
         error = serviceErrorMessage(
@@ -114,12 +139,72 @@
       if (!disposed) onbusychange(false);
     }
   }
+  // Before saving a cash payment the form says whether it reaches a cash limit.
+  // The hint never blocks saving.
+  let previewVersion = 0;
+  $effect(() => {
+    const request =
+      (mode === "payment" || mode === "refund") && way === "cash" && balance
+        ? {
+            invoiceId: invoiceID,
+            direction,
+            amount: mode === "refund" ? `-${plainDecimal(amount)}` : plainDecimal(amount),
+            currency: balance.currency,
+            date,
+            source: "manual",
+            method: "cash",
+          }
+        : null;
+    const v = ++previewVersion;
+    if (!request) {
+      cashPreview = null;
+      return;
+    }
+    const timer = setTimeout(() => {
+      API.CashLimitPreview(request as Payment)
+        .then((n) => {
+          if (!disposed && v === previewVersion) cashPreview = n;
+        })
+        .catch(() => {
+          if (!disposed && v === previewVersion) cashPreview = null;
+        });
+    }, 250);
+    return () => clearTimeout(timer);
+  });
+  // One cash notice at a time, in one place: while a payment or refund is being
+  // recorded it stands in the form, with the payment once there is an amount.
+  /** A form that opens below the fold comes into view. */
+  function reveal(node: HTMLElement) {
+    requestAnimationFrame(() => node.scrollIntoView({ block: "nearest" }));
+  }
+  // The bar shows at once what the amount being entered changes.
+  const parts = $derived(
+    allocate(
+      balance?.gross ?? 0,
+      balance?.remaining ?? 0,
+      mode === "payment" ? typedCents(amount) : 0,
+    ),
+  );
+  // The bar says what is open; the state only adds what it cannot show.
+  const status = $derived({
+    title: balance ? paymentTitle(balance) : "",
+    description:
+      balance && !paymentDescription(balance).endsWith(" offen") ? paymentDescription(balance) : "",
+    overdue: balance?.state === "überfällig" || balance?.planNeedsReview,
+    paid: balance?.state === "bezahlt" || balance?.state === "verrechnet",
+  });
+  const recording = $derived(mode === "payment" || mode === "refund");
+  const formNotice = $derived(cashPreview ?? cashLimit);
+  // Payments settled by offset count as paid; the status says how much.
+  const offset = $derived(offsetTotal(history, methods));
   const askRefundKind = $derived(mode === "refund" && direction === "outgoing" && !balance?.credit);
   function start(next: typeof mode) {
     mode = next;
     note = "";
     proposed = null;
     refundKind = "";
+    way = defaultPaymentWay(balance);
+    wayOpen = false;
     if (next === "refund")
       amount = Number(balance?.overpaid) > 0 ? decimalInput(balance?.overpaid ?? "") : "";
     else amount = decimalInput(balance?.remaining ?? "");
@@ -136,6 +221,7 @@
         currency: balance!.currency,
         date,
         source: "manual",
+        method: way,
         reason:
           note.trim() ||
           (mode === "refund" ? "Erstattung manuell erfasst" : "Zahlung manuell erfasst"),
@@ -183,21 +269,14 @@
   ]);
 </script>
 
-<section class="invoice-payments" aria-label="Zahlungsstatus">
+<section class="sheet-card invoice-payments" aria-label="Zahlungsstatus">
   {#if error}<p role="alert" class="error">{error}</p>{/if}
   {#if notice}<p role="status">{notice}</p>{/if}
   {#if balance}
     <div class="payment-heading">
       <div>
         <h3>{direction === "incoming" ? "Bezahlung" : "Zahlungseingang"}</h3>
-        <PaymentStatus {balance} />
-        <small
-          >{money(balance.paid, balance.currency)}
-          {direction === "incoming" ? "bezahlt" : "erhalten"} von {money(
-            balance.gross,
-            balance.currency,
-          )}</small
-        >
+        <PaymentStatus summary={status} />
       </div>
       <div class="payment-actions">
         <button
@@ -209,18 +288,34 @@
         <MoreMenu items={moreItems} disabled={busy} title="Weitere Zahlungsaktionen" />
       </div>
     </div>
-    <p class="hint">Beim Abruf deines Bankkontos gleicht die App Zahlungen automatisch ab.</p>
-    {#if balance.awaitingCredit}<div class="awaiting-credit">
-        <p>
+    {#if parts.total}<AmountBar
+        {parts}
+        label="Bezahlter Teil der Rechnung"
+        left={`${money((parts.done + parts.now + parts.over) / 100, balance.currency)} von ${money(parts.total / 100, balance.currency)}${offset ? `, davon ${money(offset, balance.currency)} verrechnet` : ""}`}
+        right={parts.over
+          ? `${money(parts.over / 100, balance.currency)} zu viel`
+          : parts.open
+            ? `${money(parts.open / 100, balance.currency)} offen`
+            : "vollständig bezahlt"}
+      />{/if}
+    {#if cashLimit && !recording}<Notice
+        tone={cashLimit.rule === "ban" ? "error" : "warning"}
+        title={cashLimit.title}><p>{cashLimit.message}</p></Notice
+      >{/if}
+    {#if balance.awaitingCredit}<Notice tone="warning" role="note"
+        ><p>
           {money(balance.awaitingCredit, balance.currency)} hast du als Minderung erstattet. Die App mahnt
           diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Korrekturgutschrift
           ein.
         </p>
-        {#if oncorrection}<button class="secondary" disabled={busy} onclick={oncorrection}
-            >Korrekturgutschrift erstellen</button
-          >{/if}
-      </div>{/if}
-    {#if mode === "payment" || mode === "refund"}<form
+        {#snippet actions()}{#if oncorrection}<button
+              class="secondary"
+              disabled={busy}
+              onclick={oncorrection}>Korrekturgutschrift erstellen</button
+            >{/if}{/snippet}</Notice
+      >{/if}
+    {#if recording}<form
+        use:reveal
         onsubmit={(e) => {
           e.preventDefault();
           void savePayment();
@@ -255,13 +350,58 @@
               required
               disabled={busy}
             /></label
-          ><label>Datum<input type="date" bind:value={date} required disabled={busy} /></label>
+          ><label
+            >Datum<DateField
+              bind:value={date}
+              required
+              disabled={busy}
+              shortcuts={[
+                { label: "Heute", value: localToday() },
+                { label: "Gestern", value: shiftDate(localToday(), -1) },
+              ]}
+            /></label
+          >
         </div>
-        <label>Notiz (optional)<input bind:value={note} maxlength="2000" disabled={busy} /></label
-        ><button class="primary" disabled={busy || (askRefundKind && !refundKind)}>Speichern</button
-        ><button type="button" class="text" disabled={busy} onclick={() => (mode = "")}
-          >Abbrechen</button
+        <label>Notiz (optional)<input bind:value={note} maxlength="2000" disabled={busy} /></label>
+        <SettingSection
+          title="Zahlungsweg"
+          summary={paymentWays.find((option) => option.id === way)?.label ?? ""}
+          bind:open={wayOpen}
         >
+          <fieldset class="payment-way" disabled={busy} aria-label="Zahlungsweg">
+            {#each paymentWays as option (option.id)}<label
+                ><input type="radio" bind:group={way} value={option.id} />
+                <span>{option.label}<small>{option.hint}</small></span></label
+              >{/each}
+          </fieldset>
+        </SettingSection>
+        {#if formNotice}<Notice
+            tone={formNotice.rule === "ban" ? "error" : "warning"}
+            title={`${cashPreview ? "Mit dieser Zahlung: " : ""}${formNotice.title}`}
+            ><p>{formNotice.message}</p>
+            {#if cashPreview}<p>Du kannst die Zahlung trotzdem speichern.</p>{/if}</Notice
+          >{/if}
+        <Slot
+          name="payment.dialog.before-save"
+          props={{
+            invoiceId: invoiceID,
+            direction: direction === "incoming" ? "incoming" : "outgoing",
+            amount: mode === "refund" ? `-${plainDecimal(amount)}` : plainDecimal(amount),
+            date,
+            method: way,
+            // The app's one notice: with this payment, or the invoice's cash so
+            // far (also while the amount is empty).
+            cashHint: !!formNotice,
+          }}
+        />
+        <div class="form-actions">
+          <button class="primary" disabled={busy || (askRefundKind && !refundKind)}
+            >Speichern</button
+          >
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
+            >Abbrechen</button
+          >
+        </div>
       </form>{/if}
     {#if mode === "plan"}<form
         onsubmit={(e) => {
@@ -286,8 +426,7 @@
               disabled={busy}
             /></label
           ><label
-            >Erste Fälligkeit<input
-              type="date"
+            >Erste Fälligkeit<DateField
               bind:value={first}
               oninput={() => (proposed = null)}
               required
@@ -301,12 +440,15 @@
             maxlength="2000"
             disabled={busy}
           /></label
-        ><button class="secondary" disabled={busy}>Ratenplan anzeigen</button><button
-          type="button"
-          class="text"
-          disabled={busy}
-          onclick={() => (mode = "")}>Abbrechen</button
         >
+        <div class="form-actions">
+          <button class={proposed ? "secondary" : "primary"} disabled={busy}
+            >Ratenplan anzeigen</button
+          >
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
+            >Abbrechen</button
+          >
+        </div>
       </form>
       {#if proposed}<div class="plan">
           <h4>Vorschau der Vereinbarung</h4>
@@ -319,11 +461,7 @@
             summary={`${proposed.rates?.length ?? 0} Raten, Termine und Beträge änderbar`}
             >{#each proposed.rates ?? [] as r, i}<div class="fields">
                 <label
-                  >Fälligkeit Rate {i + 1}<input
-                    type="date"
-                    bind:value={r.date}
-                    disabled={busy}
-                  /></label
+                  >Fälligkeit Rate {i + 1}<DateField bind:value={r.date} disabled={busy} /></label
                 ><label
                   >Betrag Rate {i + 1} in {balance.currency}<input
                     bind:value={r.amount}
@@ -368,16 +506,14 @@
             maxlength="2000"
             disabled={busy}
           /></label
-        ><button class="secondary" disabled={busy}>Vereinbarung aufheben</button><button
-          type="button"
-          class="text"
-          disabled={busy}
-          onclick={() => (mode = "")}>Abbrechen</button
         >
+        <div class="form-actions">
+          <button class="primary" disabled={busy}>Vereinbarung aufheben</button>
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
+            >Abbrechen</button
+          >
+        </div>
       </form>{/if}
-    {#if balance.overpaid && Number(balance.overpaid) > 0}<p>
-        {money(balance.overpaid, balance.currency)} über dem Rechnungsbetrag.
-      </p>{/if}
     {#if history.length}<ul class="payment-history" aria-label="Erfasste Zahlungen">
         {#each history as p}<li>
             <span class="payment-entry"
@@ -388,7 +524,9 @@
                     ? "Kontoimport"
                     : p.source === "shop"
                       ? "Shop"
-                      : "Manuell erfasst"} · {p.reason}</small
+                      : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
+                  ? ` · ${paymentWayLabel(methods[p.id])}`
+                  : ""} · {p.reason}</small
               >{#if p.revokedAt}<small
                   >Aufgehoben: {p.revocationReason} · {dateLabel(p.revokedAt.slice(0, 10))}</small
                 >{/if}</span
@@ -402,7 +540,10 @@
                 }}>Korrigieren</button
               >{/if}
           </li>{/each}
-      </ul>{:else}<p class="hint">Noch keine Zahlung erfasst.</p>{/if}
+      </ul>{:else}<p class="hint">
+        Noch keine Zahlung erfasst. Beim Abruf deines Bankkontos ordnet die App Zahlungen
+        automatisch zu.
+      </p>{/if}
     {#if revokeID}<form
         onsubmit={(e) => {
           e.preventDefault();
@@ -413,6 +554,10 @@
           });
         }}
       >
+        <p class="hint">
+          Stimmt nur der Zahlungsweg nicht, hebe die Zahlung auf und erfasse sie danach mit dem
+          richtigen Zahlungsweg neu.
+        </p>
         <label
           >Grund der Korrektur<input
             bind:value={revokeReason}
@@ -420,12 +565,13 @@
             maxlength="2000"
             disabled={busy}
           /></label
-        ><button class="secondary" disabled={busy}>Zuordnung aufheben</button><button
-          class="text"
-          type="button"
-          disabled={busy}
-          onclick={() => (revokeID = "")}>Abbrechen</button
         >
+        <div class="form-actions">
+          <button class="primary" disabled={busy}>Zuordnung aufheben</button>
+          <button class="secondary" type="button" disabled={busy} onclick={() => (revokeID = "")}
+            >Abbrechen</button
+          >
+        </div>
       </form>{/if}
     {#if plan?.active}<div class="plan">
         <h4>Vereinbarte Raten</h4>
@@ -436,37 +582,50 @@
   {:else if loading}<p class="hint" role="status">
       Zahlungsstatus wird geladen …
     </p>{:else if !error}<p class="hint">
-      Für diesen Beleg konnte die App keinen Rechnungsbetrag auslesen.
+      Für diesen Beleg konnte die App keinen Rechnungsbetrag auslesen. Erfasse die Beträge, dann
+      ordnest du ihn unter „Belege“ oder „Zuordnen“ einem Bankumsatz zu.
     </p>{/if}
 </section>
 
 <style>
   .invoice-payments {
-    padding: 20px;
-    margin: 20px 0;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    background: var(--theme-surface);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .invoice-payments > p {
+    margin: 0;
+    overflow-wrap: anywhere;
   }
   .payment-heading {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px 16px;
     align-items: start;
   }
   .payment-heading > div:first-child {
+    display: grid;
+    gap: 4px;
     min-width: 0;
   }
   h3,
   h4 {
-    margin: 0 0 10px;
+    margin: 0;
+    font-size: var(--ui-subsection-title-size);
+    font-weight: 600;
+    line-height: 1.4;
   }
-  .payment-actions {
+  .payment-actions,
+  .form-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+  .payment-actions {
     margin-left: auto;
   }
   small {
@@ -479,12 +638,11 @@
   .hint {
     color: var(--theme-muted);
     font-size: 12px;
-    line-height: 1.5;
   }
   label {
     display: grid;
-    gap: 6px;
-    margin: 14px 0;
+    gap: var(--ui-label-gap);
+    min-width: 0;
   }
   input {
     width: 100%;
@@ -493,56 +651,66 @@
   .fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 16px;
   }
   form,
   .plan {
-    margin-top: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    scroll-margin-bottom: 24px;
     padding-top: 16px;
     border-top: 1px solid var(--theme-border);
   }
-  .plan p {
-    margin: 6px 0;
+  :is(form, .plan) > p {
+    margin: 0;
     overflow-wrap: anywhere;
   }
-  .awaiting-credit {
-    margin-top: 12px;
-    padding: 12px 14px;
-    border: 1px solid var(--theme-warning-text);
-    border-radius: 8px;
-    background: var(--theme-warning-bg);
-    color: var(--theme-warning-text);
-    font-size: 13px;
-    line-height: 1.5;
+  .plan > button {
+    justify-self: start;
   }
-  .awaiting-credit p {
+  :is(form, .plan) > :global(.setting-section) {
+    margin-top: 0;
+  }
+  .refund-kind,
+  .payment-way {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    min-width: 0;
     margin: 0;
-  }
-  .refund-kind {
-    margin: 14px 0;
     padding: 0;
     border: 0;
   }
+  .refund-kind {
+    flex-direction: column;
+  }
   .refund-kind legend {
-    padding: 0;
+    margin-bottom: 8px;
     font-weight: 600;
   }
-  .refund-kind label {
+  .payment-way label {
+    flex: 1 1 14rem;
+  }
+  .refund-kind label,
+  .payment-way label {
     display: flex;
     gap: 8px;
     align-items: start;
-    margin: 10px 0;
   }
-  .refund-kind label span {
+  .refund-kind label span,
+  .payment-way label span {
     min-width: 0;
   }
-  .refund-kind input {
+  .refund-kind input,
+  .payment-way input {
     width: auto;
-    margin-top: 3px;
   }
   .payment-history {
-    margin: 12px 0 0;
+    margin: 0;
     padding: 0;
+    border-top: 1px solid var(--theme-border);
     list-style: none;
   }
   .payment-history li {
@@ -550,27 +718,27 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
-    padding: 10px 0;
+    padding: 12px 0;
+  }
+  .payment-history li + li {
     border-top: 1px solid var(--theme-border);
+  }
+  .payment-history li:last-child {
+    padding-bottom: 0;
   }
   .payment-entry {
     flex: 1 1 14rem;
     min-width: 0;
   }
-  form button,
-  .plan button,
-  .awaiting-credit button {
-    margin-right: 8px;
-    margin-top: 6px;
+  .payment-history button {
+    margin-left: auto;
   }
   .error {
     color: var(--theme-error-text);
-    overflow-wrap: anywhere;
   }
-  @media (max-width: 900px) {
+  @media (max-width: 720px) {
     .fields {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0;
     }
   }
 </style>

@@ -9,8 +9,23 @@ export function shopOrderState(order: {
   invoiceId: string;
   reviewReason: string;
   conversionError?: string;
-}): "invoice" | "review" | "ready" {
-  return order.invoiceId ? "invoice" : shopOrderReviewReason(order) ? "review" : "ready";
+  awaitingRelease?: boolean;
+}): "invoice" | "review" | "waiting" | "ready" {
+  if (order.invoiceId) return "invoice";
+  if (shopOrderReviewReason(order)) return "review";
+  // The shop has not released it for invoicing yet, e.g. unpaid prepayment.
+  return order.awaitingRelease ? "waiting" : "ready";
+}
+
+/** State of sending the issued invoice back to a shop that asks for it. */
+export function shopUploadLabel(order: {
+  upload?: { sentAt?: string; error?: string } | null;
+}): { text: string; failed: boolean } | null {
+  const upload = order.upload;
+  if (!upload) return null;
+  if (upload.sentAt) return { text: "Rechnung an den Shop übertragen", failed: false };
+  if (upload.error) return { text: upload.error, failed: true };
+  return null;
 }
 
 export function shopOrderReviewReason(order: {

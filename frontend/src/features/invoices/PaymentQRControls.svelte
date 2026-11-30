@@ -1,8 +1,5 @@
 <script lang="ts">
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   let { draft = $bindable(), company }: { draft: InvoiceDraft; company: Company } = $props();
   const hintId = $props.id();
   const hasIBAN = $derived(

@@ -1,7 +1,4 @@
-import type {
-  InvoiceDraft,
-  InvoiceView,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { InvoiceDraft, InvoiceView } from "../../bindings/papierleicht.de/core/model/models";
 
 type Options = {
   draft: () => InvoiceDraft | null;

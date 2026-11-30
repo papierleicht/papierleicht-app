@@ -1,6 +1,6 @@
 <script lang="ts">
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { TaxSetup } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { TaxSetup } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { frequencyLabels } from "../../lib/expenses";
 

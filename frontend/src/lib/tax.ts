@@ -2,9 +2,9 @@ import type {
   Company,
   InvoiceDraft,
   InvoiceSettings,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 
-import catalog from "../../../internal/catalog/invoice.json" with { type: "json" };
+import catalog from "../../../core/catalog/invoice.json" with { type: "json" };
 
 export const taxChoices = catalog.taxTreatments;
 

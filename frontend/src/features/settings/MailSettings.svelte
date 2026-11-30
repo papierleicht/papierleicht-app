@@ -1,11 +1,8 @@
 <script lang="ts">
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
-  import * as MailAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/mailservice";
-  import type {
-    Settings,
-    Preset,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/mail/models";
+  import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
+  import type { Settings, Preset } from "../../../bindings/papierleicht.de/core/mail/models";
   import {
     applyMailPreset,
     portForSecurity,
@@ -347,8 +344,8 @@
   .mail-hint {
     margin: 14px 0 0;
     padding: 10px 12px;
-    border-left: 3px solid var(--theme-accent);
-    border-radius: 0 6px 6px 0;
+    border: 1px solid var(--theme-border);
+    border-radius: 8px;
     background: var(--theme-surface-muted);
     font-size: 12px;
     line-height: 1.5;

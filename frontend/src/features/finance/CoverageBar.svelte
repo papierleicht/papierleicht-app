@@ -2,7 +2,7 @@
   import type {
     FinanceEntry,
     FinanceReport,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import EntriesDialog from "./EntriesDialog.svelte";
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
 

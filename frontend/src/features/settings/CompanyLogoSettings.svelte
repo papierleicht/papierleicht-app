@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "../../components/Icon.svelte";
-  import { PrepareCompanyLogo } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { Company } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import { PrepareCompanyLogo } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { serviceErrorMessage } from "../../lib/errors";
   let { company = $bindable(), disabled }: { company: Company; disabled: boolean } = $props();
   let input: HTMLInputElement;

@@ -3,7 +3,7 @@
   import Monogram from "./Monogram.svelte";
   import { lookupGermanBank } from "../lib/bankLookup";
   import { bankPresetForIBAN } from "../lib/bankPresets";
-  import type { Company } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company } from "../../bindings/papierleicht.de/core/model/models";
   // Primary account (company.iban/bic/bankName) plus additional accounts, shown as
   // cards with the bank logo when the IBAN is recognised.
   let { company = $bindable(), field = "company" }: { company: Company; field?: string } = $props();

@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"papierleicht.de/e-rechnung-studio/internal/engine"
-	"papierleicht.de/e-rechnung-studio/internal/model"
-	"papierleicht.de/e-rechnung-studio/internal/pdfinvoice"
-	"papierleicht.de/e-rechnung-studio/internal/validation"
+	"papierleicht.de/core/engine"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/pdfinvoice"
+	"papierleicht.de/core/validation"
 )
 
 type generateInput struct {

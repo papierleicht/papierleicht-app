@@ -199,6 +199,8 @@ interface ConfirmationLike {
   lastAnchor: string;
   comparedAt: string;
   conflicts: number;
+  /** The last check found something, so the line claims no match. */
+  problems: boolean;
 }
 
 const DAY = 86_400_000;
@@ -231,5 +233,7 @@ export function confirmationLine(status: ConfirmationLike, now: Date): string {
     const count = status.conflicts === 1 ? "1 Abweichung" : `${status.conflicts} Abweichungen`;
     return `${start}, ${latest}, ${count}.`;
   }
-  return status.comparedAt ? `${start}, ${latest}, keine Abweichung.` : `${start}, ${latest}.`;
+  return status.comparedAt && !status.problems
+    ? `${start}, ${latest}, keine Abweichung.`
+    : `${start}, ${latest}.`;
 }

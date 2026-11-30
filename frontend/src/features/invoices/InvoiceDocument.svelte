@@ -5,10 +5,8 @@
   import { applyNumberChoice } from "../../lib/invoiceNumber";
   import Icon from "../../components/Icon.svelte";
   import { taxLabel } from "../../lib/tax";
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import { linkText } from "../../lib/links";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft = $bindable(),
     company,
@@ -156,6 +154,11 @@
       Entwurf aus der Dauerrechnung „{draft.recurringName}“. Prüfe Positionen, Zeitraum und Datum,
       bevor du ihn ausstellst.
     </p>{/if}
+  {#if draft.links?.length}<p class="document-links no-print">
+      Verknüpft (nur intern, nicht auf {kind === "quote" ? "dem Angebot" : "der Rechnung"}): {draft.links
+        .map(linkText)
+        .join(", ")}
+    </p>{/if}
   <InvoiceHTML
     draft={canEdit === (draft.status === "draft")
       ? draft
@@ -195,6 +198,13 @@
   />{/if}
 
 <style>
+  .document-links {
+    max-width: 210mm;
+    margin: 0 auto 12px;
+    font-size: 12px;
+    color: var(--theme-muted);
+    overflow-wrap: anywhere;
+  }
   /* Hint and actions share one row down to the 900px minimum window; below
      about 720px of row width the hint switches to its short form. */
   .document-edit-help {

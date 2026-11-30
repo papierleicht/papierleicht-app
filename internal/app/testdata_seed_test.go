@@ -10,8 +10,9 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
-	"papierleicht.de/e-rechnung-studio/internal/model"
-	"papierleicht.de/e-rechnung-studio/internal/store"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/service"
+	"papierleicht.de/core/store"
 )
 
 // TestSeedTestData fills a new data folder with a fictitious design studio
@@ -31,7 +32,7 @@ func TestSeedTestData(t *testing.T) {
 	if entries, err := os.ReadDir(dir); err == nil && len(entries) > 0 {
 		t.Fatalf("%s is not empty; remove it first", dir)
 	}
-	s, err := NewInvoiceService(dir)
+	s, err := service.NewInvoiceService(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -358,7 +359,7 @@ func (x *testSeed) supplierInvoices() {
 			4, 21, []model.InvoiceLine{line("Produktfotos Weinflaschen", "1", "DAY", "800.00")}, false},
 	}
 	for i, sup := range suppliers {
-		other, err := NewInvoiceService(filepath.Join(dir, fmt.Sprint(i)))
+		other, err := service.NewInvoiceService(filepath.Join(dir, fmt.Sprint(i)))
 		x.must(err)
 		_, err = other.CompleteSetup(sup.company)
 		x.must(err)

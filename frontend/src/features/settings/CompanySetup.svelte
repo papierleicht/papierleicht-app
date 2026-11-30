@@ -6,7 +6,7 @@
   import { taxLabel, paymentChoices } from "../../lib/tax";
   import { chooseSetupTax, setupMissing } from "../../lib/onboarding";
   import { setupTaxGuidance, setupPaymentGuidance } from "../../lib/setupGuidance";
-  import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import { Status as AccountStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import { serviceErrorMessage } from "../../lib/errors";
   import BankAccountsEditor from "../../components/BankAccountsEditor.svelte";
@@ -28,7 +28,7 @@
     setupSupportOffer,
     type SetupPlusTier,
   } from "../../lib/setupOffers";
-  import type { Company } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { frequencyLabels } from "../../lib/expenses";
   import type { SetupTaxProfile } from "../../lib/onboarding";
   let {
@@ -840,6 +840,7 @@
         {#if step > 0}<button
             type="button"
             class="secondary"
+            data-back
             onclick={() => go(step === last && plusBooked ? plusStep : step - 1)}>Zurück</button
           >{/if}
         <span

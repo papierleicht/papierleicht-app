@@ -1,16 +1,16 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { InvoiceSummary } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { InvoiceSummary } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
     PaymentBalance,
     ReminderProposal,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../../../bindings/papierleicht.de/core/store/models";
   import {
     DueReminders,
     TaxDeadlines,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { TaxDeadline } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
-  import type { DashboardSummary } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { TaxDeadline } from "../../../bindings/papierleicht.de/core/service/models";
+  import type { DashboardSummary } from "../../../bindings/papierleicht.de/core/service/models";
   import PaymentStatus from "../payments/PaymentStatus.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import ActionTiles from "../../components/ActionTiles.svelte";
@@ -30,6 +30,7 @@
   import { cached, remember } from "../../lib/cache";
   import { dashboardTasks, type DashboardTarget } from "../../lib/dashboard";
   import { reminderBasisLine } from "../../lib/reminders";
+  import Slot from "../../editions/Slot.svelte";
 
   let {
     invoices,
@@ -284,6 +285,7 @@
       </div>
     </section>
   {/if}
+  <Slot name="dashboard.tile" />
   <StatusLine onselect={onaccount} />
 </div>
 

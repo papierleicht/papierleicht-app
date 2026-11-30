@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Company } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { chooseCompanyTaxStatus } from "../../lib/tax";
   let { company = $bindable() }: { company: Company } = $props();
 </script>

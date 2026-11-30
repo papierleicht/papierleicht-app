@@ -2,11 +2,14 @@
   import { onMount, tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { Browser, Dialogs, Events } from "@wailsio/runtime";
-  import * as API from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../bindings/papierleicht.de/core/service/invoiceservice";
+  import * as WindowAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/windowservice";
   import { createInvoiceActions } from "./lib/invoiceActions";
   import { createInvoicePreview } from "./lib/invoicePreview";
   import { createUpdateMonitor } from "./lib/updateMonitor";
   import { scrollPageToTop } from "./lib/scrollPage";
+  import { createBackTrail } from "./lib/backTrail";
+  import { watchMouseBack } from "./lib/mouseBack";
   import type { SetupTaxProfile } from "./lib/onboarding";
   import PapierleichtLogo from "./components/PapierleichtLogo.svelte";
   import PlanLevel from "./components/PlanLevel.svelte";
@@ -16,8 +19,8 @@
   import StatisticsInvite from "./components/StatisticsInvite.svelte";
   import { RecordArea } from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/usageservice";
   import * as BackupAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/backupservice";
+  import type { DeletedInvoiceResult } from "../bindings/papierleicht.de/core/service/models";
   import type {
-    DeletedInvoiceResult,
     UpdateStatus,
     InstallLocation,
     VersionNotes,
@@ -35,7 +38,7 @@
     InvoiceView,
     Product,
     PurchaseAssignment,
-  } from "../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../bindings/papierleicht.de/core/model/models";
   import InvoiceSettingsDialog from "./features/invoices/InvoiceSettingsDialog.svelte";
   import PositionEditor from "./features/invoices/PositionEditor.svelte";
   import Icon from "./components/Icon.svelte";
@@ -63,6 +66,7 @@
   import InvoiceDocument from "./features/invoices/InvoiceDocument.svelte";
   import CompanySetup from "./features/settings/CompanySetup.svelte";
   import CustomerChooser from "./features/customers/CustomerChooser.svelte";
+  import ReminderButton from "./features/reminders/ReminderButton.svelte";
   import InvoiceCompletion from "./features/invoices/InvoiceCompletion.svelte";
   import DeleteInvoiceDialog from "./features/invoices/DeleteInvoiceDialog.svelte";
   import MoveAppDialog from "./features/settings/MoveAppDialog.svelte";
@@ -72,7 +76,7 @@
   import { recurringRunMessage } from "./lib/recurring";
   import SettingsPage from "./features/settings/SettingsPage.svelte";
   import { auditView } from "./lib/audit";
-  import { CloseView } from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/auditservice";
+  import { CloseView } from "../bindings/papierleicht.de/core/service/auditservice";
   import CustomerDialog from "./features/customers/CustomerDialog.svelte";
   import ProductDialog from "./features/products/ProductDialog.svelte";
   import XMLInspectionDialog from "./features/received/XMLInspectionDialog.svelte";
@@ -80,9 +84,9 @@
   import type {
     PaymentBalance,
     PaymentOverview,
-  } from "../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../bindings/papierleicht.de/core/store/models";
   import PaymentStatus from "./features/payments/PaymentStatus.svelte";
-  import BankingPage, { type BankTab } from "./features/banking/BankingPage.svelte";
+  import BankingPage, { type BankView } from "./features/banking/BankingPage.svelte";
   import TaxesPage from "./features/finance/TaxesPage.svelte";
   import ShopsPage from "./features/shops/ShopsPage.svelte";
   import CommunityPage from "./features/community/CommunityPage.svelte";
@@ -122,8 +126,33 @@
   import { normalizeAppearance, resolveAppearance } from "./lib/appearance";
   import { waitForFileDialog } from "./lib/fileDialog";
   import { restoreLoss } from "./lib/backup";
+  import * as EditionAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/editionservice";
+  import Slot from "./editions/Slot.svelte";
+  import { host } from "./editions/host.svelte";
+  import {
+    checkEditions,
+    editionColors,
+    editionPage,
+    editionSection,
+    isEditionSection,
+    menuPage,
+    pageParams,
+    placeMenu,
+    reopenInvoice,
+    runningEditions,
+    samePage,
+    sectionEdition,
+    type EditionDefinition,
+    type EditionPageRef,
+    type EditionSection,
+    type Navigation,
+    type RecordKind,
+  } from "./lib/editions";
 
-  type Section =
+  // The editions the build includes (main.ts); the app itself has none.
+  let { editions = [] }: { editions?: readonly EditionDefinition[] } = $props();
+
+  type CoreSection =
     | "dashboard"
     | "invoices"
     | "received"
@@ -135,7 +164,8 @@
     | "community"
     | "migration"
     | "settings";
-  const navigation: { id: Section; label: string }[] = [
+  type Section = CoreSection | EditionSection;
+  const navigation: { id: CoreSection; label: string }[] = [
     { id: "dashboard", label: "Übersicht" },
     { id: "invoices", label: "Kundenrechnungen" },
     { id: "shops", label: "Shop-Bestellungen" },
@@ -148,6 +178,32 @@
     { id: "migration", label: "Umzug & Altbestand" },
     { id: "settings", label: "Einstellungen" },
   ];
+  const registered = untrack(() =>
+    checkEditions(
+      editions,
+      navigation.map((item) => item.id),
+    ),
+  );
+  // The program reports once at start which editions run. Without one, or
+  // when the question fails, the app shows none.
+  const editionsReady: Promise<void> = registered.length
+    ? EditionAPI.Editions().then(
+        (infos) => {
+          host.editions = runningEditions(registered, infos);
+        },
+        () => {},
+      )
+    : Promise.resolve();
+  // A running edition may bring its own palette; every color of the window
+  // derives from it.
+  $effect(() => {
+    const colors = editionColors(host.editions);
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(colors)) root.setProperty(name, value);
+    return () => {
+      for (const name of Object.keys(colors)) root.removeProperty(name);
+    };
+  });
   // Without a connected shop or an explicit choice the shop area stays hidden.
   let shopConnected = $state(false);
   // A filled legacy archive keeps the move area in the menu.
@@ -155,7 +211,7 @@
   let migrationSource = $state("");
   // The current section stays, so hiding it in the settings does not jump away.
   const menu = $derived(
-    navigation.filter(
+    placeMenu(navigation, host.editions).filter(
       (item) =>
         item.id === section ||
         sectionVisible(item.id, data?.settings?.sections, { shopConnected, hasLegacy }),
@@ -165,12 +221,32 @@
     section: Section;
     invoiceStep: "overview" | "customer" | "document";
     customerId: string;
+    /** The page of an edition the section shows. */
+    extension?: EditionPageRef;
+    /** The tab of "Konto & Finanzen" a record was opened from. */
+    financeTab?: BankView;
   };
   let pageStack: Page[] = $state([]);
   let section: Section = $state("dashboard");
   let bankingSelected = $state("");
   let bankingConfiguring = $state(false);
-  const localBackPage = $derived(pageStack.at(-1)?.section === section ? pageStack.at(-1) : null);
+  let extensionPage = $state<EditionPageRef | null>(null);
+  // The page of a running edition the section shows.
+  const editionView = $derived(
+    isEditionSection(section) && extensionPage
+      ? editionPage(host.editions, extensionPage.edition, extensionPage.page)
+      : null,
+  );
+  /** A page that a record opened from it returns to. */
+  const leadsBack = (page?: Page | null) => !!page && !!(page.extension || page.financeTab);
+  // An edition's page returns to where it was opened from, and a core page
+  // opened from an edition's page returns there.
+  const localBackPage = $derived.by(() => {
+    const last = pageStack.at(-1);
+    return last && (last.section === section || isEditionSection(section) || leadsBack(last))
+      ? last
+      : null;
+  });
   let data: Bootstrap | null = $state(null);
   let draft: InvoiceDraft | null = $state(null);
   let unfinishedInvoice = $state(false);
@@ -181,6 +257,9 @@
     error = $state("");
   let receivedBusy = $state(false);
   let paymentsBusy = $state(false);
+  // Reminders sent from the top row and from the section below the invoice.
+  let reminderSent = $state(0);
+  let reminderSeen = $state(0);
   let shopsBusy = $state(false);
   let migrationBusy = $state(false);
   let shopToConnect = $state("");
@@ -229,7 +308,7 @@
     customerFilterOpen = $state(false);
   // The open quote's step: its document view uses the same desk as an invoice.
   let quoteEditor = $state<QuoteEditor | null>(null);
-  let receivedPage: { showList: () => void } | undefined = $state();
+  let receivedPage: ReceivedInvoices | undefined = $state();
   let quotesPage: { showList: () => void } | undefined = $state();
   let needsSetup = $state(false);
   // "Bei der Verbesserung helfen": count the opened area. The backend drops
@@ -237,7 +316,8 @@
   $effect(() => {
     const area = section;
     untrack(() => {
-      if (data && !needsSetup) RecordArea(area).catch(() => {});
+      // The areas of editions are not counted.
+      if (data && !needsSetup && !isEditionSection(area)) RecordArea(area).catch(() => {});
     });
   });
   let invoiceStep = $state<"overview" | "customer" | "document">("overview");
@@ -248,7 +328,7 @@
   );
   // Links into Konto & Finanzen open a view of it, e.g. the bookings to assign;
   // links to a tax form open that task under Steuern.
-  let financeTab = $state<BankTab>("overview");
+  let financeTab = $state<BankView>("overview");
   let financePeriod = $state("");
   let settingsTab = $state<"general" | "company" | "invoice" | "mail" | "audit" | "account">(
     "general",
@@ -362,14 +442,20 @@
     }
   }
   function currentPage(): Page {
-    return { section, invoiceStep, customerId: selectedCustomerId };
+    const page: Page = { section, invoiceStep, customerId: selectedCustomerId };
+    if (isEditionSection(section) && extensionPage) page.extension = extensionPage;
+    return page;
   }
   function pushPage() {
     const page = currentPage();
-    const localStack = pageStack.filter((item) => item.section === section);
+    // Pages of editions stay, so the way back leads to them.
+    const localStack = pageStack.filter((item) => item.section === section || leadsBack(item));
+    const last = localStack.at(-1);
     if (
-      localStack.at(-1)?.invoiceStep === page.invoiceStep &&
-      localStack.at(-1)?.customerId === page.customerId
+      last?.section === page.section &&
+      last.invoiceStep === page.invoiceStep &&
+      last.customerId === page.customerId &&
+      samePage(last.extension, page.extension)
     )
       return;
     pageStack = [...localStack, page];
@@ -378,15 +464,47 @@
     section = page.section;
     invoiceStep = page.invoiceStep;
     selectedCustomerId = page.customerId;
+    extensionPage = page.extension ?? null;
+    if (page.financeTab) financeTab = page.financeTab;
     message = "";
     tick().then(() => scrollPageToTop());
   }
-  async function goBack() {
-    if (navigationLocked || navigationPending || confirmation || !localBackPage) return;
+  async function goBack(): Promise<boolean> {
+    if (navigationLocked || navigationPending || confirmation || !localBackPage) return false;
     const previous = localBackPage;
+    let done = false;
     const proceed = () => {
-      pageStack = pageStack.slice(0, -1);
+      pageStack = pageStack.slice(0, pageStack.lastIndexOf(previous));
+      trail.returnTo(previous);
       showPage(previous);
+      done = true;
+    };
+    if (section === "settings") await leaveSettings(proceed);
+    else proceed();
+    return done;
+  }
+  const trail = createBackTrail<Page & { draftId?: string }>();
+  $effect(() => {
+    const page = { ...currentPage(), draftId: draft?.id };
+    untrack(() => {
+      if (data && !needsSetup) trail.visit(page);
+    });
+  });
+  /** The back button of the mouse on a page without its own way back. */
+  async function leaveByMouse() {
+    if (!data || needsSetup || navigationLocked || navigationPending || confirmation) return;
+    if (isEditionSection(section) && localBackPage) {
+      await goBack();
+      return;
+    }
+    const previous = trail.peek();
+    if (!previous) return;
+    const proceed = () => {
+      // The invoice left in the editor may be another one by now.
+      const held = previous.invoiceStep === "overview" || draft?.id === previous.draftId;
+      const page: Page = held && draft ? previous : { ...previous, invoiceStep: "overview" };
+      trail.returnTo(page);
+      navigateTo(page.section, page);
     };
     if (section === "settings") await leaveSettings(proceed);
     else proceed();
@@ -411,10 +529,14 @@
       error = serviceErrorMessage(e, "Die Dauerrechnungen ließen sich nicht prüfen.");
     }
   }
-  async function navigate(next: Section, financeView: BankTab = "overview") {
+  async function navigate(next: Section, financeView: BankView = "overview") {
     if (navigationLocked || navigationPending || confirmation) return;
     financeTab = financeView;
-    if (next === section && (next !== "invoices" || invoiceStep === "overview")) {
+    if (
+      next === section &&
+      !isEditionSection(next) &&
+      (next !== "invoices" || invoiceStep === "overview")
+    ) {
       // An open quote returns to the list just like an open invoice.
       if (next === "invoices") quotesPage?.showList();
       if (next === "customers") selectedCustomerId = "";
@@ -432,18 +554,109 @@
     settingsTab = tab;
     await navigate("settings");
   }
-  function navigateTo(next: Section) {
+  function navigateTo(next: Section, page?: Page) {
     pageStack = [];
     if (section === "finance" && next !== "finance") {
       bankingSelected = "";
       bankingConfiguring = false;
     }
+    if (page) return showPage(page);
     showPage({
       section: next,
       invoiceStep: next === "invoices" ? "overview" : invoiceStep,
       customerId: next === "customers" ? "" : selectedCustomerId,
+      extension: menuPage(next) ?? undefined,
     });
   }
+  // The navigation of editions (lib/editions.ts). A jump behaves like a click
+  // in the menu, and an open dialog blocks it as it blocks the menu.
+  async function leaveForEdition(): Promise<boolean> {
+    if (
+      !data ||
+      navigationLocked ||
+      navigationPending ||
+      confirmation ||
+      document.querySelector("dialog[open]")
+    )
+      return false;
+    if (section !== "settings") return true;
+    let left = false;
+    await leaveSettings(() => (left = true));
+    return left;
+  }
+  async function openRecord(kind: RecordKind, id: string): Promise<boolean> {
+    if (!(await leaveForEdition())) return false;
+    // A record opened from an edition's page leads back there.
+    const origin = currentPage();
+    const back = origin.extension ? [origin] : [];
+    const missing = (text: string) => {
+      error = text;
+      return false;
+    };
+    try {
+      if (kind === "invoice" || kind === "customer") {
+        // The record may come from an action of a module: the lists follow first.
+        await refreshApplicationLists();
+        if (kind === "invoice") {
+          const item = data?.invoices?.find((invoice) => invoice.id === id);
+          if (!item) return missing("Diese Rechnung gibt es nicht oder nicht mehr.");
+          // An action of the edition's module may have changed it since the editor read it.
+          await openInvoice(item, true);
+          return section === "invoices" && draft?.id === id;
+        }
+        if (!data?.customers?.some((customer) => customer.id === id))
+          return missing("Diesen Kunden gibt es nicht oder nicht mehr.");
+        navigateTo("customers");
+        pageStack = back;
+        selectedCustomerId = id;
+        return true;
+      }
+      if (kind === "received") {
+        const item = ((await API.ListReceivedInvoices()) ?? []).find((x) => x.id === id);
+        if (!item) return missing("Diesen Beleg gibt es nicht oder nicht mehr.");
+        navigateTo("received");
+        pageStack = back;
+        await tick();
+        receivedPage?.showReceived(item);
+        return true;
+      }
+      const expense = ((await API.Expenses()) ?? []).find((x) => x.id === id);
+      if (!expense) return missing("Diese Ausgabe gibt es nicht oder nicht mehr.");
+      navigateTo("received");
+      pageStack = back;
+      await tick();
+      await receivedPage?.showExpense(expense);
+      return true;
+    } catch (cause) {
+      return missing(
+        serviceErrorMessage(cause, "Das hat leider nicht geklappt. Versuche es noch einmal."),
+      );
+    }
+  }
+  async function openEditionPage(
+    edition: string,
+    page: string,
+    params?: Record<string, string | number | boolean>,
+  ): Promise<boolean> {
+    if (!editionPage(host.editions, edition, page) || !(await leaveForEdition())) return false;
+    pushPage();
+    showPage({
+      // Pages of the same edition keep its entry in the menu marked.
+      section: sectionEdition(section) === edition ? section : editionSection(edition, page),
+      invoiceStep,
+      customerId: selectedCustomerId,
+      extension: { edition, page, params: pageParams(params) },
+    });
+    return true;
+  }
+  host.navigation = {
+    open: openRecord,
+    openPage: openEditionPage,
+    back: goBack,
+    refresh: async () => {
+      await run(refreshApplicationLists);
+    },
+  } satisfies Navigation;
   async function confirmAction(title: string, message: string, action: string) {
     const result = await ask(title, message, [action]);
     return result === action;
@@ -467,7 +680,7 @@
   let unsaved = $derived(hasUnsavedChanges());
 
   $effect(() => {
-    API.SetUnsavedChanges(unsaved || quoteDirty).catch(() => {});
+    WindowAPI.SetUnsavedChanges(unsaved || quoteDirty).catch(() => {});
   });
 
   $effect(() => {
@@ -664,6 +877,7 @@
 
   onMount(() => {
     watchChatUnread();
+    const stopMouseBack = watchMouseBack(() => void leaveByMouse());
     void migration.overview().then(
       (overview) => (hasLegacy = overview.total > 0),
       () => undefined,
@@ -741,6 +955,7 @@
       window.removeEventListener("online", poll);
       colorScheme.removeEventListener("change", syncSystemAppearance);
       stopFullscreen();
+      stopMouseBack();
     };
   });
   // Foreground service calls share one busy/error state; confirmation dialogs do not.
@@ -824,6 +1039,8 @@
   }
   async function load() {
     const r = await run(() => API.Bootstrap());
+    // The pages show with the editions' entries and inserts from the start.
+    if (registered.length) await editionsReady;
     if (r) {
       data = r;
       paymentOverview = (await run(() => API.Payments())) ?? null;
@@ -833,6 +1050,7 @@
       invoiceStep = "overview";
       unfinishedInvoice = false;
       pageStack = [];
+      trail.clear();
       prospectiveCustomer = newCustomer();
       rememberDraft();
       rememberSettings();
@@ -1048,9 +1266,51 @@
   function draftListed() {
     return Boolean(draft?.id) && visibleInvoices().some((item) => item.id === draft!.id);
   }
-  async function openInvoice(item: InvoiceSummary) {
+  /** Puts an invoice the store just answered into the editor and shows it. */
+  function showInvoice(r: InvoiceView) {
+    message = "";
+    draft = acceptInvoiceView(r);
+    rememberDraft();
+    if (draft.status === "draft" && !draft.dueDate && !draft.paymentTerms.trim()) {
+      const customer = data?.customers?.find((c) => c.id === draft!.customerId);
+      draft.dueDate = dueAfter(draft.issueDate, customer?.paymentTermDays ?? undefined);
+      schedulePreview();
+    }
+    prospectiveCustomer = newCustomer();
+    unfinishedInvoice = false;
+    restoreSettings();
+    exportedPDF = r.export.pdfPath;
+    pushPage();
+    invoiceStep = "document";
+    section = "invoices";
+  }
+  /**
+   * Opens an invoice in the editor. The one it already holds goes on as it
+   * is, with every unsaved edit. reread is for a caller whose record may
+   * have changed outside the editor (an action of a module): then the held
+   * invoice is read again, and a changed one replaces it, after a question
+   * if that discards edits.
+   */
+  async function openInvoice(item: InvoiceSummary, reread = false) {
     if (busy) return;
     if (draft && item.id === draft.id) {
+      if (reread) {
+        const stored = await run(() => API.OpenInvoice(item.id));
+        if (!stored) return;
+        const next = reopenInvoice(
+          JSON.stringify(stored.draft),
+          draftBaseline,
+          hasUnsavedChanges(),
+        );
+        if (
+          next === "reload" ||
+          (next === "ask" &&
+            (await confirmDiscard(
+              "Die Rechnung wurde inzwischen geändert. Deine ungespeicherten Änderungen verwerfen und den neuen Stand laden?",
+            )))
+        )
+          return showInvoice(stored);
+      }
       resumeDraft();
       return;
     }
@@ -1062,23 +1322,7 @@
     )
       return;
     const r = await run(() => API.OpenInvoice(item.id));
-    if (r) {
-      message = "";
-      draft = acceptInvoiceView(r);
-      rememberDraft();
-      if (draft.status === "draft" && !draft.dueDate && !draft.paymentTerms.trim()) {
-        const customer = data?.customers?.find((c) => c.id === draft!.customerId);
-        draft.dueDate = dueAfter(draft.issueDate, customer?.paymentTermDays ?? undefined);
-        schedulePreview();
-      }
-      prospectiveCustomer = newCustomer();
-      unfinishedInvoice = false;
-      restoreSettings();
-      exportedPDF = r.export.pdfPath;
-      pushPage();
-      invoiceStep = "document";
-      section = "invoices";
-    }
+    if (r) showInvoice(r);
   }
   async function openShopInvoice(id: string) {
     await refreshApplicationLists();
@@ -1143,17 +1387,20 @@
     }
   }
   async function deleteCustomer() {
+    const customer = editingCustomer;
+    if (!customer?.id || !data) return;
+    // Modules may still refer to the customer; that only warns.
+    const usedBy = await API.UsedBy("customer", customer.id).catch(() => []);
+    const warning = usedBy?.length ? ` Wird noch verwendet: ${usedBy.join(" ")}` : "";
     if (
-      !editingCustomer?.id ||
-      !data ||
       !(await confirmAction(
         "Kunde löschen",
-        `Kunde „${editingCustomer.name}“ löschen? Bereits ausgestellte Rechnungen bleiben erhalten.`,
+        `Kunde „${customer.name}“ löschen? Bereits ausgestellte Rechnungen bleiben erhalten.${warning}`,
         "Kunde löschen",
       ))
     )
       return;
-    const id = editingCustomer.id;
+    const id = customer.id;
     const ok = await run(async () => {
       await API.DeleteCustomer(id);
       return true;
@@ -1262,6 +1509,10 @@
     }),
   );
 
+  function openMailSettings() {
+    settingsTab = "mail";
+    void navigate("settings");
+  }
   async function markInvoiceSent(sent: boolean) {
     const id = draft?.id;
     if (!id || busy) return;
@@ -1667,6 +1918,10 @@
                 size={18}
                 stroke-width="1.65"
                 aria-hidden="true"
+              />{:else if "icon" in item}<item.icon
+                size={18}
+                stroke-width="1.65"
+                aria-hidden="true"
               />{:else}<Icon name={item.id} />{/if}<span>{item.label}</span
             >{#if item.id === "community" && $chatUnread > 0 && section !== "community"}<span
                 class="nav-badge"
@@ -1743,12 +1998,24 @@
               />{/if}
           {/snippet}
         </Dashboard>
+      {:else if isEditionSection(section)}
+        {#if editionView && extensionPage}
+          {#key extensionPage}<editionView.component
+              params={extensionPage.params}
+              edition={editionView.edition}
+              nav={host.navigation}
+            />{/key}
+        {/if}
       {:else if section === "taxes"}<TaxesPage initialTask={financePeriod} />
       {:else if section === "finance"}<BankingPage
           company={data.company}
           initialTab={financeTab}
           bind:selected={bankingSelected}
           bind:configuring={bankingConfiguring}
+          onopen={async (kind, id) => {
+            const origin = currentPage();
+            if (await openRecord(kind, id)) pageStack = [{ ...origin, financeTab: "journal" }];
+          }}
           onchanged={refreshApplicationLists}
           onbusychange={(value) => (paymentsBusy = value)}
         />
@@ -1780,6 +2047,7 @@
         />
       {:else if section === "received"}<ReceivedInvoices
           bind:this={receivedPage}
+          back={leadsBack(localBackPage) ? goBack : undefined}
           onbusychange={(value) => (receivedBusy = value)}
           {pickFile}
         />
@@ -1807,10 +2075,7 @@
           oneditcompany={() => resolveField("company.name")}
           oncustomersaved={(customer) => (data!.customers ??= []).push(customer)}
           ondirtychange={(dirty) => (quoteDirty = dirty)}
-          onmailsettings={() => {
-            settingsTab = "mail";
-            void navigate("settings");
-          }}
+          onmailsettings={openMailSettings}
         />
       {:else if section === "invoices"}
         {#if invoiceStep === "overview"}
@@ -1902,8 +2167,8 @@
         {:else if draft}
           <div id="invoice-editor-start"></div>
           <PageHeader
-            back="Alle Rechnungen"
-            onback={showInvoiceList}
+            back={leadsBack(localBackPage) ? "Zurück" : "Alle Rechnungen"}
+            onback={leadsBack(localBackPage) ? goBack : showInvoiceList}
             title={draft.number
               ? `${documentLabel(draft.kind)} ${draft.number}`
               : documentLabel(draft.kind)}
@@ -1917,7 +2182,18 @@
                 ><button class="primary" disabled={busy || !unsaved} onclick={saveDraft}
                   ><Icon name="save" size={16} />
                   {busy ? "Wird gespeichert …" : "Speichern"}</button
-                >{/if}
+                >{:else if draft?.id && draft.kind !== "credit-note"}<ReminderButton
+                  invoiceID={draft.id}
+                  revision={[view, reminderSeen, reminderSent]}
+                  busy={busy || paymentsBusy}
+                  ondone={(text) => {
+                    message = text;
+                    reminderSent++;
+                    void run(refreshApplicationLists);
+                  }}
+                  onerror={(text) => (error = text)}
+                  onsettings={openMailSettings}
+                />{/if}
             {/snippet}
           </PageHeader>
           <InvoiceDocument
@@ -1949,10 +2225,9 @@
               message = text;
               void run(refreshApplicationLists);
             }}
-            onmailsettings={() => {
-              settingsTab = "mail";
-              void navigate("settings");
-            }}
+            onmailsettings={openMailSettings}
+            onreminder={() => reminderSeen++}
+            reminderRevision={reminderSent}
             {draft}
             {view}
             {busy}
@@ -1992,7 +2267,7 @@
       {:else if section === "customers"}
         {#if selectedCustomer}
           <PageHeader
-            back="Alle Kunden"
+            back={localBackPage?.extension ? "Zurück" : "Alle Kunden"}
             onback={() => {
               if (localBackPage) void goBack();
               else selectedCustomerId = "";
@@ -2038,6 +2313,7 @@
               <p>{selectedCustomer.paymentTermDays ?? DEFAULT_PAYMENT_DAYS} Tage</p>
             </div>
           </section>
+          <Slot name="customer.related" props={{ customerId: selectedCustomer.id }} />
           <section class="customer-history">
             <ListHeader
               count="{customerInvoices.length} {customerInvoices.length === 1
@@ -2163,6 +2439,7 @@
           onopenupdate={openUpdater}
           {installLocation}
           onmoveapp={() => (moveAppOpen = true)}
+          version={updateStatus.currentVersion}
           onopenbanking={() => navigate("finance", "accounts")}
         />{/if}
     </main>
@@ -2184,6 +2461,7 @@
   />{/if}
 {#if editingLines}<PositionEditor
     lines={editingLines}
+    {draft}
     products={data?.products ?? []}
     standardTax={draft?.taxTreatment === "standard"}
     taxTreatment={draft?.taxTreatment}

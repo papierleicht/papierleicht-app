@@ -1,8 +1,8 @@
 <script lang="ts">
   import MailIcon from "@lucide/svelte/icons/mail";
-  import * as MailAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/mailservice";
-  import type { InvoiceMailDraft } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
-  import type { LogEntry } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/mail/models";
+  import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
+  import type { InvoiceMailDraft } from "../../../bindings/papierleicht.de/core/service/models";
+  import type { LogEntry } from "../../../bindings/papierleicht.de/core/mail/models";
   import InvoiceMailDialog from "./InvoiceMailDialog.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
   import { sentAtLabel } from "../../lib/mail";
@@ -112,7 +112,7 @@
 
 <style>
   .invoice-mail {
-    margin-top: 12px;
+    min-width: 0;
   }
   .invoice-mail-row {
     display: flex;

@@ -16,6 +16,7 @@ import (
 	fints "github.com/BergerAPI/go-fints"
 	"github.com/google/uuid"
 	_ "modernc.org/sqlite"
+	"papierleicht.de/core/model"
 )
 
 type Connection struct {
@@ -441,18 +442,10 @@ func (s *localStore) bookings(id string) ([]Booking, error) {
 func newID() string { return uuid.NewString() }
 
 // ErrAccountNotFound reports an account the store does not hold.
-var ErrAccountNotFound = errors.New("Das Konto wurde nicht gefunden.")
+var ErrAccountNotFound = model.ErrBankAccountNotFound
 
 // RemovedAccount reports what removing an account took with it.
-type RemovedAccount struct {
-	Name     string `json:"name"`
-	IBAN     string `json:"iban"`
-	Bookings int    `json:"bookings"`
-	From     string `json:"from"`
-	To       string `json:"to"`
-	// ConnectionRemoved is set when it was the connection's last account.
-	ConnectionRemoved bool `json:"connectionRemoved"`
-}
+type RemovedAccount = model.RemovedBankAccount
 
 // removeAccount deletes an account with its bookings and balance. The
 // connection goes with its last account; dropPIN runs before that and a

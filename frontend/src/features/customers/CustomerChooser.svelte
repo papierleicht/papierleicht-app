@@ -12,7 +12,7 @@
     InvoiceSummary,
     Customer,
     QuoteSummary,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   type Mode = "existing" | "new" | "template";
   let {
     kind = "invoice",

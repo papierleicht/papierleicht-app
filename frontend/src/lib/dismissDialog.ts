@@ -1,3 +1,9 @@
+/** Leave the dialog through its own cancel handler. */
+export function cancelDialog(dialog: HTMLDialogElement) {
+  const cancelled = !dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
+  if (!cancelled) dialog.close();
+}
+
 /** Route backdrop clicks through the dialog's existing cancel handler. */
 export function dismissDialog(dialog: HTMLDialogElement) {
   let startedOutside = false;
@@ -18,10 +24,7 @@ export function dismissDialog(dialog: HTMLDialogElement) {
   const click = (event: MouseEvent) => {
     const dismiss = startedOutside && isOutside(event);
     reset();
-    if (dismiss && dialog.open) {
-      const cancelled = !dialog.dispatchEvent(new Event("cancel", { cancelable: true }));
-      if (!cancelled) dialog.close();
-    }
+    if (dismiss && dialog.open) cancelDialog(dialog);
   };
   dialog.addEventListener("pointerdown", pointerdown);
   dialog.addEventListener("pointercancel", reset);

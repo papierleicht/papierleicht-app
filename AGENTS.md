@@ -4,6 +4,26 @@ papierleicht (until 1.2 named E-Rechnung-Studio) is one desktop product (Go/Wail
 when preparing commits or pull requests. The layout of the code is described in
 the README under "Projektstruktur".
 
+## Shared core
+
+- `core/` is a separate Go module, `papierleicht.de/core`, that other papierleicht
+  programs use as well. The app uses it from this checkout (`replace` in `go.mod`).
+- The core holds business logic only: no Wails, no window or OS integration, no
+  web framework. Its structure test enforces this. Desktop-only code stays in
+  `internal/`.
+- The services the window calls live in `core/service`. What only a desktop
+  can do comes in through `service.Host` (opening files) and `service.Bank`
+  (FinTS); `internal/app` binds the services to Wails and wires those in.
+  Methods meant for the program, not the window, carry `//wails:ignore`.
+- Modules (`core/extension`) bring actions for their pages as `service.Module`;
+  `InvoiceService.CallModule` (`core/service/modules.go`) runs them and refuses
+  writing actions of a read-only module. Every shell offers that one path.
+- Keep the versions of libraries the app and the core share identical; update
+  both `go.mod` files together.
+- Core versions are git tags `core/vX.Y.Z` on main, set by hand when another
+  program needs a new core. Never create a GitHub release for them: the desktop
+  updater reads the latest release of this repository.
+
 ## Commits and pull requests
 
 - Use Conventional Commits: `type(optional-scope): concise description`.
@@ -52,6 +72,7 @@ npm --prefix frontend test
 npm --prefix frontend run format:check
 npm --prefix frontend run build
 go test ./...
+(cd core && go test ./...)
 ```
 
 For UI changes inspect the affected layout, including the 900px minimum window.

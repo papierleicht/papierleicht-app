@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PaymentBalance } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  import type { PaymentBalance } from "../../../bindings/papierleicht.de/core/store/models";
   import { paymentTitle, paymentDescription } from "../../lib/paymentWorkflow";
   let {
     balance,

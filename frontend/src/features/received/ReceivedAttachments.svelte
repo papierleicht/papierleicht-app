@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Dialogs } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { ReceivedAttachment } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { ReceivedAttachment } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
   import { attachmentSummary, attachmentTitle } from "../../lib/received";
@@ -63,7 +63,7 @@
 </script>
 
 {#if attachments.length || error}
-  <section class="received-attachments" aria-label="Anlagen der Rechnung">
+  <section class="sheet-card" aria-label="Anlagen der Rechnung">
     <h3>Anlagen der Rechnung{attachments.length ? ` (${attachments.length})` : ""}</h3>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if message}<p class="hint" role="status">{message}</p>{/if}
@@ -108,13 +108,6 @@
 {/if}
 
 <style>
-  .received-attachments {
-    padding: 20px;
-    margin: 20px 0;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    background: var(--theme-surface);
-  }
   h3 {
     margin: 0 0 10px;
     font-size: 14px;

@@ -86,15 +86,13 @@ test("invoice layout is reserved for separate customization", () => {
   const app = source("App.svelte");
   assert.doesNotMatch(app, /draft\.layout|defaults\?\.layout/);
 
-  const models = source("../bindings/papierleicht.de/e-rechnung-studio/internal/model/models.ts");
+  const models = source("../bindings/papierleicht.de/core/model/models.ts");
   assert.doesNotMatch(models, /"layout"/);
 
   const preview = source("lib/htmlInvoice.ts");
   assert.match(preview, /padding:12mm 14mm 32mm/);
   assert.doesNotMatch(preview, /data-layout/);
 
-  const service = source(
-    "../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice.ts",
-  );
+  const service = source("../bindings/papierleicht.de/core/service/invoiceservice.ts");
   assert.doesNotMatch(service, /InvoiceDocumentPDF/);
 });

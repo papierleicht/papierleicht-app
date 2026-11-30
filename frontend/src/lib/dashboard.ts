@@ -1,4 +1,4 @@
-import type { DashboardSummary } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+import type { DashboardSummary } from "../../bindings/papierleicht.de/core/service/models";
 
 export type DashboardTarget = "invoices" | "received" | "banking" | "finance" | "taxes";
 export type DashboardTask = {

@@ -16,10 +16,10 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"papierleicht.de/core/store"
 	"papierleicht.de/e-rechnung-studio/internal/account"
 	"papierleicht.de/e-rechnung-studio/internal/cloudbackup"
 	"papierleicht.de/e-rechnung-studio/internal/entitlement"
-	"papierleicht.de/e-rechnung-studio/internal/store"
 )
 
 // backupKeyName is the keychain entry (service account.KeyringService) of

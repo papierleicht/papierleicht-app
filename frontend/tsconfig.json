@@ -17,7 +17,9 @@
      */
     "allowJs": true,
     "checkJs": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    // The public interface for editions (vite.editions.ts).
+    "paths": { "@papierleicht/app": ["./src/editions/api.ts"] }
   },
   "include": ["src/**/*.ts", "src/**/*.js", "src/**/*.svelte", "bindings"],
 }

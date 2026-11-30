@@ -1,18 +1,25 @@
 <script lang="ts">
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import type {
-    InvoiceLine,
-    Product,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { InvoiceLine, Product } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import { newLine, isBlankLine, invoiceUnits } from "../../lib/invoiceDraft";
   import { taxChoices, taxReasons } from "../../lib/tax";
   import { grossUnitPrice, netUnitPrice, roundPrice, typedPrice } from "../../lib/priceInput";
   import PurchaseSourceField from "./PurchaseSourceField.svelte";
+  import {
+    attributeIncomplete,
+    cleanAttributes,
+    withCleanAttributes,
+  } from "../../lib/lineAttributes";
+  import { linkText } from "../../lib/links";
+  import Slot from "../../editions/Slot.svelte";
+  import { applyLineChange } from "../../lib/editions";
+  import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
 
   let {
     lines,
+    draft = null,
     quote = false,
     products,
     standardTax,
@@ -26,6 +33,8 @@
     oncancel,
   }: {
     lines: InvoiceLine[];
+    /** The invoice the positions belong to; editions see it next to each position. */
+    draft?: InvoiceDraft | null;
     quote?: boolean;
     products: Product[];
     standardTax: boolean;
@@ -99,6 +108,18 @@
     if (working.length <= 1) return;
     working = working.filter((_, i) => i !== index);
   }
+  async function addAttribute(line: InvoiceLine, index: number) {
+    line.attributes = [...(line.attributes ?? []), { name: "", value: "" }];
+    await tick();
+    dialog
+      .querySelector<HTMLInputElement>(
+        `[data-line-index="${index}"] [data-attribute="${line.attributes.length - 1}"] input`,
+      )
+      ?.focus();
+  }
+  function removeAttribute(line: InvoiceLine, attribute: number) {
+    line.attributes = (line.attributes ?? []).filter((_, i) => i !== attribute);
+  }
   // Keep the user's decimal input intact while typing; invalidate it when net or tax changes.
   let grossInputs: Record<string, { value: string; net: string; rate: string }> = $state({});
   let netInputs: Record<string, string> = $state({});
@@ -151,12 +172,26 @@
       if (invalid >= 0) await focusLine(invalid);
       return;
     }
+    // BR-54: name and value of an attribute go together.
+    for (const [index, line] of working.entries()) {
+      const { incomplete } = cleanAttributes(line.attributes);
+      if (incomplete < 0) continue;
+      submissionError = `Position ${index + 1}: ${attributeIncomplete}`;
+      await tick();
+      const row = dialog.querySelector(
+        `[data-line-index="${index}"] [data-attribute="${incomplete}"]`,
+      );
+      [...(row?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea") ?? [])]
+        .find((field) => !field.value.trim())
+        ?.focus();
+      return;
+    }
     submissionError = "";
     working.forEach((line) => {
       finishNetPrice(line);
       finishGrossPrice(line);
     });
-    onsave(working);
+    onsave(working.map(withCleanAttributes));
   }
 
   onMount(async () => {
@@ -302,12 +337,11 @@
                         ></label
                       >
                       <PurchaseSourceField
-                        source={line.purchaseSource}
-                        label={line.purchaseSourceLabel}
+                        source={line.purchaseLink}
                         quantity={line.quantity}
                         onchange={(choice) => {
-                          line.purchaseSource = choice?.source ?? "";
-                          line.purchaseSourceLabel = choice?.label ?? "";
+                          if (choice) line.purchaseLink = choice.link;
+                          else delete line.purchaseLink;
                           if (choice?.price) line.purchasePrice = choice.price;
                         }}
                       />
@@ -317,6 +351,57 @@
                       </p>
                     </div>{/if}
                 {/if}
+                <div class="line-attributes" data-field={`lines.${index}.attributes`}>
+                  {#if line.attributes?.length}
+                    <p class="line-attributes-title">
+                      Merkmale <span
+                        >erscheinen unter der Position auf {quote
+                          ? "dem Angebot"
+                          : "der Rechnung"}</span
+                      >
+                    </p>
+                    {#each line.attributes as attribute, a}
+                      <div class="line-attribute" data-attribute={a}>
+                        <input
+                          aria-label={`Name des Merkmals ${a + 1}, Position ${index + 1}`}
+                          placeholder="Name, z. B. Seriennummer"
+                          bind:value={attribute.name}
+                        /><textarea
+                          rows="1"
+                          aria-label={`Wert des Merkmals ${a + 1}, Position ${index + 1}`}
+                          placeholder="Wert"
+                          bind:value={attribute.value}
+                          onkeydown={(event) => {
+                            if (event.key === "Enter") event.preventDefault();
+                          }}></textarea><button
+                          class="remove-position"
+                          type="button"
+                          aria-label={`Merkmal ${a + 1} von Position ${index + 1} entfernen`}
+                          title="Merkmal entfernen"
+                          onclick={() => removeAttribute(line, a)}
+                          ><Icon name="trash" size={16} /></button
+                        >
+                      </div>
+                    {/each}
+                  {/if}
+                  <button class="text" type="button" onclick={() => addAttribute(line, index)}
+                    ><Icon name="plus" size={14} /> Merkmal hinzufügen</button
+                  >
+                </div>
+                {#if line.links?.length}
+                  <ul class="line-links" aria-label={`Verknüpfungen von Position ${index + 1}`}>
+                    {#each line.links as link}<li>Verknüpft: {linkText(link)}</li>{/each}
+                  </ul>
+                {/if}
+                {#if !quote}<Slot
+                    name="invoice.line.extra"
+                    props={{
+                      draft,
+                      line,
+                      index,
+                      change: (patch) => applyLineChange(line, patch),
+                    }}
+                  />{/if}
                 {#if mixedTax && line.taxTreatment && !["standard", "zero-rated", "margin-goods", "margin-art", "margin-collectibles"].includes(line.taxTreatment)}
                   <div class="position-tax-reason">
                     <label
@@ -441,6 +526,62 @@
 </dialog>
 
 <style>
+  /* Attributes: name and value side by side while there is room; a long
+     value wraps inside its field. */
+  .line-attributes {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    min-width: 0;
+    margin-top: 8px;
+  }
+  .line-attributes-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .line-attributes-title span {
+    font-weight: 400;
+    color: var(--theme-muted);
+  }
+  .line-attribute {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: flex-start;
+    width: 100%;
+    min-width: 0;
+  }
+  .line-attribute input {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  /* As high as the name until the value needs more lines. */
+  .line-attributes .line-attribute textarea {
+    flex: 3 1 12rem;
+    min-width: 0;
+    min-height: var(--ui-control-height);
+    margin: 0;
+    resize: vertical;
+    field-sizing: content;
+    overflow-wrap: anywhere;
+  }
+  .line-attributes > button.text {
+    font-size: 13px;
+  }
+  .line-attribute .remove-position {
+    flex: none;
+  }
+  .line-links {
+    display: grid;
+    gap: 2px;
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 12px;
+    color: var(--theme-muted);
+    overflow-wrap: anywhere;
+  }
   /* Saved articles with long names or descriptions stay two lines each
      (full text on hover); the price never breaks. In a low window the list
      gets shorter so the dialog footer stays visible. */

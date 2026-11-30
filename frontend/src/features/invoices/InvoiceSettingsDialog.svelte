@@ -1,13 +1,11 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { clone } from "../../lib/invoiceDraft";
   import Icon from "../../components/Icon.svelte";
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import ElectronicAddress from "../../components/ElectronicAddress.svelte";
   import { invoiceFormats } from "../../lib/formats";
   import {
@@ -301,8 +299,7 @@
                   /></label
                 >
                 <label
-                  >Ursprüngliches Rechnungsdatum<input
-                    type="date"
+                  >Ursprüngliches Rechnungsdatum<DateField
                     data-field="precedingInvoiceDate"
                     bind:value={working.precedingInvoiceDate}
                   /></label

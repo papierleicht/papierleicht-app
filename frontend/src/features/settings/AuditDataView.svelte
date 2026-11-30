@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Dialogs } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/auditservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/auditservice";
   import { filterRows, sortRows } from "../../lib/audit";
   import { serviceErrorMessage } from "../../lib/errors";
 

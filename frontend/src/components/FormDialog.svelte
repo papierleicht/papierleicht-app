@@ -7,6 +7,7 @@
     description = "",
     busy = false,
     error = "",
+    size = "form",
     onclose,
     onsubmit,
     children,
@@ -16,6 +17,8 @@
     description?: string;
     busy?: boolean;
     error?: string;
+    /** More room than a form needs: "wide" for a list to choose from, "large" for several steps or a document. */
+    size?: "form" | "wide" | "large";
     onclose: () => void;
     onsubmit?: () => void;
     children: Snippet;
@@ -38,7 +41,7 @@
     // Without a field, focus starts on the first harmless answer (e.g. "Abbrechen"),
     // not on the close icon.
     (
-      dialog.querySelector<HTMLElement>("input, select, textarea") ??
+      dialog.querySelector<HTMLElement>("[data-first], input:not([type=file]), select, textarea") ??
       dialog.querySelector<HTMLElement>("footer button:not(.danger-text)")
     )?.focus();
     const revealInvalid = (event: Event) => {
@@ -65,6 +68,8 @@
 >
   <form
     class="modal form-dialog"
+    class:wide={size === "wide"}
+    class:large={size === "large"}
     aria-labelledby={titleId}
     onsubmit={(event) => {
       event.preventDefault();

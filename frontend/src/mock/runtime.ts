@@ -14,7 +14,10 @@ export { CancellablePromise };
 export * from "@wailsio/runtime/cancellable";
 
 const sources = import.meta.glob(
-  "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/*service.ts",
+  [
+    "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/*service.ts",
+    "../../bindings/papierleicht.de/core/service/*service.ts",
+  ],
   {
     query: "?raw",
     import: "default",

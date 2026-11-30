@@ -55,7 +55,7 @@
       >{#if topic === "backup"}<ShieldIcon size={14} />{:else}<RefreshIcon size={14} />{/if}</span
     >
     <span class="plus-hint-body"
-      >{text}
+      ><span>{text}</span>
       <button type="button" class="plus-hint-link" onclick={openInfo}>Mehr zu Plus</button
       >{#if dismissible}<button
           type="button"
@@ -84,10 +84,12 @@
     color: var(--theme-accent);
   }
   .plus-hint-body {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
     min-width: 0;
   }
   .plus-hint-link {
-    margin-left: 10px;
     border: 0;
     padding: 0;
     background: transparent;

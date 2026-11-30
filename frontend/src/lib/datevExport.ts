@@ -1,4 +1,4 @@
-import type { RevenueAccounts } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/datev/models";
+import type { RevenueAccounts } from "../../bindings/papierleicht.de/core/datev/models";
 
 /** Revenue account fields of the DATEV settings, in the order of the tax cases. */
 export const revenueFields: { key: keyof RevenueAccounts; label: string }[] = [

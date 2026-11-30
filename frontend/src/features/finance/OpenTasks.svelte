@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { FinanceIssue } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import type { FinanceIssue } from "../../../bindings/papierleicht.de/core/service/models";
   import EntriesDialog from "./EntriesDialog.svelte";
 
   // What is still open in the user's data, independent of the chosen period:

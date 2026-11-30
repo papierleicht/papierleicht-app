@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { FinanceYear } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import type { FinanceYear } from "../../../bindings/papierleicht.de/core/service/models";
   import { amountLabel } from "../../lib/format";
 
   // Income and expenses of every month on one zero line: income points up,

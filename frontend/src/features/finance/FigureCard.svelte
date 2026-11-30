@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { FinanceFigure } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import type { FinanceFigure } from "../../../bindings/papierleicht.de/core/service/models";
   import EntriesDialog from "./EntriesDialog.svelte";
   import { amountLabel } from "../../lib/format";
 

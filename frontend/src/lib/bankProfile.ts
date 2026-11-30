@@ -1,4 +1,4 @@
-import type { Company } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { Company } from "../../bindings/papierleicht.de/core/model/models";
 import { lookupGermanBank, normalizeIBAN } from "./bankLookup.ts";
 import { bankPresetForIBAN, presetBankCode } from "./bankPresets.ts";
 

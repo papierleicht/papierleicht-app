@@ -2,10 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   assetTreatment,
+  parseUsefulLife,
   attachmentType,
   elsterValue,
   isReverseCharge,
   normalizeAmount,
+  paidLabels,
+  paidOptions,
   reverseChargeHint,
   splitGross,
   usefulLives,
@@ -48,7 +51,14 @@ test("useful lives follow the BMF letter and the AfA table", () => {
   assert.equal(years["Computer"], 1);
   assert.equal(years["Kamera"], 7);
   assert.ok(usefulLives.some((l) => l.years === 1 && l.label.includes("Drucker")));
+  assert.equal(years["Büromöbel"], 13);
+  assert.equal(years["Telefon"], 8);
+  assert.equal(years["Photovoltaikanlage – 20 Jahre"], 20);
   assert.ok(!usefulLives.some((l) => l.years === 0));
+  // The stored value is only the number of years, so each appears once.
+  assert.equal(new Set(usefulLives.map((l) => l.years)).size, usefulLives.length);
+  for (const l of usefulLives)
+    assert.ok(l.label.endsWith(l.years === 1 ? "– 1 Jahr" : `– ${l.years} Jahre`), l.label);
 });
 
 test("ELSTER values use German decimals without grouping", () => {
@@ -61,4 +71,18 @@ test("attachments accept PDFs and photos", () => {
   assert.equal(attachmentType("Beleg.PDF"), "application/pdf");
   assert.equal(attachmentType("foto.jpeg"), "image/jpeg");
   assert.equal(attachmentType("notiz.txt"), "");
+});
+
+test("a receipt can be settled by offset and the list names it", () => {
+  assert.ok(paidOptions.some((o) => o.id === "offset" && o.label === "Verrechnet"));
+  assert.equal(paidLabels.offset, "verrechnet");
+  // Every way the store accepts has a label in the list.
+  for (const o of paidOptions) if (o.id !== "open") assert.ok(paidLabels[o.id], o.id);
+});
+
+test("a useful life of its own is whole years from 1 to 50", () => {
+  assert.equal(parseUsefulLife("10"), 10);
+  assert.equal(parseUsefulLife(" 50 "), 50);
+  for (const value of ["", "0", "51", "2.5", "2,5", "-3", "1e1", "zehn"])
+    assert.equal(parseUsefulLife(value), 0, value);
 });

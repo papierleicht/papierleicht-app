@@ -6,11 +6,12 @@ import (
 	"strings"
 	"testing"
 
+	"papierleicht.de/core/service"
 	"papierleicht.de/e-rechnung-studio/internal/usagestats"
 )
 
 func TestSavingSettingsOffForgetsUsageCounters(t *testing.T) {
-	s, err := NewInvoiceService(t.TempDir())
+	s, err := service.NewInvoiceService(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -20,7 +21,7 @@ func TestSavingSettingsOffForgetsUsageCounters(t *testing.T) {
 	usage = &usagestats.Recorder{File: file, Enabled: func() bool { return helping }}
 	t.Cleanup(func() { usage = nil })
 
-	settings, err := s.store.AppSettings()
+	settings, err := s.Store().AppSettings()
 	if err != nil {
 		t.Fatal(err)
 	}

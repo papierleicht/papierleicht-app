@@ -13,6 +13,7 @@
     shopDate,
     shopMoney,
     shopOrderState,
+    shopUploadLabel,
     shopOrderReviewReason,
     shopProviderLabel,
     shopPaymentLabel,
@@ -297,8 +298,9 @@
         </div>
         <h2>Deine Bestellungen, direkt als Rechnungsentwurf</h2>
         <p>
-          Verbinde Shopify, WooCommerce, Shopware 6, Gambio, Wix oder PrestaShop. Neue Bestellungen
-          übernimmt die App beim Abruf und bereitet sie für die Rechnung vor.
+          Verbinde Shopify, WooCommerce, Shopware 6, Gambio, Wix, PrestaShop oder deinen selbst
+          gebauten Shop. Neue Bestellungen übernimmt die App beim Abruf und bereitet sie für die
+          Rechnung vor.
         </p>
         <button class="secondary" disabled={locked} onclick={() => configure()}
           >Ersten Shop verbinden</button
@@ -332,9 +334,9 @@
           ><span>Status</span><select bind:value={filter}
             ><option value="all">Alle Bestellungen</option><option value="ready"
               >Bereit für Entwurf</option
-            ><option value="review">Prüfung nötig</option><option value="invoice"
-              >Mit Rechnung</option
-            ></select
+            ><option value="review">Prüfung nötig</option><option value="waiting"
+              >Wartet auf Freigabe</option
+            ><option value="invoice">Mit Rechnung</option></select
           ></label
         >
         {#if overview.connections.length > 1}
@@ -366,6 +368,7 @@
             <tbody>
               {#each filtered as order (order.id)}
                 {@const reviewReason = shopOrderReviewReason(order)}
+                {@const uploadState = shopUploadLabel(order)}
                 <tr>
                   <td
                     ><strong>{order.number || order.externalId}</strong><small
@@ -388,9 +391,14 @@
                         ? "Prüfung nötig"
                         : order.invoiceId
                           ? "Rechnung verknüpft"
-                          : "Bereit für Entwurf"}</span
+                          : order.awaitingRelease
+                            ? "Wartet auf Freigabe"
+                            : "Bereit für Entwurf"}</span
                     >
                     {#if reviewReason}<small class="shop-review-reason">{reviewReason}</small>{/if}
+                    {#if uploadState}<small class:shop-review-reason={uploadState.failed}
+                        >{uploadState.text}</small
+                      >{/if}
                   </td>
                   <td class="shop-order-action">
                     {#if order.invoiceId}
@@ -399,6 +407,8 @@
                         disabled={locked}
                         onclick={() => openInvoice(order.invoiceId)}>Rechnung öffnen</button
                       >
+                    {:else if order.awaitingRelease && !order.reviewReason}
+                      <span class="shop-muted">Der Shop gibt sie noch nicht frei</span>
                     {:else if !order.reviewReason}
                       <button
                         class="secondary"

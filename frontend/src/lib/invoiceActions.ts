@@ -1,7 +1,4 @@
-import type {
-  InvoiceDraft,
-  InvoiceView,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { InvoiceDraft, InvoiceView } from "../../bindings/papierleicht.de/core/model/models";
 import { clone } from "./invoiceDraft.ts";
 import { documentLabel } from "./tax.ts";
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { TaxOverview } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { TaxOverview } from "../../../bindings/papierleicht.de/core/service/models";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
@@ -13,6 +13,7 @@
   import TaxYearOverview from "./TaxYearOverview.svelte";
   import VATTask from "./VATTask.svelte";
   import ZMTask from "./ZMTask.svelte";
+  import Slot from "../../editions/Slot.svelte";
 
   let {
     initialTask = "",
@@ -93,7 +94,7 @@
   {#if overview}
     <TaxProfile setup={overview.setup} onsaved={load} />
     {#if task}
-      <button class="text back" onclick={() => (selected = "")}>← Alle Steuern</button>
+      <button class="text back" data-back onclick={() => (selected = "")}>← Alle Steuern</button>
       {#if task.kind === "zm"}
         <ZMTask periodId={task.periodId} setup={overview.setup} onchanged={changed} />
       {:else if task.kind === "annual"}
@@ -111,6 +112,7 @@
         {nextVAT}
         onopen={(id) => (selected = id)}
       />
+      <Slot name="taxes.year.notes" props={{ year }} />
       <section class="tax-card" aria-labelledby="tax-tasks-title">
         <h2 id="tax-tasks-title">
           {current ? "Meldungen und Erklärungen" : `Meldungen und Erklärungen ${year}`}

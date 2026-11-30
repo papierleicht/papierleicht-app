@@ -1,0 +1,509 @@
+<script lang="ts">
+  import { untrack } from "svelte";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type {
+    BookingReview,
+    LegacyMatch,
+    PaymentBooking,
+  } from "../../../bindings/papierleicht.de/core/service/models";
+  import type {
+    Payment,
+    PaymentBalance,
+  } from "../../../bindings/papierleicht.de/core/store/models";
+  import AmountBar from "../../components/AmountBar.svelte";
+  import FormDialog from "../../components/FormDialog.svelte";
+  import Icon from "../../components/Icon.svelte";
+  import Notice from "../../components/Notice.svelte";
+  import { allocate, suggestedAmount, typedCents } from "../../lib/allocation";
+  import { dateLabel, plainDecimal } from "../../lib/format";
+  import { paymentMoney as money } from "../../lib/paymentWorkflow";
+  import { suggestTreatment, treatmentEffect, treatmentLabels } from "../../lib/treatments";
+
+  // What a booking is for. First one thing is chosen, then only that is shown
+  // with what it does, and confirmed.
+  let {
+    review,
+    invoices,
+    legacyMatches,
+    amountLabel,
+    twinSource,
+    busy,
+    error,
+    onclose,
+    onexpense,
+    onincome,
+    onremove,
+    onassign,
+  }: {
+    review: BookingReview;
+    /** Open invoices this booking can settle. */
+    invoices: PaymentBalance[];
+    /** Fitting documents of the legacy archive. */
+    legacyMatches: LegacyMatch[];
+    amountLabel: string;
+    twinSource: (booking: PaymentBooking) => string;
+    busy: boolean;
+    error: string;
+    onclose: () => void;
+    onexpense: () => void;
+    onincome: (legacy: LegacyMatch | null) => void;
+    onremove: () => void;
+    /** Runs the assignment and says afterwards what happened. */
+    onassign: (action: () => Promise<unknown>, done: string) => void;
+  } = $props();
+
+  type Choice = {
+    key: string;
+    title: string;
+    detail: string;
+    /** Only a guess; it still has to be confirmed. */
+    sure?: boolean;
+    invoice?: PaymentBalance;
+  };
+
+  const booking = $derived(review.booking);
+  const currency = $derived(booking.data.currency);
+  const outgoing = $derived(review.remaining.startsWith("-"));
+  // An expense or another use takes the whole booking, never its rest.
+  const untouched = $derived(money(review.remaining, currency) === amountLabel);
+  const euro = $derived(currency === "EUR");
+  const left = $derived(Math.abs(Math.round(Number(review.remaining) * 100)));
+
+  const invoiceChoice = (invoice: PaymentBalance, detail: string, sure = false): Choice => ({
+    key: `${invoice.direction}:${invoice.id}`,
+    title: [invoice.number, invoice.partner].filter(Boolean).join(" · "),
+    detail,
+    sure,
+    invoice,
+  });
+  const treatmentChoice = (kind: string, sure = false): Choice => ({
+    key: `treatment:${kind}`,
+    title: treatmentLabels[kind],
+    detail: treatmentEffect(kind),
+    sure,
+  });
+  const fits = (reasons?: string[] | null) => `Passt: ${reasons?.join(", ")}`;
+
+  const suggested = $derived.by((): Choice[] => {
+    const treatment = suggestTreatment(
+      booking.data.counterparty_name ?? "",
+      booking.data.description ?? "",
+    );
+    return [
+      ...(review.suggestions ?? []).map((x) =>
+        invoiceChoice(
+          x.invoice,
+          fits(x.reasons),
+          (x.reasons?.length ?? 0) > 1 || !!x.reasons?.includes("Rechnungsnummer"),
+        ),
+      ),
+      // A receipt has no partial payments: only the same amount can be assigned.
+      ...(review.expenses ?? [])
+        .filter((x) => x.reasons?.includes("Betrag"))
+        .map((x) => ({
+          key: `expense:${x.id}`,
+          title: `${x.documentNumber || x.number} · ${x.supplier}`,
+          detail: "Schon als Ausgabe erfasst, gleicher Betrag",
+          sure: (x.reasons?.length ?? 0) > 1,
+        })),
+      ...(review.incomes ?? [])
+        .filter((x) => x.reasons?.length)
+        .map((x) => ({
+          key: `income:${x.id}`,
+          title: `${x.documentNumber || x.number} · ${x.partner}`,
+          detail: `Schon als Einnahme erfasst, ${money(x.gross, "EUR")}`,
+          sure: (x.reasons?.length ?? 0) > 1,
+        })),
+      ...(treatment && untouched ? [treatmentChoice(treatment, true)] : []),
+    ];
+  });
+
+  // The only sure suggestion is chosen already; everything else is one click away.
+  let chosen = $state<Choice | null>(
+    untrack(() => (suggested.length === 1 && suggested[0].sure ? suggested[0] : null)),
+  );
+  let amount = $state(untrack(() => firstAmount(chosen)));
+  let note = $state("");
+  let query = $state("");
+  let open = $state<"" | "invoices" | "treatments">("");
+
+  function firstAmount(choice: Choice | null): string {
+    return choice?.invoice ? suggestedAmount(review.remaining, choice.invoice.remaining) : "";
+  }
+  function choose(choice: Choice) {
+    chosen = choice;
+    amount = firstAmount(choice);
+    note = "";
+  }
+
+  // A suggested invoice is listed above already.
+  const others = $derived(
+    invoices.filter(
+      (b) => !suggested.some((x) => x.invoice?.id === b.id && x.invoice.direction === b.direction),
+    ),
+  );
+  const found = $derived(
+    others.filter((b) =>
+      [b.number, b.partner, b.remaining.replace(".", ",")]
+        .join(" ")
+        .toLocaleLowerCase("de-DE")
+        .includes(query.trim().toLocaleLowerCase("de-DE")),
+    ),
+  );
+  const now = $derived(typedCents(amount));
+  const parts = $derived(
+    chosen?.invoice ? allocate(chosen.invoice.gross, chosen.invoice.remaining, now) : null,
+  );
+  const rest = $derived(left - now);
+  const cents = (value: number) => money(value / 100, currency);
+  const problem = $derived(
+    !chosen?.invoice
+      ? ""
+      : !now
+        ? "Gib den Betrag ein."
+        : rest < 0
+          ? `Der Umsatz hat nur ${cents(left)}.`
+          : "",
+  );
+
+  function reveal(node: HTMLElement) {
+    requestAnimationFrame(() => node.scrollIntoView({ block: "nearest" }));
+  }
+  function submit() {
+    if (!chosen || problem) return;
+    const id = chosen.key.slice(chosen.key.indexOf(":") + 1);
+    if (chosen.invoice) {
+      const invoice = chosen.invoice;
+      onassign(
+        () =>
+          API.RecordPayment({
+            invoiceId: invoice.id,
+            direction: invoice.direction,
+            bookingId: booking.id,
+            source: booking.source,
+            amount: plainDecimal(amount),
+            reason: "Bankumsatz nach Prüfung zugeordnet",
+          } as Payment),
+        `${cents(now)} zugeordnet: ${chosen.title}.`,
+      );
+    } else if (chosen.key.startsWith("treatment:"))
+      onassign(
+        () => API.SetBookingTreatment(booking.id, id, note),
+        `Eingeordnet: ${treatmentLabels[id]}.`,
+      );
+    else if (chosen.key.startsWith("expense:"))
+      onassign(
+        () => API.AssignBookingToExpense(booking.id, id),
+        "Zugeordnet. Die Ausgabe ist als bezahlt vermerkt.",
+      );
+    else
+      onassign(
+        () => API.AssignBookingToIncome(booking.id, id),
+        "Zugeordnet. Die Einnahme hat jetzt ihren Bankumsatz.",
+      );
+  }
+</script>
+
+<FormDialog
+  title={`${booking.data.counterparty_name || "Bankumsatz"} zuordnen`}
+  description={[dateLabel(booking.data.booking_date), amountLabel, booking.data.description]
+    .filter(Boolean)
+    .join(" · ")}
+  {busy}
+  {error}
+  {onclose}
+  onsubmit={submit}
+>
+  <div class="dialog-stack">
+    {#if review.twin}<Notice tone="warning" role="note" title="Wahrscheinlich doppelt importiert"
+        ><p>
+          Am selben Tag gibt es diesen Betrag schon, {twinSource(review.twin)}: {review.twin.data
+            .counterparty_name || "Bankumsatz"}. Ordne nur einen zu.
+        </p>
+        {#snippet actions()}{#if booking.source === "csv"}<button
+              type="button"
+              class="secondary"
+              disabled={busy}
+              onclick={onremove}>Doppelten Umsatz entfernen</button
+            >{/if}{/snippet}</Notice
+      >{/if}
+
+    {#if chosen}
+      <div class="row-list">
+        <div class="row">
+          <span class="chosen-mark"><Icon name="check" size={14} /></span>
+          <div class="row-text">
+            <strong>{chosen.title}</strong>
+            <small>{chosen.detail}</small>
+          </div>
+          <button type="button" class="secondary" disabled={busy} onclick={() => (chosen = null)}
+            >Ändern</button
+          >
+        </div>
+        {#if parts && chosen.invoice}
+          <div class="row">
+            <label class="amount">
+              <span
+                >{chosen.invoice.credit
+                  ? "Betrag für diese Gutschrift"
+                  : "Betrag für diese Rechnung"}</span
+              >
+              <span class="amount-field"
+                ><input
+                  bind:value={amount}
+                  data-first
+                  inputmode="decimal"
+                  aria-invalid={!!problem}
+                  required
+                  disabled={busy}
+                /><span class="unit">{currency === "EUR" ? "€" : currency}</span></span
+              >
+            </label>
+            <div class="row-body">
+              <AmountBar
+                {parts}
+                label="Bezahlter Teil der Rechnung nach dieser Zuordnung"
+                left={`${cents(parts.done + parts.now + parts.over)} von ${cents(parts.total)}`}
+                right={parts.over
+                  ? `${cents(parts.over)} zu viel`
+                  : parts.open
+                    ? `${cents(parts.open)} bleiben offen`
+                    : "vollständig bezahlt"}
+              />
+              {#if problem}<p class="amount-note error" role="alert">{problem}</p>
+              {:else if rest > 0}<p class="amount-note">
+                  Vom Umsatz bleiben {cents(rest)}. Den Rest ordnest du danach zu.
+                </p>{/if}
+            </div>
+          </div>
+        {:else if chosen.key === "treatment:other"}
+          <div class="row">
+            <label class="note"
+              >Wofür war das? (optional)<input
+                bind:value={note}
+                maxlength="2000"
+                disabled={busy}
+              /></label
+            >
+          </div>
+        {/if}
+      </div>
+    {:else}
+      {#if suggested.length || legacyMatches.length}<section aria-labelledby="assign-suggested">
+          <h3 id="assign-suggested" class="field-title">Passt wahrscheinlich</h3>
+          <div class="row-list">
+            {#each suggested as x, i (x.key)}<button
+                type="button"
+                class="row row-choice"
+                data-first={i ? undefined : ""}
+                disabled={busy}
+                onclick={() => choose(x)}
+                ><span class="row-text"><strong>{x.title}</strong><small>{x.detail}</small></span
+                ></button
+              >{/each}
+            {#each legacyMatches as match (match.document.id)}<button
+                type="button"
+                class="row row-choice"
+                disabled={busy}
+                onclick={() => onincome(match)}
+                ><span class="row-text"
+                  ><strong
+                    >{match.document.number || "Ohne Nummer"} · {match.document.partner}</strong
+                  ><small>Aus dem Altbestand, passt: {match.reasons?.join(", ")}</small></span
+                ></button
+              >{/each}
+          </div>
+        </section>{/if}
+      <section aria-labelledby="assign-other">
+        <h3 id="assign-other" class="field-title">
+          {suggested.length || legacyMatches.length ? "Oder" : "Wozu gehört der Umsatz?"}
+        </h3>
+        <div class="row-list">
+          {#if others.length}<button
+              type="button"
+              class="row row-choice"
+              data-first={suggested.length || legacyMatches.length ? undefined : ""}
+              class:open={open === "invoices"}
+              aria-expanded={open === "invoices"}
+              disabled={busy}
+              onclick={() => (open = open === "invoices" ? "" : "invoices")}
+              ><span class="row-text"
+                ><strong
+                  >{others.length < invoices.length
+                    ? "Andere offene Rechnung"
+                    : "Offene Rechnung"}</strong
+                ><small>{others.length === 1 ? "1 Rechnung" : `${others.length} Rechnungen`}</small
+                ></span
+              ></button
+            >
+            {#if open === "invoices"}<div class="row picker" use:reveal>
+                {#if others.length > 4}<input
+                    type="search"
+                    aria-label="Offene Rechnungen durchsuchen"
+                    placeholder="Nummer, Name oder Betrag suchen"
+                    bind:value={query}
+                    disabled={busy}
+                  />{/if}
+                {#each found.slice(0, 6) as invoice (`${invoice.direction}:${invoice.id}`)}<button
+                    type="button"
+                    class="pick"
+                    disabled={busy}
+                    onclick={() =>
+                      choose(
+                        invoiceChoice(
+                          invoice,
+                          `${money(invoice.remaining, invoice.currency)} offen`,
+                        ),
+                      )}
+                    ><span>{[invoice.number, invoice.partner].filter(Boolean).join(" · ")}</span
+                    ><span class="sum">{money(invoice.remaining, invoice.currency)}</span></button
+                  >{:else}<p class="empty">Keine passende Rechnung.</p>{/each}
+                {#if found.length > 6}<p class="empty">
+                    Noch {found.length - 6} weitere, grenze die Suche ein.
+                  </p>{/if}
+              </div>{/if}{/if}
+          {#if euro && outgoing && untouched}<button
+              type="button"
+              class="row row-choice"
+              disabled={busy}
+              onclick={onexpense}
+              ><span class="row-text"
+                ><strong>Neue Ausgabe</strong><small>Mit oder ohne Beleg erfassen</small></span
+              ></button
+            >{:else if euro && !outgoing}<button
+              type="button"
+              class="row row-choice"
+              disabled={busy}
+              onclick={() => onincome(null)}
+              ><span class="row-text"
+                ><strong>Neue Einnahme oder Erstattung</strong><small
+                  >Ohne Rechnung aus dieser App</small
+                ></span
+              ></button
+            >{/if}
+          {#if untouched}<button
+              type="button"
+              class="row row-choice"
+              class:open={open === "treatments"}
+              aria-expanded={open === "treatments"}
+              disabled={busy}
+              onclick={() => (open = open === "treatments" ? "" : "treatments")}
+              ><span class="row-text"
+                ><strong>Etwas anderes</strong><small
+                  >Umsatzsteuer, Umbuchung, Privat, Darlehen …</small
+                ></span
+              ></button
+            >{/if}
+          {#if untouched && open === "treatments"}<div class="row picker" use:reveal>
+              {#each Object.entries(treatmentLabels) as [kind, label] (kind)}<button
+                  type="button"
+                  class="pick"
+                  disabled={busy}
+                  onclick={() => choose(treatmentChoice(kind))}><span>{label}</span></button
+                >{/each}
+            </div>{/if}
+        </div>
+      </section>
+    {/if}
+  </div>
+  {#snippet footer()}
+    {#if !chosen && booking.source === "csv" && !review.twin}<button
+        class="danger-text"
+        type="button"
+        disabled={busy}
+        onclick={onremove}>Umsatz entfernen</button
+      >{/if}
+    <button class="secondary" type="button" disabled={busy} onclick={onclose}>Abbrechen</button>
+    {#if chosen}<button class="primary" type="submit" disabled={busy || !!problem}>Zuordnen</button
+      >{/if}
+  {/snippet}
+</FormDialog>
+
+<style>
+  .amount {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+  .amount-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .amount-field input {
+    width: 132px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .unit {
+    color: var(--theme-muted);
+    font-size: 13px;
+  }
+  .amount-note {
+    margin: 8px 0 0;
+    color: var(--theme-muted);
+    font-size: 12px;
+  }
+  .amount-note.error {
+    color: var(--theme-error-text);
+  }
+  .note {
+    display: grid;
+    flex: 1 1 100%;
+    gap: var(--ui-label-gap);
+  }
+  .note input {
+    width: 100%;
+  }
+  .row-choice.open::after {
+    transform: rotate(45deg);
+  }
+  .row-list > .picker {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 6px;
+    background: var(--theme-surface-muted);
+  }
+  .row-list > .picker > input {
+    width: 100%;
+    margin-bottom: 4px;
+  }
+  .row-list > .picker > .pick {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--theme-text);
+    font-size: 13px;
+    text-align: left;
+  }
+  .pick:hover:not(:disabled) {
+    background: var(--theme-hover);
+  }
+  .pick span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pick .sum {
+    flex: none;
+    color: var(--theme-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .empty {
+    margin: 0;
+    padding: 8px;
+    color: var(--theme-muted);
+    font-size: 12px;
+  }
+</style>

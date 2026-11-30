@@ -62,6 +62,8 @@ type fakeServer struct {
 	// succeeded and ends every session.
 	signOutStatus int
 	revoked       bool
+	// ownStatus answers the program's own route /api/beispiel with an error.
+	ownStatus int
 }
 
 func newFake(t *testing.T) (*fakeServer, ed25519.PublicKey) {
@@ -149,6 +151,15 @@ func (f *fakeServer) serve(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(r.URL.Path, "/api/collections/devices/records/") && r.Method == "DELETE":
 		delete(f.devices, strings.TrimPrefix(r.URL.Path, "/api/collections/devices/records/"))
 		w.WriteHeader(http.StatusNoContent)
+	case r.URL.Path == "/api/beispiel":
+		switch {
+		case !authed:
+			writeJSON(w, 401, map[string]string{"message": "The request requires valid record authorization token."})
+		case f.ownStatus != 0:
+			writeJSON(w, f.ownStatus, map[string]string{"message": "Status " + http.StatusText(f.ownStatus)})
+		default:
+			writeJSON(w, 200, map[string]string{"method": r.Method, "query": r.URL.RawQuery, "wert": body["wert"]})
+		}
 	default:
 		writeJSON(w, 404, map[string]string{"message": "not found"})
 	}

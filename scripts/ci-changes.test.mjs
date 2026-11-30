@@ -24,7 +24,7 @@ test("builds for code, shipped documents, workflows and unknown changes", () => 
     ["docs/xml-licenses/EN16931-LICENSE.txt"],
     ["LICENSE"],
     [".github/workflows/ci.yml"],
-    ["internal/einvoice/README.md"],
+    ["core/einvoice/README.md"],
     ["docs/README.md"],
     ["sub/README.md"],
   ])

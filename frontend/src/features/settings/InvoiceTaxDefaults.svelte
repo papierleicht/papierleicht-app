@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from "svelte";
-  import type { Company } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import {
     invoiceTaxPreset,
     chooseInvoiceTaxPreset,

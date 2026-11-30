@@ -1,4 +1,4 @@
-import * as Native from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/migrationservice";
+import * as Native from "../../bindings/papierleicht.de/core/service/migrationservice";
 import type {
   APIStatus as NativeAPIStatus,
   FileImportResult as NativeFileImportResult,
@@ -6,13 +6,13 @@ import type {
   FilePreviewItem,
   ListImportResult as NativeListImportResult,
   ListPreview as NativeListPreview,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+} from "../../bindings/papierleicht.de/core/service/models";
 import type {
   LegacyDocument as NativeLegacyDocument,
   LegacyFile,
   LegacyYear,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
-import type { LegacyFilter } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+} from "../../bindings/papierleicht.de/core/model/models";
+import type { LegacyFilter } from "../../bindings/papierleicht.de/core/store/models";
 import type {
   CustomerProposal,
   ExportTable,
@@ -20,7 +20,7 @@ import type {
   ProductProposal,
   Skipped,
   Source as NativeSource,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/umzug/models";
+} from "../../bindings/papierleicht.de/core/umzug/models";
 
 // Go sends empty lists as null; the page works with these complete shapes.
 export type Source = Omit<NativeSource, "ways" | "sources"> & { ways: string[]; sources: string[] };
@@ -90,12 +90,13 @@ export const migration = {
       tables: result.tables ?? [],
     };
   },
-  importFiles: async (source: string, paths: string[]): Promise<FileImportResult> => {
-    const result = await Native.ImportFiles(source, paths);
+  importFiles: async (source: string, paths: string[], side: string): Promise<FileImportResult> => {
+    const result = await Native.ImportFiles(source, paths, side);
     return { ...result, failed: result.failed ?? [] };
   },
   archive: async (filter: LegacyFilter): Promise<LegacyDocument[]> =>
     ((await Native.Archive(filter)) ?? []).map((doc) => ({ ...doc, files: doc.files ?? [] })),
+  setSide: (ids: string[], side: string) => Native.SetArchiveSide(ids, side),
   openFile: (id: string, sum: string) => Native.OpenArchiveFile(id, sum),
   saveFile: (id: string, sum: string, path: string) => Native.SaveArchiveFile(id, sum, path),
   saveFiles: (id: string, dir: string) => Native.SaveArchiveFiles(id, dir),
@@ -140,9 +141,9 @@ export const migration = {
 };
 
 export const directionLabels: Record<string, string> = {
-  outgoing: "Ausgangsrechnung",
-  incoming: "Eingangsrechnung",
-  "": "nicht zugeordnet",
+  outgoing: "Einnahme",
+  incoming: "Ausgabe",
+  "": "nicht sortiert",
 };
 
 export function kindLabel(kind: string, basis = ""): string {

@@ -9,7 +9,7 @@ sha256-verified) and run on
   3. the app's issued Factur-X PDFs: Mustang must report the PDF as valid.
 Requires Java, Go and network access (GitHub API). Python stdlib only. QA tool, not shipped.
 
-  E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/e-rechnung-studio-format-qa go test ./internal/app -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
+  E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/e-rechnung-studio-format-qa go -C core test ./service -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
   python3 scripts/zugferd_parity.py /tmp/e-rechnung-studio-format-qa [--cache DIR] [--offline]
 
 Exit code 0 = parity, 1 = mismatch, 2 = could not run.

@@ -13,7 +13,7 @@ regular module through `github.com/papierleicht/go-e-rechnung-validator`.
 
 Runtime placeholder versions are resolved exclusively through local replacements;
 the commits above identify their upstream baselines. Invoice parsing, calculation
-and writing live in `internal/einvoice`, a documented adaptation of
+and writing live in `core/einvoice`, a documented adaptation of
 speedata/einvoice (BSD-3-Clause) with its own XML traversal; its `LICENSE` and
 `NOTICE.md` name the upstream commit. Do not remove upstream notices from any
 snapshot or from the adapted package. The banking changes are documented in
@@ -21,7 +21,7 @@ snapshot or from the adapted package. The banking changes are documented in
 
 Reconcile upstream updates with local changes in the FinTS fork rather
 than overwriting them. Upstream changes to speedata/einvoice are ported to
-`internal/einvoice` by hand and tested. Update this table and docs/third-party-notices.md, run `go mod tidy`,
+`core/einvoice` by hand and tested. Update this table and docs/third-party-notices.md, run `go mod tidy`,
 `go test ./...` and `wails3 build DEV=true`, then regenerate the offline license
 catalog using frontend/scripts/license-catalog.mjs as described in the notices
 document.

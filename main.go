@@ -1,13 +1,14 @@
 // Command e-rechnung-studio is the desktop app. The application itself lives
-// in internal/app; this package embeds what only the module root can reach:
-// the built frontend and the product version.
+// in internal/app, exported for other programs as package shell; this package
+// embeds what only the module root can reach: the built frontend and the
+// product version.
 package main
 
 import (
 	"embed"
 	"io/fs"
 
-	"papierleicht.de/e-rechnung-studio/internal/app"
+	"papierleicht.de/e-rechnung-studio/shell"
 )
 
 //go:embed all:frontend/dist
@@ -28,5 +29,5 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	app.Run(assets, version, releaseNotes)
+	shell.Run(shell.Options{Assets: assets, Version: version, ReleaseNotes: releaseNotes})
 }

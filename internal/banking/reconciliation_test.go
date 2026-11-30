@@ -3,9 +3,10 @@ package banking
 import (
 	"context"
 	"errors"
-	fints "github.com/BergerAPI/go-fints"
 	"testing"
 	"time"
+
+	fints "github.com/BergerAPI/go-fints"
 )
 
 func TestBankReferenceAllowsMetadataRefresh(t *testing.T) {

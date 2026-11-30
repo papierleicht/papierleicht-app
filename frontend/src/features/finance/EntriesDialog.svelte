@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { FinanceEntry } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import type { FinanceEntry } from "../../../bindings/papierleicht.de/core/service/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
 

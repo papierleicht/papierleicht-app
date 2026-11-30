@@ -3,7 +3,7 @@ import type {
   InputTaxChoice,
   ReceivedAttachment,
   ReceivedInvoice,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 import { amountLabel, dateLabel } from "./format.ts";
 
 /** Read binary files without UTF-8 conversion; PDF originals must remain byte-identical. */
@@ -19,6 +19,24 @@ export async function encodeInvoiceFile(file: File): Promise<string> {
   return btoa(binary);
 }
 
+/** The other way round, for a file that arrived as base64. */
+export function decodeInvoiceFile(name: string, encoded: string): File {
+  return new File([Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))], name);
+}
+
+/** A PDF without any invoice data: its amounts are typed in. */
+export function isPlainPDF(
+  name: string,
+  inspection: Pick<ImportInspection, "totals" | "invoiceNumber" | "sellerName">,
+): boolean {
+  return (
+    /\.pdf$/i.test(name) &&
+    !inspection.totals?.gross &&
+    !inspection.invoiceNumber &&
+    !inspection.sellerName
+  );
+}
+
 export const inspectionLabels: Record<string, string> = {
   valid: "Technische Prüfung bestanden",
   invalid: "Fehler gefunden",
@@ -28,7 +46,7 @@ export const inspectionLabels: Record<string, string> = {
   error: "Prüfung fehlgeschlagen",
 };
 
-/** Class of a finding in a received document, as set by internal/validation/received.go. */
+/** Class of a finding in a received document, as set by core/validation/received.go. */
 export const issueClassLabels: Record<string, string> = {
   format: "Formatfehler",
   business: "Geschäftsregel",

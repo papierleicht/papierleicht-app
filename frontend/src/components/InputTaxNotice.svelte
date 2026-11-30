@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { InputTaxStatus } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { InputTaxStatus } from "../../bindings/papierleicht.de/core/model/models";
   import { amountLabel } from "../lib/format";
   import { inputTaxChoiceLabel } from "../lib/received";
   let { status }: { status?: InputTaxStatus | null } = $props();

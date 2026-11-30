@@ -38,6 +38,29 @@ test("a restore names what it removes", () => {
   );
 });
 
+test("a restore names the modules whose data it replaces", () => {
+  assert.equal(restoreLoss({ invoices: [], received: 0, expenses: 0, modules: [] }), "");
+  assert.equal(
+    restoreLoss({ invoices: [], received: 0, expenses: 0, modules: ["Notizen"] }),
+    "Die Daten des Moduls „Notizen“ werden durch den Stand der Sicherung ersetzt.",
+  );
+  const text = restoreLoss({
+    invoices: [],
+    received: 1,
+    expenses: 0,
+    modules: ["Notizen", "Projekte", "Fotos"],
+    modulesMissing: ["Listen"],
+  });
+  assert.match(
+    text,
+    /^Diese Sicherung enthält nicht: 1 Eingangsbeleg, die Daten des Moduls „Listen“\./,
+  );
+  assert.match(
+    text,
+    /Die Daten der Module „Notizen“, „Projekte“ und „Fotos“ werden durch den Stand der Sicherung ersetzt\.$/,
+  );
+});
+
 test("progress reads as a sentence", () => {
   assert.equal(
     progressLabel({

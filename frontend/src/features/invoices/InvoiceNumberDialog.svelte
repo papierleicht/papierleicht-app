@@ -2,12 +2,12 @@
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { InvoiceDraft } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
     InvoiceNumbering,
     NumberCheck,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { dateLabel } from "../../lib/format";
   import { numberChoice, numberSeriesTitle } from "../../lib/invoiceNumber";
