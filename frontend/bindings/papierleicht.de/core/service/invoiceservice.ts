@@ -745,6 +745,24 @@ export function RecurringPreview(r: model$0.RecurringInvoice): $CancellablePromi
     return $Call.ByID(181024779, r);
 }
 
+/**
+ * RemainderAdvances lists the advance invoices of the customer of the given
+ * advance that a Restrechnung can take over. The given one comes first.
+ */
+export function RemainderAdvances(id: string): $CancellablePromise<$models.RemainderAdvance[] | null> {
+    return $Call.ByID(742638018, id);
+}
+
+/**
+ * RemainderDraft creates the draft of a Restrechnung over advance invoices. The
+ * user names the whole supply per tax group; the draft states what is left after
+ * the advances received their part of it, one line per group. The draft is
+ * saved and the user completes it like any other.
+ */
+export function RemainderDraft(ids: string[] | null, totals: $models.RemainderTotal[] | null): $CancellablePromise<model$0.InvoiceView> {
+    return $Call.ByID(2921111044, ids, totals);
+}
+
 export function ReminderSettings(): $CancellablePromise<store$0.ReminderSettings> {
     return $Call.ByID(3054316885);
 }

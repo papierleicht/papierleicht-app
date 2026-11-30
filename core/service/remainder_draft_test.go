@@ -1,0 +1,151 @@
+package service
+
+import (
+	"strings"
+	"testing"
+
+	"papierleicht.de/core/invoicexml"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/profile"
+)
+
+func TestRemainderDraftStatesWhatIsLeftAfterTheAdvances(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+
+	options, err := s.RemainderAdvances(a2.Draft.ID)
+	if err != nil || len(options) != 2 || options[0].Number != "AR-2" {
+		t.Fatalf("options: %+v %v", options, err)
+	}
+	if got := options[1]; got.Number != "AR-1" || got.Received != "3570.00" || got.Open != "0.00" || got.Gross != "3570.00" {
+		t.Errorf("paid advance: %+v", got)
+	}
+	if got := options[0]; got.Received != "0.00" || got.Open != "2380.00" {
+		t.Errorf("unpaid advance: %+v", got)
+	}
+
+	view, err := s.RemainderDraft([]string{a1.Draft.ID, a2.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := view.Draft
+	// The unpaid advance is part of what is left: 10,000 less the 3,000 that came in.
+	if len(d.Lines) != 1 || d.Lines[0].UnitPrice != "7000.00" || d.Lines[0].TaxRate != "19" || d.AdvancePayment || d.FinalBilling == nil || len(d.FinalBilling.Advances) != 2 {
+		t.Fatalf("draft: %+v %+v", d.Lines, d.FinalBilling)
+	}
+	if d.Customer.Name == "" || d.Status != "draft" {
+		t.Errorf("customer or status: %q %q", d.Customer.Name, d.Status)
+	}
+
+	// Issued, it names the advances, carries the note and owes what is left.
+	d.DeliveryDate = "2026-06-20"
+	issued, err := s.IssueInvoice(d)
+	if err != nil {
+		t.Fatalf("%v: %+v", err, view.Validation)
+	}
+	inv, err := invoicexml.Parse([]byte(issued.XML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if inv.InvoiceTypeCode != 380 || len(inv.InvoiceReferencedDocument) != 2 || inv.InvoiceReferencedDocument[0].ID != "AR-1" {
+		t.Errorf("type %d, references %+v", inv.InvoiceTypeCode, inv.InvoiceReferencedDocument)
+	}
+	note := ""
+	for _, n := range inv.Notes {
+		note += n.Text
+	}
+	for _, want := range []string{"Restrechnung.", "Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR", "Teilentgelte ohne Umsatzsteuer 3.000,00 EUR", "AR-1, AR-2"} {
+		if !strings.Contains(note, want) {
+			t.Errorf("note lacks %q: %s", want, note)
+		}
+	}
+	if !strings.Contains(issued.PreviewHTML, "Restrechnung") {
+		t.Error("the preview does not call it a Restrechnung")
+	}
+	if owed := finalBalanceOf(t, s, issued.Draft.ID); owed.Gross != "8330.00" {
+		t.Errorf("owes %s, want 8330.00", owed.Gross)
+	}
+	if taken := finalBalanceOf(t, s, a2.Draft.ID); taken.AbsorbedBy != issued.Draft.Number {
+		t.Errorf("the unpaid advance: %+v", taken)
+	}
+}
+
+func TestRemainderDraftRefusesWhatDoesNotAdd(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+	for name, c := range map[string]struct {
+		ids    []string
+		totals []RemainderTotal
+		want   string
+	}{
+		"no advance":      {nil, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}}, "mindestens eine"},
+		"more advance":    {[]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "2000"}}, "höher als die Leistung"},
+		"nothing left":    {[]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "3000"}}, "schon ganz"},
+		"bad amount":      {[]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "viel"}}, "ohne Umsatzsteuer"},
+		"unknown advance": {[]string{"inv-unknown"}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}}, ""},
+	} {
+		if _, err := s.RemainderDraft(c.ids, c.totals); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: %v, want %q", name, err, c.want)
+		}
+	}
+	// The advance goes into one invoice only.
+	view, err := s.RemainderDraft([]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.IssueInvoice(view.Draft); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.RemainderDraft([]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}}); err == nil || !strings.Contains(err.Error(), "schon abgerechnet") {
+		t.Errorf("the same advance twice: %v", err)
+	}
+}
+
+func TestOnlyTheRemainderInvoiceIsOfferedForNow(t *testing.T) {
+	finalModeOpen = false
+	defer func() { finalModeOpen = true }()
+	s := newTestService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	view, err := s.ValidateInvoice(finalDraft("SR-1", model.FinalModeFinal, a1.Draft.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	said := ""
+	for _, issue := range view.Validation.Issues {
+		said += issue.Message + " "
+	}
+	if view.Validation.State == "valid" || !strings.Contains(said, "Restrechnung aus") {
+		t.Errorf("a final invoice is offered: %s %q", view.Validation.State, said)
+	}
+	if _, err := s.IssueInvoice(finalDraft("SR-1", model.FinalModeFinal, a1.Draft.ID)); err == nil {
+		t.Error("a final invoice was issued")
+	}
+}
+
+func TestRemainderInvoiceIsValidInEveryFormat(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	for _, format := range []string{"facturx-en16931", "facturx-basic", "facturx-extended", "xrechnung-cii", "xrechnung-ubl"} {
+		view, err := s.RemainderDraft([]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := view.Draft
+		p, _ := profile.Get(format)
+		d.Profile, d.Syntax = format, p.Syntax
+		d.BuyerReference, d.Customer.Endpoint, d.Customer.EndpointScheme = "04011000-12345-34", "kunde@example.org", "EM"
+		checked, err := s.ValidateInvoice(d)
+		if err != nil || checked.Validation.State != "valid" {
+			t.Errorf("%s: %v %+v", format, err, checked.Validation)
+		}
+		if _, err = s.SaveInvoice(d); err != nil {
+			t.Fatal(err)
+		}
+		if err = s.DeleteDraft(view.Draft.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

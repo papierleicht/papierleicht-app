@@ -190,6 +190,12 @@ export interface FinalBilling {
      */
     "construction"?: boolean;
     "advances": FinalAdvance[] | null;
+
+    /**
+     * Note is the text a remainder invoice carries in BT-22 about the whole
+     * supply and what the advances paid. The service writes it from the documents.
+     */
+    "note"?: string;
 }
 
 /**

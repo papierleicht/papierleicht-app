@@ -1,0 +1,209 @@
+package service
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/shopspring/decimal"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/store"
+)
+
+// RemainderAdvance is an advance invoice a Restrechnung can take over, as the
+// user sees it in the choice: what it states, what has come in and what is open.
+type RemainderAdvance struct {
+	ID        string `json:"id"`
+	Number    string `json:"number"`
+	IssueDate string `json:"issueDate"`
+	Gross     string `json:"gross"`
+	Received  string `json:"received"`
+	Open      string `json:"open"`
+	// Groups are the tax groups of the advance with the amounts it states.
+	Groups []model.FinalGroup `json:"groups"`
+	// Planned is the day of the supply the advance names, if it does.
+	Planned string `json:"planned,omitempty"`
+}
+
+// RemainderTotal is the whole supply of one tax group, without Umsatzsteuer. The
+// remainder is what is left after the advances paid their part of it.
+type RemainderTotal struct {
+	Category string `json:"category"`
+	Rate     string `json:"rate"`
+	Net      string `json:"net"`
+}
+
+// advancesOf collects the advance invoices of one customer that no invoice has
+// taken over yet and that have no credit note.
+func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([]finalAdvance, map[string]store.IssuedDocument, error) {
+	docs, err := s.store.IssuedDocuments()
+	if err != nil {
+		return nil, nil, err
+	}
+	byID := map[string]store.IssuedDocument{}
+	taken, corrected := map[string]bool{}, map[string]bool{}
+	for _, doc := range docs {
+		byID[doc.Draft.ID] = doc
+		if doc.Draft.FinalBilling != nil {
+			for _, a := range doc.Draft.FinalBilling.Advances {
+				taken[a.InvoiceID] = true
+			}
+		}
+		if doc.Draft.CorrectsInvoiceID != "" {
+			corrected[doc.Draft.CorrectsInvoiceID] = true
+		}
+	}
+	out := []finalAdvance{}
+	for _, doc := range docs {
+		d := doc.Draft
+		if d.Kind != "invoice" || !d.AdvancePayment || taken[d.ID] || corrected[d.ID] || currencyOrEUR(d.Currency) != currencyOrEUR(currency) {
+			continue
+		}
+		same := (d.Customer.ID != "" && d.Customer.ID == customer.ID) || (d.Customer.ID == "" && d.Customer.Name == customer.Name && d.Customer.VATID == customer.VATID)
+		if !same {
+			continue
+		}
+		tax := issuedFromDocument(doc)
+		if tax.Problem != "" {
+			continue
+		}
+		out = append(out, finalAdvance{Doc: advanceDoc{ID: d.ID, IssueDate: d.IssueDate, Gross: tax.Gross.Abs()}, Groups: groupsOf(tax.Rates)})
+	}
+	return out, byID, nil
+}
+
+func currencyOrEUR(c string) string {
+	if c == "" {
+		return "EUR"
+	}
+	return c
+}
+
+// RemainderAdvances lists the advance invoices of the customer of the given
+// advance that a Restrechnung can take over. The given one comes first.
+func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error) {
+	first, err := s.store.Invoice(id)
+	if err != nil {
+		return nil, err
+	}
+	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
+		return nil, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
+	}
+	advances, byID, err := s.advancesOf(first.Customer, first.Currency)
+	if err != nil {
+		return nil, err
+	}
+	overview, err := s.store.PaymentOverview()
+	if err != nil {
+		return nil, err
+	}
+	today := time.Now().Format(time.DateOnly)
+	in := finalInput{Supplied: today, Issued: today, Advances: advances, Payments: overview.Payments}
+	taken := in.absorb(today)
+	out := []RemainderAdvance{}
+	for i, a := range advances {
+		doc := byID[a.Doc.ID]
+		item := RemainderAdvance{ID: a.Doc.ID, Number: doc.Draft.Number, IssueDate: doc.Draft.IssueDate, Gross: a.Doc.Gross.StringFixed(2),
+			Received: taken[i].Amount.StringFixed(2), Open: decimal.Max(decimal.Zero, a.Doc.Gross.Sub(taken[i].Amount)).StringFixed(2),
+			Planned: firstNonEmpty(doc.Draft.DeliveryDate, doc.Draft.PeriodEnd)}
+		for _, k := range a.Groups.keys() {
+			g := a.Groups[k]
+			item.Groups = append(item.Groups, model.FinalGroup{Category: k.Category, Rate: k.Rate, Basis: g.Basis.StringFixed(2), Tax: g.Tax.StringFixed(2)})
+		}
+		if a.Doc.ID == id {
+			out = append([]RemainderAdvance{item}, out...)
+		} else {
+			out = append(out, item)
+		}
+	}
+	return out, nil
+}
+
+// RemainderDraft creates the draft of a Restrechnung over advance invoices. The
+// user names the whole supply per tax group; the draft states what is left after
+// the advances received their part of it, one line per group. The draft is
+// saved and the user completes it like any other.
+func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (model.InvoiceView, error) {
+	if len(ids) == 0 {
+		return model.InvoiceView{}, errors.New("Wähle mindestens eine Anzahlungsrechnung.")
+	}
+	first, err := s.store.Invoice(ids[0])
+	if err != nil {
+		return model.InvoiceView{}, err
+	}
+	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
+		return model.InvoiceView{}, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
+	}
+	available, _, err := s.advancesOf(first.Customer, first.Currency)
+	if err != nil {
+		return model.InvoiceView{}, err
+	}
+	chosen, seen := []finalAdvance{}, map[string]bool{}
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		found := false
+		for _, a := range available {
+			if a.Doc.ID == id {
+				chosen, found = append(chosen, a), true
+			}
+		}
+		if !found {
+			return model.InvoiceView{}, errors.New("Eine der Anzahlungsrechnungen gehört einem anderen Kunden oder ist schon abgerechnet.")
+		}
+	}
+	overview, err := s.store.PaymentOverview()
+	if err != nil {
+		return model.InvoiceView{}, err
+	}
+	today := time.Now().Format(time.DateOnly)
+	in := finalInput{Supplied: today, Issued: today, Advances: chosen, Payments: overview.Payments}
+	received, _ := sumAbsorbed(in.absorb(today))
+
+	lines := []model.InvoiceLine{}
+	for _, t := range totals {
+		net, err := decimal.NewFromString(t.Net)
+		if err != nil || net.IsNegative() {
+			return model.InvoiceView{}, errors.New("Gib die Leistung je Steuersatz als Betrag ohne Umsatzsteuer an.")
+		}
+		rate, err := decimal.NewFromString(t.Rate)
+		if err != nil {
+			return model.InvoiceView{}, errors.New("Der Steuersatz ist ungültig.")
+		}
+		got := received[finalKey{t.Category, rate.StringFixed(2)}]
+		rest := net.Sub(got.Basis)
+		if rest.IsNegative() {
+			return model.InvoiceView{}, fmt.Errorf("Bei %s %% Umsatzsteuer ist die Anzahlung höher als die Leistung.", rate.String())
+		}
+		if rest.IsZero() {
+			continue
+		}
+		lines = append(lines, model.InvoiceLine{ID: fmt.Sprint(len(lines) + 1), Name: "Restliches Entgelt", Description: "Gesamtleistung abzüglich der Anzahlungen",
+			Quantity: "1", Unit: "C62", UnitPrice: rest.StringFixed(2), TaxRate: rate.String(), TaxCategory: t.Category})
+	}
+	if len(lines) == 0 {
+		return model.InvoiceView{}, errors.New("Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.")
+	}
+
+	draft := first
+	draft.ID, draft.Number, draft.Kind, draft.Status = "", "", "invoice", "draft"
+	draft.AutomaticNumber = true
+	draft.CreatedAt, draft.UpdatedAt, draft.IssuedAt, draft.PaidAt = "", "", "", ""
+	draft.OriginalXML, draft.GeneratedXML, draft.GeneratedAt, draft.LastValidationState = "", "", "", ""
+	draft.IssuerSnapshot = nil
+	draft.QuoteID, draft.QuoteNumber, draft.RecurringID, draft.RecurringName = "", "", "", ""
+	draft.PrepaidAmount, draft.SourceTaxes = "", nil
+	draft.AdvancePayment, draft.SuppliedOn, draft.SuppliedRecordedAt = false, "", ""
+	draft.CorrectsInvoiceID, draft.PrecedingInvoiceNumber, draft.PrecedingInvoiceDate, draft.CorrectionReason = "", "", "", ""
+	draft.MarkedSentAt = ""
+	draft.IssueDate = today
+	draft.DueDate, draft.PaymentReference, draft.Notes = "", "", ""
+	draft.Lines, draft.Adjustments = lines, nil
+	draft.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder}
+	for _, a := range chosen {
+		draft.FinalBilling.Advances = append(draft.FinalBilling.Advances, model.FinalAdvance{InvoiceID: a.Doc.ID})
+	}
+	return s.SaveInvoice(draft)
+}
