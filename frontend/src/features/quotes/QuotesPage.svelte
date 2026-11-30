@@ -73,6 +73,8 @@
     onmailsettings = () => {},
     startNew = false,
     onstartnew = () => {},
+    continueOpen = false,
+    oncontinued = () => {},
     editor = $bindable(null),
     tiles,
   }: {
@@ -98,6 +100,9 @@
     /** Opened from the "Angebot erstellen" tile: start a new quote right away. */
     startNew?: boolean;
     onstartnew?: () => void;
+    /** Coming back from the settings: show the open quote instead of the list. */
+    continueOpen?: boolean;
+    oncontinued?: () => void;
     editor?: QuoteEditor | null;
     /** The section's action tiles, shared with the invoice overview. */
     tiles?: Snippet;
@@ -112,7 +117,7 @@
   let step = $state<QuoteEditor["step"]>(kept?.step ?? "document");
   // As with an invoice draft, the list can show while a quote stays open; coming
   // back to the section starts at the list, with a button to continue the quote.
-  let listing = $state(kept !== null);
+  let listing = $state(kept !== null && !untrack(() => continueOpen));
   let pending = $state(false);
   let prospective = $state(newCustomer());
   let settingsOpen = $state(false),
@@ -160,6 +165,7 @@
     });
   });
   onMount(() => {
+    if (continueOpen) oncontinued();
     if (quote?.status === "draft" && !untrack(() => startNew)) schedulePreview();
     // The first load runs outside run(): going busy would disable the controls
     // and make the page flash every time the tab opens.

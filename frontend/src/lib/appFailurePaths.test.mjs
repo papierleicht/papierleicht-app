@@ -328,12 +328,13 @@ test("an invoice an edition opens is read again when a module changed its record
 });
 
 test("received operations block navigation until completion, including on failure", async () => {
-  const app = handlers("App.svelte", ["navigate"], {
+  const app = handlers("App.svelte", ["navigate", "showSettings"], {
     financeTab: "overview",
     navigationLocked: false,
     navigationPending: false,
     confirmation: null,
     section: "received",
+    openQuote: null,
     navigateTo(next) {
       app.section = next;
     },
@@ -363,6 +364,77 @@ test("received operations block navigation until completion, including on failur
   assert.equal(app.navigationLocked, false);
   await app.navigate("settings");
   assert.equal(app.section, "settings");
+});
+
+test("the settings lead back to the open invoice or quote, also through unsaved settings", async () => {
+  const leads = (page) => Boolean(page?.extension || page?.financeTab || page?.document);
+  const setup = (state) => {
+    const app = handlers("App.svelte", ["navigate", "showSettings", "navigateTo", "goBack"], {
+      navigationLocked: false,
+      navigationPending: false,
+      confirmation: null,
+      bankingSelected: "",
+      quoteContinue: false,
+      message: "",
+      settingsTab: "general",
+      openQuote: null,
+      draft: { id: "inv-1" },
+      financeTab: "overview",
+      section: "invoices",
+      invoiceStep: "document",
+      leadsBack: leads,
+      trail: { returnTo() {} },
+      tick: () => Promise.resolve(),
+      scrollPageToTop() {},
+      leaveSettings: async (proceed) => proceed(),
+      ...state,
+    });
+    Object.defineProperty(app, "localBackPage", {
+      get: () => (leads(app.pageStack.at(-1)) ? app.pageStack.at(-1) : null),
+    });
+    return app;
+  };
+
+  const invoice = setup({});
+  await invoice.navigate("settings");
+  assert.equal(invoice.section, "settings");
+  assert.equal(invoice.localBackPage.document, "invoice");
+  assert.equal(await invoice.goBack(), true);
+  assert.deepEqual([invoice.section, invoice.invoiceStep], ["invoices", "document"]);
+  assert.equal(invoice.localBackPage, null);
+
+  // Kept open by the question about unsaved settings, the way back stays.
+  await invoice.navigate("settings");
+  invoice.leaveSettings = async () => {};
+  assert.equal(await invoice.goBack(), false);
+  assert.equal(invoice.section, "settings");
+  assert.equal(invoice.localBackPage.document, "invoice");
+
+  // Going elsewhere through the menu drops it.
+  invoice.leaveSettings = async (proceed) => proceed();
+  await invoice.navigate("customers");
+  assert.equal(invoice.localBackPage, null);
+
+  const quote = setup({ openQuote: { step: "document" }, invoiceStep: "overview" });
+  await quote.navigate("settings");
+  assert.equal(quote.localBackPage.document, "quote");
+  await quote.goBack();
+  assert.deepEqual([quote.section, quote.quoteContinue], ["invoices", true]);
+
+  // An invoice opened from a booking still leads back there afterwards.
+  const booking = setup({
+    pageStack: [
+      { section: "finance", invoiceStep: "overview", customerId: "", financeTab: "journal" },
+    ],
+  });
+  await booking.navigate("settings");
+  await booking.goBack();
+  assert.equal(booking.section, "invoices");
+  assert.equal(booking.localBackPage.financeTab, "journal");
+
+  const list = setup({ invoiceStep: "overview" });
+  await list.navigate("settings");
+  assert.equal(list.localBackPage, null);
 });
 
 test("HTML preview discards late responses after a newer invoice is selected", async () => {
