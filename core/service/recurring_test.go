@@ -339,7 +339,7 @@ func TestSaveRejectsWrongInput(t *testing.T) {
 		message string
 	}{
 		{func(p *model.RecurringInvoice) { p.Name = " " }, "Namen"},
-		{func(p *model.RecurringInvoice) { p.Interval = "weekly" }, "Rhythmus"},
+		{func(p *model.RecurringInvoice) { p.Interval = "daily" }, "Rhythmus"},
 		{func(p *model.RecurringInvoice) { p.NextDate = "" }, "nächsten Rechnung"},
 		{func(p *model.RecurringInvoice) { p.PeriodStart = "" }, "Leistungszeitraums"},
 		{func(p *model.RecurringInvoice) { p.EndDate = "2000-01-01" }, "Enddatum"},
@@ -401,5 +401,38 @@ func TestBackupKeepsRecurringInvoices(t *testing.T) {
 	}
 	if len(list) != 1 || list[0].ID != plan.ID || list[0].NextDate != plan.NextDate {
 		t.Fatalf("list: %+v", list)
+	}
+}
+
+func TestAWeeklyPlanBillsOneWeekPerDraft(t *testing.T) {
+	s := newTestService(t)
+	now := time.Now()
+	monday := now.AddDate(0, 0, -(int(now.Weekday())+6)%7-14)
+	plan := savedRecurring(t, s, func(p *model.RecurringInvoice) {
+		p.Interval = "weekly"
+		p.NextDate, p.PeriodStart = monday.Format(time.DateOnly), monday.Format(time.DateOnly)
+	})
+	if plan.PeriodEnd != monday.AddDate(0, 0, 6).Format(time.DateOnly) {
+		t.Fatalf("one week: %s to %s", plan.PeriodStart, plan.PeriodEnd)
+	}
+	run, err := s.runRecurring(now.Format(time.DateOnly))
+	if err != nil || run.Created < 3 || len(run.Failed) != 0 {
+		t.Fatalf("run: %+v %v", run, err)
+	}
+	starts := map[string]bool{}
+	for _, item := range countDrafts(t, s) {
+		d, err := s.store.Invoice(item.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		start, _ := time.Parse(time.DateOnly, d.PeriodStart)
+		end, _ := time.Parse(time.DateOnly, d.PeriodEnd)
+		if end.Sub(start).Hours() != 6*24 || starts[d.PeriodStart] {
+			t.Fatalf("each draft bills its own week: %s to %s", d.PeriodStart, d.PeriodEnd)
+		}
+		starts[d.PeriodStart] = true
+	}
+	if _, err := s.SaveRecurringInvoice(model.RecurringInvoice{ID: plan.ID, Name: plan.Name, Interval: "daily", NextDate: plan.NextDate, PeriodStart: plan.PeriodStart}); err == nil {
+		t.Fatal("a daily rhythm does not exist")
 	}
 }
