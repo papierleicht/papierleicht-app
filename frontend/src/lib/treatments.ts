@@ -12,6 +12,11 @@ export const treatmentLabels: Record<string, string> = {
   other: "Sonstiges, ohne Rechnung",
 };
 
+/** What can be chosen: the trade tax only concerns a trade. */
+export function treatmentKinds(freelance: boolean): [string, string][] {
+  return Object.entries(treatmentLabels).filter(([kind]) => !(freelance && kind === "tradetax"));
+}
+
 /** What the choice does to the figures, in one line. */
 export function treatmentEffect(kind: string): string {
   return kind === "vat"

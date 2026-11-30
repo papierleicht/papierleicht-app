@@ -62,7 +62,7 @@
   </p>
   <p class="hint">
     Nach den Bankumsätzen, die du als Steuer eingeordnet hast, und deinem Rücklagensatz. Die App
-    berechnet keine Einkommen- oder Gewerbesteuer.
+    berechnet keine {trade ? "Einkommen- oder Gewerbesteuer" : "Einkommensteuer"}.
   </p>
 
   <div class="tax-rows" role="table" aria-label="Steuern {year} nach Art">

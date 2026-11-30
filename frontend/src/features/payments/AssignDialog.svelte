@@ -17,7 +17,12 @@
   import { allocate, suggestedAmount, typedCents } from "../../lib/allocation";
   import { dateLabel, plainDecimal } from "../../lib/format";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
-  import { suggestTreatment, treatmentEffect, treatmentLabels } from "../../lib/treatments";
+  import {
+    suggestTreatment,
+    treatmentEffect,
+    treatmentKinds,
+    treatmentLabels,
+  } from "../../lib/treatments";
 
   // What a booking is for. First one thing is chosen, then only that is shown
   // with what it does, and confirmed.
@@ -27,6 +32,7 @@
     legacyMatches,
     amountLabel,
     twinSource,
+    freelance = false,
     busy,
     error,
     onclose,
@@ -42,6 +48,8 @@
     legacyMatches: LegacyMatch[];
     amountLabel: string;
     twinSource: (booking: PaymentBooking) => string;
+    /** Freelancers pay no trade tax. */
+    freelance?: boolean;
     busy: boolean;
     error: string;
     onclose: () => void;
@@ -395,7 +403,7 @@
               ></button
             >{/if}
           {#if untouched && open === "treatments"}<div class="row picker" use:reveal>
-              {#each Object.entries(treatmentLabels) as [kind, label] (kind)}<button
+              {#each treatmentKinds(freelance) as [kind, label] (kind)}<button
                   type="button"
                   class="pick"
                   disabled={busy}

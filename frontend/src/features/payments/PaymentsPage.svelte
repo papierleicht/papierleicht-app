@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, tick, untrack } from "svelte";
+  import { onMount, onDestroy, tick, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     Reconciliation,
@@ -72,6 +72,13 @@
   let expenseDraft = $state<Partial<Expense> | null>(null),
     expenseCategories = $state<Category[]>([]),
     smallBusiness = $state(false);
+  let freelance = $state(false);
+  onMount(() => {
+    API.TaxSetup().then(
+      (setup) => (freelance = setup.activity === "freelance"),
+      () => {},
+    );
+  });
   async function captureExpense(review: BookingReview) {
     error = "";
     try {
@@ -380,6 +387,7 @@
         invoices={availableInvoices}
         {legacyMatches}
         amountLabel={bookingMoney(active.booking)}
+        {freelance}
         {twinSource}
         {busy}
         {error}

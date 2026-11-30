@@ -1,6 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { suggestTreatment, treatmentEffect, treatmentLabels } from "./treatments.ts";
+import {
+  suggestTreatment,
+  treatmentEffect,
+  treatmentKinds,
+  treatmentLabels,
+} from "./treatments.ts";
 
 test("payments to the tax office are recognised by their purpose", () => {
   assert.equal(suggestTreatment("Finanzamt Musterstadt", "Umsatzsteuer Oktober 2026"), "vat");
@@ -14,4 +19,11 @@ test("payments to the tax office are recognised by their purpose", () => {
 test("only Umsatzsteuer counts in the figures", () => {
   for (const kind of Object.keys(treatmentLabels))
     assert.equal(/EÜR/.test(treatmentEffect(kind)), kind === "vat");
+});
+
+test("freelancers are not offered the trade tax", () => {
+  assert.equal(treatmentKinds(false).length, Object.keys(treatmentLabels).length);
+  assert.ok(!treatmentKinds(true).some(([kind]) => kind === "tradetax"));
+  // The label stays for bookings already classified.
+  assert.ok(treatmentLabels.tradetax);
 });
