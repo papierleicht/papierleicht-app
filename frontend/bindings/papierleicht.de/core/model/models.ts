@@ -149,6 +149,68 @@ export interface DocumentDesign {
     "logoScale"?: number;
 }
 
+/**
+ * FinalAdvance is one advance invoice a final or remainder invoice takes over.
+ */
+export interface FinalAdvance {
+    "invoiceId": string;
+    "number"?: string;
+    "issueDate"?: string;
+
+    /**
+     * Payments are the payments on the advance that count, up to the day of issue.
+     */
+    "payments"?: FinalPayment[] | null;
+
+    /**
+     * Groups split what was paid over the tax groups.
+     */
+    "groups"?: FinalGroup[] | null;
+
+    /**
+     * Amount is the money received, the sum of Groups. Absorbed is the part of
+     * the advance still unpaid at the time, which the invoice takes over.
+     */
+    "amount"?: string;
+    "absorbed"?: string;
+}
+
+/**
+ * FinalBilling is set on a draft by the user and completed by the service when
+ * the invoice is issued. Only InvoiceID of each advance and the mode come from
+ * the user; every other value is calculated from the documents and payments at
+ * that moment and is the record of what the issued invoice took over.
+ */
+export interface FinalBilling {
+    "mode": string;
+
+    /**
+     * Construction asks for the construction invoice types (877 instead of 380),
+     * only when the user chooses it.
+     */
+    "construction"?: boolean;
+    "advances": FinalAdvance[] | null;
+}
+
+/**
+ * FinalGroup is the net amount and the tax of one tax group.
+ */
+export interface FinalGroup {
+    "category": string;
+    "rate": string;
+    "basis": string;
+    "tax": string;
+}
+
+/**
+ * FinalPayment is a payment on an advance invoice.
+ */
+export interface FinalPayment {
+    "paymentId": string;
+    "date": string;
+    "amount": string;
+}
+
 export interface ImportInspection {
     "dueDate": string;
     "iban": string;
@@ -319,6 +381,12 @@ export interface InvoiceDraft {
      */
     "suppliedOn"?: string;
     "suppliedRecordedAt"?: string;
+
+    /**
+     * FinalBilling makes the invoice a Schlussrechnung or Restrechnung over the
+     * advance invoices it names, see FinalBilling.
+     */
+    "finalBilling"?: FinalBilling | null;
 
     /**
      * NumberSeries chooses the Nummernkreis of an automatic number: empty
