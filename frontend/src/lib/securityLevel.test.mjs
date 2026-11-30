@@ -96,26 +96,26 @@ const anchors = {
 test("confirmationLine tells how long the log has been confirmed", () => {
   assert.equal(
     confirmationLine(anchors, now),
-    "Seit 30 Tagen extern bestätigt, zuletzt heute, keine Abweichung.",
+    "Seit 30 Tagen bestätigt, zuletzt heute, keine Abweichung.",
   );
   assert.equal(
     confirmationLine({ ...anchors, comparedAt: "" }, now),
-    "Seit 30 Tagen extern bestätigt, zuletzt heute.",
+    "Seit 30 Tagen bestätigt, zuletzt heute.",
   );
   assert.equal(
     confirmationLine({ ...anchors, problems: true }, now),
-    "Seit 30 Tagen extern bestätigt, zuletzt heute.",
+    "Seit 30 Tagen bestätigt, zuletzt heute.",
   );
   assert.equal(
     confirmationLine({ ...anchors, conflicts: 2 }, now),
-    "Seit 30 Tagen extern bestätigt, zuletzt heute, 2 Abweichungen.",
+    "Seit 30 Tagen bestätigt, zuletzt heute, 2 Abweichungen.",
   );
   assert.equal(
     confirmationLine(
       { ...anchors, firstAnchor: anchors.lastAnchor, lastAnchor: anchors.lastAnchor },
       now,
     ),
-    "Seit heute extern bestätigt, zuletzt heute, keine Abweichung.",
+    "Seit heute bestätigt, zuletzt heute, keine Abweichung.",
   );
 });
 

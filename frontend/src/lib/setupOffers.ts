@@ -15,10 +15,11 @@ export const setupPlusTiers: readonly {
     id: "plus",
     name: "Plus",
     level: 2,
-    lead: "Spart dir Zeit und lässt dein Protokoll extern bestätigen.",
+    lead: "Spart dir Zeit und bestätigt täglich den Stand deines Protokolls.",
     items: [
       "Bank automatisch verbinden: Umsätze und Kontostand per Klick, ohne CSV-Export",
-      "Änderungsprotokoll täglich extern bestätigt, die Nachweise bewahren wir für dich auf",
+      "Unser Server bestätigt täglich den Stand deines Änderungsprotokolls und bewahrt die Nachweise für dich auf. Damit kannst du zum Beispiel bei einer Betriebsprüfung zeigen, dass es seitdem nicht verändert wurde",
+      "Unser Server erhält dafür Prüfsummen, keine Rechnungen oder Belege",
       "Tägliche automatische Prüfung deines Protokolls",
       "Software-Support per E-Mail",
       "Bis zu 3 Geräte",

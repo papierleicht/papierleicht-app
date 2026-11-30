@@ -97,7 +97,7 @@ const problemTexts: Record<string, Omit<ProblemGroup, "kind" | "items">> = {
     ],
   },
   receipt: {
-    title: "Das Protokoll passt nicht zu einer externen Bestätigung",
+    title: "Das Protokoll passt nicht zu einer Bestätigung unseres Servers",
     meaning:
       "Zum genannten Zeitpunkt war ein anderer Stand bestätigt. Das kommt vor, wenn die Datei mit deinen Daten ausgetauscht, beschädigt oder außerhalb der App geändert wurde.",
     steps: [

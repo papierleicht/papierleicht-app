@@ -214,7 +214,7 @@
       <dl class="audit-facts">
         <dt>Einträge</dt>
         <dd>{status.entries}</dd>
-        <dt>Externe Bestätigung</dt>
+        <dt>Bestätigung durch unseren Server</dt>
         <dd>
           {confirmationLine(
             {
@@ -229,9 +229,13 @@
           )}
         </dd>
       </dl>
+      {#if plan}<p class="settings-help">
+          Unser Server erhält für die Bestätigung Prüfsummen, keine Rechnungen oder Belege. Was
+          genau gespeichert wird, steht auf papierleicht.de/nachweis.
+        </p>{/if}
       {#if status.health.conflicts > 0}
         <div class="audit-message warning" role="alert">
-          <p><strong>Das Protokoll passt nicht zur externen Liste</strong></p>
+          <p><strong>Das Protokoll passt nicht zu den Bestätigungen</strong></p>
           <p>
             Bestätigte Stände stimmen nicht mehr mit diesem Protokoll überein. Das kann nach einer
             Wiederherstellung vorkommen oder wenn sich die Daten außerhalb der App geändert haben.
@@ -246,8 +250,8 @@
       {:else if status.health.restored > 0}
         <p class="audit-message" role="status">
           {status.health.restored === 1
-            ? "1 Nachweis wurde aus der externen Liste zurückgeholt."
-            : `${status.health.restored} Nachweise wurden aus der externen Liste zurückgeholt.`}
+            ? "1 Nachweis wurde von unserem Server zurückgeholt."
+            : `${status.health.restored} Nachweise wurden von unserem Server zurückgeholt.`}
         </p>
       {/if}
     {/if}
@@ -415,8 +419,10 @@
     {#if showData}<AuditDataView {from} {to} />{/if}
     {#if !plan}
       <p class="settings-help">
-        Mit Plus wird dein Änderungsprotokoll täglich extern bestätigt und geprüft, und wir bewahren
-        die Nachweise zusätzlich für dich auf.
+        Mit Plus bestätigt unser Server täglich den Stand deines Änderungsprotokolls und bewahrt die
+        Nachweise für dich auf. Damit kannst du zum Beispiel bei einer Betriebsprüfung zeigen, dass
+        es seitdem nicht verändert wurde. Unser Server erhält dafür Prüfsummen, keine Rechnungen
+        oder Belege. Die App prüft dein Protokoll außerdem täglich selbst.
       </p>
       <button type="button" class="secondary" onclick={onplan}>Zu Konto & Abo</button>
     {/if}

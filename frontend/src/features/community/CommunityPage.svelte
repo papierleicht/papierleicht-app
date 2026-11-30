@@ -445,7 +445,7 @@
         <ul>
           <li>Alles aus Community Support</li>
           <li>Bank automatisch verbinden</li>
-          <li>Protokoll täglich extern bestätigt</li>
+          <li>Protokoll täglich bestätigt, nur per Prüfsumme</li>
         </ul>
       </article>
     </div>
