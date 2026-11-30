@@ -7,6 +7,7 @@ import (
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/profile"
 	"papierleicht.de/core/store"
+	"papierleicht.de/core/taxforms"
 )
 
 // advanceFor issues an advance invoice over a net amount.
@@ -226,6 +227,31 @@ func TestFinalInvoiceIsValidInEveryFormat(t *testing.T) {
 		view, err := s.ValidateInvoice(d)
 		if err != nil || view.Validation.State != "valid" {
 			t.Errorf("%s: %v %+v", format, err, view.Validation)
+		}
+	}
+}
+
+func TestFinalInvoiceCountsEachEuroOnceInTheEUR(t *testing.T) {
+	s := newTestService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+	final, err := s.IssueInvoice(finalDraft("SR-1", model.FinalModeFinal, a1.Draft.ID, a2.Draft.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The invoice owes 11,900 − 3,570 = 8,330; the unpaid advance is part of it.
+	paidOn(t, s, final.Draft.ID, "2026-07-14", "4165.00")
+	paidOn(t, s, final.Draft.ID, "2026-08-14", "4165.00")
+	view, err := s.EUR(2026)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := append(append([]taxforms.Field{}, view.EUR.Income...), view.EUR.Expenses...)
+	// 3,000 and 7,000 net, 570 and 1,330 tax: all of the supply, once.
+	for kzID, want := range map[string]string{"112": "10000.00", "140": "1900.00"} {
+		if got := kz(all, kzID); got != want {
+			t.Errorf("Kz %s = %q, want %q", kzID, got, want)
 		}
 	}
 }

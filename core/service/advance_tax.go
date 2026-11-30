@@ -35,14 +35,18 @@ func advanceDraft(d model.InvoiceDraft) bool {
 // advanceDoc is what the walk through the payments needs from an invoice.
 type advanceDoc struct {
 	ID, CorrectsID, IssueDate, SuppliedOn string
-	Credit                                bool
+	// TakenOver is the day of the supply of the invoice that took the advance
+	// over. The payments after it count with that invoice, and nothing about the
+	// advance waits for the supply any more.
+	TakenOver string
+	Credit    bool
 	// Gross is the invoice amount, positive on credit notes too: money paid out
 	// on a credit note is a positive payment.
 	Gross decimal.Decimal
 }
 
 func (v issuedTax) advance() advanceDoc {
-	return advanceDoc{ID: v.ID, CorrectsID: v.CorrectsID, IssueDate: v.IssueDate, SuppliedOn: v.SuppliedOn, Credit: v.Credit, Gross: v.Gross.Abs()}
+	return advanceDoc{ID: v.ID, CorrectsID: v.CorrectsID, IssueDate: v.IssueDate, SuppliedOn: v.SuppliedOn, TakenOver: v.TakenOver, Credit: v.Credit, Gross: v.Gross.Abs()}
 }
 
 func (doc datevDoc) advance() advanceDoc {
@@ -50,7 +54,7 @@ func (doc datevDoc) advance() advanceDoc {
 	for _, t := range doc.Taxes {
 		gross = gross.Add(t.Basis).Add(t.Amount)
 	}
-	return advanceDoc{ID: doc.ID, CorrectsID: doc.CorrectsID, IssueDate: doc.Date, SuppliedOn: doc.SuppliedOn, Credit: doc.Credit, Gross: gross.Abs()}
+	return advanceDoc{ID: doc.ID, CorrectsID: doc.CorrectsID, IssueDate: doc.Date, SuppliedOn: doc.SuppliedOn, TakenOver: doc.TakenOver, Credit: doc.Credit, Gross: gross.Abs()}
 }
 
 // advancePart is what one payment adds to the paid share of an invoice. A
@@ -131,6 +135,15 @@ func advanceSchedule(doc advanceDoc, all []advanceDoc, payments []store.Payment)
 		}
 	}
 	parts := advanceParts(doc, payments)
+	if original.TakenOver != "" {
+		kept := []advancePart{}
+		for _, part := range parts {
+			if part.Date <= original.TakenOver {
+				kept = append(kept, part)
+			}
+		}
+		return kept
+	}
 	if original.SuppliedOn == "" || !doc.Gross.IsPositive() {
 		return parts
 	}
@@ -312,7 +325,9 @@ func issuedAdvances(in financeInput) issuedAdvanceList {
 				out.Overpaid = append(out.Overpaid, FinanceEntry{Kind: "payment", ID: part.Payment.ID, Date: part.Date, Label: label})
 			}
 		}
-		if v.SuppliedOn != "" {
+		if v.TakenOver != "" {
+			// What is unpaid is part of the invoice that took it over.
+		} else if v.SuppliedOn != "" {
 			if inPeriod(v.SuppliedOn, in.From, in.To) && recordedAfterLock(v.SuppliedOn, v.SuppliedRecordedAt, in.Locks) {
 				out.Late = append(out.Late, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.SuppliedOn, Label: label})
 			}
