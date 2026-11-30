@@ -104,6 +104,7 @@
   import { encodeInvoiceFile } from "./lib/received";
   import { amountLabel, statusLabel, dateLabel } from "./lib/format";
   import {
+    chooseTaxTreatment,
     companyTaxTreatment,
     documentLabel,
     invoiceTaxDefaults,
@@ -1135,9 +1136,10 @@
     editingLineIndex = Math.max(0, Math.min(index, lines.length - 1));
     editingLines = lines;
   }
-  function saveLines(lines: InvoiceLine[]) {
+  function saveLines(lines: InvoiceLine[], taxTreatment?: string) {
     if (!draft) return;
     draft.lines = clone(lines);
+    if (taxTreatment) chooseTaxTreatment(draft, taxTreatment);
     editingLines = null;
     schedulePreview();
   }

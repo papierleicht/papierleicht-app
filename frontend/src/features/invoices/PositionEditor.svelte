@@ -3,6 +3,7 @@
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { InvoiceLine, Product } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
+  import Notice from "../../components/Notice.svelte";
   import { newLine, isBlankLine, invoiceUnits } from "../../lib/invoiceDraft";
   import { taxChoices, taxReasons } from "../../lib/tax";
   import { grossUnitPrice, netUnitPrice, roundPrice, typedPrice } from "../../lib/priceInput";
@@ -22,8 +23,8 @@
     draft = null,
     quote = false,
     products,
-    standardTax,
-    taxTreatment = "standard",
+    standardTax: storedStandard,
+    taxTreatment: storedTreatment = "standard",
     mixedTax = false,
     defaultLineTax = "standard",
     signedQuantities = false,
@@ -43,10 +44,41 @@
     defaultLineTax?: string;
     signedQuantities?: boolean;
     initialIndex?: number;
-    onsave: (lines: InvoiceLine[]) => void;
+    /** The tax treatment comes along when a rate of Umsatzsteuer was entered instead of § 19. */
+    onsave: (lines: InvoiceLine[], taxTreatment?: string) => void;
     ondirtychange: (dirty: boolean) => void;
     oncancel: () => void;
   } = $props();
+
+  // Under § 19 UStG the rate is filled in as 0 % and can still be changed, e.g. by
+  // a business that has outgrown it. Corrections follow the original invoice.
+  const changeable = $derived(
+    storedTreatment === "small-business" &&
+      !mixedTax &&
+      (quote || !draft || draft.kind === "invoice"),
+  );
+  let charges = $state(false);
+  const standardTax = $derived(storedStandard || charges);
+  const taxTreatment = $derived(charges ? "standard" : storedTreatment);
+  const smallBusiness = $derived(defaultLineTax === "small-business");
+  // 0 % stays on screen until a rate is entered; then it counts for the document.
+  function shownRate(line: InvoiceLine) {
+    return changeable && !charges ? "0" : line.taxRate;
+  }
+  function setRate(line: InvoiceLine, value: string) {
+    if (changeable && !charges) {
+      if (!(Number(value.trim().replace(",", ".")) > 0)) return;
+      line.taxCategory = "S";
+      charges = true;
+    }
+    line.taxRate = value;
+  }
+
+  // Typing replaces the filled-in 0 wherever the cursor stands, or 19 would become 190 %.
+  // Selecting on focus is not enough: WebKit sets the cursor again after a click.
+  function selectFilled(event: Event & { currentTarget: HTMLInputElement }) {
+    if (changeable && !charges) event.currentTarget.select();
+  }
 
   let dialog: HTMLDialogElement;
   let working: InvoiceLine[] = $state([]);
@@ -196,7 +228,7 @@
       finishNetPrice(line);
       finishGrossPrice(line);
     });
-    onsave(working.map(withCleanAttributes));
+    onsave(working.map(withCleanAttributes), charges ? taxTreatment : undefined);
   }
 
   onMount(async () => {
@@ -209,7 +241,7 @@
     await focusLine(initialIndex);
   });
   $effect(() => {
-    if (ready) ondirtychange(JSON.stringify(working) !== initial);
+    if (ready) ondirtychange(charges || JSON.stringify(working) !== initial);
   });
   onDestroy(() => ondirtychange(false));
 </script>
@@ -470,15 +502,19 @@
                     >{#each taxChoices as choice}<option value={choice.id}>{choice.label}</option
                       >{/each}</select
                   >{/if}
-                {#if standardTax || (mixedTax && (!line.taxTreatment || line.taxTreatment === "standard"))}<span
+                {#if standardTax || changeable || (mixedTax && (!line.taxTreatment || line.taxTreatment === "standard"))}<span
                     class="input-suffix"
                     ><input
                       required
                       aria-label={`Umsatzsteuer Position ${index + 1}`}
                       inputmode="decimal"
-                      bind:value={line.taxRate}
+                      bind:value={() => shownRate(line), (value) => setRate(line, value)}
+                      onkeydown={selectFilled}
+                      onpaste={selectFilled}
                     /><span>%</span></span
-                  >{:else}<span class="fixed-tax"
+                  >{#if changeable && !charges}<small class="rate-reason"
+                      >Kleinunternehmer (§ 19)</small
+                    >{/if}{:else}<span class="fixed-tax"
                     >{taxTreatment.startsWith("margin-") ||
                     (mixedTax && line.taxTreatment?.startsWith("margin-"))
                       ? "—"
@@ -522,6 +558,23 @@
         {submissionError}
       </p>{/if}
 
+    {#if charges}<div class="rate-notice">
+        <Notice tone="warning">
+          <p>
+            {#if smallBusiness}Im Profil bist du Kleinunternehmer (§ 19 UStG). Diese Umsatzsteuer
+              schuldest du in der Regel trotzdem (§ 14c UStG). In die Voranmeldung rechnet die App
+              sie erst ein, wenn du deinen Status in den Unternehmensdaten änderst.{:else}Diese {quote
+                ? "Angebotspositionen"
+                : "Rechnungspositionen"}
+              weisen jetzt Umsatzsteuer aus.{/if} Die Nettopreise bleiben gleich.
+          </p>
+          {#snippet actions()}<button
+              class="secondary"
+              type="button"
+              onclick={() => (charges = false)}>Wieder 0 % (§ 19)</button
+            >{/snippet}
+        </Notice>
+      </div>{/if}
     <footer>
       <span class="footer-spacer"></span><button class="secondary" type="button" onclick={oncancel}
         >Abbrechen</button
@@ -531,6 +584,16 @@
 </dialog>
 
 <style>
+  .rate-notice {
+    flex: none;
+    padding: 12px 20px;
+  }
+  .rate-reason {
+    display: block;
+    margin-top: 4px;
+    color: var(--theme-muted);
+    font-size: 12px;
+  }
   /* Attributes: name and value side by side while there is room; a long
      value wraps inside its field. */
   .line-attributes {

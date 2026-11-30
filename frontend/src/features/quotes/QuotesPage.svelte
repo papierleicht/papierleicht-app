@@ -35,6 +35,7 @@
   import ListHeader from "../../components/ListHeader.svelte";
   import InvoiceDocument from "../invoices/InvoiceDocument.svelte";
   import InvoiceSettingsDialog from "../invoices/InvoiceSettingsDialog.svelte";
+  import { chooseTaxTreatment } from "../../lib/tax";
   import PositionEditor from "../invoices/PositionEditor.svelte";
   import CustomerChooser from "../customers/CustomerChooser.svelte";
   import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
@@ -676,8 +677,9 @@
     mixedTax={quote.document.taxTreatment === "mixed"}
     defaultLineTax={company.smallBusiness ? "small-business" : "standard"}
     initialIndex={editingLineIndex}
-    onsave={(lines) => {
+    onsave={(lines, taxTreatment) => {
       quote!.document.lines = clone(lines);
+      if (taxTreatment) chooseTaxTreatment(quote!.document, taxTreatment);
       editingLines = null;
       schedulePreview();
     }}

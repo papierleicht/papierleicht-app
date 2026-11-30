@@ -56,7 +56,8 @@
       ></label
     ><label
       >USt. %<input bind:value={product.taxRate} />{#if smallBusiness}<small class="own-rate"
-          >Auf deinen Rechnungen gilt 0 % (Kleinunternehmer, § 19 UStG).</small
+          >Zurzeit gilt 0 % (Kleinunternehmer, § 19). Dieser Satz zählt, sobald du Umsatzsteuer
+          ausweist.</small
         >{/if}</label
     ><label
       >Steuerkategorie<select bind:value={product.taxCategory}

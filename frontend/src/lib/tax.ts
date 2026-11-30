@@ -108,6 +108,14 @@ export function chooseInvoiceTaxPreset(company: Company, value: string) {
   company.invoiceTaxPreset = value;
 }
 
+/** One tax treatment for the whole document, chosen by the user. */
+export function chooseTaxTreatment(draft: InvoiceDraft, treatment: string) {
+  draft.taxTreatment = treatment;
+  draft.taxSource = "manual";
+  draft.taxExemptionReason =
+    treatment === "small-business" ? "Umsatzsteuerbefreit nach § 19 UStG" : "";
+}
+
 export function initializePositionTaxes(draft: InvoiceDraft, treatment: string, reason = "") {
   for (const line of draft.lines ?? []) {
     if (!line.taxTreatment) {
