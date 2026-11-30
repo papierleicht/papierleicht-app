@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"papierleicht.de/core/model"
 	"papierleicht.de/core/shops"
 )
 
@@ -22,15 +23,16 @@ type fakeDocumentShop struct {
 	capabilities []string
 	uploads      []uploadCall
 	uploadErr    error
+	receipt      shops.DocumentReceipt
 }
 
 func (f *fakeDocumentShop) CustomManifest(context.Context, shops.Connection, shops.Credentials) (shops.Manifest, error) {
 	return shops.Manifest{API: "papierleicht-shop", Versions: []string{"1"}, Capabilities: f.capabilities}, nil
 }
 
-func (f *fakeDocumentShop) UploadDocument(_ context.Context, _ shops.Connection, _ shops.Credentials, orderID string, doc shops.Document) error {
+func (f *fakeDocumentShop) UploadDocument(_ context.Context, _ shops.Connection, _ shops.Credentials, orderID string, doc shops.Document) (shops.DocumentReceipt, error) {
 	f.uploads = append(f.uploads, uploadCall{orderID, doc})
-	return f.uploadErr
+	return f.receipt, f.uploadErr
 }
 
 func customShopFixture(t *testing.T) (*ShopService, *fakeDocumentShop) {
@@ -89,6 +91,7 @@ func TestCustomShopWaitsForReleaseAndGetsTheIssuedInvoice(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	shop.receipt = shops.DocumentReceipt{Delivery: shops.DeliveryShop}
 	if _, err := s.Sync(c.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +107,10 @@ func TestCustomShopWaitsForReleaseAndGetsTheIssuedInvoice(t *testing.T) {
 	if stored.Upload == nil || stored.Upload.SentAt == "" || stored.Upload.Number != issued.Draft.Number {
 		t.Fatalf("upload state: %+v", stored.Upload)
 	}
+	// The shop holds the invoice and will send it; the customer has nothing yet.
+	if sent, _ := s.invoices.store.Invoice(order.InvoiceID); stored.Upload.Delivery != shops.DeliveryShop || stored.Upload.DeliveredAt != "" || sent.MarkedSentAt != "" {
+		t.Fatalf("before the shop sent it: %+v marked=%q", stored.Upload, sent.MarkedSentAt)
+	}
 
 	// The shop now lists the document; that is no change of the order.
 	o.ShopDocuments = []string{issued.Draft.Number}
@@ -113,8 +120,33 @@ func TestCustomShopWaitsForReleaseAndGetsTheIssuedInvoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	stored, _ = s.invoices.store.ShopOrder(order.ID)
-	if len(shop.uploads) != 1 || stored.ReviewReason != "" || stored.Upload == nil || stored.Upload.SentAt == "" {
+	if len(shop.uploads) != 1 || stored.ReviewReason != "" || stored.Upload == nil || stored.Upload.SentAt == "" || stored.Upload.DeliveredAt != "" {
 		t.Fatalf("after shop listed it: uploads=%d %+v", len(shop.uploads), stored)
+	}
+
+	// The shop reports that the customer got it: the invoice counts as sent,
+	// with the shop's time, and the order still needs no review.
+	o.ShopDeliveries = map[string]string{issued.Draft.Number: "2026-09-11T10:05:00Z"}
+	o.UpdatedAt = "2026-09-11T10:05:00Z"
+	shop.orders = []shops.Order{o}
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	stored, _ = s.invoices.store.ShopOrder(order.ID)
+	sent, _ := s.invoices.store.Invoice(order.InvoiceID)
+	if len(shop.uploads) != 1 || stored.ReviewReason != "" || stored.Upload.DeliveredAt != "2026-09-11T10:05:00Z" || sent.MarkedSentAt != "2026-09-11T10:05:00Z" {
+		t.Fatalf("after shop sent it: uploads=%d %+v marked=%q", len(shop.uploads), stored, sent.MarkedSentAt)
+	}
+
+	// It is noted once: withdrawing the note in the app is not undone by the next poll.
+	if err := s.invoices.MarkInvoiceSent(order.InvoiceID, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if sent, _ = s.invoices.store.Invoice(order.InvoiceID); sent.MarkedSentAt != "" {
+		t.Fatalf("note came back: %q", sent.MarkedSentAt)
 	}
 }
 
@@ -193,23 +225,68 @@ func TestIssuingAnInvoiceNotifiesListeners(t *testing.T) {
 	}
 }
 
-func TestIssuingOnlyAsksShopsThatTakeInvoicesBack(t *testing.T) {
+func TestShopDeliveryDayBecomesTheDeliveryDate(t *testing.T) {
 	s, shop := customShopFixture(t)
-	if _, err := s.Connect(shopConnectionFixture(), shopCredentialsFixture()); err != nil {
+	// Delivered before the first poll, e.g. a download: the draft is complete.
+	digital := shopOrderFixture()
+	digital.ExternalID, digital.Number, digital.CustomerExternalID = "digital-1", "BEST-D1", "d1"
+	digital.Paid, digital.FulfilledOn = true, "2026-09-10"
+	// Paid, to be shipped later: nobody knows the delivery date yet.
+	parcel := shopOrderFixture()
+	parcel.ExternalID, parcel.Number, parcel.CustomerExternalID = "parcel-1", "BEST-P1", "p1"
+	parcel.Paid = true
+	shop.orders = []shops.Order{digital, parcel}
+	c, err := s.Connect(customConnection(), customCredentials())
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Connect(customConnection(), customCredentials()); err != nil {
+	drafts := func() map[string]model.InvoiceDraft {
+		t.Helper()
+		overview, _ := s.Overview()
+		out := map[string]model.InvoiceDraft{}
+		for _, o := range overview.Orders {
+			if o.InvoiceID == "" || o.ReviewReason != "" {
+				t.Fatalf("order %s: %+v", o.Number, o)
+			}
+			d, err := s.invoices.store.Invoice(o.InvoiceID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			out[o.Number] = d
+		}
+		return out
+	}
+	got := drafts()
+	if got["BEST-D1"].DeliveryDate != "2026-09-10" || got["BEST-P1"].DeliveryDate != "" {
+		t.Fatalf("first drafts: %q %q", got["BEST-D1"].DeliveryDate, got["BEST-P1"].DeliveryDate)
+	}
+	// The digital invoice needs nothing but issuing.
+	issued, err := s.invoices.IssueInvoice(got["BEST-D1"])
+	if err != nil {
 		t.Fatal(err)
 	}
-	shop.calls = 0
-	s.round(true)
-	if shop.calls != 1 {
-		t.Fatalf("shops asked after issuing: %d", shop.calls)
+
+	// The parcel left: its draft gets the day, and that is no change to review.
+	// A later day for the issued invoice changes nothing.
+	parcel.FulfilledOn, parcel.UpdatedAt = "2026-09-12", "2026-09-12T08:00:00Z"
+	digital.FulfilledOn, digital.UpdatedAt = "2026-09-13", "2026-09-13T08:00:00Z"
+	shop.orders = []shops.Order{digital, parcel}
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
 	}
-	shop.calls = 0
-	s.round(false)
-	if shop.calls != 2 {
-		t.Fatalf("shops asked in a regular round: %d", shop.calls)
+	got = drafts()
+	if got["BEST-P1"].DeliveryDate != "2026-09-12" || got["BEST-D1"].DeliveryDate != "2026-09-10" || got["BEST-D1"].Number != issued.Draft.Number {
+		t.Fatalf("after delivery: parcel %q digital %q", got["BEST-P1"].DeliveryDate, got["BEST-D1"].DeliveryDate)
+	}
+
+	// A draft that has a day keeps it, whoever put it there.
+	parcel.FulfilledOn, parcel.UpdatedAt = "2026-09-14", "2026-09-14T08:00:00Z"
+	shop.orders = []shops.Order{parcel}
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got = drafts(); got["BEST-P1"].DeliveryDate != "2026-09-12" {
+		t.Fatalf("day replaced: %q", got["BEST-P1"].DeliveryDate)
 	}
 }
 
@@ -232,6 +309,7 @@ func TestCustomShopReportsAnotherDocumentOfTheSameNumber(t *testing.T) {
 	}
 	o.ShopDocuments = []string{issued.Draft.Number}
 	o.ShopDocumentSums = map[string]string{issued.Draft.Number: strings.Repeat("0", 64)}
+	o.ShopDeliveries = map[string]string{issued.Draft.Number: "2026-09-11T09:00:00Z"}
 	o.UpdatedAt = "2026-09-11T10:00:00Z"
 	shop.orders = []shops.Order{o}
 	shop.uploadErr = &shops.UploadError{Status: 409, Permanent: true}
@@ -241,6 +319,10 @@ func TestCustomShopReportsAnotherDocumentOfTheSameNumber(t *testing.T) {
 	stored, _ := s.invoices.store.ShopOrder(overview.Orders[0].ID)
 	if len(shop.uploads) != 1 || stored.Upload == nil || stored.Upload.SentAt != "" {
 		t.Fatalf("hidden: uploads=%d %+v", len(shop.uploads), stored.Upload)
+	}
+	// What the shop sent under that number was another document.
+	if sent, _ := s.invoices.store.Invoice(issued.Draft.ID); stored.Upload.DeliveredAt != "" || sent.MarkedSentAt != "" {
+		t.Fatalf("another document counted as sent: %+v marked=%q", stored.Upload, sent.MarkedSentAt)
 	}
 	// With the same content it is there already.
 	pdf, _ := s.invoices.invoicePDF(issued.Draft.ID)
@@ -253,5 +335,25 @@ func TestCustomShopReportsAnotherDocumentOfTheSameNumber(t *testing.T) {
 	}
 	if stored, _ = s.invoices.store.ShopOrder(overview.Orders[0].ID); len(shop.uploads) != 1 || stored.Upload.SentAt == "" {
 		t.Fatalf("not recognised: uploads=%d %+v", len(shop.uploads), stored.Upload)
+	}
+}
+
+func TestIssuingOnlyAsksShopsThatTakeInvoicesBack(t *testing.T) {
+	s, shop := customShopFixture(t)
+	if _, err := s.Connect(shopConnectionFixture(), shopCredentialsFixture()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Connect(customConnection(), customCredentials()); err != nil {
+		t.Fatal(err)
+	}
+	shop.calls = 0
+	s.round(true)
+	if shop.calls != 1 {
+		t.Fatalf("shops asked after issuing: %d", shop.calls)
+	}
+	shop.calls = 0
+	s.round(false)
+	if shop.calls != 2 {
+		t.Fatalf("shops asked in a regular round: %d", shop.calls)
 	}
 }

@@ -83,6 +83,17 @@ type customDocument struct {
 	Type   string `json:"type"`
 	Number string `json:"number"`
 	SHA256 string `json:"sha256"`
+	SentAt string `json:"sent_at"`
+}
+
+// customSentAt reads the time a shop sent a document to its customer. Anything
+// but a plain RFC 3339 time counts as not sent.
+func customSentAt(s string) string {
+	value, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return ""
+	}
+	return value.UTC().Format(time.RFC3339)
 }
 
 type customOrder struct {
@@ -93,6 +104,7 @@ type customOrder struct {
 	Status          string             `json:"status"`
 	PaidAt          *string            `json:"paid_at"`
 	ReadyForInvoice bool               `json:"ready_for_invoice"`
+	FulfilledOn     string             `json:"fulfilled_on"`
 	Currency        string             `json:"currency"`
 	Customer        customCustomer     `json:"customer"`
 	Lines           []customLine       `json:"lines"`
@@ -224,6 +236,10 @@ func normalizeCustom(raw customOrder) Order {
 	if o.Paid {
 		o.PaidAt = wooDate(*raw.PaidAt)
 	}
+	// Only a plain calendar day counts as delivered.
+	if _, err := time.Parse(time.DateOnly, raw.FulfilledOn); err == nil {
+		o.FulfilledOn = raw.FulfilledOn
+	}
 	o.Customer = customer(clip(raw.Customer.FirstName, 100), clip(raw.Customer.LastName, 100), clip(raw.Customer.Company, 200), clip(raw.Customer.Email, 254),
 		clip(a.Street, 100), clip(a.Additional, 100), clip(a.Postcode, 20), clip(a.City, 100), clip(a.Country, 2))
 	// Paid, shipped and completed look the same to an invoice. Keeping them
@@ -251,6 +267,12 @@ func normalizeCustom(raw customOrder) Order {
 					o.ShopDocumentSums = map[string]string{}
 				}
 				o.ShopDocumentSums[d.Number] = strings.ToLower(d.SHA256)
+			}
+			if sent := customSentAt(d.SentAt); sent != "" {
+				if o.ShopDeliveries == nil {
+					o.ShopDeliveries = map[string]string{}
+				}
+				o.ShopDeliveries[d.Number] = sent
 			}
 		}
 	}
@@ -317,26 +339,27 @@ func uploadError(status int, permanent bool, message string) error {
 }
 
 // UploadDocument sends an issued document to a shop of the papierleicht shop
-// interface. Repeating it with the same content is safe.
-func (c *Client) UploadDocument(ctx context.Context, conn Connection, credentials Credentials, orderExternalID string, doc Document) error {
+// interface. Repeating it with the same content is safe. The receipt tells
+// what the shop does with the document next.
+func (c *Client) UploadDocument(ctx context.Context, conn Connection, credentials Credentials, orderExternalID string, doc Document) (receipt DocumentReceipt, _ error) {
 	conn, err := NormalizeConnection(conn)
 	if err != nil {
-		return uploadError(0, true, err.Error())
+		return receipt, uploadError(0, true, err.Error())
 	}
 	if conn.Provider != CustomProvider {
-		return uploadError(0, true, "Diese Shop-Anbindung nimmt keine Rechnungen an.")
+		return receipt, uploadError(0, true, "Diese Shop-Anbindung nimmt keine Rechnungen an.")
 	}
 	if err = ValidateCredentials(conn.Provider, credentials); err != nil {
-		return uploadError(0, true, err.Error())
+		return receipt, uploadError(0, true, err.Error())
 	}
 	if !customOrderID.MatchString(orderExternalID) {
-		return uploadError(0, true, "Die Bestellkennung ist für die Shop-Schnittstelle ungültig.")
+		return receipt, uploadError(0, true, "Die Bestellkennung ist für die Shop-Schnittstelle ungültig.")
 	}
 	if !CustomDocumentNumber.MatchString(doc.Number) || strings.Trim(doc.Number, ".") == "" {
-		return uploadError(0, true, "Die Rechnungsnummer enthält Zeichen, die die Shop-Schnittstelle nicht erlaubt (erlaubt: A–Z, a–z, 0–9, Punkt, Unterstrich, Bindestrich).")
+		return receipt, uploadError(0, true, "Die Rechnungsnummer enthält Zeichen, die die Shop-Schnittstelle nicht erlaubt (erlaubt: A–Z, a–z, 0–9, Punkt, Unterstrich, Bindestrich).")
 	}
 	if len(doc.PDF) == 0 {
-		return uploadError(0, true, "Zur Rechnung gibt es kein PDF.")
+		return receipt, uploadError(0, true, "Zur Rechnung gibt es kein PDF.")
 	}
 	body := map[string]any{"type": doc.Type, "issued_on": doc.IssuedOn, "currency": doc.Currency, "gross_total": doc.GrossTotal, "corrects": nil,
 		"pdf": base64.StdEncoding.EncodeToString(doc.PDF), "xml": nil}
@@ -348,14 +371,14 @@ func (c *Client) UploadDocument(ctx context.Context, conn Connection, credential
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {
-		return uploadError(0, true, "Die Rechnung ließ sich nicht für den Shop vorbereiten.")
+		return receipt, uploadError(0, true, "Die Rechnung ließ sich nicht für den Shop vorbereiten.")
 	}
 	endpoint := conn.URL + "/v1/orders/" + orderExternalID + "/documents/" + doc.Number
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, endpoint, bytes.NewReader(raw))
 	if err != nil {
-		return uploadError(0, true, "Die Shop-Anfrage konnte nicht erstellt werden.")
+		return receipt, uploadError(0, true, "Die Shop-Anfrage konnte nicht erstellt werden.")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -365,32 +388,38 @@ func (c *Client) UploadDocument(ctx context.Context, conn Connection, credential
 	client.Timeout = 0
 	res, err := client.Do(req)
 	if err != nil {
-		return uploadError(0, false, "Der Shop ist nicht erreichbar. Die Rechnung wird später erneut gesendet.")
+		return receipt, uploadError(0, false, "Der Shop ist nicht erreichbar. Die Rechnung wird später erneut gesendet.")
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
 	switch {
 	case res.StatusCode == http.StatusOK || res.StatusCode == http.StatusCreated:
 		var answer struct {
-			Number string `json:"number"`
-			SHA256 string `json:"sha256"`
+			Number   string `json:"number"`
+			SHA256   string `json:"sha256"`
+			Delivery string `json:"delivery"`
+			SentAt   string `json:"sent_at"`
 		}
 		sum := sha256.Sum256(doc.PDF)
 		if json.Unmarshal(data, &answer) != nil || answer.Number != doc.Number || !strings.EqualFold(answer.SHA256, hex.EncodeToString(sum[:])) {
-			return uploadError(res.StatusCode, false, "Der Shop hat den Empfang der Rechnung nicht eindeutig bestätigt.")
+			return receipt, uploadError(res.StatusCode, false, "Der Shop hat den Empfang der Rechnung nicht eindeutig bestätigt.")
 		}
-		return nil
+		if answer.Delivery == DeliveryShop || answer.Delivery == DeliveryManual {
+			receipt.Delivery = answer.Delivery
+		}
+		receipt.SentAt = customSentAt(answer.SentAt)
+		return receipt, nil
 	case res.StatusCode == http.StatusConflict:
-		return uploadError(res.StatusCode, true, "Im Shop liegt unter dieser Rechnungsnummer schon ein anderes Dokument. Prüf die Rechnung im Shop.")
+		return receipt, uploadError(res.StatusCode, true, "Im Shop liegt unter dieser Rechnungsnummer schon ein anderes Dokument. Prüf die Rechnung im Shop.")
 	case res.StatusCode == http.StatusUnauthorized || res.StatusCode == http.StatusForbidden:
-		return uploadError(res.StatusCode, true, "Der Shop lehnt den Schlüssel ab oder erlaubt ihm keine Uploads. Prüf den Schlüssel und sein Recht „Rechnungen hochladen“.")
+		return receipt, uploadError(res.StatusCode, true, "Der Shop lehnt den Schlüssel ab oder erlaubt ihm keine Uploads. Prüf den Schlüssel und sein Recht „Rechnungen hochladen“.")
 	case res.StatusCode == http.StatusNotFound:
-		return uploadError(res.StatusCode, true, "Der Shop kennt die Bestellung nicht (mehr).")
+		return receipt, uploadError(res.StatusCode, true, "Der Shop kennt die Bestellung nicht (mehr).")
 	case res.StatusCode == http.StatusRequestEntityTooLarge:
-		return uploadError(res.StatusCode, true, "Die Rechnung ist dem Shop zu groß.")
+		return receipt, uploadError(res.StatusCode, true, "Die Rechnung ist dem Shop zu groß.")
 	case res.StatusCode == http.StatusTooManyRequests || res.StatusCode >= 500:
-		return &UploadError{Status: res.StatusCode, RetryAfter: retryAfter(res.Header.Get("Retry-After"), time.Now()), message: fmt.Sprintf("Der Shop ist gerade nicht bereit (HTTP %d). Die Rechnung wird später erneut gesendet.", res.StatusCode)}
+		return receipt, &UploadError{Status: res.StatusCode, RetryAfter: retryAfter(res.Header.Get("Retry-After"), time.Now()), message: fmt.Sprintf("Der Shop ist gerade nicht bereit (HTTP %d). Die Rechnung wird später erneut gesendet.", res.StatusCode)}
 	default:
-		return uploadError(res.StatusCode, true, fmt.Sprintf("Der Shop hat die Rechnung abgelehnt (HTTP %d).", res.StatusCode))
+		return receipt, uploadError(res.StatusCode, true, fmt.Sprintf("Der Shop hat die Rechnung abgelehnt (HTTP %d).", res.StatusCode))
 	}
 }

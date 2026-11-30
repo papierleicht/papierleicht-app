@@ -3,7 +3,8 @@
 Mit dieser Schnittstelle verbindet sich [papierleicht](https://papierleicht.de) mit
 einem selbstgebauten Online-Shop: papierleicht holt Bestellungen ab, macht daraus
 Rechnungsentwürfe und lädt die festgeschriebenen Rechnungen wieder in den Shop
-hoch, damit der Shop sie seinen Kunden schicken kann.
+hoch, damit der Shop sie seinen Kunden schicken kann. Der Shop meldet zurück, ob
+und wann er das getan hat.
 
 Der Shop stellt nur HTTP-Endpunkte bereit. papierleicht fragt an; der Shop ruft
 papierleicht nie selbst auf. Das passt zu einer Desktop-App, die nur läuft, wenn
@@ -154,6 +155,7 @@ fertig werden, braucht papierleicht nicht (Datensparsamkeit).
   "status": "paid",
   "paid_at": "2026-11-22T08:41:05Z",
   "ready_for_invoice": true,
+  "fulfilled_on": "2026-11-23",
   "currency": "EUR",
   "customer": {
     "id": "3f0c…",
@@ -205,28 +207,30 @@ fertig werden, braucht papierleicht nicht (Datensparsamkeit).
       "type": "invoice",
       "number": "RE-2026-0042",
       "issued_on": "2026-11-22",
-      "sha256": "4c1f…"
+      "sha256": "4c1f…",
+      "sent_at": "2026-11-22T09:02:40Z"
     }
   ]
 }
 ```
 
-| Feld                | Bedeutung                                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                | Stabile, eindeutige Kennung im Shop (in Pfaden verwendet). Höchstens 100 Zeichen aus `A-Z a-z 0-9 - _`                                             |
-| `number`            | Bestellnummer, wie der Kunde sie kennt                                                                                                             |
-| `status`            | `pending` (wartet auf Zahlung), `paid`, `shipped`, `completed`, `canceled`, `refunded`                                                             |
-| `paid_at`           | Zahlungseingang, `null` wenn unbezahlt                                                                                                             |
-| `ready_for_invoice` | Der Shop entscheidet, ab wann eine Rechnung entstehen soll (bei Zahlung, bei Versand …). papierleicht legt erst dann einen Entwurf an              |
-| `customer.id`       | Kundenkonto im Shop, `null` bei Gastbestellungen                                                                                                   |
-| `customer.address`  | **Rechnungsadresse**                                                                                                                               |
-| `lines[].kind`      | `item`, `shipping` oder `fee`                                                                                                                      |
-| `lines[].net_total` | Nettobetrag der Zeile (Menge × Einzelpreis, nach Zeilenrabatten)                                                                                   |
-| `lines[].tax_total` | Steuer der Zeile, vom Shop gerundet                                                                                                                |
-| `adjustments[]`     | Rabatte (`discount`) und Zuschläge (`surcharge`) auf die ganze Bestellung, `net_amount` positiv, mit dem Steuersatz der Zeilen, auf die sie wirken |
-| `totals.gross`      | Endbetrag. MUSS gleich Summe `net_total` + `tax_total` ± `adjustments` (mit deren Steuer) sein                                                     |
-| `totals.tax`        | Summe der Steuer                                                                                                                                   |
-| `documents[]`       | Schon hochgeladene Dokumente (Nummer und SHA-256 des PDF)                                                                                          |
+| Feld                | Bedeutung                                                                                                                                                                                                 |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                | Stabile, eindeutige Kennung im Shop (in Pfaden verwendet). Höchstens 100 Zeichen aus `A-Z a-z 0-9 - _`                                                                                                    |
+| `number`            | Bestellnummer, wie der Kunde sie kennt                                                                                                                                                                    |
+| `status`            | `pending` (wartet auf Zahlung), `paid`, `shipped`, `completed`, `canceled`, `refunded`                                                                                                                    |
+| `paid_at`           | Zahlungseingang, `null` wenn unbezahlt                                                                                                                                                                    |
+| `ready_for_invoice` | Der Shop entscheidet, ab wann eine Rechnung entstehen soll (bei Zahlung, bei Versand …). papierleicht legt erst dann einen Entwurf an                                                                     |
+| `fulfilled_on`      | Tag, an dem die Bestellung vollständig geliefert war (Versand, Abholung, Bereitstellung digitaler Artikel), in der Zeitzone des Shops; `null`, solange das aussteht. Wird zum Leistungsdatum der Rechnung |
+| `customer.id`       | Kundenkonto im Shop, `null` bei Gastbestellungen                                                                                                                                                          |
+| `customer.address`  | **Rechnungsadresse**                                                                                                                                                                                      |
+| `lines[].kind`      | `item`, `shipping` oder `fee`                                                                                                                                                                             |
+| `lines[].net_total` | Nettobetrag der Zeile (Menge × Einzelpreis, nach Zeilenrabatten)                                                                                                                                          |
+| `lines[].tax_total` | Steuer der Zeile, vom Shop gerundet                                                                                                                                                                       |
+| `adjustments[]`     | Rabatte (`discount`) und Zuschläge (`surcharge`) auf die ganze Bestellung, `net_amount` positiv, mit dem Steuersatz der Zeilen, auf die sie wirken                                                        |
+| `totals.gross`      | Endbetrag. MUSS gleich Summe `net_total` + `tax_total` ± `adjustments` (mit deren Steuer) sein                                                                                                            |
+| `totals.tax`        | Summe der Steuer                                                                                                                                                                                          |
+| `documents[]`       | Schon hochgeladene Dokumente (Nummer und SHA-256 des PDF) und ihr Versand an den Kunden, siehe [Versand an den Kunden](#versand-an-den-kunden)                                                            |
 
 **Kleinunternehmer (§ 19 UStG):** alle `tax_rate` sind `"0"` und alle
 `tax_total` `"0.00"`. Ob das passt, entscheidet papierleicht anhand der
@@ -236,6 +240,13 @@ eigenen Unternehmenseinstellungen.
 normal. Ändern sich Positionen, Beträge oder Rechnungsadresse, nachdem eine
 Rechnung entstanden ist, markiert papierleicht die Bestellung zur Prüfung
 (Korrektur oder Gutschrift).
+
+**Leistungsdatum:** Ein Bestelldatum ist kein Nachweis der Lieferung, deshalb
+lässt papierleicht das Leistungsdatum leer, solange `fulfilled_on` fehlt oder
+`null` ist. Sobald der Shop den Tag nennt, steht er im Rechnungsentwurf; kommt
+er erst nach dem Entwurf (bezahlt, später versendet), trägt papierleicht ihn
+nach, solange der Entwurf noch kein Leistungsdatum hat. Das gilt nicht als
+Änderung der Bestellung, und festgeschriebene Rechnungen bleiben, wie sie sind.
 
 ## `PUT {basis}/v1/orders/{id}/documents/{nummer}` – Dokument ablegen
 
@@ -291,18 +302,54 @@ Antwort (`201` oder `200`):
   "type": "invoice",
   "number": "RE-2026-0042",
   "sha256": "4c1f…",
-  "created": true
+  "created": true,
+  "delivery": "shop",
+  "sent_at": null
 }
 ```
 
-Was der Shop danach tut (z. B. die Rechnung an eine Mail hängen), ist seine
-Sache. papierleicht wiederholt fehlgeschlagene Uploads mit wachsendem Abstand
+`delivery` und `sent_at` sagen, was mit dem Dokument weiter passiert, siehe
+[Versand an den Kunden](#versand-an-den-kunden). papierleicht wiederholt fehlgeschlagene Uploads mit wachsendem Abstand
 (ab 5 Minuten, höchstens 6 Stunden). Bei endgültigen Fehlern (`4xx` außer
 `429`) zeigt papierleicht den Grund an der Bestellung an und versucht es erst
 nach 6 Stunden oder beim nächsten Abruf von Hand erneut. Bittet der Shop
 mit `Retry-After` um eine längere Pause, hält papierleicht sie ein, höchstens
 6 Stunden. Steht die Nummer schon in `documents` der Bestellung, gilt die
 Rechnung als übertragen, außer der Shop nennt dort eine andere SHA-256-Summe.
+
+## Versand an den Kunden
+
+„Übertragen“ heißt nur: Das Dokument liegt im Shop. Ob der Kunde es bekommen
+hat, sagt der Shop getrennt davon, damit in papierleicht nie offen bleibt, wer
+die Rechnung verschickt.
+
+| Feld       | Wo                             | Bedeutung                                                                                                             |
+| ---------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `delivery` | Antwort auf `PUT`              | `"shop"`: der Shop schickt das Dokument selbst an den Kunden. `"manual"`: der Shop legt es nur ab, jemand muss senden |
+| `sent_at`  | Antwort auf `PUT`, `documents` | Zeitpunkt, zu dem der Shop das Dokument zum ersten Mal an den Kunden geschickt hat; `null`, solange das aussteht      |
+
+Regeln für den Shop:
+
+- Ein Shop, der Dokumente an Kunden verschickt, MUSS `sent_at` in `documents`
+  liefern und SOLL `delivery` in der Antwort auf `PUT` nennen. Ein Shop, der
+  beide Felder weglässt, meldet den Versand nicht; papierleicht zeigt dann nur
+  „übertragen“.
+- `sent_at` DARF erst gesetzt werden, wenn der Versand geklappt hat (der
+  Mailserver hat die Nachricht angenommen), und ändert sich danach nicht mehr.
+- Hochladen und Versand sind Änderungen der Bestellung: Der Shop MUSS dabei
+  `updated_at` der Bestellung erhöhen, damit papierleicht beides beim nächsten
+  Abruf sieht.
+- `delivery` ist eine Ankündigung für dieses Dokument, keine Zusage. Schlägt
+  der Versand fehl, bleibt `sent_at` `null` und der Shop SOLL das in seiner
+  Verwaltung zeigen.
+
+papierleicht zeigt an der Bestellung, ob die Rechnung nur im Shop liegt oder
+beim Kunden ist, und merkt sie mit dem ersten `sent_at` als verschickt vor,
+damit sie niemand ein zweites Mal aus papierleicht sendet.
+
+Ein Beispiel für `delivery`: Ein Shop schickt jede Rechnung an den Kunden, mit
+seiner Mail zum Zahlungseingang oder als eigene Mail (`"shop"`), Rechnungen zu
+stornierten Bestellungen aber nur von Hand (`"manual"`).
 
 ## Prüfliste für Shop-Entwickler
 
@@ -313,4 +360,5 @@ Rechnung als übertragen, außer der Shop nennt dort eine andere SHA-256-Summe.
 - [ ] Stabile Sortierung und Cursor, `updated_since` einschließlich
 - [ ] Nur freigegebene Bestellungen, keine unnötigen personenbezogenen Daten
 - [ ] Upload: Größe, Dateianfang, eigene Dateinamen, `409` statt Überschreiben
+- [ ] Versand: `sent_at` erst nach geglücktem Versand, `updated_at` zieht mit
 - [ ] Fehlversuche und Anfragen begrenzt

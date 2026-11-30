@@ -215,6 +215,9 @@ func sameShopOrderSnapshot(left, right shops.Order) bool {
 	left.Upload, right.Upload = nil, nil
 	left.ShopDocuments, right.ShopDocuments = nil, nil
 	left.ShopDocumentSums, right.ShopDocumentSums = nil, nil
+	left.ShopDeliveries, right.ShopDeliveries = nil, nil
+	// Delivering an order after its invoice is the usual course, not a change.
+	left.FulfilledOn, right.FulfilledOn = "", ""
 	left.AwaitingRelease, right.AwaitingRelease = false, false
 	left.Customer = comparableShopCustomer(left.Customer)
 	right.Customer = comparableShopCustomer(right.Customer)
@@ -403,6 +406,18 @@ func (s *Store) CreateShopInvoice(orderID string, draft model.InvoiceDraft, gros
 		return draft, err
 	}
 	return draft, tx.Commit()
+}
+
+// FillDraftDeliveryDate gives a draft the day its shop delivered the order,
+// as long as the draft says nothing about delivery yet. Issued invoices and
+// drafts with a delivery date or period stay as they are.
+func (s *Store) FillDraftDeliveryDate(id, day string) error {
+	_, err := s.db.Exec(`UPDATE invoices SET data=CAST(json_set(data,'$.deliveryDate',?) AS BLOB)
+		WHERE id=? AND status='draft'
+		AND COALESCE(json_extract(data,'$.deliveryDate'),'')=''
+		AND COALESCE(json_extract(data,'$.periodStart'),'')=''
+		AND COALESCE(json_extract(data,'$.periodEnd'),'')=''`, day, id)
+	return err
 }
 
 // RecordShopDocumentUpload keeps the state of sending an order's invoice back

@@ -52,6 +52,18 @@ export interface DocumentUpload {
      * RetryAfter is the earliest time of the next automatic attempt.
      */
     "retryAfter"?: string;
+
+    /**
+     * Delivery is what the shop does with the document: "shop" sends it to the
+     * customer itself, "manual" only keeps it. Empty if the shop does not say.
+     */
+    "delivery"?: string;
+
+    /**
+     * DeliveredAt is when the shop sent the invoice on to its customer, as the
+     * shop reports it. SentAt only means that the shop holds the document.
+     */
+    "deliveredAt"?: string;
 }
 
 export interface Order {
@@ -85,6 +97,12 @@ export interface Order {
     "importedAt": string;
 
     /**
+     * FulfilledOn is the day (YYYY-MM-DD) the shop delivered the whole order, if
+     * it reports that. It becomes the delivery date of the invoice.
+     */
+    "fulfilledOn"?: string;
+
+    /**
      * AwaitingRelease means the shop has not released the order for
      * invoicing yet (ready_for_invoice false), e.g. while it waits for payment.
      */
@@ -99,6 +117,12 @@ export interface Order {
      * ShopDocumentSums are the SHA-256 sums the shop names for them.
      */
     "shopDocumentSums"?: { [_ in string]?: string } | null;
+
+    /**
+     * ShopDeliveries tell when the shop sent a document on to its customer, by
+     * document number. Empty for shops that do not report it.
+     */
+    "shopDeliveries"?: { [_ in string]?: string } | null;
 
     /**
      * Upload is the state of sending the issued invoice back to the shop.

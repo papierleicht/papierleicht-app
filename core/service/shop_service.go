@@ -414,6 +414,13 @@ func (s *ShopService) importOrders(c shops.Connection, orders []shops.Order) (sh
 		if added {
 			result.Imported++
 		}
+		// Delivered after the draft was made, e.g. paid first and shipped later:
+		// the day belongs into a draft that still lacks it.
+		if saved.InvoiceID != "" && saved.FulfilledOn != "" {
+			if err := s.invoices.store.FillDraftDeliveryDate(saved.InvoiceID, saved.FulfilledOn); err != nil {
+				return result, err
+			}
+		}
 		// The shop decides when an order is ready for its invoice, e.g. paid.
 		if saved.ReviewReason == "" && saved.InvoiceID == "" && !saved.AwaitingRelease && c.AutoCreateDrafts {
 			if _, err := s.createInvoice(saved); err != nil {
@@ -535,7 +542,8 @@ func (s *ShopService) createInvoice(o shops.Order) (model.InvoiceDraft, error) {
 	}
 	d := model.NewDraft()
 	d.AutomaticNumber = true
-	d.DeliveryDate = "" // An order date is not proof of delivery or service.
+	// An order date is not proof of delivery; the day the shop delivered is.
+	d.DeliveryDate = o.FulfilledOn
 	d.TaxSource, d.TaxTreatment = "manual", "mixed"
 	if c.SmallBusiness {
 		d.TaxTreatment, d.TaxExemptionReason = "small-business", c.ExemptionReason
