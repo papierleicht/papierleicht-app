@@ -4,7 +4,16 @@
   import { serviceErrorMessage } from "../../lib/errors";
   import { frequencyLabels } from "../../lib/expenses";
 
-  let { setup, onsaved }: { setup: TaxSetup; onsaved: () => Promise<void> } = $props();
+  let {
+    setup,
+    hasReturns = false,
+    onsaved,
+  }: {
+    setup: TaxSetup;
+    /** A Voranmeldung exists for the shown year. */
+    hasReturns?: boolean;
+    onsaved: () => Promise<void>;
+  } = $props();
 
   // A regular business has to choose how often it files before anything is due;
   // every business says whether it runs a trade, which decides the forms.
@@ -19,6 +28,16 @@
   let busy = $state(false);
   let error = $state("");
 
+  // A small business only files returns for tax it owes as the recipient. What is
+  // stored or already due stays in sight.
+  let returnsOpen = $state(false);
+  const asksForReturns = $derived(
+    !setup.smallBusiness ||
+      returnsOpen ||
+      hasReturns ||
+      setup.vatExtension ||
+      setup.vatPeriod === "monthly",
+  );
   function edit() {
     filing = setup.filing || "self";
     activity = setup.activity || "";
@@ -27,6 +46,7 @@
     vatExtension = setup.vatExtension;
     specialPrepayment = setup.specialPrepayment.replace(".", ",");
     error = "";
+    returnsOpen = false;
     editing = true;
   }
   $effect(() => {
@@ -47,9 +67,12 @@
         filing,
         activity,
         taxBasis,
-        vatPeriod,
-        vatExtension: vatPeriod !== "yearly" && vatExtension,
-        specialPrepayment,
+        // What was not asked stays unanswered, so it is asked once it matters.
+        ...(asksForReturns && {
+          vatPeriod,
+          vatExtension: vatPeriod !== "yearly" && vatExtension,
+          specialPrepayment,
+        }),
       });
       // Reload first: closing while the old profile still counts as missing
       // would open the form again with the old answers.
@@ -141,31 +164,41 @@
         >
       </fieldset>
     {/if}
-    <fieldset>
-      <legend>Wie oft gibst du die Umsatzsteuer-Voranmeldung ab?</legend>
+    {#if asksForReturns}
+      <fieldset>
+        <legend>Wie oft gibst du die Umsatzsteuer-Voranmeldung ab?</legend>
+        <p class="tax-muted">
+          {setup.smallBusiness
+            ? "Nur für Zeiträume, in denen du als Empfänger Steuer schuldest – meist für das Kalendervierteljahr, sonst wie vom Finanzamt festgelegt."
+            : "In der Regel vierteljährlich, monatlich bei mehr als 9.000 € Steuer im Vorjahr. Bei Gründung zählt die voraussichtliche Steuer des ersten Jahres; die frühere Pflicht zur monatlichen Abgabe ist bis Ende 2026 ausgesetzt."}
+        </p>
+        {#each setup.smallBusiness ? ["monthly", "quarterly"] : ["monthly", "quarterly", "yearly"] as value}<label
+            ><input type="radio" bind:group={vatPeriod} {value} />
+            {value === "yearly"
+              ? "Gar nicht – nur die Jahreserklärung"
+              : frequencyLabels[value]}</label
+          >{/each}
+        {#if vatPeriod !== "yearly"}<label
+            ><input type="checkbox" bind:checked={vatExtension} /> Dauerfristverlängerung (Abgabe einen
+            Monat später)</label
+          >{/if}
+        {#if vatExtension && vatPeriod === "monthly"}<label class="stacked"
+            >Festgesetzte Sondervorauszahlung (wird im Dezember abgezogen)<input
+              inputmode="decimal"
+              bind:value={specialPrepayment}
+              placeholder="0,00"
+            /></label
+          >{/if}
+      </fieldset>
+    {:else}
       <p class="tax-muted">
-        {setup.smallBusiness
-          ? "Nur für Zeiträume, in denen du als Empfänger Steuer schuldest – meist für das Kalendervierteljahr, sonst wie vom Finanzamt festgelegt."
-          : "In der Regel vierteljährlich, monatlich bei mehr als 9.000 € Steuer im Vorjahr. Bei Gründung zählt die voraussichtliche Steuer des ersten Jahres; die frühere Pflicht zur monatlichen Abgabe ist bis Ende 2026 ausgesetzt."}
+        Eine Umsatzsteuer-Voranmeldung brauchst du in der Regel nur, wenn du als Empfänger Steuer
+        schuldest.
+        <button class="text" type="button" onclick={() => (returnsOpen = true)}
+          >Angaben ergänzen</button
+        >
       </p>
-      {#each setup.smallBusiness ? ["monthly", "quarterly"] : ["monthly", "quarterly", "yearly"] as value}<label
-          ><input type="radio" bind:group={vatPeriod} {value} />
-          {value === "yearly"
-            ? "Gar nicht – nur die Jahreserklärung"
-            : frequencyLabels[value]}</label
-        >{/each}
-      {#if vatPeriod !== "yearly"}<label
-          ><input type="checkbox" bind:checked={vatExtension} /> Dauerfristverlängerung (Abgabe einen
-          Monat später)</label
-        >{/if}
-      {#if vatExtension && vatPeriod === "monthly"}<label class="stacked"
-          >Festgesetzte Sondervorauszahlung (wird im Dezember abgezogen)<input
-            inputmode="decimal"
-            bind:value={specialPrepayment}
-            placeholder="0,00"
-          /></label
-        >{/if}
-    </fieldset>
+    {/if}
     <div class="tax-actions">
       <button class="primary" disabled={busy} onclick={save}>Speichern</button>
       {#if !missing}<button class="secondary" disabled={busy} onclick={() => (editing = false)}

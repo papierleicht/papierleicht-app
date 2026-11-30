@@ -92,7 +92,11 @@
 <div class="tax-page">
   {#if error}<div class="alert error" role="alert">{error}</div>{/if}
   {#if overview}
-    <TaxProfile setup={overview.setup} onsaved={load} />
+    <TaxProfile
+      setup={overview.setup}
+      hasReturns={(overview.vat ?? []).length > 0}
+      onsaved={load}
+    />
     {#if task}
       <button class="text back" data-back onclick={() => (selected = "")}>← Alle Steuern</button>
       {#if task.kind === "zm"}
