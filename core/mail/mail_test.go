@@ -229,7 +229,7 @@ func TestSendFailuresAreLogged(t *testing.T) {
 		config mailtest.Config
 		want   string
 	}{
-		{"wrong password", mailtest.Config{Username: "user@example.de", Password: "anders"}, "Anmeldung am SMTP-Server ist fehlgeschlagen"},
+		{"wrong password", mailtest.Config{Username: "user@example.de", Password: "anders"}, "Die Anmeldung hat nicht geklappt"},
 		{"rejected recipient", mailtest.Config{Username: "user@example.de", Password: secret, RejectRecipient: "kopie@example.org"}, "Empfänger: kopie@example.org"},
 		{"rejected data", mailtest.Config{Username: "user@example.de", Password: secret, RejectData: true}, "554"},
 		{"no starttls", mailtest.Config{Username: "user@example.de", Password: secret, NoSTARTTLS: true}, "STARTTLS"},

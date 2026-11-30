@@ -19,6 +19,13 @@ import * as mail$0 from "../mail/models.js";
 // @ts-ignore: Unused imports
 import * as $models from "./models.js";
 
+/**
+ * DetectProvider names the preset for an address, "" if it is not known.
+ */
+export function DetectProvider(address: string): $CancellablePromise<string> {
+    return $Call.ByID(1608339216, address);
+}
+
 export function ForgetPassword(): $CancellablePromise<mail$0.Settings> {
     return $Call.ByID(323116190);
 }

@@ -6,6 +6,8 @@
   import {
     applyMailPreset,
     portForSecurity,
+    providerEntries,
+    providerName,
     securityChoices,
     unknownPlaceholders,
   } from "../../lib/mail";
@@ -13,13 +15,22 @@
   import { serviceErrorMessage } from "../../lib/errors";
   import ProviderList from "../../components/ProviderList.svelte";
   import Monogram from "../../components/Monogram.svelte";
-  // compact: embedded in the first-run setup (no heading, no templates).
+  import MailGuide from "../../components/MailGuide.svelte";
+  import MailSetup from "./MailSetup.svelte";
   let {
     busy = false,
-    compact = false,
-    onsaved,
-  }: { busy?: boolean; compact?: boolean; onsaved?: () => void } = $props();
-  let manual = $state(false);
+    email = "",
+    name = "",
+  }: {
+    busy?: boolean;
+    /** Suggested sender address and name while no account is set up. */
+    email?: string;
+    name?: string;
+  } = $props();
+  // Decided by what is stored, so emptying the server field keeps the form.
+  let configured = $state(
+    Boolean(cached<{ settings: Settings }>("settings:mail")?.settings.account.host),
+  );
   // Stays open while it is filled in; a server name must not close it again.
   let serverOpen = $state(false);
   // The provider list only shows while choosing; afterwards one summary row.
@@ -41,6 +52,7 @@
   let placeholders = $state<Record<string, string[]>>(warm?.placeholders ?? {});
   function keep(value: Settings) {
     value.templates ??= {};
+    configured = Boolean(value.account.host);
     remember<Loaded>("settings:mail", { settings: copy(value), presets, placeholders });
     return value;
   }
@@ -50,23 +62,12 @@
   let error = $state("");
   let loadError = $state("");
   const preset = $derived(presets.find((item) => item.id === settings?.account.preset));
-  const chosen = $derived(Boolean(manual || settings?.account.preset || settings?.account.host));
-  const entries = $derived([
-    ...presets.map((item) => ({
-      id: item.id,
-      name: item.label.split(" / ")[0],
-      detail: item.label.includes(" / ") ? item.label.split(" / ").slice(1).join(" / ") : "",
-    })),
-    { id: "", name: "Eigener Server", detail: "SMTP manuell eintragen" },
-  ]);
-  const listValue = $derived(preset ? preset.id : chosen ? "" : "__none");
   function chooseEntry(id: string) {
-    manual = id === "";
-    serverOpen = manual && !settings?.account.host;
+    serverOpen = !id;
     choosePreset(id);
     choosing = false;
   }
-  const chosenName = $derived(preset ? preset.label.split(" / ")[0] : "Eigener Server");
+  const chosenName = $derived(providerName(preset));
   const ready = $derived(
     Boolean(settings?.account.host && settings.account.fromAddress && settings.account.username),
   );
@@ -122,13 +123,25 @@
       settings = keep(await MailAPI.SaveSettings(settings!, password));
       password = "";
       message = "E-Mail-Einstellungen gespeichert.";
-      onsaved?.();
     }, "Die E-Mail-Einstellungen ließen sich nicht speichern.");
   const sendTest = () =>
     perform(async () => {
       await MailAPI.SendTestMail(settings!.account, password);
       message = `Testmail an ${settings!.account.fromAddress} gesendet. Schau in deinem Postfach nach, ob sie angekommen ist.`;
     }, "Die Testmail ließ sich nicht senden. Prüfe Zugangsdaten und Servereinstellungen.");
+  async function connected(address: string, tested: boolean) {
+    try {
+      settings = keep(await MailAPI.Settings());
+      message = tested
+        ? `Dein E-Mail-Konto ist verbunden. Schau in dein Postfach: Die Testmail ging an ${address}.`
+        : "Dein E-Mail-Konto ist gespeichert.";
+    } catch (cause) {
+      loadError = serviceErrorMessage(
+        cause,
+        "Deine E-Mail-Einstellungen konnten nicht geladen werden.",
+      );
+    }
+  }
   const forget = () =>
     perform(async () => {
       settings = keep(await MailAPI.ForgetPassword());
@@ -143,31 +156,36 @@
 </script>
 
 <section class="mail-settings" aria-labelledby="mail-settings-title">
-  {#if compact}
-    <h2 id="mail-settings-title" class="visually-hidden">E-Mail-Versand</h2>
-  {:else}
-    <h2 id="mail-settings-title">E-Mail-Versand</h2>
-    <p class="settings-help">
-      Verschicke Rechnungen, Angebote und Zahlungserinnerungen direkt über dein eigenes
-      E-Mail-Konto. Das Passwort speichern wir nur im Schlüsselbund deines Betriebssystems, nicht in
-      der Datenbank und nicht in der Datensicherung.
-    </p>
-  {/if}
+  <h2 id="mail-settings-title">E-Mail-Versand</h2>
+  <p class="settings-help">
+    Verschicke Rechnungen, Angebote und Zahlungserinnerungen direkt von deiner eigenen
+    E-Mail-Adresse. Das Passwort speichern wir nur im Schlüsselbund deines Betriebssystems, nicht in
+    der Datenbank und nicht in der Datensicherung.
+  </p>
   {#if loadError}<p class="mail-error" role="alert">{loadError}</p>{/if}
   {#if settings}
     <fieldset class="mail-fields" disabled={busy || working}>
-      <h3 class="mail-step">Wo liegt dein E-Mail-Konto?</h3>
-      {#if chosen && !choosing}
-        <div class="mail-provider-row">
-          <Monogram name={chosenName} size={28} />
-          <strong>{chosenName}</strong>
-          <button type="button" class="text" onclick={() => (choosing = true)}>Ändern</button>
-        </div>
+      {#if !configured}
+        <MailSetup {email} {name} {busy} onsaved={connected} />
       {:else}
-        <ProviderList {entries} value={listValue} label="E-Mail-Anbieter" onchoose={chooseEntry} />
-      {/if}
-      {#if chosen}
-        {#if preset?.hint}<p class="mail-hint" role="note">{preset.hint}</p>{/if}
+        <h3 class="mail-step">Wo liegt dein E-Mail-Konto?</h3>
+        {#if !choosing}
+          <div class="mail-provider-row">
+            <Monogram name={chosenName} size={28} />
+            <strong>{chosenName}</strong>
+            <button type="button" class="text" onclick={() => (choosing = true)}>Ändern</button>
+          </div>
+        {:else}
+          <ProviderList
+            entries={providerEntries(presets)}
+            value={preset?.id ?? ""}
+            label="E-Mail-Anbieter"
+            onchoose={chooseEntry}
+          />
+        {/if}
+        {#if preset && !settings.hasPassword}<div class="mail-hint">
+            <MailGuide {preset} />
+          </div>{/if}
         <h3 class="mail-step">Zugangsdaten</h3>
         <div class="form-grid cols-2">
           <label
@@ -254,52 +272,38 @@
               >Passwort entfernen</button
             >{/if}
         </div>
-      {:else}
-        <p class="form-help">
-          Wähle deinen Anbieter. Server und Port füllen wir dann für dich aus.
-        </p>
       {/if}
       {#if message}<p class="mail-message" role="status">{message}</p>{/if}
       {#if error}<p class="mail-error" role="alert">{error}</p>{/if}
-      {#if !compact}
-        {#each templateKinds as kind (kind.id)}
-          {@const template = settings.templates?.[kind.id]}
-          {#if template}
-            <SettingSection title={kind.label} summary={`Betreff: ${template.subject}`}>
-              <p class="form-help">
-                Platzhalter: {(placeholders[kind.id] ?? []).map((name) => `{${name}}`).join(", ")}.
-                Die Werte setzt die App beim Versand aus {kind.source} ein.
-              </p>
-              <label class="mail-template">Betreff<input bind:value={template.subject} /></label
-              ><label class="mail-template"
-                >Text<textarea rows="9" bind:value={template.body}></textarea></label
+      {#each templateKinds as kind (kind.id)}
+        {@const template = settings.templates?.[kind.id]}
+        {#if template}
+          <SettingSection title={kind.label} summary={`Betreff: ${template.subject}`}>
+            <p class="form-help">
+              Platzhalter: {(placeholders[kind.id] ?? []).map((name) => `{${name}}`).join(", ")}.
+              Die Werte setzt die App beim Versand aus {kind.source} ein.
+            </p>
+            <label class="mail-template">Betreff<input bind:value={template.subject} /></label
+            ><label class="mail-template"
+              >Text<textarea rows="9" bind:value={template.body}></textarea></label
+            >
+            {#if templateIssues(kind.id).length}<p class="mail-error" role="alert">
+                Unbekannter Platzhalter: {templateIssues(kind.id).join(", ")}
+              </p>{/if}
+            <div class="mail-actions">
+              <button type="button" class="secondary" onclick={save}>Vorlage speichern</button
+              ><button type="button" class="text" onclick={() => resetTemplate(kind.id)}
+                >Standardtext wiederherstellen</button
               >
-              {#if templateIssues(kind.id).length}<p class="mail-error" role="alert">
-                  Unbekannter Platzhalter: {templateIssues(kind.id).join(", ")}
-                </p>{/if}
-              <div class="mail-actions">
-                <button type="button" class="secondary" onclick={save}>Vorlage speichern</button
-                ><button type="button" class="text" onclick={() => resetTemplate(kind.id)}
-                  >Standardtext wiederherstellen</button
-                >
-              </div>
-            </SettingSection>
-          {/if}
-        {/each}
-      {/if}
+            </div>
+          </SettingSection>
+        {/if}
+      {/each}
     </fieldset>
   {:else if !loadError}<p class="form-help">Wird geladen …</p>{/if}
 </section>
 
 <style>
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
   .mail-fields {
     border: 0;
     padding: 0;

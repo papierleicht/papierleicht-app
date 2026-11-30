@@ -35,6 +35,11 @@ func (s *MailService) Close() error { return s.mail.Close() }
 func (s *MailService) Settings() (mail.Settings, error) { return s.mail.Settings() }
 func (s *MailService) Presets() []mail.Preset           { return mail.Presets() }
 
+// DetectProvider names the preset for an address, "" if it is not known.
+func (s *MailService) DetectProvider(ctx context.Context, address string) string {
+	return mail.DetectPreset(ctx, address)
+}
+
 // Placeholders lists the template fields for a document type, e.g. "invoice".
 func (s *MailService) Placeholders(documentType string) []string {
 	return append([]string{}, mail.Placeholders[documentType]...)

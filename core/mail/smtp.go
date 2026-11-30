@@ -202,7 +202,7 @@ func friendlyError(stage string, err error) error {
 	case stage == "tls":
 		message = "Die verschlüsselte Verbindung kam nicht zustande. Prüfe Server und Verschlüsselung."
 	case stage == "auth":
-		message = "Die Anmeldung am SMTP-Server ist fehlgeschlagen. Prüfe Benutzername und Passwort. Manche Anbieter verlangen ein App-Passwort."
+		message = "Die Anmeldung hat nicht geklappt. Prüfe E-Mail-Adresse und Passwort. Manche Anbieter verlangen ein eigenes App-Passwort."
 	case stage == "sender":
 		message = "Der Server lehnt die Absenderadresse ab. Meist muss sie zum Konto passen."
 	case stage == "recipient":

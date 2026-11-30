@@ -261,7 +261,7 @@ func (s *Service) TestAccount(ctx context.Context, account Account, password str
 	p, err := prepare(account, Message{
 		To:      []string{account.FromAddress},
 		Subject: "Testnachricht von papierleicht",
-		Text:    "Diese Testnachricht zeigt: papierleicht kann über dein SMTP-Konto E-Mails versenden.\n",
+		Text:    "Es hat geklappt: papierleicht kann jetzt E-Mails von dieser Adresse verschicken. Du musst nichts weiter tun.\n",
 	}, s.now())
 	if err != nil {
 		return err
