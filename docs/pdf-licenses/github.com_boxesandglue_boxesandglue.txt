@@ -1,4 +1,4 @@
-github.com/boxesandglue/boxesandglue v0.2.101
+github.com/boxesandglue/boxesandglue v0.2.105
 
 License.md
 

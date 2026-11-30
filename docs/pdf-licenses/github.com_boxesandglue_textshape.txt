@@ -1,4 +1,4 @@
-github.com/boxesandglue/textshape v0.0.19
+github.com/boxesandglue/textshape v0.0.20
 
 LICENSE
 

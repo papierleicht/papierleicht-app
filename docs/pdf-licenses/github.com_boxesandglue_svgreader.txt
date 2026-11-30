@@ -1,4 +1,4 @@
-github.com/boxesandglue/svgreader v0.0.8
+github.com/boxesandglue/svgreader v0.0.10
 
 License.md
 

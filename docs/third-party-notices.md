@@ -92,7 +92,7 @@ schema headers. Sources and test scope are recorded in `profile-test-matrix.md`.
 
 ## Go PDF renderer
 
-PDF/A-3b rendering uses boxesandglue v0.2.101, htmlbag v0.0.102 (which includes
+PDF/A-3b rendering uses boxesandglue v0.2.105, htmlbag v0.0.106 (which includes
 the former csshtml) and baseline-pdf v1.1.34. Their notices and those of the PDF
 dependencies are copied to `docs/pdf-licenses/` and included in the macOS bundle.
 Embedded fonts are TeX Gyre Heros (GUST Font License), Crimson Pro (SIL OFL),
