@@ -285,7 +285,7 @@ func TestABookingMovesNoIncomeIntoAClosedPeriod(t *testing.T) {
 
 func TestAnIncomeFromTheEUNeedsAUsableVATID(t *testing.T) {
 	s, _ := reconciliationService(t)
-	for id, ok := range map[string]bool{"IE1234567A": true, "ie 1234.567-A": true, "12345678": false, "IE/123456": false, "DE123456789": false, "IE": false} {
+	for id, ok := range map[string]bool{"IE1234567A": true, "ie 1234.567-A": true, "12345678": false, "IE/123456": false, "DE123456789": false, "IE": false, "IE123456": false, "IE12345678": false} {
 		x, err := s.SaveIncome(IncomeUpload{Income: store.Income{Kind: store.IncomeOther, Date: "2026-03-02", Partner: "Dublin Ltd", Country: "IE", VATID: id, Gross: "50", TaxRate: store.RateEU, PaidWith: store.PaidBank}})
 		if (err == nil) != ok || ok && x.VATID != "IE1234567A" {
 			t.Errorf("%s: %q %v", id, x.VATID, err)

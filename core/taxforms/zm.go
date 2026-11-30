@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/shopspring/decimal"
+
+	"papierleicht.de/core/vatid"
 )
 
 // ZMSale is a tax-free delivery of goods to a business in another member
@@ -57,6 +59,9 @@ func BuildZM(sales []ZMSale) ZMReport {
 		if len(vatID) < 4 {
 			issues.add("zm_missing_vat_id", "Für diese Rechnungen an Unternehmen in anderen EU-Ländern fehlt die USt-IdNr. des Kunden. Ohne sie ist die Meldung unvollständig, und das kann die Steuerfreiheit gefährden.", s.Entry)
 			continue
+		}
+		if !vatid.Valid(vatID) {
+			issues.add("zm_invalid_vat_id", "Diese USt-IdNr. hat nicht den Aufbau ihres Landes. Das Bundeszentralamt für Steuern lehnt eine Meldung mit einer falschen Nummer ab. Prüfe die Nummer beim Kunden; für Griechenland gilt das Kürzel EL.", s.Entry)
 		}
 		k := key{vatID, s.Services}
 		if sums[k] == nil {

@@ -1,6 +1,8 @@
 package taxforms
 
 import (
+	"sort"
+	"strings"
 	"testing"
 	"time"
 
@@ -323,5 +325,28 @@ func TestEURTradeTaxIsNotDeductible(t *testing.T) {
 	r = BuildEUR(2026, true, nil, nil, []TradeTaxMovement{{Entry: Entry{ID: "back"}, Amount: d("300")}}, nil, nil)
 	if f, _ := field(r.Expenses, "168"); f.Amount != "0.00" || r.Profit != "0.00" || issueCodes(r.Issues)["trade_tax_refund"] != 1 {
 		t.Fatalf("refund only: %+v %+v", f, r.Issues)
+	}
+}
+
+func TestZMReportNamesAVATIDWithTheWrongShape(t *testing.T) {
+	r := BuildZM([]ZMSale{
+		{Entry: Entry{ID: "ok"}, VATID: "EL123456789", Partner: "Athen AE", Net: d("100")},
+		{Entry: Entry{ID: "gr"}, VATID: "GR123456789", Partner: "Athen AE", Net: d("100")},
+		{Entry: Entry{ID: "short"}, VATID: "NL12345678B01", Partner: "Utrecht BV", Net: d("100")},
+	})
+	if len(r.Lines) != 3 {
+		t.Fatalf("lines stay in the report: %+v", r.Lines)
+	}
+	var ids []string
+	for _, issue := range r.Issues {
+		if issue.Code == "zm_invalid_vat_id" {
+			for _, e := range issue.Entries {
+				ids = append(ids, e.ID)
+			}
+		}
+	}
+	sort.Strings(ids)
+	if strings.Join(ids, ",") != "gr,short" {
+		t.Fatalf("flagged %v, issues %+v", ids, r.Issues)
 	}
 }

@@ -2,6 +2,7 @@ package validation
 
 import (
 	"papierleicht.de/core/model"
+	"strings"
 	"testing"
 )
 
@@ -49,5 +50,21 @@ func TestTaxIdentifierFormats(t *testing.T) {
 	// National tax numbers outside DE must not be forced into a German pattern.
 	if issues := CompanyIssues(model.Company{TaxNumber: "123-ABC", Address: model.Address{Country: "FR"}}); len(issues) > 0 {
 		t.Fatalf("foreign tax format rejected: %+v", issues)
+	}
+}
+
+func TestVATIDsFollowTheNationalShape(t *testing.T) {
+	for _, value := range []string{"NL123456789B01", "XI123456789", "IE1234567FA", "SE123456789001", "CHE123456789MWST"} {
+		if !validVAT(value) {
+			t.Errorf("valid VAT rejected: %s", value)
+		}
+	}
+	for _, value := range []string{"NL123456789", "GR123456789", "ATU1234567", "SE123456789", "FR1234567890"} {
+		if validVAT(value) {
+			t.Errorf("invalid VAT accepted: %s", value)
+		}
+	}
+	if issues := CustomerIssues(model.Customer{VATID: "GR123456789"}); len(issues) != 1 || !strings.Contains(issues[0].Message, "EL") {
+		t.Fatalf("Greek hint: %+v", issues)
 	}
 }
