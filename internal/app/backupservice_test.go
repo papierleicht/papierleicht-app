@@ -16,10 +16,11 @@ import (
 	"testing"
 	"time"
 
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/service"
+	"papierleicht.de/core/store"
 	"papierleicht.de/e-rechnung-studio/internal/account"
 	"papierleicht.de/e-rechnung-studio/internal/cloudbackup"
-	"papierleicht.de/e-rechnung-studio/internal/model"
-	"papierleicht.de/e-rechnung-studio/internal/store"
 )
 
 type memoryVault struct{ m map[string]string }
@@ -137,7 +138,7 @@ func (f *fakeCloud) uploads() int { f.mu.Lock(); defer f.mu.Unlock(); return len
 func newBackupTest(t *testing.T, cloud *fakeCloud, vault *memoryVault) (*BackupService, *InvoiceService, string) {
 	t.Helper()
 	dir := t.TempDir()
-	inv, err := NewInvoiceService(dir)
+	inv, err := service.NewInvoiceService(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,12 +169,12 @@ func setupKey(t *testing.T, s *BackupService) string {
 func addDocuments(t *testing.T, inv *InvoiceService, suffix string) (receipt, photo []byte, expense store.Expense) {
 	t.Helper()
 	receipt = []byte("%PDF-1.4 Eingangsrechnung " + suffix + strings.Repeat(" Inhalt", 2000))
-	stored, err := inv.store.SaveReceived(model.ReceivedInvoice{ID: storeSum(receipt), Filename: "beleg" + suffix + ".pdf"}, receipt)
+	stored, err := inv.Store().SaveReceived(model.ReceivedInvoice{ID: storeSum(receipt), Filename: "beleg" + suffix + ".pdf"}, receipt)
 	if err != nil || stored.Duplicate {
 		t.Fatalf("receipt: %+v %v", stored, err)
 	}
 	photo = bytes.Repeat([]byte("\xff\xd8\xff Foto "+suffix), 20000)
-	expense, err = inv.store.SaveExpense(store.Expense{Date: "2026-10-01", Supplier: "Bäckerei " + suffix, Category: "sonstige", Gross: "11.90", TaxRate: "19", PaidWith: "cash",
+	expense, err = inv.Store().SaveExpense(store.Expense{Date: "2026-10-01", Supplier: "Bäckerei " + suffix, Category: "sonstige", Gross: "11.90", TaxRate: "19", PaidWith: "cash",
 		AttachmentName: "foto.jpg", AttachmentType: "image/jpeg", Attachment: photo}, func(string) bool { return true }, "asset")
 	if err != nil {
 		t.Fatal(err)
@@ -188,7 +189,7 @@ func storeSum(data []byte) string {
 
 func issue(t *testing.T, inv *InvoiceService, number string) string {
 	t.Helper()
-	if _, err := inv.store.Company(); err != nil {
+	if _, err := inv.Store().Company(); err != nil {
 		t.Fatal(err)
 	}
 	d := testDraft()
@@ -239,7 +240,7 @@ func TestCloudBackupRestoreOnNewDevice(t *testing.T) {
 	}
 	receipt, photo, expense := addDocuments(t, inv, "A")
 	invoice := issue(t, inv, "RE-2026-0001")
-	pdfBefore, err := inv.store.Artifact(invoice, "facturx-pdf")
+	pdfBefore, err := inv.Store().Artifact(invoice, "facturx-pdf")
 	if err != nil || len(pdfBefore) == 0 {
 		t.Fatalf("artifact: %v", err)
 	}
@@ -286,7 +287,7 @@ func TestCloudBackupRestoreOnNewDevice(t *testing.T) {
 		t.Fatalf("replaced data was not saved locally first: %v", err)
 	}
 	safety.Close()
-	restored, err := otherInv.store.Company()
+	restored, err := otherInv.Store().Company()
 	if err != nil || restored.Name != "Geheimfirma Beispiel GmbH" {
 		t.Fatalf("restored company %q, %v", restored.Name, err)
 	}
@@ -295,13 +296,13 @@ func TestCloudBackupRestoreOnNewDevice(t *testing.T) {
 		t.Fatalf("restored customers %+v", lists.Customers)
 	}
 	// Every document comes back byte for byte.
-	if _, original, err := otherInv.store.GetReceived(storeSum(receipt)); err != nil || !bytes.Equal(original, receipt) {
+	if _, original, err := otherInv.Store().GetReceived(storeSum(receipt)); err != nil || !bytes.Equal(original, receipt) {
 		t.Fatalf("receipt changed: %v", err)
 	}
-	if e, err := otherInv.store.ExpenseAttachment(expense.ID); err != nil || !bytes.Equal(e.Attachment, photo) {
+	if e, err := otherInv.Store().ExpenseAttachment(expense.ID); err != nil || !bytes.Equal(e.Attachment, photo) {
 		t.Fatalf("photo changed: %v", err)
 	}
-	if pdf, err := otherInv.store.Artifact(invoice, "facturx-pdf"); err != nil || !bytes.Equal(pdf, pdfBefore) {
+	if pdf, err := otherInv.Store().Artifact(invoice, "facturx-pdf"); err != nil || !bytes.Equal(pdf, pdfBefore) {
 		t.Fatalf("invoice PDF changed: %v", err)
 	}
 	if entries, _ := os.ReadDir(filepath.Join(otherDir, "Sicherungen")); len(entries) != 1 {
@@ -412,7 +413,7 @@ func TestVerifyFindsDamagedDocuments(t *testing.T) {
 	if _, err := s.RestoreVersion("v1"); err == nil {
 		t.Fatal("restored a state with a missing document")
 	}
-	if list, _ := inv.store.Expenses(); len(list) != 1 {
+	if list, _ := inv.Store().Expenses(); len(list) != 1 {
 		t.Fatal("local data changed by a failed restore")
 	}
 }
@@ -429,7 +430,7 @@ func TestRestoreOfOlderStateKeepsProtocolAndNumbers(t *testing.T) {
 		t.Fatal(err)
 	}
 	counters := func() map[string]int {
-		rows, err := inv.store.DB().Query("SELECT name,value FROM counters")
+		rows, err := inv.Store().DB().Query("SELECT name,value FROM counters")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -451,7 +452,7 @@ func TestRestoreOfOlderStateKeepsProtocolAndNumbers(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := counters()
-	if err := inv.store.AddBackupEvent(store.BackupEvent{Kind: store.BackupEventVerify, OK: true, Summary: "Geprüft"}); err != nil {
+	if err := inv.Store().AddBackupEvent(store.BackupEvent{Kind: store.BackupEventVerify, OK: true, Summary: "Geprüft"}); err != nil {
 		t.Fatal(err)
 	}
 	p, err := s.PreviewRestore("v1")
@@ -513,10 +514,10 @@ func TestBackupFileRoundTrip(t *testing.T) {
 	if _, err := other.ImportArchive(path); err != nil {
 		t.Fatal(err)
 	}
-	if _, original, err := otherInv.store.GetReceived(storeSum(receipt)); err != nil || !bytes.Equal(original, receipt) {
+	if _, original, err := otherInv.Store().GetReceived(storeSum(receipt)); err != nil || !bytes.Equal(original, receipt) {
 		t.Fatalf("receipt changed: %v", err)
 	}
-	if e, err := otherInv.store.ExpenseAttachment(expense.ID); err != nil || !bytes.Equal(e.Attachment, photo) {
+	if e, err := otherInv.Store().ExpenseAttachment(expense.ID); err != nil || !bytes.Equal(e.Attachment, photo) {
 		t.Fatalf("photo changed: %v", err)
 	}
 	if log, _ := other.BackupLog(); len(log) != 1 || log[0].Kind != store.BackupEventRestore {

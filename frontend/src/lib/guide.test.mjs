@@ -45,7 +45,7 @@ test("inline keeps plain text as it is", () => {
 });
 
 test("every shipped guide parses into headed sections", () => {
-  const root = new URL("../../../internal/umzug/quellen/", import.meta.url);
+  const root = new URL("../../../core/umzug/quellen/", import.meta.url);
   for (const id of readdirSync(root)) {
     const blocks = parseGuide(readFileSync(new URL(`${id}/anleitung.md`, root), "utf8"));
     assert.equal(blocks[0].kind, "heading", id);

@@ -75,8 +75,13 @@ du nicht.
 - **DATEV-Export:** Buchungsstapel und Belege für die Steuerkanzlei.
 - **GoBD:** fortlaufendes Änderungsprotokoll, Prüfer-Export und
   Verfahrensdokumentation.
+- **Einnahmen ohne Rechnung:** Zahlungen zu Rechnungen aus anderen Programmen,
+  sonstige Einnahmen und Erstattungen von Lieferanten mit Beleg erfassen.
 - **Shop-Bestellungen:** Shopify, WooCommerce, Shopware 6, Gambio, Wix und
-  PrestaShop verbinden und Bestellungen als Rechnungsentwurf übernehmen.
+  PrestaShop verbinden und Bestellungen als Rechnungsentwurf übernehmen. Selbst
+  gebaute Shops verbinden sich über die
+  [Shop-Schnittstelle](docs/shop-schnittstelle.md) und bekommen auf Wunsch die
+  ausgestellten Rechnungen zurück.
 - **Chat & Markt:** Austausch mit anderen Selbstständigen sowie Angebote und
   Gesuche.
 - **Sichern:** Daten sichern und wiederherstellen.
@@ -122,7 +127,7 @@ Schematron-Regeln (KoSIT-Konfiguration für XRechnung, Factur-X 1.09.2 für
 ZUGFeRD), per SHA-256 festgeschrieben. Den Kern bildet die eigenständige
 Library [go-e-rechnung-validator](https://github.com/papierleicht/go-e-rechnung-validator)
 mit dem gebündelten Regelwerk; deutsche Meldungen und die eigenen
-Schutzprüfungen der App liegen in `internal/validation`.
+Schutzprüfungen der App liegen in `core/validation`.
 
 Abgleich am 7. November 2026 mit den jeweils neuesten offiziellen Releases:
 
@@ -139,7 +144,7 @@ XRechnung-Extensions. Vor jedem Release wiederholt der Job **Official validator
 parity** den Abgleich; lokal (Java, Go und Netzwerk nötig):
 
 ```sh
-E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/format-qa go test ./internal/app -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
+E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/format-qa go -C core test ./service -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
 python3 scripts/kosit_parity.py /tmp/format-qa
 python3 scripts/zugferd_parity.py /tmp/format-qa
 ```
@@ -249,18 +254,20 @@ Fork selbst eintragen muss, steht in [TRADEMARK.md](TRADEMARK.md#infrastruktur).
 
 ## Projektstruktur
 
-| Pfad                         | Inhalt                                                                                                                                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.go`                    | Einstieg: bettet Frontend und Version ein, startet `internal/app`                                                                                                                                        |
-| `internal/app/`              | die Desktop-App: Wails-Dienste, die das Frontend aufruft, Fenster und ihre Tests                                                                                                                         |
-| `internal/`                  | Fachlogik, zum Beispiel `einvoice` und `invoicexml` (Formate), `validation` (Prüfung), `pdfinvoice` (PDF/A-3b), `store` (SQLite), `banking` (FinTS), `shops`, `datev`, `gdpdu` (GoBD-Export), `taxforms` |
-| `frontend/`                  | Svelte-Oberfläche; `bindings/` sind die von Wails erzeugten Aufrufe, `src/mock/` das Backend der Browser-Demo                                                                                            |
-| `cmd/e-rechnung-studio-cli/` | Kommandozeile zum Prüfen und Erzeugen                                                                                                                                                                    |
-| `cmd/release-sign/`          | Schlüssel und Signaturen für den Updater, nur für Releases                                                                                                                                               |
-| `build/`                     | Plattformdateien, Symbole, Installer und Signierung                                                                                                                                                      |
-| `third_party/`               | eingebundenes Quellpaket: `go-fints` als angepasster FinTS-Fork                                                                                                                                          |
-| `scripts/`                   | Prüf- und Hilfsskripte für CI und Releases                                                                                                                                                               |
-| `docs/`                      | Lizenztexte und Hinweise zu Drittanbietern                                                                                                                                                               |
+| Pfad                         | Inhalt                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main.go`                    | Einstieg: bettet Frontend und Version ein, startet die Hülle über `shell`                                                                                                                                                                                                              |
+| `internal/app/`              | die Desktop-Hülle: bindet die Dienste aus `core/service` an das Fenster, dazu Konto, Sicherung, Banking und Updates                                                                                                                                                         |
+| `shell/`                     | Einstieg in die Desktop-Hülle (`shell.Run`)                                                                                                                               |
+| `core/`                      | gemeinsamer Fachkern als eigenes Go-Modul `papierleicht.de/core`, zum Beispiel `service` (die Dienste der App), `einvoice` und `invoicexml` (Formate), `validation` (Prüfung), `pdfinvoice` (PDF/A-3b), `store` (SQLite), `shops`, `datev`, `gdpdu` (GoBD-Export), `taxforms`, `umzug` |
+| `internal/`                  | was nur die Desktop-App braucht: `banking` (FinTS), `account` (Konto und Plus), `cloudbackup`, `updatesign`, `usagestats`                                                                                                                                                              |
+| `frontend/`                  | Svelte-Oberfläche; `bindings/` sind die von Wails erzeugten Aufrufe, `src/mock/` das Backend der Browser-Demo                                                                                                   |
+| `cmd/e-rechnung-studio-cli/` | Kommandozeile zum Prüfen und Erzeugen                                                                                                                                                                                                                                                  |
+| `cmd/release-sign/`          | Schlüssel und Signaturen für den Updater, nur für Releases                                                                                                                                                                                                                             |
+| `build/`                     | Plattformdateien, Symbole, Installer und Signierung                                                                                                                                                                                                                                    |
+| `third_party/`               | eingebundenes Quellpaket: `go-fints` als angepasster FinTS-Fork                                                                                                                                                                                                                        |
+| `scripts/`                   | Prüf- und Hilfsskripte für CI und Releases                                                                                                                                                                                                                                             |
+| `docs/`                      | Lizenztexte und Hinweise zu Drittanbietern                                                                                                                                                                                                                                             |
 
 ## Tests und Prüfungen
 
@@ -274,10 +281,11 @@ npm --prefix frontend test
 npm --prefix frontend run format:check
 npm --prefix frontend run build
 go test ./...
+(cd core && go test ./...)
 ```
 
-Die CI führt die Frontend-Prüfungen unter Linux aus, `go test ./...` und einen
-Desktop-Build unter Linux, macOS und Windows.
+Die CI führt die Frontend-Prüfungen unter Linux aus, dazu `go test ./...` für App und Kern
+und einen Desktop-Build unter Linux, macOS und Windows.
 
 ## Kommandozeile
 

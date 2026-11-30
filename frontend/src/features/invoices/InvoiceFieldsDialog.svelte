@@ -1,13 +1,11 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import PaymentQRControls from "./PaymentQRControls.svelte";
   import { clone, dueAfter, paymentDaysBetween } from "../../lib/invoiceDraft";
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft,
     company,
@@ -150,16 +148,14 @@
           <button type="button" class="text" onclick={onchoose}>Anderen Kunden auswählen</button>
         {:else if part === "dates"}
           <label
-            >{kind === "quote" ? "Angebotsdatum" : "Rechnungsdatum"}<input
-              type="date"
+            >{kind === "quote" ? "Angebotsdatum" : "Rechnungsdatum"}<DateField
               data-field="issueDate"
               bind:value={working.issueDate}
               onchange={() => kind === "invoice" && updateDue()}
             /></label
           >
           {#if kind === "quote"}<label
-              >Gültig bis<input
-                type="date"
+              >Gültig bis<DateField
                 data-field="validUntil"
                 required
                 bind:value={workingValidUntil}
@@ -179,28 +175,27 @@
               den bezahlten Anteil. Bei Ist-Versteuerung ändert sich an der Steuer nichts.
             </p>{/if}
           <label
-            >{advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<input
-              type="date"
+            >{advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
               data-field="deliveryDate"
               bind:value={working.deliveryDate}
+              shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
             /></label
           >
           <label
-            >Leistung von<input
-              type="date"
+            >Leistung von<DateField
               data-field="periodStart"
               bind:value={working.periodStart}
             /></label
           ><label
-            >Leistung bis<input
-              type="date"
-              data-field="periodEnd"
-              bind:value={working.periodEnd}
-            /></label
+            >Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} /></label
           >
-          {#if kind === "invoice"}<label
-              >Fällig am<input
-                type="date"
+          {#if kind === "invoice"}<p class="form-help wide-setting">
+              Das Leistungsdatum ist eine Pflichtangabe, auch wenn es dem Rechnungsdatum entspricht,
+              und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an und zusätzlich
+              den Zeitraum.
+            </p>
+            <label
+              >Fällig am<DateField
                 data-field="dueDate"
                 bind:value={working.dueDate}
                 onchange={updateTerm}

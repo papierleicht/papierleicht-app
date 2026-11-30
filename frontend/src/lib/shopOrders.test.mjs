@@ -7,6 +7,7 @@ import {
   shopOrderReviewReason,
   shopDate,
   shopPaymentLabel,
+  shopUploadLabel,
 } from "./shopOrders.ts";
 
 test("a linked invoice remains openable when a changed order also needs review", () => {
@@ -67,4 +68,25 @@ test("source review never presents an ambiguous payment as definitively open", (
     shopPaymentLabel({ paid: true, reviewReason: "Bestellung geändert" }),
     "Bereits bezahlt",
   );
+});
+
+test("orders a shop has not released wait, and the upload state is shown", () => {
+  assert.equal(
+    shopOrderState({ invoiceId: "", reviewReason: "", awaitingRelease: true }),
+    "waiting",
+  );
+  assert.equal(
+    shopOrderState({ invoiceId: "", reviewReason: "Storniert", awaitingRelease: true }),
+    "review",
+  );
+  assert.equal(shopUploadLabel({ upload: null }), null);
+  assert.equal(shopUploadLabel({ upload: { number: "RE-1" } }), null);
+  assert.deepEqual(shopUploadLabel({ upload: { sentAt: "2026-11-24T10:00:00Z" } }), {
+    text: "Rechnung an den Shop übertragen",
+    failed: false,
+  });
+  assert.deepEqual(shopUploadLabel({ upload: { error: "Der Shop ist nicht erreichbar." } }), {
+    text: "Der Shop ist nicht erreichbar.",
+    failed: true,
+  });
 });

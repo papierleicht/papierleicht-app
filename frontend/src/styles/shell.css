@@ -198,17 +198,18 @@ body {
     min-height: 52px;
     margin-top: 0;
     padding-block: 8px;
-    background: var(--theme-canvas);
-    box-shadow: 0 0 0 100vmax var(--theme-canvas);
-    clip-path: inset(0 -100vmax);
+    /* Background and line reach sideways through the border image, which
+       paints outside the box without clipping it: a menu opening from a
+       button up here stays visible below the header. */
+    --page-head-fill: var(--theme-canvas);
+    background: var(--page-head-fill);
     border-bottom: 1px solid var(--theme-border);
-    border-image: linear-gradient(var(--theme-border), var(--theme-border)) 0 0 1 0 / 0 0 1px 0 / 0
-      100vmax;
+    border-image: linear-gradient(var(--page-head-fill) calc(100% - 1px), var(--theme-border) 0)
+      fill 0 / 0 / 0 100vmax;
     --wails-draggable: drag;
   }
   .app-shell .invoice-workspace :is(.topbar, header:has(h1)) {
-    background: var(--theme-desk);
-    box-shadow: 0 0 0 100vmax var(--theme-desk);
+    --page-head-fill: var(--theme-desk);
   }
   .app-shell .workspace :is(.topbar, header:has(h1)) h1 {
     min-width: 0;
@@ -349,6 +350,11 @@ body {
   font-size: 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+/* A draft has no number yet: the word stands quietly in its place. */
+.invoice-entry-title strong.entry-draft {
+  color: var(--theme-muted);
+  font-weight: 500;
 }
 .invoice-entry-title small {
   font-size: 12px;

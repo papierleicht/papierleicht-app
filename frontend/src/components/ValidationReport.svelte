@@ -1,6 +1,6 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
-  import type { ValidationResult } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { ValidationResult } from "../../bindings/papierleicht.de/core/model/models";
   import { issueClassLabels } from "../lib/received";
   let {
     result,

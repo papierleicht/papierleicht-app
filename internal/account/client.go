@@ -15,6 +15,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"papierleicht.de/core/model"
 )
 
 // APIError is a non-2xx answer of the license server. Message is the
@@ -275,10 +277,7 @@ func (c *client) requestBackupDeletion(ctx context.Context, token string) (time.
 }
 
 // AuditReceipt is the server's signed note about the change log.
-type AuditReceipt struct {
-	Receipt string    `json:"receipt"`
-	At      time.Time `json:"at"`
-}
+type AuditReceipt = model.AuditReceipt
 
 func (c *client) anchorAudit(ctx context.Context, token, device string, seq int64, hash string) (AuditReceipt, error) {
 	var out AuditReceipt

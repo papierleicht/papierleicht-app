@@ -39,7 +39,7 @@ jobs:
       - name: Export XRechnung fixtures
         env:
           E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT: ${{ runner.temp }}/format-qa
-        run: go test ./internal/app -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
+        run: go -C core test ./service -run 'TestSupportedFormats|TestProfileSpecificFailures' -count=1
       - name: Compare with the latest KoSIT validator, configuration and testsuite
         env:
           GITHUB_TOKEN: ${{ github.token }}

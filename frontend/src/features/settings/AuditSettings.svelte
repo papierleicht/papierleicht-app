@@ -1,26 +1,47 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
-  import { Dialogs } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/auditservice";
+  import { Browser, Dialogs } from "@wailsio/runtime";
+  import * as API from "../../../bindings/papierleicht.de/core/service/auditservice";
   import type {
     AuditEntry,
     AuditReport,
     ProcedureProfile,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../../../bindings/papierleicht.de/core/store/models";
   import type {
     AuditExportResult,
     AuditFinding,
     AuditStatus,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
-  import { auditActionLabel, auditView, defaultAuditPeriod } from "../../lib/audit";
+  } from "../../../bindings/papierleicht.de/core/service/models";
+  import Notice from "../../components/Notice.svelte";
+  import {
+    auditActionLabel,
+    auditView,
+    defaultAuditPeriod,
+    onlySignatures,
+    problemGroups,
+    problemMail,
+  } from "../../lib/audit";
+  import { CONTACT_EMAIL } from "../../lib/community";
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
   import { confirmationLine } from "../../lib/securityLevel";
   import { dateLabel, localToday } from "../../lib/format";
   import AuditDataView from "./AuditDataView.svelte";
 
-  let { onplan }: { onplan: () => void } = $props();
+  let {
+    onplan,
+    version = "",
+    exportBackup,
+    onupdate,
+  }: {
+    onplan: () => void;
+    version?: string;
+    exportBackup: () => void;
+    /** Leads to the search for a new version. */
+    onupdate: () => void;
+  } = $props();
 
   const paperChoices = [
     { id: "none", label: "Es fallen keine Papierbelege an" },
@@ -78,7 +99,11 @@
       error = serviceErrorMessage(cause, "Der Stand ließ sich nicht laden.");
     }
   }
-  onMount(load);
+  onMount(async () => {
+    await load();
+    // The warning led here, so its reason shows without another click.
+    if (status?.health.checkedAt && !status.health.ok) await verify();
+  });
 
   async function run(work: () => Promise<void>, fallback: string) {
     if (busy) return;
@@ -97,7 +122,24 @@
   const verify = () =>
     run(async () => {
       report = await API.Verify();
+      await load();
     }, "Die Prüfung ließ sich nicht ausführen.");
+
+  const problems = $derived(report?.problems ?? []);
+  const groups = $derived(problemGroups(problems));
+  const mild = $derived(onlySignatures(problems));
+
+  function mailSupport() {
+    const { subject, body } = problemMail(problems, {
+      version,
+      system: navigator.platform,
+      entries: report?.entries ?? 0,
+    });
+    const link = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    void Browser.OpenURL(link).catch(() => {
+      error = `Dein E-Mail-Programm ließ sich nicht öffnen. Schreib uns an ${CONTACT_EMAIL}.`;
+    });
+  }
 
   async function loadLog() {
     entries =
@@ -181,6 +223,7 @@
               lastAnchor: status.lastAnchor,
               comparedAt: status.health.comparedAt,
               conflicts: status.health.conflicts,
+              problems: report ? !report.ok : Boolean(status.health.checkedAt && !status.health.ok),
             },
             new Date(),
           )}
@@ -214,16 +257,54 @@
       >
     </div>
     {#if report}
-      {#if report.ok}<p class="audit-message" role="status">
-          Alles in Ordnung: {report.entries} Einträge, {report.objects} Datensätze und {report.files}
-          Dateien passen zusammen.
-        </p>
-      {:else}<div class="audit-message error" role="alert">
-          <p>Die Prüfung hat Abweichungen gefunden. Sichere deine Daten und kläre sie:</p>
-          <ul>
-            {#each report.problems ?? [] as p}<li>{p.label}: {p.message}</li>{/each}
-          </ul>
-        </div>{/if}
+      {#if report.ok}<Notice tone="success"
+          ><p>
+            Alles in Ordnung: {report.entries} Einträge, {report.objects} Datensätze und {report.files}
+            Dateien passen zusammen.
+          </p></Notice
+        >
+        {#if report.replaced > 0}<p class="settings-help">
+            {report.replaced === 1
+              ? "1 älterer Nachweis trägt"
+              : `${report.replaced} ältere Nachweise tragen`}
+            einen Schlüssel, den wir inzwischen ersetzt haben. {report.lastAnchor
+              ? "Deine Einträge aus dieser Zeit sind durch einen späteren Nachweis mitbestätigt."
+              : "Deine Einträge aus dieser Zeit bestätigt der nächste Nachweis mit."} Du musst nichts
+            tun.
+          </p>{/if}
+      {:else}
+        <div class="audit-problems">
+          {#each groups as g (g.kind)}
+            <Notice
+              tone={g.kind === "signature" ? "warning" : "error"}
+              title={g.title}
+              role={g.kind === "signature" ? "status" : "alert"}
+            >
+              <ul>
+                {#each g.items.slice(0, 12) as item}<li>{item}</li>{/each}
+                {#if g.items.length > 12}<li>und {g.items.length - 12} weitere</li>{/if}
+              </ul>
+              <p>{g.meaning}</p>
+              <p><strong>Das kannst du tun</strong></p>
+              <ol>
+                {#each g.steps as step}<li>{step}</li>{/each}
+              </ol>
+            </Notice>
+          {/each}
+          <div class="audit-actions">
+            {#if mild}<button type="button" class="secondary" onclick={onupdate}
+                >Nach Updates suchen</button
+              >{:else}<button type="button" class="secondary" onclick={exportBackup}
+                >Sicherung exportieren</button
+              >{/if}
+            <button type="button" class="secondary" onclick={mailSupport}>Support schreiben</button>
+          </div>
+          <p class="settings-help">
+            Die E-Mail nennt nur Art und Anzahl der Meldungen, keine Namen oder Beträge. Du siehst
+            sie vor dem Absenden.
+          </p>
+        </div>
+      {/if}
     {/if}
     <SettingSection
       title="Protokolleinträge"
@@ -259,7 +340,7 @@
           </li>{/each}
       </ul>{/if}
     <div class="audit-row">
-      <label>Festschreiben bis<input type="date" max={today} bind:value={lockTo} /></label>
+      <label>Festschreiben bis<DateField max={today} bind:value={lockTo} /></label>
       <label class="audit-check"
         ><input type="checkbox" bind:checked={lockConfirmed} /> Mir ist klar, dass sich das nicht zurücknehmen
         lässt.</label
@@ -281,8 +362,8 @@
       den Prüfungszeitraum.
     </p>
     <div class="audit-row">
-      <label>Prüfungszeitraum von<input type="date" bind:value={from} /></label>
-      <label>bis<input type="date" bind:value={to} /></label>
+      <label>Prüfungszeitraum von<DateField bind:value={from} /></label>
+      <label>bis<DateField bind:value={to} /></label>
     </div>
     <div class="audit-actions">
       <button type="button" class="secondary" disabled={busy} onclick={check}
@@ -440,6 +521,21 @@
     border-color: var(--theme-error-border);
     background: var(--theme-error-bg);
     color: var(--theme-error-text);
+  }
+  .audit-problems {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    margin: 8px 0 4px;
+  }
+  .audit-problems :global(:is(p, ol)) {
+    margin: 0;
+  }
+  .audit-problems ol {
+    padding-left: 18px;
+  }
+  .audit-problems .audit-actions {
+    margin: 0;
   }
   .audit-path {
     overflow-wrap: anywhere;

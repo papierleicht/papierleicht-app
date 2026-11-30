@@ -12,10 +12,10 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
-	"unicode/utf8"
 
 	fints "github.com/BergerAPI/go-fints"
 	"github.com/zalando/go-keyring"
+	"papierleicht.de/core/model"
 )
 
 const keyringService = "de.papierleicht.fints"
@@ -38,8 +38,6 @@ type ProductIDSource func() (string, error)
 
 // errAccountsKnown ends a new connection whose accounts are all set up already.
 var errAccountsKnown = errors.New("accounts already set up")
-
-const maxAccountLabel = 60
 
 var bankCodePattern = regexp.MustCompile(`^[0-9]{8}$`)
 
@@ -673,11 +671,7 @@ func (s *Service) SetAccountLabel(id, label string) error {
 // NormalizeAccountLabel collapses whitespace and checks the length of an
 // account name; an empty name means the account has none.
 func NormalizeAccountLabel(label string) (string, error) {
-	label = strings.Join(strings.Fields(label), " ")
-	if utf8.RuneCountInString(label) > maxAccountLabel {
-		return "", fmt.Errorf("Der Kontoname darf höchstens %d Zeichen lang sein.", maxAccountLabel)
-	}
-	return label, nil
+	return model.NormalizeBankAccountLabel(label)
 }
 func (s *Service) Bookings(id string) ([]Booking, error) { return s.store.bookings(id) }
 

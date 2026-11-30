@@ -1,4 +1,4 @@
-import type { ReceivedAttachment } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { ReceivedAttachment } from "../../bindings/papierleicht.de/core/model/models";
 
 const year = new Date().getFullYear();
 

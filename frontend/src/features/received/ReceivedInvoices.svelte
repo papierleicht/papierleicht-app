@@ -1,43 +1,49 @@
 <script lang="ts">
+  import { isMail } from "../../lib/mailFile";
+  import { paidLabels, yearsLabel } from "../../lib/expenses";
+  import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import { onMount, onDestroy, tick } from "svelte";
   import { scrollPageToTop } from "../../lib/scrollPage";
   import { Dialogs, Events } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     ReceivedInvoice,
     ReceivedPreview,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import { paymentMoney } from "../../lib/paymentWorkflow";
   import InvoicePayments from "../payments/InvoicePayments.svelte";
   import PaymentStatus from "../payments/PaymentStatus.svelte";
   import type {
     Expense,
     PaymentOverview,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../../../bindings/papierleicht.de/core/store/models";
   import ReceivedAttachments from "./ReceivedAttachments.svelte";
   import ReceivedImportDialog from "./ReceivedImportDialog.svelte";
   import ReceivedManageDialog from "./ReceivedManageDialog.svelte";
   import Icon from "../../components/Icon.svelte";
   import PageHeader from "../../components/PageHeader.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
-  import ExpenseList from "../expenses/ExpenseList.svelte";
+  import ExpenseEditor from "../expenses/ExpenseEditor.svelte";
   import ReceivedTaxBlock from "../expenses/ReceivedTaxBlock.svelte";
   import {
     awaitsInputTaxDecision,
+    decodeInvoiceFile,
     documentKindLabel,
     encodeInvoiceFile,
     inspectionLabel,
+    isPlainPDF,
     originalOf,
     precedingLabel,
     receiptSubtitle,
   } from "../../lib/received";
   import { serviceErrorMessage } from "../../lib/errors";
+  import Slot from "../../editions/Slot.svelte";
   import { cached, remember } from "../../lib/cache";
   import ActionTiles from "../../components/ActionTiles.svelte";
   import Tabs from "../../components/Tabs.svelte";
   import ListHeader from "../../components/ListHeader.svelte";
   import EntryRow from "../../components/EntryRow.svelte";
-  import { dateLabel } from "../../lib/format";
+  import { amountLabel, dateLabel } from "../../lib/format";
   import ReceiptIcon from "@lucide/svelte/icons/receipt";
   import FileWarningIcon from "@lucide/svelte/icons/file-warning";
   import RefreshCwIcon from "@lucide/svelte/icons/refresh-cw";
@@ -57,11 +63,13 @@
   let {
     onbusychange,
     pickFile,
+    back,
   }: {
     onbusychange: (busy: boolean) => void;
     pickFile: <T>(open: () => Promise<T>) => Promise<T | undefined>;
+    /** Leads an opened receipt back to the edition's page it came from. */
+    back?: () => void;
   } = $props();
-  let expenseRevision = $state(0);
   let disposed = false;
   onDestroy(() => {
     disposed = true;
@@ -81,8 +89,8 @@
   let pending: { filename: string; encoded: string; preview: ReceivedPreview } | null =
     $state(null);
   let management: "misimport" | "delete" | null = $state(null);
-  // The views of the page; the receipt statuses plus the captured expenses.
-  type View = "active" | "expenses" | "archived" | "misimport";
+  // The views of the page; the current one also holds the recorded expenses.
+  type View = "active" | "archived" | "misimport";
   let tab = $state<View>("active");
   const statusLabels: Record<string, string> = {
     active: "Aktuelle Belege",
@@ -96,25 +104,43 @@
     message = $state(""),
     query = $state("");
   let input: HTMLInputElement;
-  let expenseList = $state<ExpenseList>();
+  let editor = $state<ExpenseEditor>();
   // The status tiles narrow the list to receipts that need attention.
   let focus = $state<"" | "open" | "review">("");
-  // PDFs whose amounts were captured as a receipt; the receipt carries the date.
-  const capturedIds = (expenses: Expense[]) =>
-    new Set(expenses.filter((x) => x.receivedId && !x.cancelledAt).map((x) => x.receivedId!));
-  // The expense list warmed by the prefetch, so the review count does not jump.
-  let captured = $state(
-    capturedIds(cached<{ expenses: Expense[] }>("expenses:data")?.expenses ?? []),
+  // The expenses warmed by the prefetch, so list and review count do not jump.
+  type Recorded = { expenses: Expense[]; categories: Category[]; smallBusiness: boolean };
+  let recorded = $state<Recorded>(
+    cached<Recorded>("expenses:data") ?? { expenses: [], categories: [], smallBusiness: false },
   );
-  async function refreshCaptured() {
-    captured = capturedIds((await API.Expenses()) ?? []);
+  // PDFs whose amounts were captured as an expense; the expense carries the date.
+  const captured = $derived(
+    new Map(
+      recorded.expenses
+        .filter((x) => x.receivedId && !x.cancelledAt)
+        .map((x) => [x.receivedId!, x]),
+    ),
+  );
+  async function refreshExpenses() {
+    const [expenses, categories, setup] = await Promise.all([
+      API.Expenses(),
+      API.ExpenseCategories(),
+      API.TaxSetup(),
+    ]);
+    recorded = remember("expenses:data", {
+      expenses: expenses ?? [],
+      categories: categories ?? [],
+      smallBusiness: setup.smallBusiness,
+    });
   }
+  const categoryLabel = (id: string) => recorded.categories.find((c) => c.id === id)?.label ?? id;
+  // Cancelled expenses stay for the record but leave the everyday list.
+  let showCancelled = $state(false);
   const needsReview = (item: ReceivedInvoice) =>
     item.status !== "misimport" &&
     !captured.has(item.id) &&
     (!item.inspection.issueDate || awaitsInputTaxDecision(item.inspection));
   const incoming = $derived(
-    (paymentOverview?.invoices ?? []).filter((b) => b.direction === "incoming"),
+    (paymentOverview?.invoices ?? []).filter((b) => b.direction === "incoming" && !b.credit),
   );
   const openIds = $derived(new Set(incoming.filter(isOpen).map((b) => b.id)));
   // The same totals as the overview's tile; null until the payments are loaded.
@@ -130,19 +156,12 @@
   const misimports = $derived(items.filter((item) => item.status === "misimport").length);
   const tabs = $derived<{ id: View; label: string }[]>([
     { id: "active", label: "Belege" },
-    { id: "expenses", label: "Ausgaben" },
     { id: "archived", label: "Archiv" },
     // Rare: only offered while there are any, or while it is open.
     ...(misimports || tab === "misimport"
       ? [{ id: "misimport" as const, label: "Fehlimporte" }]
       : []),
   ]);
-  async function showExpenses() {
-    tab = "expenses";
-    focus = "";
-    await tick();
-    expenseList?.create();
-  }
   const tiles = $derived<ActionTile[]>([
     {
       ...addReceiptTile(() => input.click()),
@@ -157,10 +176,12 @@
     {
       id: "expense",
       icon: ReceiptIcon,
-      label: "Ausgabe erfassen",
-      hint: "Kassenbon oder Quittung",
-      title: "Kassenbon oder Ausgabe ohne E-Rechnung eintragen",
-      onclick: () => void showExpenses(),
+      label: "Von Hand erfassen",
+      hint: "Beleg auch später ergänzen",
+      onclick: () => {
+        error = "";
+        editor?.create();
+      },
     },
     {
       id: "review",
@@ -194,20 +215,61 @@
     return () => window.clearTimeout(timer);
   });
 
-  const filtered = $derived(
-    items.filter(
-      (item) =>
-        (focus === "review"
-          ? needsReview(item)
-          : focus === "open"
-            ? openIds.has(item.id)
-            : (item.status || "active") === tab) &&
-        [item.filename, item.inspection.invoiceNumber, item.inspection.sellerName]
-          .join(" ")
-          .toLocaleLowerCase()
-          .includes(query.toLocaleLowerCase()),
-    ),
+  const matches = (...parts: (string | undefined)[]) =>
+    parts.join(" ").toLocaleLowerCase().includes(query.toLocaleLowerCase());
+  const loose = $derived(
+    focus || tab !== "active" ? [] : recorded.expenses.filter((x) => !x.receivedId),
   );
+  const cancelledCount = $derived(loose.filter((x) => x.cancelledAt).length);
+  // E-invoices and recorded expenses in one list, the newest first.
+  type Row = { id: string; date: string; item?: ReceivedInvoice; expense?: Expense };
+  const filtered = $derived<Row[]>(
+    [
+      ...items
+        .filter(
+          (item) =>
+            (focus === "review"
+              ? needsReview(item)
+              : focus === "open"
+                ? openIds.has(item.id)
+                : (item.status || "active") === tab) &&
+            matches(
+              item.filename,
+              item.inspection.invoiceNumber,
+              item.inspection.sellerName,
+              captured.get(item.id)?.supplier,
+            ),
+        )
+        .map((item) => {
+          const expense = captured.get(item.id);
+          return {
+            id: item.id,
+            date: item.inspection.issueDate || expense?.date || item.importedAt.slice(0, 10),
+            item,
+            expense,
+          };
+        }),
+      ...loose
+        .filter(
+          (x) =>
+            (showCancelled || !x.cancelledAt) &&
+            matches(x.supplier, x.note, categoryLabel(x.category), x.number, x.documentNumber),
+        )
+        .map((expense) => ({ id: `expense:${expense.id}`, date: expense.date, expense })),
+    ].sort((a, b) => b.date.localeCompare(a.date)),
+  );
+  const expenseStatus = (x: Expense) =>
+    x.cancelledAt
+      ? { title: "Storniert", description: x.cancelReason }
+      : x.paidDate
+        ? {
+            title: "Bezahlt",
+            description:
+              `${paidLabels[x.paidWith] ?? ""} am ${dateLabel(x.paidDate)}`.trim() +
+              (x.paidWith === "bank" && !x.bookingId ? " · Bankumsatz nicht zugeordnet" : ""),
+            paid: true,
+          }
+        : { title: "Offen", description: "noch nicht bezahlt" };
   async function perform(action: () => Promise<void>) {
     if (busy) return;
     busy = true;
@@ -230,7 +292,7 @@
     void (async () => {
       try {
         items = remember("received:list", (await API.ListReceivedInvoices()) ?? []);
-        await Promise.all([refreshPayments(), refreshCaptured()]);
+        await Promise.all([refreshPayments(), refreshExpenses()]);
       } catch (e) {
         error = serviceErrorMessage(e, "Das hat leider nicht geklappt. Versuche es noch einmal.");
       } finally {
@@ -246,8 +308,7 @@
         return;
       }
       void perform(async () => {
-        const preview = await API.PrepareReceivedInvoice(file.filename, file.encoded);
-        pending = { filename: file.filename, encoded: file.encoded, preview };
+        await prepare(decodeInvoiceFile(file.filename, file.encoded), file.encoded);
       });
     });
   });
@@ -257,10 +318,29 @@
     element.value = "";
     if (!file) return;
     await perform(async () => {
-      const encoded = await encodeInvoiceFile(file);
-      const preview = await API.PrepareReceivedInvoice(file.name, encoded);
-      pending = { filename: file.name, encoded, preview };
+      await prepare(file, await encodeInvoiceFile(file));
     });
+  }
+  // E-invoices are checked before they are added. Everything else becomes an
+  // expense right away, with the file as its document.
+  async function prepare(file: File, encoded: string) {
+    if (isMail(file.name)) {
+      // From an e-mail the app takes the attached invoice; without one the mail is the proof.
+      const mail = await API.ReadMail(encoded);
+      if (!mail.attachments?.some((a) => a.invoice)) return editor?.create(file);
+      const invoice = await API.MailInvoice(encoded);
+      encoded = invoice.encoded;
+      file = decodeInvoiceFile(invoice.filename, encoded);
+    }
+    if (!/\.(pdf|xml)$/i.test(file.name)) return editor?.create(file);
+    const preview = await API.PrepareReceivedInvoice(file.name, encoded);
+    const document = { filename: file.name, encoded, preview };
+    if (!preview.duplicate && isPlainPDF(file.name, preview.inspection) && file.size <= 10 << 20)
+      editor?.create(file, () => {
+        pending = document;
+        void confirmImport();
+      });
+    else pending = document;
   }
   async function confirmImport() {
     if (!pending) return;
@@ -275,7 +355,9 @@
       await refreshPayments();
       message = result.duplicate
         ? "Dieser Beleg ist schon gespeichert."
-        : "Original gespeichert. Das Prüfergebnis findest du unten.";
+        : isPlainPDF(file.filename, file.preview.inspection)
+          ? "Gespeichert. Die Beträge erfasst du, wann es dir passt."
+          : "Original gespeichert. Das Prüfergebnis findest du unten.";
     });
   }
   function openExisting() {
@@ -310,13 +392,12 @@
     if (!selected) return;
     const id = selected.id;
     await perform(async () => {
-      await API.DeleteReceivedMisimport(id, filename, confirmed);
+      await API.DeleteReceived(id, reason, filename, confirmed);
       items = items.filter((item) => item.id !== id);
       selected = null;
       management = null;
       await refreshPayments();
-      message =
-        "Fehlimport endgültig aus der App gelöscht. Vorhandene Sicherungen und Exporte bleiben bestehen.";
+      message = "Beleg gelöscht. Das Änderungsprotokoll hält fest, dass es ihn gab.";
     });
   }
   async function recheck() {
@@ -372,34 +453,54 @@
             hint: "Holt den Beleg zurück in die Liste.",
             onclick: () => changeStatus("active"),
           },
-      item.status !== "misimport"
-        ? {
-            id: "misimport",
-            icon: FileXIcon,
-            label: "Als Fehlimport kennzeichnen",
-            hint: "Für doppelte oder falsche Dateien. Sie zählen dann nicht mehr mit.",
-            onclick: manage("misimport"),
-          }
-        : {
-            id: "delete",
-            icon: TrashIcon,
-            danger: true,
-            label: "Endgültig löschen …",
-            hint: "Entfernt den Fehlimport aus der App.",
-            onclick: manage("delete"),
-          },
+      ...(item.status !== "misimport"
+        ? [
+            {
+              id: "misimport",
+              icon: FileXIcon,
+              label: "Als Fehlimport kennzeichnen",
+              hint: "Für doppelte oder falsche Dateien. Sie zählen dann nicht mehr mit.",
+              onclick: manage("misimport"),
+              disabled: !!item.locked,
+            },
+          ]
+        : []),
+      {
+        id: "delete",
+        icon: TrashIcon,
+        danger: true,
+        label: item.status === "misimport" ? "Endgültig löschen …" : "Löschen …",
+        // A locked receipt says why instead of failing after the dialog.
+        hint: item.locked
+          ? `Festgeschrieben: ${item.locked}`
+          : "Für Testdateien und Fehlimporte, die nicht aufbewahrt werden müssen.",
+        onclick: manage("delete"),
+        disabled: !!item.locked,
+      },
     ];
   });
-  // Same two-digit form as the invoice dates next to it.
-  const importedLabel = (value: string) =>
-    new Date(value).toLocaleDateString("de-DE", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
   export function showList() {
     selected = null;
     error = "";
+  }
+  /** Opens a receipt from elsewhere, e.g. an edition's page. */
+  export function showReceived(item: ReceivedInvoice) {
+    focus = "";
+    query = "";
+    tab = (item.status || "active") as View;
+    open(item);
+  }
+  /**
+   * Opens a recorded expense in its dialog. Opened from an edition's page
+   * (back), closing the dialog leads back there: the dialog has no page of
+   * its own to return from.
+   */
+  export async function showExpense(expense: Expense) {
+    selected = null;
+    focus = "";
+    tab = "active";
+    await tick();
+    editor?.edit(expense, back);
   }
   function open(item: ReceivedInvoice) {
     selected = item;
@@ -413,15 +514,16 @@
   bind:this={input}
   type="file"
   class="hidden-file"
-  accept=".xml,.pdf,application/pdf,application/xml,text/xml"
+  accept=".xml,.pdf,.eml,.jpg,.jpeg,.png,.heic,application/pdf,application/xml,text/xml,message/rfc822,image/*"
   onchange={addFile}
   disabled={busy}
 />
 {#if selected}
   <!-- A receipt opens as its own page, like a customer or an invoice. -->
   <PageHeader
-    back="Alle Belege"
+    back={back ? "Zurück" : "Alle Belege"}
     onback={() => {
+      if (back) return back();
       selected = null;
       error = "";
     }}
@@ -453,87 +555,88 @@
     {/snippet}
   </PageHeader>
   <section
-    class="invoice-dashboard received-detail"
+    class="invoice-dashboard received-detail card-stack"
     aria-busy={busy}
     aria-label="Beleg und Prüfergebnis"
   >
     {#if error}<p class="received-error" role="alert">{error}</p>{/if}
     <p class="received-status" role="status">{busy ? "Wird verarbeitet …" : message}</p>
-    <dl class="received-metadata">
-      <div>
-        <dt>Lieferant</dt>
-        <dd>{selected.inspection.sellerName || linked?.supplier || "—"}</dd>
-      </div>
-      <div>
-        <dt>Empfänger</dt>
-        <dd>{selected.inspection.buyerName || "—"}</dd>
-      </div>
-      <div>
-        <dt>Rechnungsdatum</dt>
-        <dd>
-          {selected.inspection.issueDate || linked?.date
-            ? dateLabel(selected.inspection.issueDate || linked!.date)
-            : "—"}
-        </dd>
-      </div>
-      <div>
-        <dt>Gesamtbetrag</dt>
-        <dd>
-          {selected.inspection.totals.gross || linked?.gross
-            ? paymentMoney(
-                selected.inspection.totals.gross || linked!.gross,
+    <div class="sheet-card received-summary">
+      <dl class="received-metadata">
+        <div>
+          <dt>Lieferant</dt>
+          <dd>{selected.inspection.sellerName || linked?.supplier || "—"}</dd>
+        </div>
+        <div>
+          <dt>Empfänger</dt>
+          <dd>{selected.inspection.buyerName || "—"}</dd>
+        </div>
+        <div>
+          <dt>Rechnungsdatum</dt>
+          <dd>
+            {selected.inspection.issueDate || linked?.date
+              ? dateLabel(selected.inspection.issueDate || linked!.date)
+              : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt>Gesamtbetrag</dt>
+          <dd>
+            {selected.inspection.totals.gross || linked?.gross
+              ? paymentMoney(
+                  selected.inspection.totals.gross || linked!.gross,
+                  selected.inspection.currency || "EUR",
+                )
+              : "—"}
+          </dd>
+        </div>
+        {#if precedingLabel(selected.inspection)}
+          <div>
+            <dt>{documentKindLabel(selected.inspection) || "Bezug"} zu Rechnung</dt>
+            <dd>
+              {precedingLabel(selected.inspection)}
+              {#if original}<button class="text" disabled={busy} onclick={() => open(original)}
+                  >Rechnung öffnen</button
+                >{/if}
+            </dd>
+          </div>
+        {/if}
+        {#if selected.inspection.totals.prepaid}
+          <div>
+            <dt>Bereits gezahlt (abgesetzt)</dt>
+            <dd>
+              {paymentMoney(
+                selected.inspection.totals.prepaid,
                 selected.inspection.currency || "EUR",
-              )
-            : "—"}
-        </dd>
-      </div>
-      {#if precedingLabel(selected.inspection)}
-        <div>
-          <dt>{documentKindLabel(selected.inspection) || "Bezug"} zu Rechnung</dt>
-          <dd>
-            {precedingLabel(selected.inspection)}
-            {#if original}<button class="text" disabled={busy} onclick={() => open(original)}
-                >Rechnung öffnen</button
-              >{/if}
-          </dd>
-        </div>
-      {/if}
-      {#if selected.inspection.totals.prepaid}
-        <div>
-          <dt>Bereits gezahlt (abgesetzt)</dt>
-          <dd>
-            {paymentMoney(
-              selected.inspection.totals.prepaid,
-              selected.inspection.currency || "EUR",
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Zu zahlen</dt>
-          <dd>
-            {paymentMoney(selected.inspection.totals.due, selected.inspection.currency || "EUR")}
-          </dd>
-        </div>
-      {/if}
-    </dl>
-    {#if selected.inspection.totals.prepaid}<p class="form-help">
-        Diese Rechnung setzt bereits gezahlte Beträge ab. Der offene Betrag richtet sich nach dem
-        Zahlbetrag.
-      </p>{/if}
-    {#if original && !selected.inspection.inputTax?.choice && !original.inspection.inputTax?.choice}<p
-        class="form-help"
-      >
-        Eine Berichtigung kann die Ursprungsrechnung ersetzen oder ergänzen. Ersetzt sie sie, steht
-        deren Vorsteuer doppelt in der Übersicht. Prüfe, welche Rechnung gilt, und entscheide es
-        unten oder in der Ursprungsrechnung.
-      </p>{/if}
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt>Zu zahlen</dt>
+            <dd>
+              {paymentMoney(selected.inspection.totals.due, selected.inspection.currency || "EUR")}
+            </dd>
+          </div>
+        {/if}
+      </dl>
+      {#if selected.inspection.totals.prepaid}<p class="form-help">
+          Diese Rechnung setzt bereits gezahlte Beträge ab. Der offene Betrag richtet sich nach dem
+          Zahlbetrag.
+        </p>{/if}
+      {#if original && !selected.inspection.inputTax?.choice && !original.inspection.inputTax?.choice}<p
+          class="form-help"
+        >
+          Eine Berichtigung kann die Ursprungsrechnung ersetzen oder ergänzen. Ersetzt sie sie,
+          steht deren Vorsteuer doppelt in der Übersicht. Prüfe, welche Rechnung gilt, und
+          entscheide es unten oder in der Ursprungsrechnung.
+        </p>{/if}
+    </div>
     <ReceivedAttachments id={selected.id} {pickFile} />
     <ReceivedTaxBlock
       bind:linked
       item={selected}
       onexpense={() => {
-        expenseRevision++;
-        void refreshCaptured().catch(() => {});
+        void refreshExpenses().catch(() => {});
       }}
       ondecision={(inspection) => {
         const id = selected!.id;
@@ -541,7 +644,19 @@
         items = items.map((row) => (row.id === id ? selected! : row));
       }}
     />
-    {#if selected.status !== "misimport"}<InvoicePayments
+    <Slot
+      name="expense.dialog.aside"
+      props={{
+        kind: "received",
+        id: selected.id,
+        supplier: selected.inspection.sellerName || linked?.supplier || "",
+        amount: selected.inspection.totals.gross || linked?.gross || "",
+        date: selected.inspection.issueDate || linked?.date || "",
+        paidWith: linked?.paidWith ?? "",
+      }}
+    />
+    <!-- Without an amount there is nothing to pay; its expense takes the payment. -->
+    {#if selected.status !== "misimport" && selected.inspection.totals.gross}<InvoicePayments
         invoiceID={selected.id}
         direction="incoming"
         onchanged={refreshPayments}
@@ -617,65 +732,93 @@
         focus = "";
       }}
     />
-    {#if tab === "expenses"}
-      <ExpenseList bind:this={expenseList} revision={expenseRevision} />
-    {:else}
-      <ListHeader
-        count="{filtered.length} {filtered.length === 1 ? 'Beleg' : 'Belege'}"
-        placeholder="Belege suchen"
-        bind:query
-        filter={focus === "review"
-          ? "Nur Belege zum Prüfen"
-          : focus === "open"
-            ? "Nur offene Rechnungen"
-            : ""}
-        onclearfilter={() => (focus = "")}
-      />
-      {#if filtered.length}<div class="invoice-rows">
-          {#each filtered as item (item.id)}
+    <ListHeader
+      count="{filtered.length} {filtered.length === 1 ? 'Beleg' : 'Belege'}"
+      placeholder="Belege suchen"
+      bind:query
+      filter={focus === "review"
+        ? "Nur Belege zum Prüfen"
+        : focus === "open"
+          ? "Nur offene Rechnungen"
+          : ""}
+      onclearfilter={() => (focus = "")}
+    />
+    {#if cancelledCount}<label class="cancelled-toggle"
+        ><input type="checkbox" bind:checked={showCancelled} /> Stornierte anzeigen ({cancelledCount})</label
+      >{/if}
+    {#if filtered.length}<div class="invoice-rows">
+        {#each filtered as { id, date, item, expense } (id)}
+          {#if item}
             {@const balance = paymentOverview?.invoices?.find(
               (b) => b.id === item.id && b.direction === "incoming",
             )}
             <EntryRow
-              title={item.inspection.sellerName || item.filename}
+              title={item.inspection.sellerName || expense?.supplier || item.filename}
               subtitle="{item.receiptNumber ? `${item.receiptNumber} · ` : ''}{receiptSubtitle(
                 item,
               )}"
-              meta={item.inspection.issueDate
-                ? dateLabel(item.inspection.issueDate)
-                : importedLabel(item.importedAt)}
+              meta={dateLabel(date)}
               amount={item.inspection.totals.gross
                 ? paymentMoney(item.inspection.totals.gross, item.inspection.currency || "EUR")
-                : ""}
+                : expense
+                  ? amountLabel(expense.gross)
+                  : ""}
               tooltip="Beleg öffnen"
               disabled={busy}
               onclick={() => open(item)}
             >
               {#snippet status()}
-                {#if balance}<PaymentStatus {balance} />{:else}<span></span>{/if}
+                {#if balance}<PaymentStatus {balance} />{:else if expense}<PaymentStatus
+                    summary={expenseStatus(expense)}
+                  />{:else}<span></span>{/if}
               {/snippet}
             </EntryRow>
-          {/each}
-        </div>{:else if loaded}<div class="empty-state">
-          <h2>
-            {query
-              ? "Keine Treffer"
-              : tab === "active"
-                ? "Noch keine Belege"
-                : "Keine Belege in dieser Ansicht"}
-          </h2>
-          <p>
-            {query
-              ? "Versuche es mit einem anderen Lieferanten, einer Rechnungsnummer oder einem Dateinamen."
-              : tab === "active"
-                ? "Lege eine E-Rechnung oder ein PDF auf „Beleg hinzufügen“ oder klicke darauf (bis 20 MB)."
-                : "Archivierte Belege und Fehlimporte erscheinen hier."}
-          </p>
-        </div>{/if}
-    {/if}
+          {:else if expense}
+            <EntryRow
+              title={expense.supplier}
+              subtitle="{expense.number ? `${expense.number} · ` : ''}{categoryLabel(
+                expense.category,
+              )}{expense.years ? ` · ${yearsLabel(expense.years)}` : ''}"
+              meta={dateLabel(date)}
+              amount={amountLabel(expense.gross)}
+              tooltip="Ausgabe öffnen"
+              disabled={busy}
+              onclick={() => editor?.edit(expense)}
+            >
+              {#snippet status()}<PaymentStatus summary={expenseStatus(expense)} />{/snippet}
+            </EntryRow>
+          {/if}
+        {/each}
+      </div>{:else if loaded}<div class="empty-state">
+        <h2>
+          {query
+            ? "Keine Treffer"
+            : tab === "active"
+              ? "Noch keine Belege"
+              : "Keine Belege in dieser Ansicht"}
+        </h2>
+        <p>
+          {query
+            ? "Versuche es mit einem anderen Lieferanten, einer Rechnungsnummer oder einem Dateinamen."
+            : tab === "active"
+              ? "Lege eine E-Rechnung, ein PDF oder ein Foto auf „Beleg hinzufügen“ oder klicke darauf."
+              : "Archivierte Belege und Fehlimporte erscheinen hier."}
+        </p>
+      </div>{/if}
   </section>
 {/if}
 
+<ExpenseEditor
+  bind:this={editor}
+  categories={recorded.categories}
+  smallBusiness={recorded.smallBusiness}
+  onsaved={async (text) => {
+    error = "";
+    message = text;
+    await refreshExpenses().catch(() => {});
+  }}
+  onerror={(text) => (error = text)}
+/>
 {#if pending}<ReceivedImportDialog
     {...pending}
     {busy}
@@ -700,6 +843,14 @@
   />{/if}
 
 <style>
+  .cancelled-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 10px;
+    font-size: 13px;
+    color: var(--theme-muted);
+  }
   .received-history {
     padding-left: 18px;
     font-size: 12px;
@@ -727,11 +878,18 @@
   }
   .received-detail {
     min-width: 0;
-    padding: 20px;
-    border: 1px solid var(--theme-border);
-    border-radius: 12px;
-    background: var(--theme-surface);
     font-size: 13px;
+  }
+  .received-detail > :is(.received-status, .received-error) {
+    margin: 0;
+  }
+  .received-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .received-summary :global(.form-help) {
+    margin: 0;
   }
   h2 {
     margin: 0;
@@ -744,7 +902,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
-    margin: 0 0 20px;
+    margin: 0;
   }
   .received-metadata > div {
     min-width: 0;

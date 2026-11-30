@@ -6,7 +6,7 @@
 import type {
   ImportInspection,
   ValidationIssue,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 
 const demoNotice: ValidationIssue = {
   stage: "demo",

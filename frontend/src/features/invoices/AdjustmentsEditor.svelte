@@ -3,7 +3,7 @@
   import type {
     InvoiceDraft,
     InvoiceAdjustment,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import { taxGroups } from "../../lib/tax";
   import { typedPrice } from "../../lib/priceInput";
   import Icon from "../../components/Icon.svelte";

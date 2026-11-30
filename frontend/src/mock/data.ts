@@ -11,7 +11,7 @@ import type {
   Product,
   Quote,
   ReceivedInvoice,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 import type {
   BookingTreatment,
   DatevSettings,
@@ -19,7 +19,7 @@ import type {
   Payment,
   Reminder,
   ReminderSettings,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+} from "../../bindings/papierleicht.de/core/store/models";
 import type {
   Account,
   Booking,
@@ -28,11 +28,11 @@ import type {
 import type {
   LogEntry,
   Settings as MailSettings,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/mail/models";
+} from "../../bindings/papierleicht.de/core/mail/models";
 import type {
   Connection as ShopConnection,
   Order as ShopOrder,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/shops/models";
+} from "../../bindings/papierleicht.de/core/shops/models";
 import { addDays, day, stamp } from "./money";
 
 export const year = Number(day().slice(0, 4));
@@ -979,6 +979,9 @@ export const datevSettings: DatevSettings = {
     },
     expense: "4980",
     bank: "1200",
+    cashReceived: "",
+    cashPaid: "",
+    offset: "",
     debtor: "10000",
     creditor: "70000",
   },

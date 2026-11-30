@@ -17,6 +17,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"papierleicht.de/core/model"
 )
 
 const (
@@ -127,15 +129,8 @@ func signed(key ed25519.PrivateKey, v any) (string, error) {
 	return encoded + "." + encoding.EncodeToString(ed25519.Sign(key, []byte(encoded))), nil
 }
 
-// Anchor is a receipt: at this time, a customer's change log ended in this
-// hash. The server sees no content, but a log rewritten later no longer matches
-// the receipts given earlier or the server's own list of them.
-type Anchor struct {
-	Subject string `json:"sub"`
-	Seq     int64  `json:"seq"`
-	Hash    string `json:"hash"`
-	At      int64  `json:"at"`
-}
+// Anchor is what a receipt states, see model.AuditAnchorClaim.
+type Anchor = model.AuditAnchorClaim
 
 // SignAnchor issues a receipt.
 func SignAnchor(key ed25519.PrivateKey, a Anchor) (string, error) { return signed(key, a) }

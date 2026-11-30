@@ -4,7 +4,7 @@
     InvoiceSummary,
     InvoiceView,
     PurchaseAssignment,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import InvoicePayments from "../payments/InvoicePayments.svelte";
   import InvoiceReminders from "../reminders/InvoiceReminders.svelte";
   import Icon from "../../components/Icon.svelte";
@@ -25,11 +25,14 @@
   import { reverseChargeHint } from "../../lib/taxReview";
   import { sentAtLabel } from "../../lib/mail";
   import { correctionReasons, documentLabel } from "../../lib/tax";
+  import Slot from "../../editions/Slot.svelte";
   let {
     onpaymentschange = async () => {},
     onpaymentbusy = (_busy: boolean) => {},
     onmailsent = (_message: string) => {},
     onmailsettings = () => {},
+    onreminder = () => {},
+    reminderRevision = 0,
     draft,
     view,
     busy,
@@ -59,6 +62,10 @@
     onpaymentbusy?: (busy: boolean) => void;
     onmailsent?: (message: string) => void;
     onmailsettings?: () => void;
+    /** A reminder was recorded in the section below the invoice. */
+    onreminder?: () => void;
+    /** Changes when one was recorded from the top row. */
+    reminderRevision?: number;
     draft: InvoiceDraft;
     view: InvoiceView | null;
     busy: boolean;
@@ -159,7 +166,12 @@
   ]);
 </script>
 
-<section id="invoice-completion" class="invoice-completion no-print">
+<section
+  id="invoice-completion"
+  class="no-print {draft.status === 'draft'
+    ? 'invoice-completion'
+    : 'issued-completion card-stack'}"
+>
   {#if draft.status === "draft" && draft.sourceTaxes?.length}<p class="shop-notice">
       Die Umsatzsteuer übernimmt die App aus dem Shop, solange du die Positionen nicht änderst. Der
       Shop rundet jede Position einzeln, deshalb weicht sie um wenige Cent von der Berechnung je
@@ -273,70 +285,71 @@
       </div>
     </footer>
   {:else}
-    <header class="completion-heading">
-      <div>
-        <h2>
-          {documentLabel(draft.kind)} ausgestellt
-        </h2>
-        <p class="heading-subtitle">Export & Zahlung</p>
-        <p role="status">{draft.number} · Endgültig gespeichert</p>
-      </div>
-      <span class="badge {draft.status}">{statusLabel(draft.status)}</span>
-    </header>
-    <div class="issued-downloads">
-      <div>
-        <h3>{selectedFormat?.label ?? "E-Rechnung exportieren"}</h3>
-        <p>
-          {isXRechnung
-            ? "Die XRechnung-XML ist bereit für den Versand oder das Rechnungsportal. Die zusätzlich erzeugte PDF enthält dieselbe XML als Anhang."
-            : "Die PDF, die beim Ausstellen erzeugt wurde, enthält die eingebetteten Rechnungsdaten und ist bereit für den Versand."}
-        </p>
-      </div>
-      <div class="document-actions">
-        {#if view?.export.error}<button class="primary" onclick={retryExport} disabled={busy}
-            ><Icon name="refresh" size={16} /> Export wiederholen</button
-          >{:else}<button class="primary" onclick={openPDF} disabled={busy || !view?.xml}
-            ><Icon name="open" size={16} /> PDF öffnen</button
-          >{/if}
-        <MoreMenu items={moreItems} disabled={busy} title="Weitere Rechnungsaktionen" />
-      </div>
-      {#if draft.id}<InvoiceMail
-          invoiceId={draft.id}
-          {busy}
-          onsent={onmailsent}
-          onsettings={onmailsettings}
-          onmailed={(sent) => (mailed = sent)}
-        />{/if}
-      {#if draft.markedSentAt}
-        <div class="sent-mark">
-          <p role="status">
-            <Icon name="check" size={15} /> Als verschickt markiert am {sentAtLabel(
-              draft.markedSentAt,
-            )}.
+    <div class="sheet-card issued-card">
+      <header class="issued-heading">
+        <div>
+          <h2>
+            {documentLabel(draft.kind)} ausgestellt
+          </h2>
+          <p role="status">{draft.number} · Endgültig gespeichert</p>
+        </div>
+        <span class="badge {draft.status}">{statusLabel(draft.status)}</span>
+      </header>
+      <div class="issued-downloads">
+        <div>
+          <h3>{selectedFormat?.label ?? "E-Rechnung exportieren"}</h3>
+          <p>
+            {isXRechnung
+              ? "Die XRechnung-XML ist bereit für den Versand oder das Rechnungsportal. Die zusätzlich erzeugte PDF enthält dieselbe XML als Anhang."
+              : "Die PDF, die beim Ausstellen erzeugt wurde, enthält die eingebetteten Rechnungsdaten und ist bereit für den Versand."}
           </p>
-          <button class="text" disabled={busy} onclick={() => markSent(false)}
-            >Markierung zurücknehmen</button
-          >
         </div>
-      {:else if !mailed}
-        <div class="sent-mark">
-          <p>Selbst verschickt, etwa mit deinem E-Mail-Programm?</p>
-          <button class="text" disabled={busy} onclick={() => markSent(true)}
-            >Als verschickt markieren</button
-          >
+        <div class="document-actions">
+          {#if view?.export.error}<button class="primary" onclick={retryExport} disabled={busy}
+              ><Icon name="refresh" size={16} /> Export wiederholen</button
+            >{:else}<button class="primary" onclick={openPDF} disabled={busy || !view?.xml}
+              ><Icon name="open" size={16} /> PDF öffnen</button
+            >{/if}
+          <MoreMenu items={moreItems} disabled={busy} title="Weitere Rechnungsaktionen" />
         </div>
-      {/if}
-      {#if view?.export.error}<p class="export-error" role="alert">
-          {view.export.error}
-        </p>{/if}
-      {#if exportedPDF}<p class="export-result" role="status">
-          Gespeichert: {exportedPDF}
-        </p>{/if}
-      {#if view?.export.xmlPath}<p class="export-result">
-          XML: {view.export.xmlPath}
-        </p>{/if}
+        {#if draft.id}<InvoiceMail
+            invoiceId={draft.id}
+            {busy}
+            onsent={onmailsent}
+            onsettings={onmailsettings}
+            onmailed={(sent) => (mailed = sent)}
+          />{/if}
+        {#if draft.markedSentAt}
+          <div class="sent-mark">
+            <p role="status">
+              <Icon name="check" size={15} /> Als verschickt markiert am {sentAtLabel(
+                draft.markedSentAt,
+              )}.
+            </p>
+            <button class="text" disabled={busy} onclick={() => markSent(false)}
+              >Markierung zurücknehmen</button
+            >
+          </div>
+        {:else if !mailed}
+          <div class="sent-mark">
+            <p>Selbst verschickt, etwa mit deinem E-Mail-Programm?</p>
+            <button class="text" disabled={busy} onclick={() => markSent(true)}
+              >Als verschickt markieren</button
+            >
+          </div>
+        {/if}
+        {#if view?.export.error}<p class="export-error" role="alert">
+            {view.export.error}
+          </p>{/if}
+        {#if exportedPDF}<p class="export-result" role="status">
+            Gespeichert: {exportedPDF}
+          </p>{/if}
+        {#if view?.export.xmlPath}<p class="export-result">
+            XML: {view.export.xmlPath}
+          </p>{/if}
+      </div>
     </div>
-    {#if view?.validation.state === "valid"}<div class="detail-list issued-validation">
+    {#if view?.validation.state === "valid"}<div class="detail-list">
         <details>
           <summary
             ><span class="detail-title">Technische Prüfung</span><span class="detail-state good"
@@ -347,6 +360,7 @@
         </details>
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
+    <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
     <InvoicePayments
       invoiceID={draft.id}
       onchanged={async () => {
@@ -359,9 +373,10 @@
     {#if draft.kind !== "credit-note"}<InvoiceReminders
         invoiceID={draft.id}
         unsent={!sent}
-        revision={paymentRevision}
+        revision={paymentRevision + reminderRevision}
         onbusychange={onpaymentbusy}
         {onmailsettings}
+        onrecorded={onreminder}
       />{/if}
   {/if}
 </section>

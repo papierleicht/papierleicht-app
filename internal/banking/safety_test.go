@@ -2,9 +2,10 @@ package banking
 
 import (
 	"context"
-	fints "github.com/BergerAPI/go-fints"
 	"testing"
 	"time"
+
+	fints "github.com/BergerAPI/go-fints"
 )
 
 type importBarrierClient struct {

@@ -3,12 +3,9 @@
   import { onMount } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { DeletedInvoice } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
-  import type {
-    Company,
-    InvoiceDraft,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { DeletedInvoice } from "../../../bindings/papierleicht.de/core/store/models";
+  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { sentAtLabel } from "../../lib/mail";
@@ -130,7 +127,7 @@
     </div>
     <footer>
       {#if selected}
-        <button type="button" class="secondary" onclick={() => (selected = null)}
+        <button type="button" class="secondary" data-back onclick={() => (selected = null)}
           ><Icon name="back" size={16} /> Zur Liste</button
         >
         <button type="button" class="primary" disabled={busy} onclick={() => ondraft(selected!.id)}

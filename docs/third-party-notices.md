@@ -15,18 +15,18 @@ remain the property of their owners and do not imply endorsement.
 
 ## GDPdU data description
 
-`internal/gdpdu/gdpdu-01-09-2004.dtd` is the document type definition of the
+`core/gdpdu/gdpdu-01-09-2004.dtd` is the document type definition of the
 Beschreibungsstandard for handing data to the German tax authorities. The
 standard requires this file unchanged next to `index.xml`, so it is shipped as
 published.
 
 ## papierleicht invoice core, derived from Speedata einvoice
 
-- Application source: `internal/einvoice`
+- Application source: `core/einvoice`
 - Upstream baseline revision: `4042b0c17014239cb9da1e1042f5b9951dc1d49a`
 - License: BSD 3-Clause
 - Copyright: 2024 Patrick Gundlach, Berlin
-- Notice sources: `internal/einvoice/LICENSE`, `internal/einvoice/NOTICE.md`
+- Notice sources: `core/einvoice/LICENSE`, `core/einvoice/NOTICE.md`
 
 The model, calculations and XML field mappings/writers are a locally maintained
 adaptation, not an independently authored replacement. The parser uses local
@@ -40,7 +40,7 @@ even though it no longer appears in `go list -m`.
 
 ## Payment QR encoder
 
-`internal/paymentqr` provides the byte-mode, error-correction-M QR encoder used
+`core/paymentqr` provides the byte-mode, error-correction-M QR encoder used
 for EPC payment images. `speedata/barcode` is still a transitive dependency of
 `htmlbag`; its MIT notice remains in the PDF notices and offline license catalog.
 

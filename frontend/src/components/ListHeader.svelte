@@ -77,7 +77,15 @@
   .list-header > :global(:last-child:not(:first-child)) {
     margin-left: auto;
   }
+  /* In a narrow window the search gives way before it moves to the next row. */
+  .list-header .invoice-search {
+    flex: 1 1 180px;
+    width: auto;
+    min-width: 0;
+    max-width: 280px;
+  }
   .list-tools {
+    flex: 1 1 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

@@ -21,3 +21,16 @@ export function serviceErrorMessage(error: unknown, fallback: string): string {
   const message = detail.split(/: (?=\S)/)[0];
   return actionable.test(detail) ? (detail.includes("„") ? detail : message) : fallback;
 }
+
+/**
+ * The message of service.ErrModuleReadOnly (core/service/modules.go): a
+ * writing action of a module the program opened read-only. The window knows
+ * the error only by this text; errors.test.mjs keeps both equal.
+ */
+export const moduleReadOnlyMessage =
+  "Dieser Bereich ist nur zum Lesen geöffnet. Änderungen sind hier gerade nicht möglich.";
+
+/** Whether a module refused a writing action because it is open read-only. */
+export function isModuleReadOnly(error: unknown): boolean {
+  return errorDetail(error).trim() === moduleReadOnlyMessage;
+}

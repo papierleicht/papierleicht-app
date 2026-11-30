@@ -6,7 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	validator "papierleicht.de/e-rechnung-studio/internal/validation"
+	"papierleicht.de/core/service"
+	validator "papierleicht.de/core/validation"
 )
 
 // Integration tests must never export sample invoices to the user's Documents.
@@ -22,7 +23,7 @@ func TestMain(m *testing.M) {
 	var once sync.Once
 	var shared *validator.Validator
 	var sharedErr error
-	newValidator = func(string) (*validator.Validator, error) {
+	service.NewValidator = func(string) (*validator.Validator, error) {
 		once.Do(func() { shared, sharedErr = validator.New(filepath.Join(dir, "validator-cache")) })
 		return shared, sharedErr
 	}

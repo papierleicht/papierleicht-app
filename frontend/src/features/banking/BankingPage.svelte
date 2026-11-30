@@ -1,8 +1,11 @@
 <script lang="ts" module>
-  export type BankTab = "overview" | "pending" | "accounts" | "hidden" | "history";
+  export type BankTab = "overview" | "journal" | "accounts";
+  /** A view a link can open: a tab, or the bookings of the journal still to assign. */
+  export type BankView = BankTab | "pending";
 </script>
 
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import FinanceOverview from "../finance/FinanceOverview.svelte";
@@ -18,12 +21,14 @@
   import EntryRow from "../../components/EntryRow.svelte";
   import type { ActionTile } from "../../lib/actionTiles";
   import PaymentsPage from "../payments/PaymentsPage.svelte";
-  import type { PaymentOverview } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
-  import * as InvoiceAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import type { PaymentOverview } from "../../../bindings/papierleicht.de/core/store/models";
+  import * as InvoiceAPI from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import PaymentStatus from "../payments/PaymentStatus.svelte";
   import AccountPicker from "./AccountPicker.svelte";
   import AccountRemoveDialog from "./AccountRemoveDialog.svelte";
   import Monogram from "../../components/Monogram.svelte";
+  import JournalView from "./JournalView.svelte";
+  import type { JournalGroup, JournalHint } from "../../lib/journal";
   import PlusHint from "../../components/PlusHint.svelte";
   import { hintPlanFromProductSource, setHintPlan } from "../../lib/hintPlan";
   import { Browser } from "@wailsio/runtime";
@@ -54,15 +59,16 @@
   // Imported as a namespace: "remember" is the PIN checkbox here.
   import * as cache from "../../lib/cache";
   import { incomingTotals } from "../../lib/bankSummary";
-  import type { Company } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
     DashboardSummary,
     PaymentBooking,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
 
   let {
     onchanged = async () => {},
     onbusychange = (_busy: boolean) => {},
+    onopen = () => {},
     company,
     selected = $bindable(""),
     configuring = $bindable(false),
@@ -70,11 +76,13 @@
   }: {
     company: Company;
     /** The view to open with; links to unassigned bookings open "pending". */
-    initialTab?: BankTab;
+    initialTab?: BankView;
     selected?: string;
     configuring?: boolean;
     onchanged?: () => Promise<void>;
     onbusychange?: (busy: boolean) => void;
+    /** Opens an issued ("invoice") or received invoice. */
+    onopen?: (kind: "invoice" | "received", id: string) => void;
   } = $props();
   const initialPreset = () => bankPresetForIBAN(company.iban);
   const blankConnection = (): BankConnection => ({
@@ -118,6 +126,7 @@
   let error = $state("");
   let notice = $state("");
   let reviewRevision = $state(0);
+  let journalRevision = $state(0);
   let paymentOverview = $state<PaymentOverview | null>(
     cache.cached<PaymentOverview>("payments:overview") ?? null,
   );
@@ -291,18 +300,24 @@
   );
   // The views below the tiles, as on the other pages. The overview answers
   // "Reicht das Geld?" from the same accounts the other views work on.
-  let tab = $state<BankTab>(untrack(() => initialTab));
-  const bankTabs = $derived<{ id: BankTab; label: string }[]>([
+  let tab = $state<BankTab>(untrack(() => (initialTab === "pending" ? "journal" : initialTab)));
+  const bankTabs: { id: BankTab; label: string }[] = [
     { id: "overview", label: "Überblick" },
-    {
-      id: "pending",
-      label: pendingCount ? `Umsätze zuordnen (${pendingCount})` : "Umsätze zuordnen",
-    },
+    { id: "journal", label: "Journal" },
     { id: "accounts", label: "Konten" },
-    { id: "hidden", label: "Ausgeblendet" },
-    { id: "history", label: "Zugeordnet" },
-  ]);
+  ];
+  // What the journal lists next: the bookings still to assign, when a link asks for them.
+  let journalShow = $state<JournalGroup>(untrack(() => (initialTab === "pending" ? "open" : "")));
+  let pendingHints = $state<Record<string, JournalHint>>({});
+  // The journal's own actions stand next to the tabs.
+  let journal = $state<ReturnType<typeof JournalView>>();
+  function showPending() {
+    journalShow = "open";
+    tab = "journal";
+  }
   let csvOpen = $state(false);
+  // What the journal asks the lists to open.
+  let openBooking = $state("");
   // Fetching happens per account: open the only account directly, otherwise the list.
   async function openSync() {
     configuring = false;
@@ -331,7 +346,7 @@
     title: pendingCount
       ? "Einer Rechnung zuordnen oder als sonstige Geldbewegung einordnen"
       : undefined,
-    onclick: () => (tab = "pending"),
+    onclick: showPending,
   });
   // main.go accepts native CSV drops only on this element (and the open dialog).
   const csvTile = $derived<ActionTile>({
@@ -961,16 +976,32 @@
     </section>
   {/if}
 
-  {#if !configuring && !(tab === "accounts" && account)}<Tabs
-      tabs={bankTabs}
-      active={tab}
-      label="Bereiche von Konto & Finanzen"
-      disabled={locked}
-      onchange={(next) => (tab = next)}
-    />{/if}
-  {#if !configuring && tab === "overview"}<FinanceOverview
-      onassign={() => (tab = "pending")}
-    />{/if}
+  {#if !configuring && !(tab === "accounts" && account)}
+    <div class="tab-row">
+      <Tabs
+        tabs={bankTabs}
+        active={tab}
+        label="Bereiche von Konto & Finanzen"
+        disabled={locked}
+        onchange={(next) => (tab = next)}
+      />
+      {#if tab === "journal"}<div class="tab-actions">
+          <button
+            class="secondary"
+            type="button"
+            disabled={locked}
+            onclick={() => void journal?.create("income")}>Neue Einnahme</button
+          >
+          <button
+            class="secondary"
+            type="button"
+            disabled={locked}
+            onclick={() => void journal?.create("expense")}>Neue Ausgabe</button
+          >
+        </div>{/if}
+    </div>
+  {/if}
+  {#if !configuring && tab === "overview"}<FinanceOverview onassign={showPending} />{/if}
   {#if !configuring && tab === "accounts"}
     {#if !overview.productSource}
       <section class="bank-panel">
@@ -1063,10 +1094,8 @@
           void sync();
         }}
       >
-        <label>Von<input type="date" bind:value={from} max={to} required disabled={locked} /></label
-        >
-        <label>Bis<input type="date" bind:value={to} min={from} required disabled={locked} /></label
-        >
+        <label>Von<DateField bind:value={from} max={to} required disabled={locked} /></label>
+        <label>Bis<DateField bind:value={to} min={from} required disabled={locked} /></label>
         {#if !currentConnection?.rememberPin}<label
             >Online-Banking-PIN<input
               type="password"
@@ -1265,19 +1294,55 @@
   {/if}
   {#if !configuring}<PaymentsPage
       revision={reviewRevision}
-      view={tab === "accounts" || tab === "overview" ? null : tab}
+      bind:openBooking
       bind:csvOpen
       accountID={selected}
-      accountLabel={account ? nameOf(account.id) : "Bankkonto"}
-      accounts={choices}
-      onpendingchange={(count) => (pendingCount = count)}
+      onpendingchange={(count, hints) => {
+        pendingCount = count;
+        pendingHints = hints;
+      }}
       onallaccounts={() => (selected = "")}
-      onchanged={refreshPayments}
+      onchanged={async () => {
+        journalRevision++;
+        await refreshPayments();
+      }}
       {onbusychange}
+    />{/if}
+  <!-- Below the messages of the assignment, whose dialogs open on top of it. -->
+  {#if !configuring && tab === "journal"}<JournalView
+      bind:this={journal}
+      revision={journalRevision}
+      hints={pendingHints}
+      bind:show={journalShow}
+      onassign={(id) => {
+        selected = "";
+        openBooking = id;
+      }}
+      {onopen}
+      onchanged={async () => {
+        // The lists of bookings follow what the journal recorded or cancelled.
+        reviewRevision++;
+        await refreshPayments();
+      }}
     />{/if}
 </div>
 
 <style>
+  /* The actions of a view share the row of the tabs and move below them
+     only when both no longer fit. */
+  .tab-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0 12px;
+  }
+  .tab-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 3px 0 16px;
+  }
   .bookings-panel {
     margin-bottom: 16px;
   }

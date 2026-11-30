@@ -6,6 +6,7 @@ import ts from "typescript";
 import { createInvoicePreview } from "./invoicePreview.ts";
 import { waitForFileDialog } from "./fileDialog.ts";
 import { grossUnitPrice, netUnitPrice, roundPrice, typedPrice } from "./priceInput.ts";
+import { isEditionSection, menuPage, reopenInvoice, samePage } from "./editions.ts";
 
 // Execute the production handlers with controlled service responses. No native
 // bridge or database is needed to reproduce rejected and out-of-order requests.
@@ -29,6 +30,8 @@ function handlers(file, names, state) {
     setTimeout,
     pageStack: [],
     selectedCustomerId: "",
+    // The page stack knows the pages of editions; these tests run without one.
+    ...(file === "App.svelte" ? { isEditionSection, menuPage, samePage, extensionPage: null } : {}),
     ...state,
   });
   vm.runInContext(
@@ -204,7 +207,14 @@ test("failed manual validation cannot leave the previous valid result actionable
 test("discarding a customer draft while opening another invoice clears unsaved state", async () => {
   const context = handlers(
     "App.svelte",
-    ["run", "openInvoice", "hasUnsavedChanges", "rememberDraft", "acceptInvoiceView"],
+    [
+      "run",
+      "openInvoice",
+      "showInvoice",
+      "hasUnsavedChanges",
+      "rememberDraft",
+      "acceptInvoiceView",
+    ],
     {
       ...base(),
       draft: { status: "draft" },
@@ -233,6 +243,88 @@ test("discarding a customer draft while opening another invoice clears unsaved s
   await context.openInvoice({ id: "saved" });
   assert.equal(context.hasUnsavedChanges(), false);
   assert.equal(context.prospectiveCustomer.name, "");
+});
+
+test("an invoice an edition opens is read again when a module changed its record", async () => {
+  const held = () => ({
+    id: "inv-1",
+    status: "draft",
+    customer: { name: "Kundin" },
+    dueDate: "2026-12-08",
+    paymentTerms: "",
+    note: "alt",
+  });
+  const open = (stored, edit, answer) => {
+    const questions = [];
+    const context = handlers(
+      "App.svelte",
+      [
+        "run",
+        "openInvoice",
+        "showInvoice",
+        "resumeDraft",
+        "hasUnsavedChanges",
+        "rememberDraft",
+        "acceptInvoiceView",
+      ],
+      {
+        ...base(),
+        draft: held(),
+        draftBaseline: JSON.stringify(held()),
+        prospectiveCustomer: { name: "" },
+        newCustomer: () => ({ name: "" }),
+        settingsChanged: () => false,
+        restoreSettings() {},
+        schedulePreview() {},
+        dialogDirty: false,
+        unfinishedInvoice: false,
+        reopenInvoice,
+        confirmDiscard: async (text) => {
+          questions.push(text);
+          return answer;
+        },
+        previewPending: false,
+        API: { OpenInvoice: async () => ({ draft: stored, export: { pdfPath: "" } }) },
+        view: null,
+        exportedPDF: "",
+        invoiceStep: "overview",
+        section: "invoices",
+      },
+    );
+    if (edit) context.draft.note = "getippt";
+    return { context, questions };
+  };
+  const changed = { ...held(), note: "vom Modul" };
+
+  // A click in the app on the open invoice goes on with it and reads nothing.
+  let { context, questions } = open(changed, true, true);
+  await context.openInvoice({ id: "inv-1" });
+  assert.equal(context.draft.note, "getippt");
+  assert.equal(questions.length, 0);
+
+  // Opened from an edition, unchanged in the store: the edits stay, no question.
+  ({ context, questions } = open(held(), true, true));
+  await context.openInvoice({ id: "inv-1" }, true);
+  assert.equal(context.draft.note, "getippt");
+  assert.equal(questions.length, 0);
+
+  // Changed by a module, nothing unsaved: the new record shows without a question.
+  ({ context, questions } = open(changed, false, true));
+  await context.openInvoice({ id: "inv-1" }, true);
+  assert.equal(context.draft.note, "vom Modul");
+  assert.equal(questions.length, 0);
+  assert.equal(context.hasUnsavedChanges(), false);
+  assert.equal(context.busy, false);
+
+  // Changed by a module while edits wait: the user decides.
+  ({ context, questions } = open(changed, true, false));
+  await context.openInvoice({ id: "inv-1" }, true);
+  assert.equal(context.draft.note, "getippt");
+  assert.match(questions[0], /inzwischen geändert/);
+  ({ context, questions } = open(changed, true, true));
+  await context.openInvoice({ id: "inv-1" }, true);
+  assert.equal(context.draft.note, "vom Modul");
+  assert.equal(questions.length, 1);
 });
 
 test("received operations block navigation until completion, including on failure", async () => {

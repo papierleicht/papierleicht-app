@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { RecurringInvoice } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { RecurringInvoice } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { clone } from "../../lib/invoiceDraft";

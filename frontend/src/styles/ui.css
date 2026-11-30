@@ -253,6 +253,10 @@
     outline: 2px solid var(--theme-focus);
     outline-offset: 2px;
   }
+  /* Browsers indent a legend by 2px; it lines up with the labels instead. */
+  :is(.workspace, .modal) legend {
+    padding-inline: 0;
+  }
   .modal .form-grid label {
     text-transform: none;
     letter-spacing: normal;

@@ -1,9 +1,6 @@
 <script module lang="ts">
   import DocumentMailButton from "../invoices/DocumentMailButton.svelte";
-  import type {
-    Quote,
-    QuoteView,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Quote, QuoteView } from "../../../bindings/papierleicht.de/core/model/models";
   /** Which step of an open quote shows, so the app can lay out the document view. */
   export type QuoteEditor = {
     step: "customer" | "document";
@@ -22,7 +19,7 @@
   import { scrollPageToTop } from "../../lib/scrollPage";
   import { cached, remember } from "../../lib/cache";
   import { Dialogs } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     Company,
     Customer,
@@ -30,7 +27,7 @@
     InvoiceLine,
     Product,
     QuoteSummary,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import PageHeader from "../../components/PageHeader.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
@@ -40,8 +37,8 @@
   import InvoiceSettingsDialog from "../invoices/InvoiceSettingsDialog.svelte";
   import PositionEditor from "../invoices/PositionEditor.svelte";
   import CustomerChooser from "../customers/CustomerChooser.svelte";
-  import * as MailAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/mailservice";
-  import type { LogEntry } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/mail/models";
+  import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
+  import type { LogEntry } from "../../../bindings/papierleicht.de/core/mail/models";
   import { sentAtLabel } from "../../lib/mail";
   import QuoteList from "./QuoteList.svelte";
   import { clone, isBlankLine, newCustomer, newLine } from "../../lib/invoiceDraft";
@@ -563,7 +560,9 @@
             Die angezeigte Angebotsnummer ist vorläufig. Beim Abschließen vergibt die App sie
             verbindlich; danach kannst du die PDF öffnen, speichern und versenden.
           {:else if quote.status === "converted"}
-            In Rechnung {view?.invoiceNumber || ""} übernommen. Das Angebot bleibt unverändert.
+            {view?.invoiceNumber
+              ? `In Rechnung ${view.invoiceNumber} übernommen.`
+              : "In einen Rechnungsentwurf übernommen."} Das Angebot bleibt unverändert.
           {:else if quote.status === "expired"}
             Die Gültigkeit ist abgelaufen. Nimmt dein Kunde das Angebot trotzdem an, kannst du es
             weiterhin als angenommen markieren oder in eine Rechnung umwandeln.

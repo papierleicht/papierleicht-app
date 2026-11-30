@@ -90,6 +90,7 @@ const anchors = {
   lastAnchor: new Date(2026, 10, 1, 8).toISOString(),
   comparedAt: "x",
   conflicts: 0,
+  problems: false,
 };
 
 test("confirmationLine tells how long the log has been confirmed", () => {
@@ -99,6 +100,10 @@ test("confirmationLine tells how long the log has been confirmed", () => {
   );
   assert.equal(
     confirmationLine({ ...anchors, comparedAt: "" }, now),
+    "Seit 30 Tagen extern bestätigt, zuletzt heute.",
+  );
+  assert.equal(
+    confirmationLine({ ...anchors, problems: true }, now),
     "Seit 30 Tagen extern bestätigt, zuletzt heute.",
   );
   assert.equal(

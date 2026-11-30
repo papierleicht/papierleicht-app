@@ -13,7 +13,7 @@ import (
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/updater"
-	"papierleicht.de/e-rechnung-studio/internal/store"
+	"papierleicht.de/core/store"
 )
 
 // currentVersion is the product version from version.txt (managed by Release

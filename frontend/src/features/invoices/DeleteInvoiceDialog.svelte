@@ -2,11 +2,11 @@
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onMount } from "svelte";
   import Icon from "../../components/Icon.svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     DeletedInvoiceResult,
     InvoiceDeletion,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { deletionReason, deletionReasons } from "../../lib/invoiceDeletion";
   import { documentLabel } from "../../lib/tax";

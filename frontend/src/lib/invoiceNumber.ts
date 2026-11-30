@@ -1,8 +1,8 @@
-import type { InvoiceDraft } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { InvoiceDraft } from "../../bindings/papierleicht.de/core/model/models";
 import type {
   InvoiceNumbering,
   NumberSeriesOption,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+} from "../../bindings/papierleicht.de/core/service/models";
 
 /** The dialog choice of a draft: the value of a series option or "manual". */
 export function numberChoice(numbering: InvoiceNumbering): string {

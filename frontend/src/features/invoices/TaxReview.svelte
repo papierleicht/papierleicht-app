@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { InvoiceDraft } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { tick } from "svelte";
   import FormDialog from "../../components/FormDialog.svelte";
   import { taxChoices } from "../../lib/tax";
@@ -337,8 +337,12 @@
         >
         <button class="primary" disabled={busy || !answer}>Weiter</button>
       {:else}
-        <button type="button" class="secondary" disabled={busy} onclick={() => goToStep(1)}
-          >Zurück</button
+        <button
+          type="button"
+          class="secondary"
+          data-back
+          disabled={busy}
+          onclick={() => goToStep(1)}>Zurück</button
         >
         {#if choice && !draft.adjustments?.length}<button
             class="primary"

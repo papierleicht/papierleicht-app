@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { SmallBusinessStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import type { SmallBusinessStatus } from "../../../bindings/papierleicht.de/core/service/models";
   import { amountLabel, dateLabel } from "../../lib/format";
 
   let { status }: { status: SmallBusinessStatus } = $props();

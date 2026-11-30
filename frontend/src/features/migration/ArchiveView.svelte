@@ -4,6 +4,7 @@
   import { isFileDialogCancellation } from "../../lib/fileDialog";
   import { dateLabel } from "../../lib/format";
   import { paymentMoney } from "../../lib/paymentWorkflow";
+  import { suggestFromLegacy } from "../../lib/readDocument";
   import {
     directionLabels,
     kindLabel,
@@ -18,6 +19,7 @@
     version,
     busy,
     onbusychange,
+    onsorted = () => {},
   }: {
     years: LegacyYear[];
     total: number;
@@ -25,6 +27,8 @@
     version: number;
     busy: boolean;
     onbusychange: (value: boolean) => void;
+    /** Called after documents were sorted into incomes or expenses. */
+    onsorted?: () => void;
   } = $props();
 
   let year = $state("");
@@ -61,6 +65,67 @@
 
   function money(value: string, currency: string) {
     return value ? paymentMoney(value, currency || "EUR") : "—";
+  }
+
+  // Plain files do not say whether they prove an income or an expense. What
+  // invoice data say stays; the user's own choice can change.
+  const sortable = (doc: LegacyDocument) =>
+    doc.kind !== "export" && (!doc.direction || doc.directionBy === "user");
+  const unsorted = $derived(documents.filter((doc) => doc.kind !== "export" && !doc.direction));
+  async function sort(ids: string[], side: string) {
+    onbusychange(true);
+    error = "";
+    notice = "";
+    try {
+      await migration.setSide(ids, side);
+      notice = `${ids.length === 1 ? "1 Beleg" : `${ids.length} Belege`} als ${side === "outgoing" ? "Einnahme" : "Ausgabe"} einsortiert.`;
+      onsorted();
+    } catch (cause) {
+      error = serviceErrorMessage(cause, "Der Beleg ließ sich nicht einsortieren.");
+      // The list shows the stored side again.
+      documents = [...documents];
+    } finally {
+      onbusychange(false);
+    }
+  }
+
+  // The text of a PDF often tells whose invoice it is. These are suggestions;
+  // sorting happens only when the user takes them over.
+  let suggested = $state<Record<string, string>>({});
+  let read = $state(0);
+  let readTotal = $state(0);
+  const withSuggestion = $derived(unsorted.filter((doc) => suggested[doc.id]));
+  const suggestedFor = (side: string) =>
+    withSuggestion.filter((doc) => suggested[doc.id] === side).map((doc) => doc.id);
+  async function readSides() {
+    onbusychange(true);
+    error = "";
+    notice = "";
+    const list = unsorted.filter((doc) => doc.files.some((f) => /\.pdf$/i.test(f.name)));
+    read = 0;
+    readTotal = list.length;
+    const found: Record<string, string> = {};
+    for (const doc of list) {
+      const side = (await suggestFromLegacy(doc.id))?.side;
+      if (side) found[doc.id] = side;
+      read++;
+    }
+    suggested = found;
+    readTotal = 0;
+    const count = Object.keys(found).length;
+    notice = count
+      ? `${count === 1 ? "1 Vorschlag" : `${count} Vorschläge`} aus ${list.length === 1 ? "1 PDF" : `${list.length} PDFs`} gelesen. Prüfe sie, bevor du sie übernimmst.`
+      : "Aus den PDFs ließ sich nicht sicher ablesen, ob es Einnahmen oder Ausgaben sind. Gescannte Belege ohne Text liest die App nicht.";
+    onbusychange(false);
+  }
+  async function takeSuggestions() {
+    const [incomes, expenses] = [suggestedFor("outgoing"), suggestedFor("incoming")];
+    if (incomes.length) await sort(incomes, "outgoing");
+    if (expenses.length && !error) await sort(expenses, "incoming");
+    if (!error) {
+      notice = `${incomes.length + expenses.length} Belege einsortiert: ${incomes.length} als Einnahme, ${expenses.length} als Ausgabe.`;
+      suggested = {};
+    }
   }
 
   async function open(doc: LegacyDocument, sum: string) {
@@ -120,7 +185,8 @@
 <div class="archive">
   <p class="archive-intro">
     Hier liegt, was du aus anderen Programmen mitgebracht hast: unverändert, durchsuchbar und in
-    jeder Sicherung. Der Altbestand zählt nicht in Umsatzsteuer, Ergebnis und offene Posten.
+    jeder Sicherung. Der Altbestand zählt nicht in Umsatzsteuer, Ergebnis und offene Posten. Er
+    weist aber Einnahmen und Ausgaben nach, die du beim Zuordnen deiner Umsätze erfasst.
   </p>
 
   {#if total === 0}
@@ -140,7 +206,8 @@
         <table class="archive-table">
           <thead
             ><tr
-              ><th>Jahr</th><th>Art</th><th class="num">Dokumente</th><th class="num">mit Daten</th
+              ><th>Jahr</th><th>Gehört zu</th><th class="num">Dokumente</th><th class="num"
+                >mit Daten</th
               ><th class="num">Netto</th><th class="num">Umsatzsteuer</th><th class="num">Brutto</th
               ></tr
             ></thead
@@ -182,14 +249,53 @@
           ></label
         >
         <label class="archive-select"
-          ><span>Art</span><select bind:value={direction}
-            ><option value="">Alle</option><option value="outgoing">Ausgangsrechnungen</option
-            ><option value="incoming">Eingangsrechnungen</option></select
+          ><span>Gehört zu</span><select bind:value={direction}
+            ><option value="">Alle</option><option value="outgoing">Einnahmen</option><option
+              value="incoming">Ausgaben</option
+            ><option value="unsorted">Nicht sortiert</option></select
           ></label
         >
       </div>
       {#if error}<p class="archive-error" role="alert">{error}</p>{/if}
       {#if notice}<p class="archive-notice" role="status">{notice}</p>{/if}
+      {#if direction === "unsorted" && unsorted.length}<div class="archive-bulk">
+          <span
+            >{unsorted.length === 1 ? "Diesen Beleg" : `Alle ${unsorted.length} Belege`} einsortieren
+            als</span
+          >
+          <button
+            class="secondary"
+            disabled={busy || loading}
+            onclick={() =>
+              sort(
+                unsorted.map((doc) => doc.id),
+                "outgoing",
+              )}>Einnahme</button
+          >
+          <button
+            class="secondary"
+            disabled={busy || loading}
+            onclick={() =>
+              sort(
+                unsorted.map((doc) => doc.id),
+                "incoming",
+              )}>Ausgabe</button
+          >
+          {#if readTotal}<span role="status">{read} von {readTotal} PDFs gelesen …</span>
+          {:else if withSuggestion.length}<button
+              class="primary"
+              disabled={busy || loading}
+              onclick={() => void takeSuggestions()}
+              >Vorschläge übernehmen ({suggestedFor("outgoing").length} Einnahmen, {suggestedFor(
+                "incoming",
+              ).length} Ausgaben)</button
+            >
+          {:else}<button
+              class="secondary"
+              disabled={busy || loading}
+              onclick={() => void readSides()}>Aus den PDFs vorschlagen</button
+            >{/if}
+        </div>{/if}
       {#if loading && !documents.length}
         <p class="archive-note" role="status">Wird geladen …</p>
       {:else if documents.length}
@@ -204,6 +310,8 @@
                     doc.basis,
                   )}{doc.basis || doc.eInvoice
                     ? ` · ${directionLabels[doc.direction] ?? doc.direction}`
+                    : ""}{suggested[doc.id] && !doc.direction
+                    ? ` · Vorschlag: ${suggested[doc.id] === "outgoing" ? "Einnahme" : "Ausgabe"}`
                     : ""}{doc.kind === "export" ? ` · ${doc.files.length} Dateien` : ""} · aus
                   {doc.source}</small
                 >
@@ -215,6 +323,17 @@
                   : ""}</span
               >
               <div class="archive-actions">
+                {#if sortable(doc)}<select
+                    class="archive-side"
+                    aria-label={`Wozu gehört ${doc.number || doc.files[0]?.name}?`}
+                    value={doc.direction}
+                    disabled={busy}
+                    onchange={(event) => sort([doc.id], event.currentTarget.value)}
+                  >
+                    <option value="" disabled>Nicht sortiert</option>
+                    <option value="outgoing">Einnahme</option>
+                    <option value="incoming">Ausgabe</option>
+                  </select>{/if}
                 {#if doc.kind === "export"}
                   <button class="secondary" disabled={busy} onclick={() => saveAll(doc)}
                     >Export speichern</button
@@ -347,6 +466,22 @@
     background: var(--theme-error-bg);
     color: var(--theme-error-text);
     font-size: 12px;
+  }
+  .archive-bulk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 13px;
+  }
+  .archive-bulk button {
+    height: auto;
+    white-space: normal;
+  }
+  .archive-side {
+    width: auto;
+    max-width: 100%;
   }
   .archive-notice {
     margin: 0 0 10px;

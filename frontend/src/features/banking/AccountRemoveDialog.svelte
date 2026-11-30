@@ -36,8 +36,8 @@
       : "Bei deiner Bank ändert sich nichts. Du kannst das Konto später wieder verbinden und die Umsätze neu abrufen."}
   </p>
   <p>
-    Umsätze, die schon einer Rechnung oder Ausgabe zugeordnet sind, verhindern das Entfernen. Hebe
-    diese Zuordnungen vorher im Reiter „Zugeordnet“ auf. Das Entfernen wird protokolliert.
+    Umsätze, die schon einer Rechnung oder Ausgabe zugeordnet sind, verhindern das Entfernen. Öffne
+    diese Einträge vorher im Journal und hebe die Zuordnung auf. Das Entfernen wird protokolliert.
   </p>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>

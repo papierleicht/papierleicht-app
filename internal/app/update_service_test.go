@@ -7,8 +7,9 @@ import (
 	"testing/fstest"
 
 	"github.com/wailsapp/wails/v3/pkg/updater"
-	"papierleicht.de/e-rechnung-studio/internal/model"
-	"papierleicht.de/e-rechnung-studio/internal/store"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/service"
+	"papierleicht.de/core/store"
 )
 
 type fakeUpdater struct {
@@ -42,13 +43,13 @@ func withVersion(t *testing.T, v string) {
 
 func TestUpdateCheckInstallAndSkip(t *testing.T) {
 	withVersion(t, "1.2.0")
-	invoices, err := NewInvoiceService(t.TempDir())
+	invoices, err := service.NewInvoiceService(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer invoices.Close()
 	fake := &fakeUpdater{release: &updater.Release{Version: "1.3.0", Notes: "## Neu\n\n- Umzug\n"}}
-	s := &UpdateService{updater: fake, store: invoices.store}
+	s := &UpdateService{updater: fake, store: invoices.Store()}
 
 	status, err := s.Check()
 	if err != nil || !status.UpdateAvailable || status.AvailableVersion != "1.3.0" || status.Notes != "## Neu\n\n- Umzug" || status.Skipped {
@@ -86,12 +87,12 @@ func TestUpdateCheckInstallAndSkip(t *testing.T) {
 
 func TestReleaseNotesAndWhatsNew(t *testing.T) {
 	withVersion(t, "1.10.0")
-	invoices, err := NewInvoiceService(t.TempDir())
+	invoices, err := service.NewInvoiceService(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer invoices.Close()
-	s := &UpdateService{store: invoices.store, notes: testNotes}
+	s := &UpdateService{store: invoices.Store(), notes: testNotes}
 
 	all, err := s.ReleaseNotes()
 	if err != nil || len(all) != 4 || all[0].Version != "1.11.0" || all[1].Version != "1.10.0" || all[1].Notes != "## Neu\n\n- Zehn" || all[3].Version != "1.2.0" {
@@ -102,13 +103,13 @@ func TestReleaseNotesAndWhatsNew(t *testing.T) {
 	if news, err := s.WhatsNew(); err != nil || len(news) != 0 {
 		t.Fatalf("fresh %+v err=%v", news, err)
 	}
-	if st, _ := invoices.store.UpdateState(); st.Seen != "1.10.0" {
+	if st, _ := invoices.Store().UpdateState(); st.Seen != "1.10.0" {
 		t.Fatalf("seen %+v", st)
 	}
 
 	// An update from a version that did not remember anything shows this version.
-	invoices.store.SaveUpdateState(storeState(""))
-	if err = invoices.store.SaveCompany(model.Company{Name: "Muster GmbH", Address: model.Address{Country: "DE"}}); err != nil {
+	invoices.Store().SaveUpdateState(storeState(""))
+	if err = invoices.Store().SaveCompany(model.Company{Name: "Muster GmbH", Address: model.Address{Country: "DE"}}); err != nil {
 		t.Fatal(err)
 	}
 	if news, _ := s.WhatsNew(); len(news) != 1 || news[0].Version != "1.10.0" {
@@ -116,7 +117,7 @@ func TestReleaseNotesAndWhatsNew(t *testing.T) {
 	}
 
 	// From 1.2.0 the customer sees everything since, but nothing ahead.
-	invoices.store.SaveUpdateState(storeState("1.2.0"))
+	invoices.Store().SaveUpdateState(storeState("1.2.0"))
 	news, _ := s.WhatsNew()
 	if len(news) != 2 || news[0].Version != "1.10.0" || news[1].Version != "1.9.0" {
 		t.Fatalf("since 1.2.0 %+v", news)

@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/zalando/go-keyring"
+	"papierleicht.de/core/model"
 	"papierleicht.de/e-rechnung-studio/internal/account"
-	"papierleicht.de/e-rechnung-studio/internal/model"
 )
 
 // Resetting returns the app to its first start, e.g. after trying it out.
@@ -40,7 +40,7 @@ var resetKeyringServices = []string{
 	shopKeyringService,
 }
 
-// mailKeyringService is internal/mail's keychain service.
+// mailKeyringService is core/mail's keychain service.
 const mailKeyringService = "de.papierleicht.smtp"
 
 // ResetOverview tells the UI what a reset would delete and what stays.
@@ -88,7 +88,7 @@ func deleteKeyringService(service string) error {
 // ResetOverview counts what the customer would lose.
 func (s *ResetService) ResetOverview() (ResetOverview, error) {
 	o := ResetOverview{DataDirectory: s.dataDir}
-	db := s.invoices.store.DB()
+	db := s.invoices.Store().DB()
 	if err := db.QueryRow(`SELECT COUNT(*) FROM invoices WHERE status<>'draft'`).Scan(&o.IssuedInvoices); err != nil {
 		return o, err
 	}
@@ -155,7 +155,7 @@ func (s *ResetService) ResetApp(confirmation string, keepSetup bool) (ResetResul
 		return result, errors.New("Die App konnte das Zurücksetzen nicht vormerken. Prüfe, ob der Datenordner beschreibbar ist.")
 	}
 	// Changes made after this point are lost anyway; no "unsaved" prompt.
-	s.invoices.close.setDirty(false)
+	windowClose.setDirty(false)
 	return result, nil
 }
 
@@ -272,7 +272,7 @@ type keptSetup struct {
 }
 
 func (s *ResetService) keptSetup() ([]byte, error) {
-	db := s.invoices.store.DB()
+	db := s.invoices.Store().DB()
 	k := keptSetup{Settings: map[string]json.RawMessage{}}
 	for _, key := range keptSettingKeys {
 		var raw []byte
@@ -324,7 +324,7 @@ func restoreKeptSetup(dir string, invoices *InvoiceService) error {
 	if err = json.Unmarshal(raw, &k); err != nil {
 		return err
 	}
-	db := invoices.store.DB()
+	db := invoices.Store().DB()
 	for _, key := range keptSettingKeys {
 		value, ok := k.Settings[key]
 		if !ok {
@@ -335,7 +335,7 @@ func restoreKeptSetup(dir string, invoices *InvoiceService) error {
 			if err = json.Unmarshal(value, &c); err != nil {
 				return err
 			}
-			if err = invoices.store.SaveCompany(c); err != nil {
+			if err = invoices.Store().SaveCompany(c); err != nil {
 				return err
 			}
 			continue

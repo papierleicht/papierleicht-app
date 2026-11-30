@@ -2,29 +2,31 @@
   import { dismissDialog } from "../../lib/dismissDialog";
   import Icon from "../../components/Icon.svelte";
   import LinkIcon from "@lucide/svelte/icons/link";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { PurchaseDocument } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { PurchaseDocument } from "../../../bindings/papierleicht.de/core/service/models";
+  import type { Link } from "../../../bindings/papierleicht.de/core/model/models";
+  import { linkKey, linkText } from "../../lib/links";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { serviceErrorMessage } from "../../lib/errors";
   import { purchasePriceFrom, otherUses } from "../../lib/marginScheme";
 
   let {
-    source = "",
-    label = "",
+    source = null,
     quantity = "1",
     /** The invoice number, so its own use of a document is no warning. */
     invoiceNumber = "",
     disabled = false,
     onchange,
   }: {
-    source?: string;
-    label?: string;
+    /** The record the purchase price comes from, a module's own record as well. */
+    source?: Link | null;
     quantity?: string;
     invoiceNumber?: string;
     disabled?: boolean;
     /** A chosen document with the price per unit it suggests, or null to unlink. */
-    onchange: (choice: { source: string; label: string; price: string } | null) => void;
+    onchange: (choice: { link: Link; price: string } | null) => void;
   } = $props();
+  const current = $derived(linkKey(source));
 
   let dialog = $state<HTMLDialogElement>();
   let choosing = $state(false),
@@ -33,7 +35,7 @@
     error = $state("");
   const shown = $derived(
     (documents ?? []).filter((d) =>
-      `${d.label} ${d.number} ${d.date} ${d.gross}`
+      `${d.link.label ?? ""} ${d.number} ${d.date} ${d.gross}`
         .toLowerCase()
         .includes(query.trim().toLowerCase()),
     ),
@@ -57,15 +59,15 @@
     query = "";
   }
   function choose(d: PurchaseDocument) {
-    onchange({ source: d.source, label: d.label, price: purchasePriceFrom(d.gross, quantity) });
+    onchange({ link: d.link, price: purchasePriceFrom(d.gross, quantity) });
     close();
   }
 </script>
 
 <div class="purchase-source">
-  {#if source}
+  {#if source && current}
     <span class="purchase-source-label"
-      ><LinkIcon size={14} aria-hidden="true" /> Aus {label || "einem Beleg"}</span
+      ><LinkIcon size={14} aria-hidden="true" /> Aus {source.label?.trim() || "einem Beleg"}</span
     >
     <button type="button" class="text" {disabled} onclick={open}>Ändern</button>
     <button type="button" class="text" {disabled} onclick={() => onchange(null)}>Lösen</button>
@@ -119,11 +121,19 @@
           </p>
         {:else}
           <ul class="purchase-source-list">
-            {#each shown as d (d.source)}
-              {@const others = otherUses(d.usedBy ?? [], invoiceNumber, d.source === source)}
+            {#each shown as d (linkKey(d.link))}
+              {@const others = otherUses(
+                d.usedBy ?? [],
+                invoiceNumber,
+                linkKey(d.link) === current,
+              )}
               <li>
-                <button type="button" class:current={d.source === source} onclick={() => choose(d)}>
-                  <span class="purchase-source-name">{d.label}</span>
+                <button
+                  type="button"
+                  class:current={linkKey(d.link) === current}
+                  onclick={() => choose(d)}
+                >
+                  <span class="purchase-source-name">{linkText(d.link)}</span>
                   <span class="purchase-source-meta"
                     >{d.date ? dateLabel(d.date) : ""}{d.date && d.gross ? " · " : ""}{d.gross
                       ? amountLabel(d.gross)
@@ -153,6 +163,12 @@
     align-items: center;
     min-width: 0;
     font-size: 13px;
+  }
+  /* Links in a line of text, not buttons of a bar: no padding of their
+     own, so "Ändern" and "Lösen" keep the line's spacing. */
+  .purchase-source button.text {
+    min-height: 0;
+    padding: 2px 0;
   }
   .purchase-source-label {
     display: inline-flex;

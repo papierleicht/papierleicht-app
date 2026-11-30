@@ -1,10 +1,10 @@
 // Package app is the desktop application: it wires the Wails services the
 // frontend calls and opens the main window. The root package main only embeds
-// the built frontend and the product version and calls Run.
+// the built frontend and the product version and calls Run through package
+// shell, which exports Run and its options to other programs.
 package app
 
 import (
-	"io/fs"
 	"log"
 	"net/http"
 	"net/url"
@@ -16,61 +16,76 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 	"github.com/wailsapp/wails/v3/pkg/updater"
 	"github.com/wailsapp/wails/v3/pkg/updater/providers/github"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/service"
 	"papierleicht.de/e-rechnung-studio/internal/account"
-	"papierleicht.de/e-rechnung-studio/internal/model"
 	"papierleicht.de/e-rechnung-studio/internal/updatesign"
 	"papierleicht.de/e-rechnung-studio/internal/usagestats"
 )
 
-// Run starts the application with the embedded frontend build (assets, as
+// releaseRepository is the GitHub repository whose releases update the app.
+// Until 1.2 it was papierleicht/E-Rechnung-Studio; GitHub redirects that
+// name, so older versions still find these releases.
+const releaseRepository = "papierleicht/papierleicht-app"
+
+// Run starts the application with the embedded frontend build (o.Assets, as
 // main embeds frontend/dist) and the product version from version.txt.
 // It returns when the last window closed; startup errors end the process.
-func Run(assets fs.FS, version string, releaseNotes fs.FS) {
-	currentVersion = strings.TrimSpace(version)
+func Run(o Options) {
+	currentVersion = strings.TrimSpace(o.Version)
 	configureWindowInteractions()
-	dataDir, err := defaultDataDir()
+	setup, err := resolve(o)
 	if err != nil {
 		log.Fatal(err)
 	}
+	dataDir := setup.dataDir
 	// A reset that the app could not finish on the way out ends here,
 	// before anything opens the data.
 	finishResetAtStart(dataDir)
-	invoices, err := NewInvoiceService(dataDir)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer invoices.Close()
-	bankingService, err := NewBankingService(dataDir, invoices.store.DB())
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer bankingService.Close()
-	invoices.bank = bankingService.service
-	bankingService.invoices = invoices
-	mailService, err := NewMailService(dataDir, invoices)
-	if err != nil {
-		log.Fatal(err)
-	}
-	invoices.mail = mailService.mail
-	if err := restoreKeptSetup(dataDir, invoices); err != nil {
-		log.Printf("reset: restore setup: %v", err)
-	}
-	defer mailService.Close()
+	service.Version = currentVersion
+	service.AnchorPublicKey = licensePublicKey
+	service.RetiredAnchorKeys = retiredReceiptKeys
+	// The account comes before the data, so Access can use it. Creating it
+	// reads the session from the keychain and the device ID from the data
+	// folder, writing a new one after a reset; it asks the server only
+	// once the app starts its services.
 	accounts, err := NewAccountService(dataDir)
 	if err != nil {
 		log.Fatal(err)
 	}
+	invoices, editions, err := openData(dataDir, o, accountAccess{accounts.manager})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer invoices.Close()
+	bankingService, err := NewBankingService(dataDir, invoices.Store().DB())
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer bankingService.Close()
+	invoices.SetBank(bankAdapter{bankingService.service})
+	invoices.SetHost(desktopHost{})
+	bankingService.invoices = invoices
+	mailService, err := service.NewMailService(dataDir, invoices)
+	if err != nil {
+		log.Fatal(err)
+	}
+	invoices.SetMail(mailService)
+	if err := restoreKeptSetup(dataDir, invoices); err != nil {
+		log.Printf("reset: restore setup: %v", err)
+	}
+	defer mailService.Close()
 	bankingService.service.SetSubscriptionSource(accounts.manager.ProductID)
 	backups := NewBackupService(dataDir, invoices, accounts.manager, account.SystemVault{})
-	audits := NewAuditService(invoices, accounts.manager)
+	audits := service.NewAuditService(invoices, accounts.manager)
 	chats := NewChatService(accounts)
-	shopService := NewShopService(invoices)
-	migrations := NewMigrationService(invoices)
+	shopService := service.NewShopService(invoices, shopSystemVault{})
+	migrations := service.NewMigrationService(invoices)
 	defer shopService.Close()
-	updates := &UpdateService{store: invoices.store, notes: releaseNotes}
+	updates := &UpdateService{store: invoices.Store(), notes: o.ReleaseNotes}
 	setting := func(on func(model.AppSettings) bool) func() bool {
 		return func() bool {
-			v, err := invoices.store.AppSettings()
+			v, err := invoices.Store().AppSettings()
 			return err == nil && on(v)
 		}
 	}
@@ -88,6 +103,8 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 	usageService := &UsageService{recorder: usage}
 	resets := NewResetService(dataDir, invoices, accounts.manager, account.SystemVault{})
 
+	drops := newFileDrops(o.Editions, editions)
+
 	app := application.New(application.Options{
 		Name:        "papierleicht",
 		Description: "Offline electronic invoicing for German businesses",
@@ -99,13 +116,16 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 			application.NewService(accounts),
 			application.NewService(backups),
 			application.NewService(audits),
+			application.NewService(auditLifecycle(audits)),
 			application.NewService(shopService),
 			application.NewService(chats),
 			application.NewService(resets),
 			application.NewService(migrations),
 			application.NewService(usageService),
+			application.NewService(&WindowService{}),
+			application.NewService(&EditionService{editions: editions, drops: drops}),
 		},
-		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(assets)},
+		Assets: application.AssetOptions{Handler: application.AssetFileServerFS(o.Assets)},
 		Mac:    application.MacOptions{ApplicationShouldTerminateAfterLastWindowClosed: true},
 		// On macOS the process ends inside app.Run, so deferred calls in Run
 		// never run. After a reset in the app, close every file here and
@@ -125,46 +145,31 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 	})
 	// Updates come from GitHub Releases and install only with a signature
 	// that matches the public key built into the app (internal/updatesign).
-	// Until 1.2 the repository was papierleicht/E-Rechnung-Studio; GitHub
-	// redirects that name, so older versions still find these releases.
 	// The check asks papierleicht's server first, which answers with GitHub's
 	// release and counts the check by app version and system; with "Bei der
 	// Verbesserung helfen" on, it also carries marks for the first check of a
 	// day, week and month (internal/usagestats). GitHub itself is asked only
 	// when that server cannot be reached. The packages come from GitHub, on
 	// this path through a redirect of the server that counts the update.
-	const releaseRepository = "papierleicht/papierleicht-app"
-	updateKey, err := updatesign.ParsePublicKey(updatesign.PublicKey)
-	if err != nil {
-		log.Fatal(err)
-	}
-	var providers []updater.Provider
-	if server, err := url.Parse(serverURL); err == nil && server.Host != "" {
+	var server *url.URL
+	var marks http.RoundTripper
+	if u, err := url.Parse(serverURL); err == nil && u.Host != "" {
 		usageMarks = &usagestats.Transport{
-			Host:    server.Host,
+			Host:    u.Host,
 			Enabled: setting(func(v model.AppSettings) bool { return v.ImprovementStatistics }),
 			Version: currentVersion,
 			File:    filepath.Join(dataDir, usagestats.FileName),
 		}
-		viaServer, err := github.New(github.Config{
-			Repository: releaseRepository,
-			BaseURL:    server.String() + "/api/updates/github",
-			HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: usageMarks},
-		})
-		if err != nil {
-			log.Fatal(err)
-		}
-		providers = append(providers, &updatesign.Provider{Inner: viaServer, Repository: releaseRepository, BaseURL: server.String() + "/api/updates/files", Label: "papierleicht"})
+		server, marks = u, usageMarks
 	}
-	releases, err := github.New(github.Config{Repository: releaseRepository, BaseURL: updateAPIURL})
+	providers, err := updateProviders(server, setup.repository, marks)
 	if err != nil {
 		log.Fatal(err)
 	}
-	providers = append(providers, &updatesign.Provider{Inner: releases, Repository: releaseRepository, BaseURL: updateFilesURL})
 	if err = app.Updater.Init(updater.Config{
 		CurrentVersion: currentVersion,
 		Providers:      providers,
-		PublicKey:      updateKey,
+		PublicKey:      setup.updateKey,
 	}); err != nil {
 		log.Fatal(err)
 	}
@@ -198,9 +203,13 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 		}
 		switch target.ElementID {
 		case "received-file-drop":
-			app.Event.Emit("received:file-drop", readReceivedDrop(event.Context().DroppedFiles()))
+			app.Event.Emit("received:file-drop", service.ReadReceivedDrop(event.Context().DroppedFiles()))
 		case "bank-csv-drop", "bank-csv-dialog-drop":
-			app.Event.Emit("payments:csv-drop", readCSVDrop(event.Context().DroppedFiles()))
+			app.Event.Emit("payments:csv-drop", service.ReadCSVDrop(event.Context().DroppedFiles()))
+		default:
+			if drop, ok := drops.take(target.ElementID, event.Context().DroppedFiles()); ok {
+				app.Event.Emit(editionDropEvent, drop)
+			}
 		}
 	})
 	// macOS hides the traffic lights in full screen: the frontend then moves the
@@ -212,11 +221,11 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 		app.Event.Emit("window:fullscreen", false)
 	})
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !invoices.close.needsConfirmation() {
+		if !windowClose.needsConfirmation() {
 			return
 		}
 		event.Cancel()
-		if !invoices.close.beginPrompt() {
+		if !windowClose.beginPrompt() {
 			return
 		}
 
@@ -225,10 +234,10 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 			SetTitle("Ungespeicherte Änderungen").
 			SetMessage("Wenn du jetzt schließt, gehen deine ungespeicherten Änderungen verloren.")
 		cancel := dialog.AddButton("Abbrechen").OnClick(func() {
-			invoices.close.finishPrompt(false)
+			windowClose.finishPrompt(false)
 		})
 		dialog.AddButton("Änderungen verwerfen").OnClick(func() {
-			invoices.close.finishPrompt(true)
+			windowClose.finishPrompt(true)
 			go window.Close()
 		})
 		dialog.SetDefaultButton(cancel)
@@ -240,4 +249,27 @@ func Run(assets fs.FS, version string, releaseNotes fs.FS) {
 	if err = app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// updateProviders are the sources of updates in the order the updater asks
+// them: papierleicht's server, when one is set, then GitHub itself. transport
+// carries the requests to the server.
+func updateProviders(server *url.URL, repository string, transport http.RoundTripper) ([]updater.Provider, error) {
+	var providers []updater.Provider
+	if server != nil {
+		viaServer, err := github.New(github.Config{
+			Repository: repository,
+			BaseURL:    server.String() + "/api/updates/github",
+			HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: transport},
+		})
+		if err != nil {
+			return nil, err
+		}
+		providers = append(providers, &updatesign.Provider{Inner: viaServer, Repository: repository, BaseURL: server.String() + "/api/updates/files", Label: "papierleicht"})
+	}
+	releases, err := github.New(github.Config{Repository: repository, BaseURL: updateAPIURL})
+	if err != nil {
+		return nil, err
+	}
+	return append(providers, &updatesign.Provider{Inner: releases, Repository: repository, BaseURL: updateFilesURL}), nil
 }

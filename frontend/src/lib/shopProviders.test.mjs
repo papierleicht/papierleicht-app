@@ -17,6 +17,7 @@ test("all supported shops expose their own credentials and correct customer-faci
     ["gambio", "Gambio", ["username", "password"]],
     ["wix", "Wix", ["apiKey"]],
     ["prestashop", "PrestaShop", ["apiKey"]],
+    ["custom", "Eigener Shop", ["apiKey"]],
   ];
   assert.deepEqual(
     shopProviders.map((provider) => provider.id),
@@ -47,6 +48,7 @@ test("provider instructions use official HTTPS documentation and PrestaShop requ
     "developers.gambio.de",
     "dev.wix.com",
     "devdocs.prestashop-project.org",
+    "github.com",
   ];
   for (const [index, provider] of shopProviders.entries()) {
     const guide = new URL(provider.guide);

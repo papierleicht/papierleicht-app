@@ -1,6 +1,7 @@
 <script lang="ts">
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { RecurringInvoice } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import DateField from "../../components/DateField.svelte";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { RecurringInvoice } from "../../../bindings/papierleicht.de/core/model/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
@@ -61,19 +62,9 @@
       >Rhythmus<select bind:value={plan.interval}
         >{#each recurringIntervals as [value, label]}<option {value}>{label}</option>{/each}</select
       ></label
-    ><label>Nächste Rechnung am<input type="date" required bind:value={plan.nextDate} /></label
-    ><label
-      >Leistungszeitraum beginnt am<input
-        type="date"
-        required
-        bind:value={plan.periodStart}
-      /></label
-    ><label
-      >Letzte Rechnung spätestens am (optional)<input
-        type="date"
-        bind:value={plan.endDate}
-      /></label
-    >
+    ><label>Nächste Rechnung am<DateField required bind:value={plan.nextDate} /></label><label
+      >Leistungszeitraum beginnt am<DateField required bind:value={plan.periodStart} /></label
+    ><label>Letzte Rechnung spätestens am (optional)<DateField bind:value={plan.endDate} /></label>
   </div>
   <p class="recurring-summary">
     Rechnung an <strong>{plan.template.customer.name}</strong>{plan.gross

@@ -97,6 +97,14 @@ export const shopProviders: readonly ShopProvider[] = [
       "order_slip",
     ],
   },
+  {
+    id: "custom",
+    label: "Eigener Shop",
+    guide: "https://github.com/papierleicht/papierleicht-app/blob/main/docs/shop-schnittstelle.md",
+    setup:
+      "Für selbst gebaute Shops mit der papierleicht-Shop-Schnittstelle. Trag die Adresse der Schnittstelle ein, z. B. https://mein-shop.de/api/papierleicht, und einen API-Schlüssel aus der Verwaltung des Shops. Darf der Schlüssel Rechnungen hochladen, schickt papierleicht jede festgeschriebene Rechnung an den Shop zurück.",
+    fields: [{ key: "apiKey", label: "API-Schlüssel" }],
+  },
 ];
 
 export const shopifyClientFields: readonly ShopCredentialField[] = [

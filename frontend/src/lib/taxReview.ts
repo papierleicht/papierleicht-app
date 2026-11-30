@@ -1,4 +1,4 @@
-import type { InvoiceDraft } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { InvoiceDraft } from "../../bindings/papierleicht.de/core/model/models";
 import { taxChoices, taxReasons } from "./tax.ts";
 
 export function taxReviewItems(draft: InvoiceDraft) {

@@ -1,10 +1,10 @@
-import * as Native from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/shopservice";
+import * as Native from "../../bindings/papierleicht.de/core/service/shopservice";
 import type {
   Connection,
   Credentials,
   Order,
   Overview,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/shops/models";
+} from "../../bindings/papierleicht.de/core/shops/models";
 
 export type ShopConnection = Connection;
 export type ShopCredentials = Credentials;

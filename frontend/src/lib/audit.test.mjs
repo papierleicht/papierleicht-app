@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { auditActionLabel, defaultAuditPeriod, filterRows, sortRows } from "./audit.ts";
+import {
+  auditActionLabel,
+  defaultAuditPeriod,
+  filterRows,
+  onlySignatures,
+  problemGroups,
+  problemMail,
+  sortRows,
+} from "./audit.ts";
 
 test("names log actions and keeps unknown ones readable", () => {
   assert.equal(auditActionLabel("cancelled"), "Storniert");
@@ -42,4 +50,44 @@ test("sorts numbers by value, dates by day and text by the alphabet", () => {
     ["Apfel", "Öl", "Zange"],
   );
   assert.equal(rows[0][0], "9,50", "the original order stays untouched");
+});
+
+const signature = {
+  kind: "signature",
+  label: "Nachweis vom 02.11.2026",
+  message: "Nicht bestätigt.",
+};
+const data = { kind: "data", label: "Beleg B-2026-0001 Muster GmbH", message: "Weicht ab." };
+
+test("groups problems, the serious ones first, each with a way on", () => {
+  const groups = problemGroups([
+    signature,
+    data,
+    { ...signature, label: "Nachweis vom 03.11.2026" },
+  ]);
+  assert.deepEqual(
+    groups.map((g) => [g.kind, g.items.length]),
+    [
+      ["data", 1],
+      ["signature", 2],
+    ],
+  );
+  for (const kind of ["log", "receipt", "data", "file", "signature", "neu"]) {
+    const [group] = problemGroups([{ ...data, kind }]);
+    assert.ok(group.title && group.meaning && group.steps.length, kind);
+  }
+  assert.deepEqual(problemGroups([]), []);
+});
+
+test("only unconfirmed receipts say nothing against the data", () => {
+  assert.equal(onlySignatures([signature]), true);
+  assert.equal(onlySignatures([signature, data]), false);
+  assert.equal(onlySignatures([]), false);
+});
+
+test("the support mail carries no names", () => {
+  const mail = problemMail([data, signature], { version: "1.4.0", system: "Mac", entries: 23 });
+  assert.ok(!mail.body.includes("Muster"));
+  assert.match(mail.body, /Daten weichen vom Protokoll ab: 1/);
+  assert.match(mail.body, /App-Version: 1\.4\.0/);
 });

@@ -4,10 +4,11 @@ import type {
   InvoiceDraft,
   Quote,
   QuoteSummary,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
 import { clone, defaultProfile, dueAfter, fillElectronicAddress, newLine } from "./invoiceDraft.ts";
 import { companyTaxTreatment, initializePositionTaxes, invoiceTaxDefaults } from "./tax.ts";
 import { invoiceFormats } from "./formats.ts";
+import { withoutModuleLinks } from "./links.ts";
 
 /** Quotes stay valid for 30 days unless the user chooses another date. */
 export const DEFAULT_QUOTE_DAYS = 30;
@@ -71,12 +72,15 @@ export function newQuote(
   };
 }
 
-/** A new quote with the customer and positions of an earlier one, dated today. */
+/**
+ * A new quote with the customer and positions of an earlier one, dated today.
+ * The links of modules stay with the earlier quote.
+ */
 export function quoteFromTemplate(
   source: Quote,
   today = new Date().toLocaleDateString("sv-SE"),
 ): Quote {
-  const document = clone(source.document);
+  const document = withoutModuleLinks(clone(source.document));
   document.id = "";
   document.number = "";
   document.status = "draft";

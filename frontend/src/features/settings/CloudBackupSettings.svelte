@@ -8,7 +8,7 @@
     RestorePreview,
   } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   import type { BackupVersion } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/account/models";
-  import type { BackupEvent } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  import type { BackupEvent } from "../../../bindings/papierleicht.de/core/store/models";
   import { accountErrorMessage, formatBackupSize, formatPlanDate } from "../../lib/planStatus";
   import { cached, remember } from "../../lib/cache";
   import {

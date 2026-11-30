@@ -1,7 +1,4 @@
-import type {
-  Reminder,
-  ReminderProposal,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+import type { Reminder, ReminderProposal } from "../../bindings/papierleicht.de/core/store/models";
 import { dateLabel } from "./format.ts";
 import { paymentMoney } from "./paymentWorkflow.ts";
 
@@ -39,6 +36,13 @@ export function reminderTiming(p: ReminderProposal): string {
     return "Alle Erinnerungsstufen sind erstellt. Alles Weitere musst du selbst prüfen und veranlassen.";
   if (p.due) return `${p.title} empfohlen`;
   return p.nextDate ? `${p.title} empfohlen ab ${dateLabel(p.nextDate)}` : "";
+}
+
+/** Offered in the invoice's top row: overdue, unless the last one still runs. */
+export function offersReminder(
+  p: Pick<ReminderProposal, "eligible" | "complete" | "due" | "level">,
+): boolean {
+  return p.eligible && !p.complete && (p.due || p.level === 1);
 }
 
 export function hasHintAmounts(p: Pick<ReminderProposal, "fee" | "interest">): boolean {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import type { Product } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Product } from "../../../bindings/papierleicht.de/core/model/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import Icon from "../../components/Icon.svelte";
   import { invoiceUnits } from "../../lib/invoiceDraft";

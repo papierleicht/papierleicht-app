@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { InvoiceSummary } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { InvoiceSummary } from "../../../bindings/papierleicht.de/core/model/models";
   import PaymentStatus from "../payments/PaymentStatus.svelte";
-  import type { PaymentBalance } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  import type { PaymentBalance } from "../../../bindings/papierleicht.de/core/store/models";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel, statusLabel } from "../../lib/format";
   let {
@@ -39,7 +39,10 @@
             : "Rechnung öffnen")}
     >
       <span class="invoice-entry-title">
-        <strong>{invoice.number || "Entwurf"}</strong>
+        <!-- A draft has no number yet; it gets one when it is issued. -->
+        <strong class:entry-draft={invoice.status === "draft"}
+          >{invoice.status === "draft" ? "Entwurf" : invoice.number}</strong
+        >
         <small
           ><span class="entry-customer" title={invoice.customerName || undefined}
             >{invoice.customerName || "Ohne Kunde"}</span

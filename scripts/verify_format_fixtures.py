@@ -3,7 +3,7 @@
 XRechnung fixtures are checked against the real KoSIT validator by scripts/kosit_parity.py.
 
 Requires Java, Saxon HE jar and Python lxml. This is an offline QA tool only.
-Generate fixtures with E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/e-rechnung-studio-format-qa go test ./internal/app
+Generate fixtures with E_RECHNUNG_STUDIO_FORMAT_TEST_OUTPUT=/tmp/e-rechnung-studio-format-qa go -C core test ./service
   -run 'TestSupportedFormats|TestProfileSpecificFailures|TestBasicDetailsAndImmutablePresentation' -count=1
 Run: python3 scripts/verify_format_fixtures.py /tmp/e-rechnung-studio-format-qa /path/to/Saxon-HE.jar
 """

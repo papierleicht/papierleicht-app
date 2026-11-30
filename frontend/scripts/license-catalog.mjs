@@ -5,12 +5,16 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const entries = [{
-  name: "papierleicht",
-  version: "",
-  group: "Anwendung",
-  text: "Copyright 2026 papierleicht.\n\nApplies to the original application code. Third-party components retain their respective licenses.\n\n" + readFileSync(resolve(root, "LICENSE"), "utf8"),
-}];
+const entries = [
+  {
+    name: "papierleicht",
+    version: "",
+    group: "Anwendung",
+    text:
+      "Copyright 2026 papierleicht.\n\nApplies to the original application code. Third-party components retain their respective licenses.\n\n" +
+      readFileSync(resolve(root, "LICENSE"), "utf8"),
+  },
+];
 function collect(name, version, group, dir) {
   const files = readdirSync(dir, { withFileTypes: true })
     .filter(
@@ -46,7 +50,7 @@ collect(
   "papierleicht Rechnungskern (speedata/einvoice-Ableitung)",
   "Basis 4042b0c17014239cb9da1e1042f5b9951dc1d49a, lokal weiterentwickelt",
   "Go-Komponenten",
-  resolve(root, "internal/einvoice"),
+  resolve(root, "core/einvoice"),
 );
 const goRoot = execFileSync("go", ["env", "GOROOT"], { encoding: "utf8" }).trim();
 collect(
@@ -57,7 +61,8 @@ collect(
 );
 const modules = execFileSync("go", ["list", "-m", "-json", "all"], { cwd: root, encoding: "utf8" });
 for (const module of JSON.parse(`[${modules.trim().replace(/}\s*\{/g, "},{")}]`)) {
-  if (module.Main) continue;
+  // The shared core is the application's own code, covered by its first entry.
+  if (module.Main || module.Path === "papierleicht.de/core") continue;
   const dir = module.Replace?.Dir ?? module.Dir;
   if (dir && existsSync(dir))
     collect(module.Path, module.Version ?? "lokal", "Go-Komponenten", dir);

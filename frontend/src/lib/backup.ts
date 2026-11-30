@@ -4,6 +4,11 @@ interface RestoreImpactLike {
   invoices?: string[] | null;
   received: number;
   expenses: number;
+  /** Modules whose data the backup's replaces. */
+  modules?: string[] | null;
+  /** Modules with data now and none in the backup. */
+  modulesMissing?: string[] | null;
+  incomes?: number;
 }
 
 interface ProgressLike {
@@ -26,8 +31,26 @@ function plural(count: number, one: string, many: string) {
   return `${count.toLocaleString("de-DE")} ${count === 1 ? one : many}`;
 }
 
-/** Names what a restore removes; empty if the backup contains everything. */
+function moduleNames(names: string[]) {
+  const quoted = names.map((name) => `„${name}“`);
+  const list =
+    quoted.length > 1 ? `${quoted.slice(0, -1).join(", ")} und ${quoted.at(-1)}` : quoted[0];
+  return `${names.length === 1 ? "des Moduls" : "der Module"} ${list}`;
+}
+
+/**
+ * Names what a restore removes and which modules' data it replaces; empty if
+ * the backup contains everything and no module is involved.
+ */
 export function restoreLoss(impact: RestoreImpactLike): string {
+  const loss = restoreRemoves(impact);
+  const replaced = impact.modules ?? [];
+  if (!replaced.length) return loss;
+  const sentence = `Die Daten ${moduleNames(replaced)} werden durch den Stand der Sicherung ersetzt.`;
+  return loss ? `${loss} ${sentence}` : sentence;
+}
+
+function restoreRemoves(impact: RestoreImpactLike): string {
   const invoices = impact.invoices ?? [];
   const parts: string[] = [];
   if (invoices.length) {
@@ -42,6 +65,13 @@ export function restoreLoss(impact: RestoreImpactLike): string {
   }
   if (impact.expenses) {
     parts.push(plural(impact.expenses, "erfasste Ausgabe", "erfasste Ausgaben"));
+  }
+  if (impact.incomes) {
+    parts.push(plural(impact.incomes, "erfasste Einnahme", "erfasste Einnahmen"));
+  }
+  const missing = impact.modulesMissing ?? [];
+  if (missing.length) {
+    parts.push(`die Daten ${moduleNames(missing)}`);
   }
   if (!parts.length) return "";
   return `Diese Sicherung enthält nicht: ${parts.join(", ")}. Sie verschwinden damit aus der App und bleiben nur in der automatischen Sicherung des jetzigen Stands erhalten.`;

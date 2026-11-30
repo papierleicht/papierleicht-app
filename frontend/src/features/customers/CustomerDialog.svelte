@@ -1,7 +1,7 @@
 <script lang="ts">
   import SettingSection from "../../components/SettingSection.svelte";
   import { onDestroy, untrack } from "svelte";
-  import type { Customer } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Customer } from "../../../bindings/papierleicht.de/core/model/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import ElectronicAddress from "../../components/ElectronicAddress.svelte";
   import Icon from "../../components/Icon.svelte";

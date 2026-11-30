@@ -28,7 +28,9 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
   - package-ecosystem: gomod
-    directory: /
+    # The app and its shared core module update together, so both keep the
+    # same versions of the libraries they share.
+    directories: ["/", "/core"]
     schedule:
       interval: weekly
       day: monday

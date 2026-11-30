@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"papierleicht.de/core/service"
 	"papierleicht.de/e-rechnung-studio/internal/account"
 )
 
@@ -23,6 +24,24 @@ var (
 	licensePublicKey = "0Od8KCXXUFIPGLvAHELFRZmXrsFWFRul8irS3g4HAgQ="
 	accountManageURL = "https://papierleicht.de/konto"
 )
+
+// retiredReceiptKeys are the former public keys of the account server. When
+// the signing key is replaced, the old one goes here with the time of the
+// change; otherwise every receipt signed before looks forged. A key listed
+// here confirms nothing any more, because it may have become known.
+var retiredReceiptKeys = []service.RetiredAnchorKey{
+	{Key: "sx8mbOy+lb4hsXX7n45agOuwtt2ZuB1ZW/TpLR8UjSU=", Until: time.Date(2026, 11, 9, 0, 0, 0, 0, time.UTC)},
+}
+
+func retiredKeys() []account.RetiredKey {
+	var out []account.RetiredKey
+	for _, k := range retiredReceiptKeys {
+		if raw, err := base64.StdEncoding.DecodeString(k.Key); err == nil && len(raw) == ed25519.PublicKeySize {
+			out = append(out, account.RetiredKey{Key: raw, Until: k.Until})
+		}
+	}
+	return out
+}
 
 // Development overrides. The public key can only be overridden when the
 // build embeds none, so a release cannot be pointed at a self-signed key.
@@ -70,15 +89,33 @@ func deviceName() string {
 
 func NewAccountService(dataDir string) (*AccountService, error) {
 	server, key, manage := accountConfig()
-	m, err := account.New(account.Config{ServerURL: server, PublicKey: key, ManageURL: manage, DeviceName: deviceName(), DataDir: dataDir})
+	m, err := account.New(account.Config{ServerURL: server, PublicKey: key, RetiredKeys: retiredKeys(), ManageURL: manage, DeviceName: deviceName(), DataDir: dataDir})
 	if err != nil {
 		return nil, err
 	}
 	return &AccountService{manager: m, stop: make(chan struct{})}, nil
 }
 
+// accountTimeout bounds every request to the account server.
+const accountTimeout = 30 * time.Second
+
 func accountContext() (context.Context, context.CancelFunc) {
-	return context.WithTimeout(context.Background(), 30*time.Second)
+	return context.WithTimeout(context.Background(), accountTimeout)
+}
+
+// accountAccess is the Account a program gets: the manager's calls for its
+// own requests, with the timeout of the app's.
+type accountAccess struct{ m *account.Manager }
+
+func (a accountAccess) DeviceID() string             { return a.m.DeviceID() }
+func (a accountAccess) DeviceName() string           { return a.m.DeviceName() }
+func (a accountAccess) PublicKey() ed25519.PublicKey { return a.m.PublicKey() }
+func (a accountAccess) SignedIn() bool               { return a.m.SignedIn() }
+
+func (a accountAccess) Call(ctx context.Context, method, path string, in, out any) error {
+	ctx, cancel := context.WithTimeout(ctx, accountTimeout)
+	defer cancel()
+	return a.m.Call(ctx, method, path, in, out)
 }
 
 //wails:ignore

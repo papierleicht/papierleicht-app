@@ -2,7 +2,6 @@ package app
 
 import (
 	"archive/zip"
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +9,7 @@ import (
 	"path"
 	"strings"
 
+	"papierleicht.de/core/service"
 	"papierleicht.de/e-rechnung-studio/internal/cloudbackup"
 )
 
@@ -39,22 +39,6 @@ Wiederherstellen: papierleicht öffnen, Einstellungen, Datensicherung,
 Diese Datei ist nicht verschlüsselt. Bewahre sie so sicher auf wie deine Belege.
 Passwörter, Bank-PIN und Schlüssel sind nicht enthalten.
 `
-
-func documentExtension(data []byte) string {
-	switch trimmed := bytes.TrimLeft(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), " \t\r\n"); {
-	case bytes.HasPrefix(data, []byte("%PDF")):
-		return ".pdf"
-	case bytes.HasPrefix(data, []byte("\xff\xd8\xff")):
-		return ".jpg"
-	case bytes.HasPrefix(data, []byte("\x89PNG")):
-		return ".png"
-	case len(data) > 12 && string(data[4:8]) == "ftyp":
-		return ".heic"
-	case bytes.HasPrefix(trimmed, []byte("<")):
-		return ".xml"
-	}
-	return ""
-}
 
 // writeArchive replaces path only after the archive is complete.
 func writeArchive(target string, document []byte, refs []cloudbackup.Ref, read func(cloudbackup.Ref) ([]byte, error), progress func(done int, bytes int64)) (err error) {
@@ -86,7 +70,7 @@ func writeArchive(target string, document []byte, refs []cloudbackup.Ref, read f
 			return err
 		}
 		// Originals are compressed already, or must stay byte-exact to the eye.
-		w, err := zw.CreateHeader(&zip.FileHeader{Name: archiveFolder + ref.Sum + documentExtension(data), Method: zip.Store})
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: archiveFolder + ref.Sum + service.DocumentExtension(data), Method: zip.Store})
 		if err != nil {
 			return err
 		}

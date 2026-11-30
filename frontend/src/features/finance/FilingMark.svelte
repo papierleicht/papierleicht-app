@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { VATFiling } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  import DateField from "../../components/DateField.svelte";
+  import type { VATFiling } from "../../../bindings/papierleicht.de/core/store/models";
   import { dateLabel, localToday } from "../../lib/format";
 
   let {
@@ -31,8 +32,7 @@
     <button class="text" onclick={onunmark}>Vermerk „übermittelt“ entfernen</button>
   {:else}
     <label
-      >{changed ? "Berichtigung übermittelt am" : "Übermittelt am"}<input
-        type="date"
+      >{changed ? "Berichtigung übermittelt am" : "Übermittelt am"}<DateField
         bind:value={filedOn}
         max={today}
       /></label

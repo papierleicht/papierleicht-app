@@ -5,6 +5,7 @@ import {
   reminderBasisLine,
   reminderChannelLabel,
   reminderHistoryLine,
+  offersReminder,
   reminderTiming,
 } from "./reminders.ts";
 
@@ -56,4 +57,13 @@ test("history line shows level, date, amount and channel", () => {
 test("hint amounts are only flagged when positive", () => {
   assert.equal(hasHintAmounts(proposal), false);
   assert.equal(hasHintAmounts({ fee: "5.00", interest: "0.00" }), true);
+});
+
+test("offers a reminder in the top row unless the last one still runs", () => {
+  const first = { eligible: true, complete: false, due: false, level: 1 };
+  assert.equal(offersReminder(first), true);
+  assert.equal(offersReminder({ ...first, eligible: false }), false);
+  assert.equal(offersReminder({ ...first, level: 2 }), false);
+  assert.equal(offersReminder({ ...first, level: 2, due: true }), true);
+  assert.equal(offersReminder({ ...first, level: 3, due: true, complete: true }), false);
 });

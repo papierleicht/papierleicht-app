@@ -4,7 +4,8 @@ import type {
   InvoiceLine,
   InvoiceDraft,
   Product,
-} from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+} from "../../bindings/papierleicht.de/core/model/models";
+import { withoutModuleLinks } from "./links.ts";
 
 export const DEFAULT_PAYMENT_DAYS = 14;
 export const invoiceUnits = [
@@ -112,12 +113,17 @@ export function paymentDaysBetween(issueDate: string, dueDate: string): number |
   return Number.isInteger(days) && days >= 0 ? days : undefined;
 }
 
-/** Reuse invoice content without carrying over its identity or accounting history. */
+/**
+ * Reuse invoice content without carrying over its identity or accounting
+ * history. The links of modules stay with the source; purchase prices and
+ * their receipts come along as before, and the receipt list warns when one
+ * is used twice.
+ */
 export function invoiceFromTemplate(
   source: InvoiceDraft,
   today = new Date().toLocaleDateString("sv-SE"),
 ): InvoiceDraft {
-  const draft = clone(source);
+  const draft = withoutModuleLinks(clone(source));
   draft.id = "";
   draft.number = "";
   draft.automaticNumber = true;

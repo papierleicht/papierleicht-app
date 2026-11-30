@@ -1,10 +1,7 @@
 <script lang="ts">
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
   import { tick } from "svelte";
-  import type {
-    Company,
-    AppSettings,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { Company, AppSettings } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
     InstallLocation,
     UpdateStatus,
@@ -27,6 +24,7 @@
   import PlusHint from "../../components/PlusHint.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
   import { optionalSections, sectionVisible } from "../../lib/menuSections";
+  import Slot from "../../editions/Slot.svelte";
   let aboutOpen = $state(false);
   let resetOpen = $state(false);
   const tabs = [
@@ -56,6 +54,7 @@
     onopenupdate = () => {},
     installLocation = { canUpdate: true, targetExists: false },
     onmoveapp = () => {},
+    version = "",
   }: {
     company: Company;
     settings: AppSettings;
@@ -80,6 +79,8 @@
     /** Where the app runs; updates fail when it cannot replace itself there. */
     installLocation?: InstallLocation;
     onmoveapp?: () => void;
+    /** The running version, named in a mail to the support. */
+    version?: string;
   } = $props();
   let updateCheck = $state<{
     state: "idle" | "checking" | "done" | "error";
@@ -254,6 +255,7 @@
           {/each}
         </div>
       </section>
+      <Slot name="settings.section" />
       <NewsletterSignup email={company.email} source="app-settings" />
       <div class="backup">
         <div>
@@ -468,7 +470,15 @@
     tabindex="0"
     hidden={activeTab !== "audit"}
   >
-    {#if activeTab === "audit"}<AuditSettings onplan={() => (activeTab = "account")} />{/if}
+    {#if activeTab === "audit"}<AuditSettings
+        onplan={() => (activeTab = "account")}
+        {version}
+        {exportBackup}
+        onupdate={() => {
+          activeTab = "general";
+          void runUpdateCheck();
+        }}
+      />{/if}
   </div>
   <div
     id="settings-panel-account"

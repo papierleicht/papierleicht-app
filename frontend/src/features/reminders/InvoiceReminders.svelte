@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { Dialogs } from "@wailsio/runtime";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { InvoiceReminderState } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { InvoiceReminderState } from "../../../bindings/papierleicht.de/core/service/models";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import { serviceErrorMessage } from "../../lib/errors";
   import { dateLabel } from "../../lib/format";
-  import { waitForFileDialog } from "../../lib/fileDialog";
+  import { chooseReminderPath, saveReminderPDF } from "../../lib/reminderPdf";
   import DocumentMailButton from "../invoices/DocumentMailButton.svelte";
+  import Notice from "../../components/Notice.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import {
     hasHintAmounts,
@@ -22,6 +22,7 @@
     revision = 0,
     onbusychange = (_busy: boolean) => {},
     onmailsettings = () => {},
+    onrecorded = () => {},
   }: {
     invoiceID: string;
     /** No delivery or sent note exists for this invoice yet. */
@@ -30,6 +31,8 @@
     revision?: number;
     onbusychange?: (busy: boolean) => void;
     onmailsettings?: () => void;
+    /** A reminder was sent or saved here. */
+    onrecorded?: () => void;
   } = $props();
 
   let info = $state<InvoiceReminderState | null>(null),
@@ -46,7 +49,7 @@
     if (!proposal) return "";
     const p = proposal;
     const extra = hasHintAmounts(p)
-      ? ` (inkl. ${money(p.fee, p.currency)} Mahngebühr und ${money(p.interest, p.currency)} Verzugszinsen als Hinweisbetrag)`
+      ? ` (inkl. ${money(p.fee, p.currency)} Mahngebühr und ${money(p.interest, p.currency)} Verzugszinsen als Hinweisbetrag aus deinen Einstellungen, keine Rechtsberatung)`
       : "";
     return `Zu zahlen: ${money(p.total, p.currency)} bis ${dateLabel(p.paymentDue)}${extra}.`;
   });
@@ -97,34 +100,30 @@
       if (!disposed) onbusychange(false);
     }
   }
-  function choosePath(title: string, filename: string) {
-    return waitForFileDialog(
-      () =>
-        Dialogs.SaveFile({
-          Title: title,
-          Filename: filename,
-          CanCreateDirectories: true,
-          Filters: [{ DisplayName: "PDF", Pattern: "*.pdf" }],
-        }),
-      dialogs.signal,
-    );
-  }
-  function suggestedName() {
-    const title = proposal?.title && level === proposal.level ? proposal.title : `Stufe ${level}`;
-    return `${title}-${proposal?.number || "Rechnung"}.pdf`.replace(/[^\p{L}\p{N}.-]+/gu, "-");
-  }
   async function create() {
     await perform(async () => {
-      const path = await choosePath("Erinnerung als PDF speichern", suggestedName());
-      if (!path) return;
-      const recorded = await API.ExportReminderPDF(invoiceID, level, path);
-      notice = `${recorded.title} ist gespeichert und in der Mahnhistorie eingetragen: ${path}`;
-      await load(invoiceID);
+      const title = proposal?.title && level === proposal.level ? proposal.title : `Stufe ${level}`;
+      const saved = await saveReminderPDF(
+        invoiceID,
+        level,
+        `${title}-${proposal?.number || "Rechnung"}`,
+        dialogs.signal,
+      );
+      if (saved) await recorded(saved);
     });
+  }
+  async function recorded(message: string) {
+    onrecorded();
+    await load(invoiceID);
+    notice = message;
   }
   async function exportAgain(id: string, name: string) {
     await perform(async () => {
-      const path = await choosePath("Erinnerung erneut speichern", name || "Erinnerung.pdf");
+      const path = await chooseReminderPath(
+        "Erinnerung erneut speichern",
+        name || "Erinnerung.pdf",
+        dialogs.signal,
+      );
       if (!path) return;
       await API.ExportStoredReminderPDF(id, path);
       notice = `Die unveränderte Kopie ist gespeichert: ${path}`;
@@ -133,7 +132,7 @@
 </script>
 
 {#if proposal && (proposal.eligible || history.length)}
-  <section class="invoice-reminders" aria-labelledby="reminders-title">
+  <section class="sheet-card invoice-reminders" aria-labelledby="reminders-title">
     <div class="heading">
       <h3 id="reminders-title">Zahlungserinnerung</h3>
       {#if proposal.eligible}<span class="state" class:due={proposal.due}
@@ -144,10 +143,12 @@
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if proposal.eligible}
       <p>{reminderBasisLine(proposal)}</p>
-      {#if unsent}<p class="unsent-hint" role="note">
-          Diese Rechnung gilt laut App noch nicht als versendet. Dein Kunde kennt sie womöglich
-          nicht. Per E-Mail hängt die App sie der Erinnerung an.
-        </p>{/if}
+      {#if unsent}<Notice tone="warning" role="note"
+          ><p>
+            Die Rechnung ist nicht als verschickt vermerkt. Per E-Mail geht sie mit der Erinnerung
+            raus.
+          </p></Notice
+        >{/if}
       <div class="create">
         <label
           >Stufe<select bind:value={level} disabled={busy}>
@@ -156,19 +157,18 @@
             <option value={3}>2. Mahnung</option>
           </select></label
         >
-        <button class="primary" disabled={busy} onclick={create}>Erinnerung erstellen</button>
         <DocumentMailButton
           documentType="reminder"
           documentId={invoiceID}
           {level}
           {busy}
-          onsent={(message) => {
-            notice = `${message}. Die Mahnhistorie ist aktualisiert.`;
-            void load(invoiceID);
-          }}
+          primary={proposal.due}
+          onsent={(message) => void recorded(`${message}. Die Mahnhistorie ist aktualisiert.`)}
           onerror={(message) => (error = message)}
           onsettings={onmailsettings}
+          onpdf={create}
         />
+        <button class="secondary" disabled={busy} onclick={create}>Als PDF speichern</button>
       </div>
       <PlusHint
         id="reminder-bank-sync"
@@ -176,9 +176,7 @@
         text="Mit Plus siehst du nach einem Bankabruf neue Zahlungseingänge, bevor du eine Erinnerung verschickst."
       />
       {#if level === proposal.level}
-        <p class="hint">
-          {payLine}
-        </p>
+        <p class="hint">{payLine}</p>
         <details class="link-toggle">
           <summary>Text ansehen</summary>
           <p class="subject">{info?.subject}</p>
@@ -187,12 +185,6 @@
       {:else}
         <p class="hint">Die Erinnerung nutzt Text, Frist und Gebühr der gewählten Stufe.</p>
       {/if}
-      <p class="hint">
-        „Erinnerung erstellen“ speichert die PDF und trägt sie als „manuell exportiert“ in die
-        Mahnhistorie ein. „Per E-Mail senden“ verschickt sie über dein E-Mail-Konto und trägt den
-        Versand ein. Gebühren und Zinsen sind Hinweisbeträge aus deinen Einstellungen, keine
-        Rechtsberatung.
-      </p>
     {:else}
       <p class="hint">{proposal.reason}</p>
     {/if}
@@ -214,16 +206,18 @@
 {/if}
 
 <style>
-  .unsent-hint {
-    color: var(--theme-warning-text);
-    font-size: 13px;
-  }
   .invoice-reminders {
-    padding: 20px;
-    margin: 20px 0;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    background: var(--theme-surface);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .invoice-reminders > :is(p, details) {
+    margin: 0;
+  }
+  .invoice-reminders > :global(.plus-hint) {
+    margin: 0;
   }
   /* The timing note can carry a long reminder title: it wraps below the
      heading instead of squeezing it. */
@@ -238,10 +232,9 @@
   }
   h3,
   h4 {
-    margin: 0 0 10px;
-  }
-  h4 {
-    margin-top: 18px;
+    margin: 0;
+    font-size: var(--ui-subsection-title-size);
+    font-weight: 600;
   }
   .state {
     min-width: 0;
@@ -269,9 +262,6 @@
     font-size: 12px;
     line-height: 1.5;
   }
-  details {
-    margin: 10px 0;
-  }
   summary {
     cursor: pointer;
     font-size: 13px;
@@ -286,19 +276,26 @@
   }
   ul {
     margin: 0;
-    padding-left: 20px;
+    padding: 0;
+    list-style: none;
   }
   li {
-    padding: 6px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--theme-border);
     overflow-wrap: anywhere;
+  }
+  li span {
+    min-width: 0;
   }
   [role="status"],
   .error,
   .letter {
     overflow-wrap: anywhere;
-  }
-  li button {
-    margin-left: 8px;
   }
   .error {
     color: var(--theme-error-text);

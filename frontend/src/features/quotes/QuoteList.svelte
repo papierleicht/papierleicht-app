@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { QuoteSummary } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { QuoteSummary } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { quoteBadgeClass, quoteStatusLabel } from "../../lib/quotes";
@@ -33,14 +33,16 @@
           : "Angebot öffnen"}
     >
       <span class="invoice-entry-title">
-        <strong>{quote.status === "draft" ? "Entwurf" : quote.number}</strong>
+        <strong class:entry-draft={quote.status === "draft"}
+          >{quote.status === "draft" ? "Entwurf" : quote.number}</strong
+        >
         <small
           ><span class="entry-customer" title={quote.customerName || undefined}
             >{quote.customerName || "Ohne Kunde"}</span
           >
           · gültig bis {dateLabel(quote.validUntil)}{#if quote.mailedAt}{" · "}versendet
             {dateLabel(quote.mailedAt.slice(0, 10))}{/if}{#if quote.invoiceNumber}{" · "}Rechnung
-            {quote.invoiceNumber}{/if}{#if currentId && quote.id === currentId}{" · "}<span
+            {quote.invoiceNumber}{:else if quote.invoiceId}{" · "}Rechnungsentwurf{/if}{#if currentId && quote.id === currentId}{" · "}<span
               class="entry-current">Geöffnet</span
             >{/if}</small
         >

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	pdf "github.com/speedata/pdfdisassembler"
-	"papierleicht.de/e-rechnung-studio/internal/model"
+	"papierleicht.de/core/model"
 )
 
 func TestGeneratePDFWithValidatedInvoiceAttachment(t *testing.T) {

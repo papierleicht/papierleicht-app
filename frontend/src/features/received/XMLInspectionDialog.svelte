@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { ImportInspection } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  import type { ImportInspection } from "../../../bindings/papierleicht.de/core/model/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import InputTaxNotice from "../../components/InputTaxNotice.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";

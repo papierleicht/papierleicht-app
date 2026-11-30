@@ -91,8 +91,11 @@
 .empty-list {
   padding: 16px 0;
 }
-.guidance-report {
+.invoice-completion > .guidance-report {
   margin: 0 24px 16px;
+}
+.guidance-report {
+  margin: 0;
   border: 1px solid var(--report-border);
   border-radius: 9px;
   background: var(--report-bg);
@@ -843,6 +846,33 @@
   box-shadow: 0 3px 14px var(--theme-shadow);
 }
 
+.issued-completion {
+  max-width: var(--document-width);
+  margin: 16px auto 24px;
+}
+.issued-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.issued-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.issued-heading :is(h2, p) {
+  margin: 0;
+}
+.issued-heading p {
+  margin-top: 4px;
+  color: var(--theme-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.issued-completion > :is(.shop-notice, .correction-reference) {
+  border-radius: 10px;
+}
 .completion-heading {
   display: flex;
   align-items: flex-start;
@@ -1276,15 +1306,13 @@
 .issued-downloads {
   display: grid;
   gap: 16px;
-  padding: 0 24px 20px;
 }
 .issued-downloads h3 {
   margin: 0 0 6px;
   color: var(--theme-text);
   font-size: 14px;
 }
-.issued-downloads p,
-.issued-validation p {
+.issued-downloads p {
   margin: 0;
   color: var(--theme-muted);
   font-size: 12px;
@@ -1309,12 +1337,6 @@
 }
 .sent-mark button {
   flex-shrink: 0;
-}
-.issued-validation {
-  margin: 0 24px 20px;
-}
-.issued-validation p {
-  margin-top: 8px;
 }
 .issued-payment {
   display: flex;

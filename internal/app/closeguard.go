@@ -1,6 +1,10 @@
 package app
 
-import "sync/atomic"
+import (
+	"os"
+	"path/filepath"
+	"sync/atomic"
+)
 
 // closeGuard mirrors the frontend's unsaved state for native window-close events.
 // The prompt flag prevents repeated close clicks from opening multiple dialogs.
@@ -26,4 +30,24 @@ func (g *closeGuard) finishPrompt(discard bool) {
 		g.dirty.Store(false)
 	}
 	g.promptOpen.Store(false)
+}
+
+// windowClose guards the one main window.
+var windowClose closeGuard
+
+// WindowService tells the window what the editor still holds.
+type WindowService struct{}
+
+// SetUnsavedChanges keeps native window-close handling in sync with the editor.
+func (WindowService) SetUnsavedChanges(dirty bool) { windowClose.setDirty(dirty) }
+
+func defaultDataDir() (string, error) {
+	if root := os.Getenv("E_RECHNUNG_STUDIO_DATA_DIR"); root != "" {
+		return root, nil
+	}
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "ERechnungStudio"), nil
 }

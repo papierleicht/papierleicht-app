@@ -1,4 +1,4 @@
-import type { Company } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+import type { Company } from "../../bindings/papierleicht.de/core/model/models";
 import { companyTaxTreatment, chooseCompanyTaxStatus } from "./tax.ts";
 
 export function setupMissing(company: Company): { step: number; message: string }[] {

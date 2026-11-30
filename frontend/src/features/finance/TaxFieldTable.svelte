@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Clipboard } from "@wailsio/runtime";
-  import type { Field } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/taxforms/models";
+  import type { Field } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import { amountLabel, dateLabel } from "../../lib/format";
   import { elsterValue } from "../../lib/expenses";
 

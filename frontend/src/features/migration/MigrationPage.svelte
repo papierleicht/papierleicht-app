@@ -150,12 +150,12 @@
     filePreview = preview;
   }
 
-  async function importFiles() {
+  async function importFiles(side: string) {
     if (!selected) return;
     busy = true;
     dialogError = "";
     try {
-      const result = await migration.importFiles(selected.id, filePaths);
+      const result = await migration.importFiles(selected.id, filePaths, side);
       exportTables = { paths: filePaths, tables: filePreview?.tables ?? [] };
       filePreview = null;
       notice =
@@ -426,7 +426,17 @@
       </div>
     {/if}
   {:else}
-    <ArchiveView {years} {total} version={archiveVersion} {busy} onbusychange={(v) => (busy = v)} />
+    <ArchiveView
+      {years}
+      {total}
+      version={archiveVersion}
+      {busy}
+      onbusychange={(v) => (busy = v)}
+      onsorted={() => {
+        archiveVersion++;
+        void load();
+      }}
+    />
   {/if}
 </section>
 

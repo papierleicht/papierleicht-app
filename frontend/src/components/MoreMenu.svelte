@@ -39,6 +39,9 @@
   // The menu opens towards the side with room: right-aligned by default, from the
   // button's left edge when a clipping container (a narrow card) would cut it off.
   let fromStart = $state(false);
+  // A long menu in a short window scrolls inside itself: below a header that
+  // does not scroll, the window could not bring its last entries into view.
+  let room = $state<number>();
   function place() {
     if (!menu) return;
     fromStart = false;
@@ -51,6 +54,10 @@
       }
     }
     fromStart = left < edge + 8;
+    room = Math.max(
+      160,
+      Math.floor(window.innerHeight - trigger.getBoundingClientRect().bottom - 16),
+    );
     // Near the bottom of a short window the last entries would sit below the fold.
     menu.scrollIntoView({ block: "nearest" });
   }
@@ -119,6 +126,7 @@
       id={menuId}
       class="more-list"
       class:from-start={fromStart}
+      style:max-height={room ? `${room}px` : undefined}
       role="menu"
       aria-label={title}
       bind:this={menu}
@@ -167,6 +175,8 @@
     width: max-content;
     min-width: 240px;
     max-width: min(320px, calc(100vw - 32px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 6px;
     border: 1px solid var(--theme-border);
     border-radius: 10px;

@@ -1,8 +1,10 @@
 <script lang="ts">
   import type {
     InvoiceDraft,
+    Link,
     PurchaseAssignment,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
+  import { linkKey } from "../../lib/links";
   import { roundPrice, typedPrice } from "../../lib/priceInput";
   import { amountLabel } from "../../lib/format";
   import { marginLines } from "../../lib/marginScheme";
@@ -19,12 +21,11 @@
     onsave: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
   } = $props();
   const lines = $derived(marginLines(draft));
-  type Entry = { price: string; source: string; sourceLabel: string };
+  type Entry = { price: string; source: Link | null };
   let typed: Record<string, Entry> = $state({});
   const stored = (line: (typeof lines)[number]): Entry => ({
     price: roundPrice(line.purchasePrice ?? ""),
-    source: line.purchaseSource ?? "",
-    sourceLabel: line.purchaseSourceLabel ?? "",
+    source: line.purchaseLink ?? null,
   });
   // The stored values fill the fields again whenever the invoice reloads.
   $effect(() => {
@@ -35,14 +36,16 @@
     lines.some((line) => {
       const now = typed[line.id],
         was = stored(line);
-      return !!now && (now.price.trim() !== was.price || now.source !== was.source);
+      return (
+        !!now && (now.price.trim() !== was.price || linkKey(now.source) !== linkKey(was.source))
+      );
     }),
   );
 </script>
 
 {#if lines.length}
-  <section class="purchase-prices" aria-labelledby="purchase-prices-title">
-    <div>
+  <section class="sheet-card purchase-prices" aria-labelledby="purchase-prices-title">
+    <div class="purchase-head">
       <h3 id="purchase-prices-title">Einkaufspreise für die Differenzbesteuerung</h3>
       <p>
         {missing
@@ -59,14 +62,7 @@
           Object.fromEntries(
             lines.map((line) => {
               const e = typed[line.id] ?? stored(line);
-              return [
-                line.id,
-                {
-                  price: typedPrice(e.price),
-                  source: e.source,
-                  sourceLabel: e.sourceLabel,
-                },
-              ];
+              return [line.id, { price: typedPrice(e.price), source: e.source }];
             }),
           ),
         );
@@ -80,13 +76,11 @@
                 >{line.name}<small>{line.quantity} × {amountLabel(line.unitPrice)}</small>
                 <PurchaseSourceField
                   source={typed[line.id].source}
-                  label={typed[line.id].sourceLabel}
                   quantity={line.quantity}
                   invoiceNumber={draft.number}
                   disabled={busy}
                   onchange={(choice) => {
-                    typed[line.id].source = choice?.source ?? "";
-                    typed[line.id].sourceLabel = choice?.label ?? "";
+                    typed[line.id].source = choice?.link ?? null;
                     if (choice?.price) typed[line.id].price = choice.price;
                   }}
                 /></span
@@ -116,12 +110,7 @@
 <style>
   .purchase-prices {
     display: grid;
-    gap: 12px;
-    margin: 20px 0;
-    padding: 20px;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    background: var(--theme-surface);
+    gap: 16px;
     font-size: 13px;
     line-height: 1.5;
   }
@@ -130,12 +119,19 @@
     margin: 0;
   }
   .purchase-prices h3 {
-    font-size: 14px;
+    font-size: var(--ui-subsection-title-size);
     font-weight: 600;
+  }
+  .purchase-head {
+    display: grid;
+    gap: 4px;
+  }
+  .purchase-head p {
+    color: var(--theme-muted);
   }
   .purchase-prices form {
     display: grid;
-    gap: 10px;
+    gap: 16px;
     justify-items: start;
   }
   .purchase-prices ul {
@@ -156,7 +152,7 @@
   .purchase-line {
     display: grid;
     flex: 1 1 220px;
-    gap: 2px;
+    gap: 4px;
     min-width: 0;
     overflow-wrap: anywhere;
   }

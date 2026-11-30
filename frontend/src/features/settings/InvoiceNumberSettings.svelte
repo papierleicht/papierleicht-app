@@ -1,9 +1,9 @@
 <script lang="ts">
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
-  import type { NumberSettings } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
-  import type { NumberUse } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import type { NumberSettings } from "../../../bindings/papierleicht.de/core/service/models";
+  import type { NumberUse } from "../../../bindings/papierleicht.de/core/store/models";
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
   import { dateLabel } from "../../lib/format";

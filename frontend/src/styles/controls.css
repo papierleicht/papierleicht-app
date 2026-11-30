@@ -78,6 +78,13 @@ summary:focus-visible {
   padding: 0;
   overflow: hidden;
 }
+/* FormDialog's size: the window still limits the width (max-width above). */
+.modal.form-dialog.wide {
+  width: 760px;
+}
+.modal.form-dialog.large {
+  width: 920px;
+}
 .form-dialog > header,
 .form-dialog > footer {
   flex: 0 0 auto;
@@ -96,6 +103,8 @@ summary:focus-visible {
   background: var(--theme-surface);
 }
 .dialog-body {
+  font-size: 13px;
+  line-height: 1.5;
   padding: 20px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -300,6 +309,257 @@ summary:focus-visible {
 }
 .setting-row > button {
   margin-left: auto;
+}
+/* Cards of one record below each other: the same gap between them and the same
+   inner edge in each. Never a card inside a card. */
+.card-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.sheet-card {
+  min-width: 0;
+  padding: var(--ui-card-padding);
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface);
+}
+.card-stack > .detail-list,
+.card-stack > .guidance-report {
+  margin: 0;
+}
+.card-stack > .detail-list {
+  font-size: 13px;
+}
+.card-stack > .detail-list > details > summary {
+  padding-inline: var(--ui-card-padding);
+}
+.card-stack > .detail-list .detail-title {
+  font-size: var(--ui-subsection-title-size);
+  font-weight: 600;
+}
+.card-stack > .detail-list > details > :not(summary) {
+  max-width: calc(100% - 2 * var(--ui-card-padding));
+  margin: 0 var(--ui-card-padding) 16px;
+}
+/* Choices and settings as rows of one list, each with its state and what can
+   be done about it. */
+.row-list {
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  background: var(--theme-surface);
+}
+.row-list > .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.row-list > .row + .row {
+  border-top: 1px solid var(--theme-border);
+}
+.row-text {
+  display: grid;
+  gap: 2px;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+.row-text strong {
+  color: var(--theme-text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.row-text small {
+  color: var(--theme-muted);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.row-list > .row > button {
+  flex: none;
+  min-width: 96px;
+  margin-left: auto;
+}
+.row-list > .row > .row-body {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding: 4px 0 2px;
+}
+/* A list inside a row continues it instead of drawing a frame in the frame. */
+.row-body .row-list {
+  overflow: visible;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: transparent;
+}
+.row-body .row-list > .row {
+  padding: 10px 0;
+}
+.row-body .row-list > .row:last-child {
+  padding-bottom: 2px;
+}
+.row-body .row-list > .row-choice:hover:not(:disabled) {
+  background: transparent;
+}
+.row-body .row-list > .row-choice:hover:not(:disabled) strong {
+  color: var(--theme-accent);
+}
+.row-list > .row-note,
+.row-help {
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+.row-help p {
+  margin: 0;
+}
+.row-list > .row-choice {
+  flex-wrap: nowrap;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.row-list > .row-choice:hover:not(:disabled) {
+  background: var(--theme-hover);
+}
+.row-list > .row-choice:focus-visible {
+  outline-offset: -3px;
+}
+.row-list > .row-choice::after {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 0 2px;
+  border: solid var(--theme-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+/* What was chosen, filled so it reads as done. */
+.chosen-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--theme-primary);
+  color: var(--theme-on-primary);
+}
+/* A heading that reads like the labels of the fields around it. */
+:is(.workspace, .modal) h3.field-title {
+  margin: 0 0 var(--ui-label-gap);
+  color: var(--theme-muted);
+  font-size: var(--ui-label-font-size);
+  font-weight: 600;
+  line-height: 1.5;
+}
+/* Dialog bodies with several blocks: one rhythm, no margins of their own. */
+.dialog-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ui-field-gap);
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.dialog-stack > :is(p, dl, ul, label, fieldset, section, .form-help) {
+  margin: 0;
+}
+.dialog-stack > label,
+.dialog-fields-2 > label {
+  display: grid;
+  gap: var(--ui-label-gap);
+  min-width: 0;
+}
+.dialog-fields-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--ui-field-gap);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dialog-fields-2 > .wide {
+  grid-column: 1 / -1;
+}
+.modal
+  :is(.dialog-fields-2, .dialog-stack)
+  :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+/* Help belongs to the field above it. */
+.dialog-fields-2 > .form-help {
+  margin: -8px 0 0;
+  overflow-wrap: anywhere;
+}
+.dialog-fields-2 > .form-help.beside {
+  align-self: end;
+  margin: 0 0 8px;
+}
+.dialog-fields-2 > .setting-section,
+.dialog-stack > .setting-section {
+  margin-top: 0;
+}
+.choice-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.choice-line > legend {
+  margin-bottom: var(--ui-label-gap);
+  color: var(--theme-muted);
+  font-size: var(--ui-label-font-size);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.choice-line > label,
+.choice-block {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  color: var(--theme-text);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+}
+.choice-block > span {
+  min-width: 0;
+}
+.choice-block small {
+  display: block;
+  margin-top: 2px;
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+@media (max-width: 640px) {
+  .dialog-fields-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A dialog that takes the focus itself draws no ring around the window. */
+.app-dialog:focus,
+.app-dialog:focus-visible {
+  outline: none;
 }
 /* Details that stay closed until needed: one list of rows, each with its state on
    the right and a chevron, the whole row clickable. */

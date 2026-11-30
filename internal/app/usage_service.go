@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"papierleicht.de/core/service"
 	"papierleicht.de/e-rechnung-studio/internal/usagestats"
 )
 
@@ -23,6 +24,24 @@ var usageMarks *usagestats.Transport
 // recordUse counts one use of a function, see usagestats.Recorder. Names are
 // short lower-case words; the report shows them as "funktion:<name>".
 func recordUse(name string) { usage.Record("funktion:" + name) }
+
+// The core services count their functions and forget the counters through
+// these hooks.
+func init() {
+	service.UseRecorder = recordUse
+	service.StatisticsOff = forgetUsage
+}
+
+// forgetUsage deletes the unsent counters and the dates of the last marks of
+// "Bei der Verbesserung helfen".
+func forgetUsage() {
+	if err := usage.Forget(); err != nil {
+		log.Printf("usage statistics: %v", err)
+	}
+	if err := usageMarks.Forget(); err != nil {
+		log.Printf("usage statistics: %v", err)
+	}
+}
 
 // usageAreas are the menu areas the frontend may report.
 var usageAreas = []string{"dashboard", "invoices", "received", "shops", "finance", "taxes", "customers", "products", "community", "settings"}

@@ -1,14 +1,15 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import { untrack, onMount, tick } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     FinanceReport,
     FinanceYear,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import type {
     AccountBalance,
     FinanceSettings,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
+  } from "../../../bindings/papierleicht.de/core/store/models";
   import FigureCard from "./FigureCard.svelte";
   import CoverageBar from "./CoverageBar.svelte";
   import OpenTasks from "./OpenTasks.svelte";
@@ -340,7 +341,7 @@
                     placeholder="0,00"
                   /></label
                 >
-                <label>Stand vom<input type="date" bind:value={balance.date} required /></label>
+                <label>Stand vom<DateField bind:value={balance.date} required /></label>
                 <button type="button" class="text-button" onclick={() => removeBalance(i)}
                   >Entfernen</button
                 >

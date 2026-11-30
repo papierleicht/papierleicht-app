@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Issue } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/taxforms/models";
+  import type { Issue } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import { dateLabel } from "../../lib/format";
 
   let { issues }: { issues: Issue[] | null | undefined } = $props();

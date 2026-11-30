@@ -1,4 +1,5 @@
 <script lang="ts">
+  import DateField from "../../components/DateField.svelte";
   import { onDestroy, untrack } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import FormDialog from "../../components/FormDialog.svelte";
@@ -138,7 +139,9 @@
         title="Bitte eine vollständige HTTPS-Adresse eingeben."
         placeholder={connection.provider === "shopify"
           ? "https://mein-shop.myshopify.com"
-          : "https://mein-shop.de"}
+          : connection.provider === "custom"
+            ? "https://mein-shop.de/api/papierleicht"
+            : "https://mein-shop.de"}
         bind:value={connection.url}
         disabled={!!existing}
         autocomplete="url"
@@ -200,8 +203,7 @@
       >
     {/each}
     <label
-      >Bestellungen importieren ab<input
-        type="date"
+      >Bestellungen importieren ab<DateField
         required
         bind:value={connection.importFrom}
         disabled={!!existing}

@@ -28,7 +28,7 @@
 <!-- The head of every sub-page in the window's top row: back to where you came
      from, title and status, actions on the right. The description follows below. -->
 <header class="topbar page-header">
-  <button class="text page-back" {disabled} onclick={onback}
+  <button class="text page-back" data-back {disabled} onclick={onback}
     ><Icon name="back" size={16} /> {back}</button
   >
   <h1>

@@ -1,13 +1,13 @@
 <script lang="ts">
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, tick } from "svelte";
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     DatevExportResult,
     DatevPreview,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
-  import type { DatevSettings } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
-  import type { Category } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/taxforms/models";
+  } from "../../../bindings/papierleicht.de/core/service/models";
+  import type { DatevSettings } from "../../../bindings/papierleicht.de/core/store/models";
+  import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import FormDialog from "../../components/FormDialog.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
@@ -77,7 +77,14 @@
   const applyDefaults = () =>
     run(async () => {
       if (!settings) return;
-      settings.accounts = await API.DatevDefaultAccounts(settings.chart, settings.accountLength);
+      const { cashReceived, cashPaid, offset } = settings.accounts;
+      // There are no standard accounts for cash and offsets; what the user chose stays.
+      settings.accounts = {
+        ...(await API.DatevDefaultAccounts(settings.chart, settings.accountLength)),
+        cashReceived,
+        cashPaid,
+        offset,
+      };
       notice = "Standardkonten eingesetzt. Prüfe sie und speichere die Einstellungen.";
     }, "Die Standardkonten konnten nicht geladen werden.");
 
@@ -120,7 +127,9 @@
     {:else}
       <p class="datev-summary">
         {preview.bookings} Buchungen aus {preview.invoices} Rechnungen, {preview.creditNotes}
-        Gutschriften, {preview.received} Eingangsrechnungen, {preview.expenses} erfassten Ausgaben{#if settings.includePayments}
+        Gutschriften, {preview.received} Eingangsrechnungen, {preview.expenses} erfassten Ausgaben{#if preview.incomes},
+          {preview.incomes}
+          Einnahmen und Erstattungen ohne Rechnung{/if}{#if settings.includePayments}
           {" "}und {preview.payments} Zahlungen{/if}.{#if settings.includeDocuments && preview.documents}
           {" "}{preview.documents} Belege kommen als ZIP dazu.{/if}
         {#if preview.newAccounts}Dafür legt papierleicht {preview.newAccounts} neue Personenkonten an.{/if}
@@ -237,6 +246,47 @@
               inputmode="numeric"
             /></label
           >
+        </div>
+        <div class="datev-cash">
+          <p class="datev-hint">
+            <strong>Barzahlungen:</strong> Bargeld liegt nicht auf dem Bankkonto. Ohne Gegenkonto stehen
+            bar bezahlte Rechnungen und Ausgaben ohne Zahlungsbuchung im Export, und die Kanzlei bucht
+            sie aus den Kassenaufzeichnungen oder auf Privat. Soll der Export sie buchen, stimme die Konten
+            mit der Kanzlei ab, zum Beispiel ein Verrechnungskonto wie Geldtransit oder, ohne Geschäftskasse,
+            die Privatkonten: Privatentnahme für erhaltenes, Privateinlage für ausgegebenes Bargeld. Privat
+            bezahlte Ausgaben bucht der Export nie. papierleicht führt kein Kassenbuch.
+          </p>
+          <div class="form-grid cols-2">
+            <label
+              >Gegenkonto für bar erhaltene Zahlungen<input
+                bind:value={settings.accounts.cashReceived}
+                placeholder="leer: ohne Buchung"
+                inputmode="numeric"
+              /></label
+            >
+            <label
+              >Gegenkonto für bar geleistete Zahlungen<input
+                bind:value={settings.accounts.cashPaid}
+                placeholder="leer: ohne Buchung"
+                inputmode="numeric"
+              /></label
+            >
+          </div>
+          <p class="datev-hint datev-offset">
+            <strong>Verrechnete Zahlungen:</strong> Hier ist kein Geld geflossen, der Betrag wurde mit
+            einer Gegenforderung oder Gegenleistung ausgeglichen. Ohne Gegenkonto stehen sie ohne Zahlungsbuchung
+            im Export, und die Kanzlei bucht die Verrechnung. Soll der Export sie buchen, stimme das Konto
+            mit der Kanzlei ab.
+          </p>
+          <div class="form-grid cols-2">
+            <label
+              >Gegenkonto für verrechnete Zahlungen<input
+                bind:value={settings.accounts.offset}
+                placeholder="leer: ohne Buchung"
+                inputmode="numeric"
+              /></label
+            >
+          </div>
         </div>
         {#if categories.length}<SettingSection
             title="Konten je Ausgabenkategorie"
@@ -415,6 +465,12 @@
   }
   .datev-not-covered {
     margin-bottom: 12px;
+  }
+  .datev-cash {
+    margin: 16px 0 4px;
+  }
+  .datev-offset {
+    margin-top: 16px;
   }
   .datev-settings > label {
     display: flex;

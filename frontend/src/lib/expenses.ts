@@ -30,9 +30,10 @@ export function reverseChargeHint(net: number, smallBusiness: boolean): string {
 }
 
 export const paidOptions = [
-  { id: "bank", label: "Per Bank oder Karte" },
+  { id: "bank", label: "Bank oder Karte" },
   { id: "cash", label: "Bar" },
-  { id: "private", label: "Privat bezahlt" },
+  { id: "private", label: "Privat" },
+  { id: "offset", label: "Verrechnet" },
   { id: "open", label: "Noch nicht bezahlt" },
 ] as const;
 
@@ -40,20 +41,41 @@ export const paidLabels: Record<string, string> = {
   bank: "per Bank",
   cash: "bar",
   private: "privat bezahlt",
+  offset: "verrechnet",
 };
 
 /**
- * Useful-life suggestions for purchases, in years: computer hardware with
- * peripherals and software per BMF-Schreiben vom 22.02.2022, the others per
- * AfA-Tabelle. There is no default; the user picks one deliberately.
+ * Useful lives of common purchases, one entry per number of years: computer
+ * hardware with peripherals and software per BMF-Schreiben vom 22.02.2022, the
+ * others per AfA-Tabelle AV (BMF, 15.12.2000). There is no default; the user
+ * picks one deliberately or enters another one.
  */
 export const usefulLives = [
   { years: 1, label: "Computer, Laptop, Tablet, Drucker, Software – 1 Jahr" },
   { years: 5, label: "Smartphone – 5 Jahre" },
-  { years: 6, label: "Auto – 6 Jahre" },
-  { years: 7, label: "Kamera, Foto- und Videotechnik – 7 Jahre" },
-  { years: 13, label: "Büromöbel – 13 Jahre" },
+  { years: 6, label: "Auto, Registrierkasse, Messestand – 6 Jahre" },
+  { years: 7, label: "Kamera, Foto-, Video- und Tontechnik, Fahrrad, Motorrad – 7 Jahre" },
+  {
+    years: 8,
+    label: "Telefon, Aktenvernichter, Ladeneinrichtung, mobile Bohrmaschine oder Säge – 8 Jahre",
+  },
+  { years: 9, label: "Lkw, Kehrmaschine – 9 Jahre" },
+  { years: 10, label: "Kühlschrank, Waschmaschine – 10 Jahre" },
+  { years: 11, label: "Anhänger, mobiles Klimagerät – 11 Jahre" },
+  { years: 13, label: "Büromöbel, Laborgeräte – 13 Jahre" },
+  { years: 14, label: "Stahlschrank, stationäre Säge – 14 Jahre" },
+  { years: 20, label: "Photovoltaikanlage – 20 Jahre" },
 ];
+
+/** Longest useful life the app accepts, in years. */
+export const MAX_USEFUL_LIFE = 50;
+
+/** A useful life typed in by the user in whole years, or 0 if it is not one. */
+export function parseUsefulLife(value: string): number {
+  const text = value.trim();
+  const years = /^\d{1,2}$/.test(text) ? Number(text) : 0;
+  return years <= MAX_USEFUL_LIFE ? years : 0;
+}
 
 export const GWG_LIMIT = 800;
 
@@ -121,7 +143,12 @@ export const attachmentTypes: Record<string, string> = {
   jpeg: "image/jpeg",
   png: "image/png",
   heic: "image/heic",
+  eml: "message/rfc822",
 };
+
+/** Files that can prove a receipt, for a file dialog. */
+export const attachmentAccept =
+  ".pdf,.jpg,.jpeg,.png,.heic,.eml,application/pdf,image/*,message/rfc822";
 
 export function attachmentType(name: string): string {
   const ext = name.split(".").pop()?.toLowerCase() ?? "";

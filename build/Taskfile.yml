@@ -47,7 +47,7 @@ tasks:
     dir: frontend
     sources:
       - "**/*"
-      - "../internal/catalog/invoice.json"
+      - "../core/catalog/invoice.json"
       - exclude: node_modules/**/*
     generates:
       - dist/**/*

@@ -1,17 +1,18 @@
 <script lang="ts">
-  import * as API from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/invoiceservice";
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     ImportInspection,
     ReceivedInvoice,
-  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/model/models";
-  import type { Expense } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/store/models";
-  import type { Category } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/taxforms/models";
+  } from "../../../bindings/papierleicht.de/core/model/models";
+  import type { Expense } from "../../../bindings/papierleicht.de/core/store/models";
+  import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import ExpenseDialog from "./ExpenseDialog.svelte";
+  import UsefulLifeField from "./UsefulLifeField.svelte";
   import InputTaxDecision from "./InputTaxDecision.svelte";
   import InputTaxNotice from "../../components/InputTaxNotice.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel } from "../../lib/format";
-  import { assetTreatment, usefulLives } from "../../lib/expenses";
+  import { assetTreatment } from "../../lib/expenses";
 
   let {
     item,
@@ -64,7 +65,7 @@
       const current = assigned?.[id];
       category = current?.category ?? "";
       years = current?.years || 0;
-      linked = (expenses ?? []).find((e) => e.receivedId === id) ?? null;
+      linked = (expenses ?? []).find((e) => e.receivedId === id && !e.cancelledAt) ?? null;
     } catch (cause) {
       error = serviceErrorMessage(cause, "Die Einordnung konnte nicht geladen werden.");
     }
@@ -95,10 +96,12 @@
 </script>
 
 {#if item.status !== "misimport"}
-  <section class="received-tax" aria-label="Steuerliche Einordnung">
+  <section class="sheet-card received-tax" aria-label="Steuerliche Einordnung">
     <h3>Für Steuer und EÜR</h3>
     {#if error}<p class="received-error" role="alert">{error}</p>{/if}
-    {#if !linked && !smallBusiness}<InputTaxNotice status={item.inspection.inputTax} />{/if}
+    {#if structured && !linked && !smallBusiness}<InputTaxNotice
+        status={item.inspection.inputTax}
+      />{/if}
     {#if structured}
       <label
         >Wofür war die Ausgabe?<select bind:value={category} onchange={saveCategory}>
@@ -107,34 +110,23 @@
         </select></label
       >
       {#if hint}<p class="form-help">{hint}</p>{/if}
-      {#if category === "asset"}<label
-          >Wie lange nutzt du es?<select bind:value={years} onchange={saveCategory}>
-            <option value={0} disabled>Auswählen …</option>
-            {#each usefulLives as l (l.years)}<option value={l.years}>{l.label}</option>{/each}
-            {#if years && !usefulLives.some((l) => l.years === years)}<option value={years}
-                >{years} Jahre</option
-              >{/if}
-          </select></label
-        >
+      {#if category === "asset"}{#key item.id}<UsefulLifeField
+            bind:years
+            onchange={saveCategory}
+          />{/key}
         <p class="form-help">{assetTreatment(cost, years)}</p>{/if}
       {#if pending}<p class="form-help" role="status">
-          Wähle die Nutzungsdauer. Erst dann ist die Einordnung gespeichert.
+          Gib die Nutzungsdauer an. Erst dann ist die Einordnung gespeichert.
         </p>{/if}
       {#if saved}<p class="form-help" role="status">Gespeichert.</p>{/if}
       {#if linked}<p>
-          Erfasste Beträge: {amountLabel(linked.gross)} bei {linked.supplier}. Du kannst die Angaben
-          unter „Ausgaben“ ändern.
+          Erfasste Beträge: {amountLabel(linked.gross)} bei {linked.supplier}.
         </p>{:else if decidable}<InputTaxDecision {item} {ondecision} />{/if}
     {:else if linked}
-      <p>
-        Erfasste Beträge: {amountLabel(linked.gross)} bei {linked.supplier}. Du kannst die Angaben
-        unter „Ausgaben“ ändern.
-      </p>
+      <p>Erfasst: {linked.supplier} · {amountLabel(linked.gross)}</p>
+      <button class="secondary" type="button" onclick={() => (capturing = true)}>Ändern</button>
     {:else}
-      <p>
-        Diese Datei enthält keine Rechnungsdaten. Erfasst du Betrag und Kategorie einmal, rechnet
-        die App sie in Umsatzsteuer und EÜR ein.
-      </p>
+      <p>Diese Datei enthält keine Rechnungsdaten. Sie zählt, sobald du die Beträge erfasst.</p>
       <button class="primary" onclick={() => (capturing = true)}>Beträge erfassen</button>
     {/if}
   </section>
@@ -142,9 +134,9 @@
 
 {#if capturing}
   <ExpenseDialog
-    initial={{
+    initial={linked ?? {
       receivedId: item.id,
-      supplier: item.inspection.sellerName || item.filename.replace(/\.[^.]+$/, ""),
+      supplier: item.inspection.sellerName,
       date: item.inspection.issueDate || undefined,
       gross: structured ? item.inspection.totals.gross : undefined,
     }}
@@ -161,28 +153,25 @@
 
 <style>
   .received-tax {
-    margin: 16px 0;
-    padding: 14px 16px;
-    border: 1px solid var(--theme-border);
-    border-radius: 8px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: 12px;
   }
   h3 {
     margin: 0;
-    font-size: 0.95rem;
+    font-size: var(--ui-subsection-title-size);
   }
-  .received-tax p {
+  .received-tax :global(p) {
     margin: 0;
     overflow-wrap: anywhere;
   }
   label {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: var(--ui-label-gap);
   }
-  .primary {
+  .primary,
+  .secondary {
     justify-self: start;
   }
 </style>

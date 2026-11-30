@@ -4,6 +4,9 @@
 // eslint-disable-next-line @typescript-eslint/ban-ts-comment
 // @ts-ignore: Unused imports
 import * as fints$0 from "../../../../github.com/BergerAPI/go-fints/models.js";
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment
+// @ts-ignore: Unused imports
+import * as model$0 from "../../../core/model/models.js";
 
 export interface Account {
     "id": string;
@@ -92,15 +95,4 @@ export interface Overview {
 /**
  * RemovedAccount reports what removing an account took with it.
  */
-export interface RemovedAccount {
-    "name": string;
-    "iban": string;
-    "bookings": number;
-    "from": string;
-    "to": string;
-
-    /**
-     * ConnectionRemoved is set when it was the connection's last account.
-     */
-    "connectionRemoved": boolean;
-}
+export type RemovedAccount = model$0.RemovedBankAccount;
