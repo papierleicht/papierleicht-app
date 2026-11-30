@@ -286,6 +286,11 @@ export interface DashboardSummary {
     "taxProfileMissing": boolean;
 
     /**
+     * Filing says who files the taxes, see TaxSetup.
+     */
+    "filing": string;
+
+    /**
      * SmallBusiness deducts no Vorsteuer, so the tasks do not mention it.
      */
     "smallBusiness": boolean;

@@ -122,6 +122,7 @@
 
   // Same tiles as in the sections they lead to; the totals come from the summary.
   const deadline = $derived(nextDeadline(deadlines));
+  const advisor = $derived(summary?.filing === "advisor");
   const unavailable = $derived(loadError && !summary ? { hint: "Nicht verfügbar" } : {});
   const tiles = $derived<ActionTile[]>([
     { ...newInvoiceTile(() => void oncreate()), primary: true },
@@ -129,6 +130,7 @@
     taxesTile(
       deadline,
       () => void (deadline ? ontaxes(deadline.task || deadline.periodId) : onnavigate("taxes")),
+      advisor,
     ),
     {
       ...openTile(
@@ -188,9 +190,11 @@
         {#each deadlines as d (d.task || d.periodId)}
           <EntryRow
             title={d.label}
-            subtitle={d.overdue
-              ? "Werte für ELSTER ansehen und übermitteln"
-              : "Werte ansehen und an ELSTER übermitteln"}
+            subtitle={advisor
+              ? "Daten für deine Steuerkanzlei vorbereiten"
+              : d.overdue
+                ? "Werte für ELSTER ansehen und übermitteln"
+                : "Werte ansehen und an ELSTER übermitteln"}
             meta={dateLabel(d.due)}
             {disabled}
             onclick={() => void ontaxes(d.task || d.periodId)}

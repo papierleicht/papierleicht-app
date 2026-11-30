@@ -979,6 +979,7 @@ function dashboard() {
     plansToReview: 0,
     refundsToCredit: 0,
     taxProfileMissing: false,
+    filing: "self",
     smallBusiness: db.company.smallBusiness,
     financeLabel: q.label,
     financeFrom: q.from,
