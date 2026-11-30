@@ -1443,13 +1443,20 @@
       return (
         (await run(async () => {
           const companyChanged = JSON.stringify(company) !== companyBaseline;
+          const wasSmall = companyBaseline && JSON.parse(companyBaseline).smallBusiness;
           const saved = await API.SaveSettings(settings, companyChanged ? company : null);
           current.settings = saved.settings;
           current.company = saved.company;
           rememberSettings();
           for (const save of Object.values(pendingSaves)) await save();
           if (companyChanged) schedulePreview();
-          message = "Einstellungen gespeichert";
+          message =
+            wasSmall &&
+            !saved.company.smallBusiness &&
+            !saved.company.taxStatusUnclear &&
+            current.products?.length
+              ? "Gespeichert. Neue Rechnungen weisen jetzt Umsatzsteuer aus. Prüfe die Steuersätze deiner Artikel."
+              : "Einstellungen gespeichert";
           return true;
         })) === true
       );
@@ -2416,7 +2423,7 @@
                 <EntryRow
                   title={p.name}
                   subtitle={p.description}
-                  meta="{p.taxRate} % USt."
+                  meta={data.company.smallBusiness ? "0 % USt. (§ 19)" : `${p.taxRate} % USt.`}
                   amount={amountLabel(p.unitPrice)}
                   tooltip="Artikel bearbeiten"
                   disabled={busy}
@@ -2498,6 +2505,7 @@
   />{/if}
 {#if editingProduct}<ProductDialog
     bind:product={editingProduct}
+    smallBusiness={Boolean(data?.company.smallBusiness)}
     {busy}
     {error}
     onsave={saveProduct}
@@ -2531,6 +2539,7 @@
     {busy}
     {error}
     takesOverInvoice={Boolean(repeating.id)}
+    smallBusiness={Boolean(data?.company.smallBusiness)}
     onsave={saveRepeat}
     onclose={() => (repeating = null)}
   />{/if}

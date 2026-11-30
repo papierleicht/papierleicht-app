@@ -148,6 +148,11 @@
       if (rounded) setGrossPrice(line, rounded);
     }
   }
+  // The same columns with and without Umsatzsteuer, so nothing moves when a small
+  // business grows out of § 19 UStG.
+  const netLabel = $derived(
+    standardTax || mixedTax || taxTreatment === "small-business" ? "Preis netto" : "Verkaufspreis",
+  );
   function effectiveRate(line: InvoiceLine) {
     const treatment = mixedTax ? line.taxTreatment || "standard" : taxTreatment;
     return treatment === "standard" ? line.taxRate : "0";
@@ -237,11 +242,11 @@
           Beispiel „Webdesign: Relaunch Startseite, 12 Std.“. Bei E-Rechnungen muss die Leistung
           schon in den strukturierten Daten genau genug stehen.
         </p>
-        <p>
-          Gibst du einen Bruttopreis ein, rechnet die App daraus den Nettopreis. Die E-Rechnung
-          rechnet vom Nettobetrag aus, deshalb kann der Gesamtbetrag um wenige Cent vom Bruttopreis
-          abweichen. Prüfe ihn in der Vorschau.
-        </p>
+        {#if standardTax || mixedTax}<p>
+            Gibst du einen Bruttopreis ein, rechnet die App daraus den Nettopreis. Die E-Rechnung
+            rechnet vom Nettobetrag aus, deshalb kann der Gesamtbetrag um wenige Cent vom
+            Bruttopreis abweichen. Prüfe ihn in der Vorschau.
+          </p>{/if}
       </div>
       <button
         type="button"
@@ -295,11 +300,9 @@
       <table class="position-edit-table" class:per-position-tax={mixedTax}>
         <thead
           ><tr
-            ><th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th
-              >{standardTax || mixedTax ? "Preis netto" : "Verkaufspreis"}</th
-            ><th>{mixedTax ? "Steuerfall / USt." : "USt."}</th><th>Preis brutto</th><th
-              aria-label="Aktion"
-            ></th></tr
+            ><th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>{netLabel}</th><th
+              >{mixedTax ? "Steuerfall / USt." : "USt."}</th
+            ><th>Preis brutto</th><th aria-label="Aktion"></th></tr
           ></thead
         >
         <tbody>
@@ -438,7 +441,7 @@
                     >{/if}</select
                 ></td
               >
-              <td data-label={standardTax || mixedTax ? "Preis netto" : "Verkaufspreis"}
+              <td data-label={netLabel}
                 ><span class="input-suffix"
                   ><input
                     required
@@ -481,7 +484,9 @@
                       ? "—"
                       : (mixedTax ? line.taxTreatment : taxTreatment) === "zero-rated"
                         ? "0 %"
-                        : "Nicht ausgewiesen"}</span
+                        : (mixedTax ? line.taxTreatment : taxTreatment) === "small-business"
+                          ? "0 % (§ 19)"
+                          : "Nicht ausgewiesen"}</span
                   >{/if}</td
               >
               <td class="position-amount">
