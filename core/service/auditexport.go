@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/shopspring/decimal"
 	"papierleicht.de/core/einvoice"
 	"papierleicht.de/core/gdpdu"
 	"papierleicht.de/core/invoicexml"
@@ -41,6 +42,7 @@ const (
 	tableInvoices  = "ausgangsrechnungen"
 	tableLines     = "ausgangspositionen"
 	tableTaxes     = "ausgangssteuern"
+	tableRemovals  = "ausgang_absetzungen"
 	tableDeleted   = "geloeschte_rechnungen"
 	tableReceipts  = "eingangsbelege"
 	tablePayments  = "zahlungen"
@@ -416,7 +418,12 @@ func (r auditRecords) tables(files fileNames) []gdpdu.Table {
 		log.Rows = append(log.Rows, []string{strconv.FormatInt(e.Seq, 10), e.At, e.Action, e.Object, e.ObjectID, e.Label, e.Reason, before, e.After, e.Sum, e.Version, e.Previous, e.Hash})
 	}
 
-	return append([]gdpdu.Table{invoices, lines, taxes, customers, deleted, receipts, payments, incomes, reminders, filings, locks, log}, r.Extensions...)
+	tables := []gdpdu.Table{invoices, lines, taxes}
+	if removals := r.removals(); len(removals.Rows) > 0 {
+		tables = append(tables, removals)
+	}
+	tables = append(tables, customers, deleted, receipts, payments, incomes, reminders, filings, locks, log)
+	return append(tables, r.Extensions...)
 }
 
 // auditFile is one document of the package.
@@ -791,4 +798,52 @@ func viewOf(t gdpdu.Table) auditView {
 		v.Numeric = append(v.Numeric, c.Kind == gdpdu.Number)
 	}
 	return v
+}
+
+// removals lists what final and remainder invoices took over from advance
+// invoices, per tax group, as the invoices recorded it when they were issued. The
+// tax table of the invoices keeps the values of the documents; what they took
+// over from the advances stands here. The table exists only if there is such an
+// invoice.
+func (r auditRecords) removals() gdpdu.Table {
+	t := gdpdu.Table{File: tableRemovals + ".csv", Name: "Ausgang_Absetzungen", From: r.From, To: r.To, Keys: 3,
+		Description: "Anzahlungen, die eine Schluss- oder Restrechnung übernommen hat, je Steuergruppe",
+		Columns: []gdpdu.Column{text("Rechnungs_ID", "Schluss- oder Restrechnung"), text("Abschlag_ID", "Rechnungs_ID der Anzahlungsrechnung"), text("Lfd_Nr", ""), text("Abschlag_Nummer", ""),
+			text("Abrechnungsart", "Schlussrechnung oder Restrechnung"), text("Steuerkategorie", ""), number("Steuersatz", "", 2), number("Entgelt", "Erhaltenes Entgelt der Gruppe", 2),
+			number("Umsatzsteuer", "Erhaltene Umsatzsteuer der Gruppe", 2), number("Betrag", "Erhaltener Betrag der Gruppe", 2), text("Zahlungen", "Zahlungs-IDs, die der Abschlag bis zur Ausstellung erhalten hat"),
+			number("Offener_Teil", "Noch unbezahlter Teil des Abschlags, den die Rechnung übernimmt", 2)},
+		Foreign: []gdpdu.ForeignKey{{Column: "Rechnungs_ID", Table: "Ausgangsrechnungen"}, {Column: "Abschlag_ID", Table: "Ausgangsrechnungen"}}}
+	for _, rec := range r.Issued {
+		f := rec.Draft.FinalBilling
+		if f == nil {
+			continue
+		}
+		kind := "Schlussrechnung"
+		if f.Mode == model.FinalModeRemainder {
+			kind = "Restrechnung"
+		}
+		for _, a := range f.Advances {
+			ids := []string{}
+			for _, p := range a.Payments {
+				ids = append(ids, p.PaymentID)
+			}
+			payments, open := strings.Join(ids, ";"), a.Absorbed
+			groups := a.Groups
+			if len(groups) == 0 {
+				groups = []model.FinalGroup{{}}
+			}
+			for i, g := range groups {
+				basis, vat := firstNonEmpty(g.Basis, "0.00"), firstNonEmpty(g.Tax, "0.00")
+				gross := ""
+				if b, e1 := decimal.NewFromString(basis); e1 == nil {
+					if v, e2 := decimal.NewFromString(vat); e2 == nil {
+						gross = b.Add(v).StringFixed(2)
+					}
+				}
+				t.Rows = append(t.Rows, []string{rec.Draft.ID, a.InvoiceID, strconv.Itoa(i + 1), a.Number, kind, g.Category, g.Rate, basis, vat, gross, payments, open})
+				payments, open = "", ""
+			}
+		}
+	}
+	return t
 }
