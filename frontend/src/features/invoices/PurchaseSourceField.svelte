@@ -66,9 +66,9 @@
 
 <div class="purchase-source">
   {#if source && current}
-    <span class="purchase-source-label"
-      ><LinkIcon size={14} aria-hidden="true" /> Aus {source.label?.trim() || "einem Beleg"}</span
-    >
+    <span class="purchase-source-label">
+      <LinkIcon size={14} aria-hidden="true" /> Aus {source.label?.trim() || "einem Beleg"}
+    </span>
     <button type="button" class="text" {disabled} onclick={open}>Ändern</button>
     <button type="button" class="text" {disabled} onclick={() => onchange(null)}>Lösen</button>
   {:else}
@@ -95,8 +95,10 @@
           aria-label="Schließen"
           class="dialog-close"
           title="Schließen (Esc)"
-          onclick={close}><Icon name="close" /></button
+          onclick={close}
         >
+          <Icon name="close" />
+        </button>
       </header>
       <div class="page-settings-body">
         <p>
@@ -134,14 +136,14 @@
                   onclick={() => choose(d)}
                 >
                   <span class="purchase-source-name">{linkText(d.link)}</span>
-                  <span class="purchase-source-meta"
-                    >{d.date ? dateLabel(d.date) : ""}{d.date && d.gross ? " · " : ""}{d.gross
+                  <span class="purchase-source-meta">
+                    {d.date ? dateLabel(d.date) : ""}{d.date && d.gross ? " · " : ""}{d.gross
                       ? amountLabel(d.gross)
-                      : ""}</span
-                  >
-                  {#if others.length}<span class="purchase-source-used"
-                      >Schon zugeordnet: {others.join(", ")}</span
-                    >{/if}
+                      : ""}
+                  </span>
+                  {#if others.length}<span class="purchase-source-used">
+                      Schon zugeordnet: {others.join(", ")}
+                    </span>{/if}
                 </button>
               </li>
             {/each}

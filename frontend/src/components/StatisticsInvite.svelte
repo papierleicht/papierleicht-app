@@ -25,12 +25,12 @@
       Du kannst das jederzeit unter Einstellungen → Allgemein → Statistik ändern.
     </p>
     <div class="statistics-invite-actions">
-      <button type="button" class="secondary" disabled={busy} onclick={() => onanswer(true)}
-        >Ja, mithelfen</button
-      >
-      <button type="button" class="secondary" disabled={busy} onclick={() => onanswer(false)}
-        >Nein, danke</button
-      >
+      <button type="button" class="secondary" disabled={busy} onclick={() => onanswer(true)}>
+        Ja, mithelfen
+      </button>
+      <button type="button" class="secondary" disabled={busy} onclick={() => onanswer(false)}>
+        Nein, danke
+      </button>
     </div>
   </div>
 </section>

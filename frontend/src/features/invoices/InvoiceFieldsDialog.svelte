@@ -99,78 +99,77 @@
         aria-label="Schließen"
         class="dialog-close"
         title="Schließen (Esc)"
-        onclick={oncancel}><Icon name="close" /></button
+        onclick={oncancel}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       <div class="form-grid cols-2">
         {#if part === "customer"}
-          <label class="wide-setting"
-            >Name<input data-field="customer.name" bind:value={working.customer.name} /></label
-          >
-          <label
-            >Ansprechpartner<input
+          <label class="wide-setting">
+            Name<input data-field="customer.name" bind:value={working.customer.name} />
+          </label>
+          <label>
+            Ansprechpartner<input
               data-field="customer.contactName"
               bind:value={working.customer.contactName}
-            /></label
-          ><label
-            >E-Mail<input
+            />
+          </label><label>
+            E-Mail<input
               type="email"
               data-field="customer.email"
               bind:value={working.customer.email}
-            /></label
-          >
-          <label class="wide-setting"
-            >Straße und Hausnummer<input
+            />
+          </label>
+          <label class="wide-setting">
+            Straße und Hausnummer<input
               data-field="customer.address.street"
               bind:value={working.customer.address.street}
-            /></label
-          >
-          <label class="wide-setting"
-            >Adresszusatz<input
+            />
+          </label>
+          <label class="wide-setting">
+            Adresszusatz<input
               data-field="customer.address.additional"
               bind:value={working.customer.address.additional}
-            /></label
-          >
-          <label
-            >Postleitzahl<input
+            />
+          </label>
+          <label>
+            Postleitzahl<input
               data-field="customer.address.postcode"
               bind:value={working.customer.address.postcode}
-            /></label
-          ><label
-            >Ort<input
+            />
+          </label><label>
+            Ort<input
               data-field="customer.address.city"
               bind:value={working.customer.address.city}
-            /></label
-          >
-          <label
-            >Land<input
+            />
+          </label>
+          <label>
+            Land<input
               data-field="customer.address.country"
               maxlength="2"
               bind:value={working.customer.address.country}
-            /></label
-          ><label
-            >USt-IdNr.<input
-              data-field="customer.vatId"
-              bind:value={working.customer.vatId}
-            /></label
-          >
+            />
+          </label><label>
+            USt-IdNr.<input data-field="customer.vatId" bind:value={working.customer.vatId} />
+          </label>
           <button type="button" class="text" onclick={onchoose}>Anderen Kunden auswählen</button>
         {:else if part === "dates"}
-          <label
-            >{kind === "quote" ? "Angebotsdatum" : "Rechnungsdatum"}<DateField
+          <label>
+            {kind === "quote" ? "Angebotsdatum" : "Rechnungsdatum"}<DateField
               data-field="issueDate"
               bind:value={working.issueDate}
               onchange={() => kind === "invoice" && updateDue()}
-            /></label
-          >
-          {#if kind === "quote"}<label
-              >Gültig bis<DateField
+            />
+          </label>
+          {#if kind === "quote"}<label>
+              Gültig bis<DateField
                 data-field="validUntil"
                 required
                 bind:value={workingValidUntil}
-              /></label
-            >{/if}
+              />
+            </label>{/if}
           {#if canMarkAdvance}<label class="wide-setting advance-toggle">
               <input
                 type="checkbox"
@@ -184,56 +183,50 @@
               Soll-Versteuerung rechnet sie die Umsatzsteuer dann dem Zahlungseingang zu, nur für
               den bezahlten Anteil. Bei Ist-Versteuerung ändert sich an der Steuer nichts.
             </p>{/if}
-          <label
-            >{advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
+          <label>
+            {advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
               data-field="deliveryDate"
               bind:value={working.deliveryDate}
               shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
-            /></label
-          >
-          <label
-            >Leistung von<DateField
-              data-field="periodStart"
-              bind:value={working.periodStart}
-            /></label
-          ><label
-            >Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} /></label
-          >
+            />
+          </label>
+          <label>
+            Leistung von<DateField data-field="periodStart" bind:value={working.periodStart} />
+          </label><label>
+            Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} />
+          </label>
           {#if kind === "invoice"}<p class="form-help wide-setting">
               Das Leistungsdatum ist eine Pflichtangabe, auch wenn es dem Rechnungsdatum entspricht,
               und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an und zusätzlich
               den Zeitraum.
             </p>
-            <label
-              >Fällig am<DateField
+            <label>
+              Fällig am<DateField
                 data-field="dueDate"
                 bind:value={working.dueDate}
                 onchange={updateTerm}
-              /></label
-            >
-            <label
-              >Lieferland<input
+              />
+            </label>
+            <label>
+              Lieferland<input
                 maxlength="2"
                 data-field="deliveryCountry"
                 bind:value={working.deliveryCountry}
                 placeholder={working.customer.address.country}
-              /></label
-            >{/if}
-          <label class="wide-setting"
-            >Kundenreferenz<input
-              data-field="buyerReference"
-              bind:value={working.buyerReference}
-            /></label
-          >
+              />
+            </label>{/if}
+          <label class="wide-setting">
+            Kundenreferenz<input data-field="buyerReference" bind:value={working.buyerReference} />
+          </label>
         {:else if part === "qr"}
           <div class="wide-setting"><PaymentQRControls bind:draft={working} {company} /></div>
         {:else}
-          <label class="wide-setting"
-            >Zahlungsbedingungen<textarea
+          <label class="wide-setting">
+            Zahlungsbedingungen<textarea
               data-field="paymentTerms"
               bind:value={working.paymentTerms}
-              placeholder="Zahlbar innerhalb von 14 Tagen"></textarea></label
-          >
+              placeholder="Zahlbar innerhalb von 14 Tagen"></textarea>
+          </label>
           {#if kind === "invoice"}<p class="form-help wide-setting">
               Hast du mit deinem Kunden im Voraus Skonto, Rabatt oder Bonus vereinbart, der noch
               nicht im Preis steckt? Nenne die Vereinbarung hier, zum Beispiel „2 % Skonto bei
@@ -269,28 +262,31 @@
                   Fall passt, klärst du am besten mit deiner Steuerberatung.
                 </p>
               </details>{/if}{/if}
-          {#if kind === "invoice"}<label class="wide-setting"
-              >Zahlungsreferenz/Verwendungszweck<input
+          {#if kind === "invoice"}<label class="wide-setting">
+              Zahlungsreferenz/Verwendungszweck<input
                 data-field="paymentReference"
                 bind:value={working.paymentReference}
-              /></label
-            >{/if}
-          <label class="wide-setting"
-            >Hinweis<textarea data-field="notes" bind:value={working.notes}></textarea></label
-          >
+              />
+            </label>{/if}
+          <label class="wide-setting">
+            Hinweis<textarea data-field="notes" bind:value={working.notes}></textarea>
+          </label>
           {#if !["standard", "zero-rated", "mixed"].includes(working.taxTreatment)}<label
               class="wide-setting"
-              >Steuerlicher Befreiungshinweis<textarea
+            >
+              Steuerlicher Befreiungshinweis<textarea
                 data-field="taxExemptionReason"
-                bind:value={working.taxExemptionReason}></textarea></label
-            >{/if}
+                bind:value={working.taxExemptionReason}></textarea>
+            </label>{/if}
         {/if}
       </div>
     </div>
     <footer>
       <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
-        class="primary">Übernehmen</button
+        class="primary"
       >
+        Übernehmen
+      </button>
     </footer>
   </form>
 </dialog>

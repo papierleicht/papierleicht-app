@@ -724,8 +724,10 @@
           class="secondary"
           disabled={locked || fintsLocked}
           title={fintsLocked ? plusLockedTitle : undefined}
-          onclick={() => editConnection(currentConnection)}>Verbindung bearbeiten</button
+          onclick={() => editConnection(currentConnection)}
         >
+          Verbindung bearbeiten
+        </button>
         <button
           class="secondary danger-text"
           disabled={locked}
@@ -737,8 +739,10 @@
               bookings: rows.length,
               csv: false,
             };
-          }}>Konto entfernen</button
+          }}
         >
+          Konto entfernen
+        </button>
       {/snippet}
     </PageHeader>
   {:else}
@@ -798,30 +802,32 @@
               Bietet deine Bank eine CSV-Datei an, liest du sie über „CSV importieren“ ein. <a
                 href={preset?.source}
                 target="_blank"
-                rel="noreferrer">Hinweise des Anbieters ↗</a
+                rel="noreferrer"
               >
+                Hinweise des Anbieters ↗
+              </a>
             </p>
-            <button class="text-button" type="button" onclick={() => selectPreset("")}
-              >Eigene FinTS-Verbindungsdaten eingeben</button
-            >
+            <button class="text-button" type="button" onclick={() => selectPreset("")}>
+              Eigene FinTS-Verbindungsdaten eingeben
+            </button>
           {:else}
             <div class="form-grid">
-              <label
-                >{preset?.loginLabel ?? "Benutzerkennung"}<input
+              <label>
+                {preset?.loginLabel ?? "Benutzerkennung"}<input
                   bind:value={connection.userId}
                   autocomplete="off"
                   required
-                /></label
-              >
-              <label
-                >Online-Banking-PIN<input
+                />
+              </label>
+              <label>
+                Online-Banking-PIN<input
                   type="password"
                   bind:value={pin}
                   autocomplete="off"
                   required
                   placeholder="PIN eingeben"
-                /></label
-              >
+                />
+              </label>
             </div>
             {#if preset?.loginHelp}
               <details class="login-help link-toggle">
@@ -843,15 +849,15 @@
               bind:open={advanced}
             >
               <div class="form-grid advanced-fields">
-                <label
-                  >Bezeichnung<input
+                <label>
+                  Bezeichnung<input
                     bind:value={connection.label}
                     placeholder="Mein Geschäftskonto"
                     required
-                  /></label
-                >
-                <label
-                  >Bankleitzahl<input
+                  />
+                </label>
+                <label>
+                  Bankleitzahl<input
                     value={connection.bankCode}
                     oninput={(event) => editRouting("bankCode", event.currentTarget.value)}
                     inputmode="numeric"
@@ -859,13 +865,13 @@
                     maxlength="8"
                     required
                     oninvalid={() => (advanced = true)}
-                  /></label
-                >
-                {#if presetMismatch}<small class="wide mismatch" role="status"
-                    >Die BLZ passt nicht zur gewählten Bank. Prüfe die Bankauswahl.</small
-                  >{/if}
-                <label class="wide"
-                  >FinTS-Adresse der Bank<input
+                  />
+                </label>
+                {#if presetMismatch}<small class="wide mismatch" role="status">
+                    Die BLZ passt nicht zur gewählten Bank. Prüfe die Bankauswahl.
+                  </small>{/if}
+                <label class="wide">
+                  FinTS-Adresse der Bank<input
                     type="url"
                     value={connection.endpoint}
                     oninput={(event) => editRouting("endpoint", event.currentTarget.value)}
@@ -874,52 +880,55 @@
                     autocomplete="off"
                     oninvalid={() => (advanced = true)}
                   />
-                  <small
-                    >Die Adresse der FinTS-Schnittstelle, nicht die Online-Banking-Website.{#if preset}
-                      <a href={preset.source} target="_blank" rel="noreferrer">Bankhinweise ↗</a
-                      >{/if}</small
-                  >
+                  <small>
+                    Die Adresse der FinTS-Schnittstelle, nicht die Online-Banking-Website.{#if preset}
+                      <a href={preset.source} target="_blank" rel="noreferrer">
+                        Bankhinweise ↗
+                      </a>{/if}
+                  </small>
                 </label>
-                <label
-                  >Kunden-ID (optional)<input
+                <label>
+                  Kunden-ID (optional)<input
                     bind:value={connection.customerId}
                     autocomplete="off"
                     placeholder={preset?.customerIDFromLogin ? "Wie Benutzerkennung" : "Bei Bedarf"}
-                  /></label
-                >
-                <label
-                  >TAN-Verfahren<input
+                  />
+                </label>
+                <label>
+                  TAN-Verfahren<input
                     bind:value={connection.securityFunction}
                     list="bank-tan-methods"
                     maxlength="3"
                     placeholder="Automatisch"
                   />
-                  <datalist id="bank-tan-methods"
-                    >{#each operation?.methods ?? [] as method}<option
-                        value={method.security_function}>{method.name}</option
-                      >{/each}</datalist
-                  >
+                  <datalist id="bank-tan-methods">
+                    {#each operation?.methods ?? [] as method}<option
+                        value={method.security_function}
+                      >
+                        {method.name}
+                      </option>{/each}
+                  </datalist>
                 </label>
-                <label class="wide"
-                  >TAN-Gerät (optional)<input
+                <label class="wide">
+                  TAN-Gerät (optional)<input
                     bind:value={connection.tanMedium}
                     list="bank-tan-media"
                     placeholder="Name des freigegebenen Geräts"
                   />
-                  <datalist id="bank-tan-media"
-                    >{#each operation?.media ?? [] as medium}<option value={medium.name}
-                      ></option>{/each}</datalist
-                  >
+                  <datalist id="bank-tan-media">
+                    {#each operation?.media ?? [] as medium}<option value={medium.name}
+                      ></option>{/each}
+                  </datalist>
                 </label>
               </div>
             </SettingSection>
             <div class="form-footer">
-              <label class="checkbox"
-                ><input type="checkbox" bind:checked={remember} /> PIN im Schlüsselbund dieses Rechners
-                speichern</label
-              ><button class="primary" disabled={!overview.productSource}
-                >{connection.id ? "Erneut verbinden" : "Verbinden"}</button
-              >
+              <label class="checkbox">
+                <input type="checkbox" bind:checked={remember} /> PIN im Schlüsselbund dieses Rechners
+                speichern
+              </label><button class="primary" disabled={!overview.productSource}>
+                {connection.id ? "Erneut verbinden" : "Verbinden"}
+              </button>
             </div>
             <PlusHint
               id="bank-connect"
@@ -963,14 +972,9 @@
             void submitTAN();
           }}
         >
-          <label
-            >TAN<input
-              bind:value={tan}
-              autocomplete="one-time-code"
-              spellcheck="false"
-              required
-            /></label
-          ><button class="primary" disabled={busy || !tan}>Bestätigen</button>
+          <label>
+            TAN<input bind:value={tan} autocomplete="one-time-code" spellcheck="false" required />
+          </label><button class="primary" disabled={busy || !tan}>Bestätigen</button>
         </form>
       {/if}
     </section>
@@ -990,14 +994,18 @@
             class="secondary"
             type="button"
             disabled={locked}
-            onclick={() => void journal?.create("income")}>Neue Einnahme</button
+            onclick={() => void journal?.create("income")}
           >
+            Neue Einnahme
+          </button>
           <button
             class="secondary"
             type="button"
             disabled={locked}
-            onclick={() => void journal?.create("expense")}>Neue Ausgabe</button
+            onclick={() => void journal?.create("expense")}
           >
+            Neue Ausgabe
+          </button>
         </div>{/if}
     </div>
   {/if}
@@ -1035,14 +1043,14 @@
               });
             }}
           >
-            <label
-              >Produktkennung<input
+            <label>
+              Produktkennung<input
                 bind:value={productID}
                 maxlength="25"
                 required
                 autocomplete="off"
-              /></label
-            >
+              />
+            </label>
             <button class="primary" disabled={locked || !productID.trim()}>Speichern</button>
           </form>
         </SettingSection>
@@ -1096,21 +1104,22 @@
       >
         <label>Von<DateField bind:value={from} max={to} required disabled={locked} /></label>
         <label>Bis<DateField bind:value={to} min={from} required disabled={locked} /></label>
-        {#if !currentConnection?.rememberPin}<label
-            >Online-Banking-PIN<input
+        {#if !currentConnection?.rememberPin}<label>
+            Online-Banking-PIN<input
               type="password"
               bind:value={syncPIN}
               required
               autocomplete="off"
               disabled={locked}
-            /></label
-          >{/if}
+            />
+          </label>{/if}
         <button
           class="primary"
           disabled={locked || fintsLocked}
           title={fintsLocked ? plusLockedTitle : undefined}
-          ><Icon name="refresh" size={16} /> Aktualisieren</button
         >
+          <Icon name="refresh" size={16} /> Aktualisieren
+        </button>
       </form>
       <form
         class="inline-form label-form"
@@ -1125,28 +1134,28 @@
           });
         }}
       >
-        <label
-          >Name oder Beschreibung des Kontos<input
+        <label>
+          Name oder Beschreibung des Kontos<input
             bind:value={labelDraft}
             maxlength="60"
             autocomplete="off"
             placeholder={`Standard: ${nameOf(account.id)}`}
             disabled={locked}
-          /></label
-        >
-        <button class="secondary" disabled={locked || labelDraft.trim() === (account.label ?? "")}
-          >Namen speichern</button
-        >
+          />
+        </label>
+        <button class="secondary" disabled={locked || labelDraft.trim() === (account.label ?? "")}>
+          Namen speichern
+        </button>
       </form>
       <div class="account-meta">
-        <small
-          >{account?.lastSync
+        <small>
+          {account?.lastSync
             ? `Zuletzt abgerufen: ${day(account.lastSync)}`
             : "Noch keine Umsätze abgerufen"}{#if account?.balance}{" · "}Kontostand laut Bank: {money(
               account.balance.booked.amount,
               account.balance.booked.currency,
-            )} (Stand {day(account.balance.booked.date)}){/if}</small
-        >
+            )} (Stand {day(account.balance.booked.date)}){/if}
+        </small>
         {#if currentConnection?.rememberPin}<button
             class="text-button"
             disabled={locked}
@@ -1155,28 +1164,31 @@
                 await banking.forgetPIN(currentConnection!.id);
                 await refresh();
                 notice = "Die gespeicherte PIN ist entfernt.";
-              })}>Gespeicherte PIN entfernen</button
-          >{/if}
+              })}
+          >
+            Gespeicherte PIN entfernen
+          </button>{/if}
       </div>
     </section>
     <details class="bookings-panel detail-row">
-      <summary
-        ><span class="detail-title">Alle Kontoumsätze</span><span class="detail-state"
-          >{rows.length} {rows.length === 1 ? "Umsatz" : "Umsätze"}</span
-        ></summary
-      >
+      <summary>
+        <span class="detail-title">Alle Kontoumsätze</span><span class="detail-state">
+          {rows.length}
+          {rows.length === 1 ? "Umsatz" : "Umsätze"}
+        </span>
+      </summary>
       <div class="panel-heading">
         <div>
           <h2>Gebuchte Umsätze <span class="count">{rows.length}</span></h2>
           <p>Ein- und Auszahlungen mit Zuordnung zu deinen Rechnungen</p>
         </div>
-        <label class="search-label"
-          ><span class="sr-label">Umsätze durchsuchen</span><input
+        <label class="search-label">
+          <span class="sr-label">Umsätze durchsuchen</span><input
             type="search"
             bind:value={query}
             placeholder="Umsätze durchsuchen"
-          /></label
-        >
+          />
+        </label>
       </div>
       {#if loadingRows}<p class="empty-state" role="status">Umsätze werden geladen …</p>
       {:else if bookingErrors[selected]}<p class="empty-state" role="alert">
@@ -1189,29 +1201,29 @@
         </p>
       {:else}<div class="table-scroll">
           <table>
-            <thead
-              ><tr
-                ><th>Datum</th><th>Zahlung</th><th class="amount">Betrag</th><th>Zuordnung</th></tr
-              ></thead
-            ><tbody
-              >{#each filteredRows as row (row.id)}<tr
-                  ><td class="booking-date">{day(row.data.booking_date)}</td><td
-                    ><strong>{row.data.counterparty_name || "Bankbuchung"}</strong><span
+            <thead>
+              <tr>
+                <th>Datum</th><th>Zahlung</th><th class="amount">Betrag</th><th>Zuordnung</th>
+              </tr>
+            </thead><tbody>
+              {#each filteredRows as row (row.id)}<tr>
+                  <td class="booking-date">{day(row.data.booking_date)}</td><td>
+                    <strong>{row.data.counterparty_name || "Bankbuchung"}</strong><span
                       class="booking-purpose"
-                      >{row.data.description ||
-                        row.data.bank_reference ||
-                        "Ohne Verwendungszweck"}</span
-                    ></td
-                  ><td class="amount" class:positive={row.data.amount > 0}
-                    >{money(row.data.amount, row.data.currency)}</td
-                  ><td
-                    >{#if assignedInvoice(row.id)}<small>{assignedInvoice(row.id)!.number}</small
-                      ><PaymentStatus balance={assignedInvoice(row.id)!} />{:else}<small
-                        >Noch offen</small
-                      >{/if}</td
-                  ></tr
-                >{/each}</tbody
-            >
+                    >
+                      {row.data.description || row.data.bank_reference || "Ohne Verwendungszweck"}
+                    </span>
+                  </td><td class="amount" class:positive={row.data.amount > 0}>
+                    {money(row.data.amount, row.data.currency)}
+                  </td><td>
+                    {#if assignedInvoice(row.id)}<small>
+                        {assignedInvoice(row.id)!.number}
+                      </small><PaymentStatus balance={assignedInvoice(row.id)!} />{:else}<small>
+                        Noch offen
+                      </small>{/if}
+                  </td>
+                </tr>{/each}
+            </tbody>
           </table>
         </div>{/if}
     </details>
@@ -1241,39 +1253,41 @@
                 void saveCSVLabel();
               }}
             >
-              <label
-                >Name oder Beschreibung für {item.id}<input
+              <label>
+                Name oder Beschreibung für {item.id}<input
                   bind:value={csvLabelDraft}
                   maxlength="60"
                   autocomplete="off"
                   placeholder="z. B. Tagesgeld"
                   disabled={locked}
-                /></label
-              >
+                />
+              </label>
               <button class="secondary" disabled={locked}>Namen speichern</button>
-              <button type="button" class="text-button" onclick={() => (renamingCSV = "")}
-                >Abbrechen</button
-              >
+              <button type="button" class="text-button" onclick={() => (renamingCSV = "")}>
+                Abbrechen
+              </button>
             </form>
           {:else}
-            <span class="csv-name"
-              ><strong>{csvName(item.id)}</strong>{#if overview.csvLabels?.[item.id]}<small
-                  >{item.id}</small
-                >{/if}</span
-            >
-            <span
-              >{item.count}
-              {item.count === 1 ? "Umsatz" : "Umsätze"}, zuletzt vom {day(item.latest)}</span
-            >
-            <span class="csv-actions"
-              ><button
+            <span class="csv-name">
+              <strong>{csvName(item.id)}</strong>{#if overview.csvLabels?.[item.id]}<small>
+                  {item.id}
+                </small>{/if}
+            </span>
+            <span>
+              {item.count}
+              {item.count === 1 ? "Umsatz" : "Umsätze"}, zuletzt vom {day(item.latest)}
+            </span>
+            <span class="csv-actions">
+              <button
                 class="text-button"
                 disabled={locked}
                 onclick={() => {
                   renamingCSV = item.id;
                   csvLabelDraft = overview.csvLabels?.[item.id] ?? "";
-                }}>Umbenennen</button
-              ><button
+                }}
+              >
+                Umbenennen
+              </button><button
                 class="text-button danger-text"
                 disabled={locked}
                 onclick={() => {
@@ -1284,9 +1298,11 @@
                     bookings: item.count,
                     csv: true,
                   };
-                }}>Entfernen</button
-              ></span
-            >
+                }}
+              >
+                Entfernen
+              </button>
+            </span>
           {/if}
         </li>
       {/each}

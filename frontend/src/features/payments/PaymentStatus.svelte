@@ -21,10 +21,9 @@
   );
 </script>
 
-<span class="payment-state" class:overdue={state.overdue} class:paid={state.paid}
-  ><strong>{state.title}</strong>{#if state.description}<small>{state.description}</small
-    >{/if}</span
->
+<span class="payment-state" class:overdue={state.overdue} class:paid={state.paid}>
+  <strong>{state.title}</strong>{#if state.description}<small>{state.description}</small>{/if}
+</span>
 
 <style>
   .payment-state {

@@ -46,27 +46,26 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <div class="move-table-wrap" tabindex="0" role="region" aria-label="Gefundene Dokumente">
       <table class="move-table">
-        <thead
-          ><tr><th>Datei</th><th>Art</th><th>Partner</th><th class="move-amount">Betrag</th></tr
-          ></thead
-        >
+        <thead>
+          <tr><th>Datei</th><th>Art</th><th>Partner</th><th class="move-amount">Betrag</th></tr>
+        </thead>
         <tbody>
           {#each shown as item (item.origin)}
             <tr class:move-duplicate={item.duplicate}>
-              <td
-                ><strong title={item.origin}>{item.number || item.name}</strong><small
-                  >{item.date ? dateLabel(item.date) : item.origin}</small
-                ></td
-              >
-              <td
-                >{item.duplicate
+              <td>
+                <strong title={item.origin}>{item.number || item.name}</strong><small>
+                  {item.date ? dateLabel(item.date) : item.origin}
+                </small>
+              </td>
+              <td>
+                {item.duplicate
                   ? "schon vorhanden"
-                  : kindLabel(item.kind, item.basis)}{#if item.kind !== "export"}<small
-                    >{directionLabels[item.direction || side] ?? item.direction}</small
-                  >{:else if item.kind === "export"}<small
-                    >{item.files === 1 ? "1 Datei" : `${item.files} Dateien`}</small
-                  >{/if}</td
-              >
+                  : kindLabel(item.kind, item.basis)}{#if item.kind !== "export"}<small>
+                    {directionLabels[item.direction || side] ?? item.direction}
+                  </small>{:else if item.kind === "export"}<small>
+                    {item.files === 1 ? "1 Datei" : `${item.files} Dateien`}
+                  </small>{/if}
+              </td>
               <td class="move-partner" title={item.partner}>{item.partner || "—"}</td>
               <td class="move-amount">{money(item.gross, item.currency)}</td>
             </tr>
@@ -83,8 +82,8 @@
     <p class="move-note">In der Auswahl gibt es keine PDF-, XML- oder Bilddateien.</p>
   {/if}
   {#if preview.unsorted}
-    <label class="move-side"
-      >{preview.unsorted === 1
+    <label class="move-side">
+      {preview.unsorted === 1
         ? "1 Beleg sagt nicht, wozu er gehört. Was ist er?"
         : `${preview.unsorted} Belege sagen nicht, wozu sie gehören. Was sind sie?`}<select
         bind:value={side}
@@ -93,8 +92,8 @@
         <option value="">Gemischt, später einzeln sortieren</option>
         <option value="outgoing">Einnahmen: meine Rechnungen an Kunden</option>
         <option value="incoming">Ausgaben: Rechnungen und Belege von Lieferanten</option>
-      </select></label
-    >
+      </select>
+    </label>
   {/if}
   {#if preview.tables.length}
     <ul class="move-tables" aria-label="Listen im Export">
@@ -114,9 +113,9 @@
     </ul>
   {/if}
   {#if preview.skipped.length}
-    <button type="button" class="text move-toggle" onclick={() => (showSkipped = !showSkipped)}
-      >{showSkipped ? "Übersprungene ausblenden" : "Übersprungene Dateien zeigen"}</button
-    >
+    <button type="button" class="text move-toggle" onclick={() => (showSkipped = !showSkipped)}>
+      {showSkipped ? "Übersprungene ausblenden" : "Übersprungene Dateien zeigen"}
+    </button>
     {#if showSkipped}
       <ul class="move-skipped">
         {#each preview.skipped.slice(0, 200) as skipped}
@@ -135,13 +134,13 @@
 
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy || preview.new === 0}
-      >{busy
+    <button type="submit" class="primary" disabled={busy || preview.new === 0}>
+      {busy
         ? "Wird übernommen …"
         : preview.new === 1
           ? "1 Dokument übernehmen"
-          : `${preview.new} Dokumente übernehmen`}</button
-    >
+          : `${preview.new} Dokumente übernehmen`}
+    </button>
   {/snippet}
 </FormDialog>
 

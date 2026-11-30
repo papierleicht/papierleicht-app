@@ -83,11 +83,9 @@
     <div class="move-mapping-summary">
       <div>
         <strong>{mapped.length} von {preview.fields.length} Feldern zugeordnet</strong>
-        <small
-          >{mapped
-            .map((f) => `${f.label} ← ${columnName(preview.mapping[f.id])}`)
-            .join(" · ")}</small
-        >
+        <small>
+          {mapped.map((f) => `${f.label} ← ${columnName(preview.mapping[f.id])}`).join(" · ")}
+        </small>
       </div>
       <button type="button" class="secondary" onclick={() => (editing = true)}>Ändern</button>
     </div>
@@ -101,24 +99,26 @@
       </p>
       <div class="move-mapping-grid">
         {#each preview.fields as field (field.id)}
-          <label
-            ><span>{field.label}{field.required ? " *" : ""}</span><select
+          <label>
+            <span>{field.label}{field.required ? " *" : ""}</span><select
               value={preview.mapping[field.id] === undefined
                 ? ""
                 : String(preview.mapping[field.id])}
               onchange={(event) => choose(field.id, event.currentTarget.value)}
-              ><option value="">— nicht übernehmen —</option
-              >{#each preview.columns as column, index}<option value={String(index)}
-                  >{column || `Spalte ${index + 1}`}</option
-                >{/each}</select
-            ></label
-          >
+            >
+              <option value="">
+                — nicht übernehmen —
+              </option>{#each preview.columns as column, index}<option value={String(index)}>
+                  {column || `Spalte ${index + 1}`}
+                </option>{/each}
+            </select>
+          </label>
         {/each}
       </div>
       {#if editing && !missingRequired}
-        <button type="button" class="text move-mapping-done" onclick={() => (editing = false)}
-          >Fertig</button
-        >
+        <button type="button" class="text move-mapping-done" onclick={() => (editing = false)}>
+          Fertig
+        </button>
       {/if}
     </fieldset>
   {/if}
@@ -131,25 +131,26 @@
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div class="move-table-wrap" tabindex="0" role="region" aria-label="Zeilen der Liste">
     <table class="move-table">
-      <thead
-        ><tr><th>Zeile</th><th>{customers ? "Name" : "Bezeichnung"}</th><th>Status</th></tr></thead
-      >
+      <thead>
+        <tr><th>Zeile</th><th>{customers ? "Name" : "Bezeichnung"}</th><th>Status</th></tr>
+      </thead>
       <tbody>
         {#each shown as row (row.row)}
           <tr class:move-muted={row.state !== "new"}>
             <td>{row.row}</td>
-            <td
-              ><strong title={row.name}>{row.name || "—"}</strong>{#if row.detail}<small
-                  >{row.detail}</small
-                >{/if}</td
-            >
-            <td
-              ><span
+            <td>
+              <strong title={row.name}>{row.name || "—"}</strong>{#if row.detail}<small>
+                  {row.detail}
+                </small>{/if}
+            </td>
+            <td>
+              <span
                 class="move-state"
                 class:move-warning={row.state === "error" || (row.state === "new" && !!row.note)}
-                >{stateLabel[row.state]}</span
-              >{#if row.note}<small class="move-row-note">{row.note}</small>{/if}</td
-            >
+              >
+                {stateLabel[row.state]}
+              </span>{#if row.note}<small class="move-row-note">{row.note}</small>{/if}
+            </td>
           </tr>
         {/each}
       </tbody>
@@ -166,11 +167,9 @@
 
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy || preview.new === 0}
-      >{busy
-        ? "Wird übernommen …"
-        : `${preview.new} ${customers ? "Kunden" : "Artikel"} übernehmen`}</button
-    >
+    <button type="submit" class="primary" disabled={busy || preview.new === 0}>
+      {busy ? "Wird übernommen …" : `${preview.new} ${customers ? "Kunden" : "Artikel"} übernehmen`}
+    </button>
   {/snippet}
 </FormDialog>
 

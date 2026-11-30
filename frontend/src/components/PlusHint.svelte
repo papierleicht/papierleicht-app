@@ -51,18 +51,21 @@
 
 {#if visible}
   <p class="plus-hint">
-    <span class="plus-hint-icon" aria-hidden="true"
-      >{#if topic === "backup"}<ShieldIcon size={14} />{:else}<RefreshIcon size={14} />{/if}</span
-    >
-    <span class="plus-hint-body"
-      ><span>{text}</span>
-      <button type="button" class="plus-hint-link" onclick={openInfo}>Mehr zu Plus</button
-      >{#if dismissible}<button
+    <span class="plus-hint-icon" aria-hidden="true">
+      {#if topic === "backup"}<ShieldIcon size={14} />{:else}<RefreshIcon size={14} />{/if}
+    </span>
+    <span class="plus-hint-body">
+      <span>{text}</span>
+      <button type="button" class="plus-hint-link" onclick={openInfo}>
+        Mehr zu Plus
+      </button>{#if dismissible}<button
           type="button"
           class="plus-hint-link plus-hint-dismiss"
-          onclick={() => (dismissed = dismissPlusHint(id))}>Nicht mehr anzeigen</button
-        >{/if}</span
-    >
+          onclick={() => (dismissed = dismissPlusHint(id))}
+        >
+          Nicht mehr anzeigen
+        </button>{/if}
+    </span>
   </p>
 {/if}
 

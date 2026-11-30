@@ -54,33 +54,33 @@
 >
   <div class="form-grid cols-2">
     <div class="listing-kind full" role="radiogroup" aria-label="Art des Eintrags">
-      <label class:chosen={draft.kind === "offer"}
-        ><input
+      <label class:chosen={draft.kind === "offer"}>
+        <input
           type="radio"
           name="kind"
           value="offer"
           aria-label="Ich biete an"
           bind:group={draft.kind}
-        /><strong>Ich biete an</strong><small>Leistung, Ware oder freie Kapazität</small></label
-      >
-      <label class:chosen={draft.kind === "request"}
-        ><input
+        /><strong>Ich biete an</strong><small>Leistung, Ware oder freie Kapazität</small>
+      </label>
+      <label class:chosen={draft.kind === "request"}>
+        <input
           type="radio"
           name="kind"
           value="request"
           aria-label="Ich suche"
           bind:group={draft.kind}
-        /><strong>Ich suche</strong><small>Handwerker, Dienstleister, Partner</small></label
-      >
+        /><strong>Ich suche</strong><small>Handwerker, Dienstleister, Partner</small>
+      </label>
     </div>
-    <label class="full"
-      >Branche<select required bind:value={draft.category}>
+    <label class="full">
+      Branche<select required bind:value={draft.category}>
         <option value="" disabled>Bitte wählen</option>
         {#each marketCategories as c}<option value={c.id}>{c.label}</option>{/each}
-      </select></label
-    >
-    <label class="full"
-      >Titel<input
+      </select>
+    </label>
+    <label class="full">
+      Titel<input
         required
         minlength="4"
         maxlength="80"
@@ -88,37 +88,37 @@
         placeholder={draft.kind === "offer"
           ? "z. B. Webseiten für Handwerksbetriebe"
           : "z. B. Elektriker für Ladenumbau gesucht"}
-      /></label
-    >
-    <label class="full"
-      >Beschreibung<textarea
+      />
+    </label>
+    <label class="full">
+      Beschreibung<textarea
         rows="4"
         maxlength="1000"
         bind:value={draft.body}
         placeholder="Was, bis wann, in welchem Umfang? Preise und Bedingungen ehrlich nennen."
-      ></textarea></label
-    >
-    <label
-      >Postleitzahl<input
+      ></textarea>
+    </label>
+    <label>
+      Postleitzahl<input
         required
         inputmode="numeric"
         pattern={"[0-9]{5}"}
         title="Fünfstellige Postleitzahl"
         maxlength="5"
         bind:value={draft.postalCode}
-      /></label
-    >
+      />
+    </label>
     <label>Ort<input maxlength="60" bind:value={draft.city} /></label>
-    <label class="full"
-      ><input type="checkbox" bind:checked={draft.remote} />Auch online oder deutschlandweit möglich</label
-    >
-    <label class="full"
-      >Kontakt (freiwillig)<input
+    <label class="full">
+      <input type="checkbox" bind:checked={draft.remote} />Auch online oder deutschlandweit möglich
+    </label>
+    <label class="full">
+      Kontakt (freiwillig)<input
         maxlength="120"
         bind:value={draft.contact}
         placeholder="z. B. Telefon, Website oder E-Mail für Mitglieder"
-      /></label
-    >
+      />
+    </label>
     <p class="form-help full">
       Mitglieder erreichen dich über „Anfrage senden“: Die Nachricht kommt per E-Mail an die Adresse
       deines Kontos, und die sieht erst, wem du antwortest. Was du hier als Kontakt angibst, sehen
@@ -127,9 +127,9 @@
   </div>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy}
-      >{busy ? "Wird veröffentlicht …" : "Veröffentlichen"}</button
-    >
+    <button type="submit" class="primary" disabled={busy}>
+      {busy ? "Wird veröffentlicht …" : "Veröffentlichen"}
+    </button>
   {/snippet}
 </FormDialog>
 

@@ -168,8 +168,10 @@
         aria-label="Schließen"
         class="dialog-close"
         title="Schließen (Esc)"
-        onclick={oncancel}><Icon name="close" /></button
+        onclick={oncancel}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       <p class="form-help">
@@ -187,11 +189,11 @@
               <input type="radio" name="number-choice" value={option.value} bind:group={choice} />
               <span class="number-choice-text">
                 <strong>{numberSeriesTitle(option)}</strong>
-                <small
-                  >Nummernkreis {option.pattern} · {option.last
+                <small>
+                  Nummernkreis {option.pattern} · {option.last
                     ? `zuletzt ${option.last.number}${option.last.deleted ? " (gelöscht)" : ""} am ${dateLabel(option.last.issueDate)}`
-                    : "noch keine Rechnung"}</small
-                >
+                    : "noch keine Rechnung"}
+                </small>
               </span>
               <span class="number-choice-value">{option.next}</span>
             </label>
@@ -200,9 +202,9 @@
             <input type="radio" name="number-choice" value="manual" bind:group={choice} />
             <span class="number-choice-text">
               <strong>Eigene Nummer</strong>
-              <small
-                >Zum Beispiel, um die Nummern aus deinem bisherigen Programm fortzusetzen.</small
-              >
+              <small>
+                Zum Beispiel, um die Nummern aus deinem bisherigen Programm fortzusetzen.
+              </small>
             </span>
           </label>
         </div>
@@ -239,39 +241,41 @@
                 {#each suggestions as suggestion}<button
                     type="button"
                     class="suggestion"
-                    onclick={() => useSuggestion(suggestion)}>{suggestion}</button
-                  >{/each}
+                    onclick={() => useSuggestion(suggestion)}
+                  >
+                    {suggestion}
+                  </button>{/each}
               </div>
             {/if}
             {#if canContinue && check}
               <div class="continue-series">
-                <label class="checkbox-row"
-                  ><input type="checkbox" bind:checked={continueSeries} />
-                  <span
-                    >Ab {check.number} fortlaufend weiterzählen
-                    <small>Nummernkreis {check.pattern}</small></span
-                  ></label
-                >
+                <label class="checkbox-row">
+                  <input type="checkbox" bind:checked={continueSeries} />
+                  <span>
+                    Ab {check.number} fortlaufend weiterzählen
+                    <small>Nummernkreis {check.pattern}</small>
+                  </span>
+                </label>
                 {#if continueSeries}
                   <div class="continue-scope" role="radiogroup" aria-label="Weiterzählen für">
-                    {#if draft.customerId}<label
-                        ><input type="radio" value="customer" bind:group={scope} />
-                        <span
-                          >Nur für {draft.customer.name || "diesen Kunden"}<small
-                            >Eigener Nummernkreis für diesen Kunden. Andere Kunden bleiben beim
-                            Standard.</small
-                          ></span
-                        ></label
-                      >{/if}
-                    <label
-                      ><input type="radio" value="standard" bind:group={scope} />
-                      <span
-                        >Für alle neuen Rechnungen<small
-                          >Wird dein Standard-Nummernkreis. Ändern kannst du ihn in den
-                          Einstellungen unter „Rechnung“.</small
-                        ></span
-                      ></label
-                    >
+                    {#if draft.customerId}<label>
+                        <input type="radio" value="customer" bind:group={scope} />
+                        <span>
+                          Nur für {draft.customer.name || "diesen Kunden"}<small>
+                            Eigener Nummernkreis für diesen Kunden. Andere Kunden bleiben beim
+                            Standard.
+                          </small>
+                        </span>
+                      </label>{/if}
+                    <label>
+                      <input type="radio" value="standard" bind:group={scope} />
+                      <span>
+                        Für alle neuen Rechnungen<small>
+                          Wird dein Standard-Nummernkreis. Ändern kannst du ihn in den Einstellungen
+                          unter „Rechnung“.
+                        </small>
+                      </span>
+                    </label>
                   </div>
                 {/if}
               </div>
@@ -285,8 +289,9 @@
       <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
         class="primary"
         disabled={!numbering || saving || (manual && (checking || check?.state !== "ok"))}
-        >{saving ? "Wird übernommen …" : "Übernehmen"}</button
       >
+        {saving ? "Wird übernommen …" : "Übernehmen"}
+      </button>
     </footer>
   </form>
 </dialog>

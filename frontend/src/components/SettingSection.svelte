@@ -39,8 +39,10 @@
       onclick={() => {
         open = !open;
         if (open) onopen?.();
-      }}>{open ? "Schließen" : action}</button
+      }}
     >
+      {open ? "Schließen" : action}
+    </button>
   </div>
   <!-- The body stays a <details> with a hidden summary: dialogs and field links that
        reveal an invalid or requested field open it like any disclosure. -->

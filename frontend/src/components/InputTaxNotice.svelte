@@ -14,11 +14,11 @@
   </p>
 {:else if status?.reason}
   <p class="input-tax-notice" class:blocked={!status.allowed} role="status">
-    <strong
-      >{status.allowed
+    <strong>
+      {status.allowed
         ? `Vorschlag der App: ${status.tax ? `${amountLabel(status.tax)} ` : ""}${status.onPayment ? "mit der Zahlung " : ""}einrechnen`
-        : "Vorschlag der App: nicht einrechnen"}</strong
-    >
+        : "Vorschlag der App: nicht einrechnen"}
+    </strong>
     {status.reason}
   </p>
 {/if}

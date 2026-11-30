@@ -90,10 +90,10 @@
         <h3>Ergebnis</h3>
         <div class="tax-result">
           <strong>{amountLabel(zm.report.total)}</strong>
-          <small
-            >{zm.report.lines?.length ?? 0}
-            {(zm.report.lines?.length ?? 0) === 1 ? "Zeile" : "Zeilen"} · Beträge in vollen Euro</small
-          >
+          <small>
+            {zm.report.lines?.length ?? 0}
+            {(zm.report.lines?.length ?? 0) === 1 ? "Zeile" : "Zeilen"} · Beträge in vollen Euro
+          </small>
         </div>
       </div>
     </div>
@@ -107,22 +107,22 @@
         </h3>
         <table class="tax-fields">
           <caption class="tax-hidden-caption">Zeilen der Zusammenfassenden Meldung</caption>
-          <thead
-            ><tr><th>Land</th><th>USt-IdNr.</th><th>Art</th><th class="num">Summe</th><th></th></tr
-            ></thead
-          >
+          <thead>
+            <tr><th>Land</th><th>USt-IdNr.</th><th>Art</th><th class="num">Summe</th><th></th></tr>
+          </thead>
           <tbody>
             {#each zm.report.lines ?? [] as line (line.vatId + line.services)}
               <tr>
                 <td>{line.country}</td>
-                <td
-                  ><strong>{line.vatId}</strong>
-                  <small class="tax-muted">· {line.partner}</small
-                  >{#if line.entries?.length}<details class="link-toggle">
-                      <summary
-                        >{line.entries.length}
-                        {line.entries.length === 1 ? "Rechnung" : "Rechnungen"}</summary
-                      >
+                <td>
+                  <strong>{line.vatId}</strong>
+                  <small class="tax-muted">
+                    · {line.partner}
+                  </small>{#if line.entries?.length}<details class="link-toggle">
+                      <summary>
+                        {line.entries.length}
+                        {line.entries.length === 1 ? "Rechnung" : "Rechnungen"}
+                      </summary>
                       <ul class="tax-entries">
                         {#each line.entries as e}<li>
                             {e.date ? dateLabel(e.date) + " · " : ""}{e.label} · {amountLabel(
@@ -130,18 +130,19 @@
                             )}
                           </li>{/each}
                       </ul>
-                    </details>{/if}</td
-                >
+                    </details>{/if}
+                </td>
                 <td>{line.services ? "Sonstige Leistung" : "Warenlieferung"}</td>
                 <td class="num">{line.amount}</td>
-                <td
-                  ><button
+                <td>
+                  <button
                     class="text tax-copy"
                     aria-label={`USt-IdNr. ${line.vatId} kopieren`}
                     onclick={() => copy(line.vatId.slice(2), line.vatId + line.services)}
-                    >{copied === line.vatId + line.services ? "Kopiert" : "ID kopieren"}</button
-                  ></td
-                >
+                  >
+                    {copied === line.vatId + line.services ? "Kopiert" : "ID kopieren"}
+                  </button>
+                </td>
               </tr>
             {/each}
           </tbody>

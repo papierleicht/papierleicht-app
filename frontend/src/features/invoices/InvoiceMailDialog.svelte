@@ -106,47 +106,47 @@
 >
   <div class="dialog-stack">
     {#if !ready}
-      <Notice tone="warning"
-        ><p>
+      <Notice tone="warning">
+        <p>
           {prepared.configured
             ? "Für dein E-Mail-Konto ist noch kein Passwort gespeichert."
             : "Du hast noch kein E-Mail-Konto eingerichtet."}
           {#if pdfOnly}Speichere das Schreiben als PDF und verschicke es selbst.{/if}
         </p>
-        {#snippet actions()}<button type="button" class="secondary" onclick={onsettings}
-            >E-Mail einrichten</button
-          >{/snippet}</Notice
-      >
+        {#snippet actions()}<button type="button" class="secondary" onclick={onsettings}>
+            E-Mail einrichten
+          </button>{/snippet}
+      </Notice>
     {/if}
-    {#if prepared.templateWarning}<Notice tone="warning" role="note"
-        ><p>Vorlage: {prepared.templateWarning}</p></Notice
-      >{/if}
+    {#if prepared.templateWarning}<Notice tone="warning" role="note">
+        <p>Vorlage: {prepared.templateWarning}</p>
+      </Notice>{/if}
     {#if pdfOnly}
       <pre class="mail-preview-body">{body}</pre>
     {:else if step === "edit"}
       <div class="form-grid">
-        <label
-          >An<input
+        <label>
+          An<input
             type="text"
             bind:value={to}
             required
             placeholder="kunde@example.de"
             autocomplete="email"
-          /></label
-        >
-        {#if prepared.canSaveEmail}<label class="mail-inline"
-            ><input type="checkbox" bind:checked={saveRecipient} /> Adresse beim Kunden {prepared.customerName}
-            speichern</label
-          >{:else if !prepared.customerId && !prepared.to}<p class="form-help">
+          />
+        </label>
+        {#if prepared.canSaveEmail}<label class="mail-inline">
+            <input type="checkbox" bind:checked={saveRecipient} /> Adresse beim Kunden {prepared.customerName}
+            speichern
+          </label>{:else if !prepared.customerId && !prepared.to}<p class="form-help">
             Dieser Beleg gehört zu keinem gespeicherten Kunden. Die Adresse gilt nur für diesen
             Versand.
           </p>{/if}
         <label>Kopie an (optional)<input type="text" bind:value={cc} /></label>
         <label>Betreff<input bind:value={subject} required /></label>
         <label>Text<textarea rows="10" bind:value={body}></textarea></label>
-        {#if prepared.xrechnung}<label class="mail-inline"
-            ><input type="checkbox" bind:checked={includePDF} /> Zusätzlich die PDF-Ansicht anhängen</label
-          >{/if}
+        {#if prepared.xrechnung}<label class="mail-inline">
+            <input type="checkbox" bind:checked={includePDF} /> Zusätzlich die PDF-Ansicht anhängen
+          </label>{/if}
       </div>
     {:else}
       <dl class="mail-preview">
@@ -170,10 +170,10 @@
         </dd>
       </dl>
       <pre class="mail-preview-body">{body}</pre>
-      <label class="mail-inline"
-        ><input type="checkbox" bind:checked={confirmed} /> Ich habe Empfänger, Text und Anhänge geprüft
-        und möchte die E-Mail jetzt senden.</label
-      >
+      <label class="mail-inline">
+        <input type="checkbox" bind:checked={confirmed} /> Ich habe Empfänger, Text und Anhänge geprüft
+        und möchte die E-Mail jetzt senden.
+      </label>
     {/if}
   </div>
   {#snippet footer()}
@@ -185,18 +185,24 @@
         onclick={() => {
           step = "edit";
           edited = true;
-        }}>Bearbeiten</button
-      >{/if}
+        }}
+      >
+        Bearbeiten
+      </button>{/if}
     <span class="footer-spacer"></span><button
       type="button"
       class="secondary"
       disabled={sending}
-      onclick={onclose}>Abbrechen</button
-    >{#if pdfOnly}<button type="button" class="primary" onclick={onpdf}>Als PDF speichern</button
-      >{:else if step === "edit"}<button class="primary" disabled={!ready}>Vorschau anzeigen</button
-      >{:else}<button class="primary" disabled={!ready || !confirmed || sending}
-        >{sending ? "Wird gesendet …" : "Jetzt senden"}</button
-      >{/if}
+      onclick={onclose}
+    >
+      Abbrechen
+    </button>{#if pdfOnly}<button type="button" class="primary" onclick={onpdf}>
+        Als PDF speichern
+      </button>{:else if step === "edit"}<button class="primary" disabled={!ready}>
+        Vorschau anzeigen
+      </button>{:else}<button class="primary" disabled={!ready || !confirmed || sending}>
+        {sending ? "Wird gesendet …" : "Jetzt senden"}
+      </button>{/if}
   {/snippet}
 </FormDialog>
 

@@ -142,9 +142,9 @@
     {#if !view.hasBalance}
       <p class="missing">
         Ohne Kontostand fehlt die wichtigste Zahl.
-        {#if onaddbalance}<button type="button" class="text-button" onclick={onaddbalance}
-            >Kontostand eintragen</button
-          >{/if}
+        {#if onaddbalance}<button type="button" class="text-button" onclick={onaddbalance}>
+            Kontostand eintragen
+          </button>{/if}
       </p>
     {/if}
     <p class="headline" class:short={view.expected < 0}>

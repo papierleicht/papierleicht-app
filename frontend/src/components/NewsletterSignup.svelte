@@ -133,12 +133,12 @@
           }
         }}
       />
-      <button type="button" class="primary" disabled={sending} onclick={subscribe}
-        >{sending ? "Wird gesendet …" : "Kostenlos abonnieren"}</button
-      >
-      {#if editing}<button type="button" class="secondary" onclick={() => (editing = false)}
-          >Abbrechen</button
-        >{/if}
+      <button type="button" class="primary" disabled={sending} onclick={subscribe}>
+        {sending ? "Wird gesendet …" : "Kostenlos abonnieren"}
+      </button>
+      {#if editing}<button type="button" class="secondary" onclick={() => (editing = false)}>
+          Abbrechen
+        </button>{/if}
     </div>
     {#if error}<p class="newsletter-error" role="alert">{error}</p>{/if}
     <p class="newsletter-consent" id={`newsletter-consent-${source}`}>
@@ -169,17 +169,19 @@
     </p>
     {#if error}<p class="newsletter-error" role="alert">{error}</p>{/if}
     <p class="newsletter-actions">
-      <button type="button" class="text" disabled={sending} onclick={subscribe}
-        >{sending ? "Wird gesendet …" : "Bestätigungsmail erneut senden"}</button
-      >
+      <button type="button" class="text" disabled={sending} onclick={subscribe}>
+        {sending ? "Wird gesendet …" : "Bestätigungsmail erneut senden"}
+      </button>
       <button
         type="button"
         class="text"
         onclick={() => {
           editing = true;
           error = "";
-        }}>Andere Adresse verwenden</button
+        }}
       >
+        Andere Adresse verwenden
+      </button>
     </p>
     {#if sent}<p class="newsletter-consent">
         Keine E-Mail da? Schau auch im Spam-Ordner nach. Ohne deine Bestätigung schicken wir dir

@@ -55,8 +55,11 @@
   class={primary ? "primary" : "secondary"}
   title={tooltip}
   disabled={busy || opening}
-  onclick={open}><MailIcon size={16} aria-hidden="true" /> {label}</button
+  onclick={open}
 >
+  <MailIcon size={16} aria-hidden="true" />
+  {label}
+</button>
 {#if prepared}
   <InvoiceMailDialog
     title={onpdf && !(prepared.configured && prepared.hasPassword)

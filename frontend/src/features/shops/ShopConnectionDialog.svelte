@@ -113,26 +113,26 @@
   onsubmit={connect}
 >
   <div class="form-grid cols-2 shop-connection-fields">
-    <label
-      >Shopsystem<select
+    <label>
+      Shopsystem<select
         aria-label="Shopsystem"
         bind:value={connection.provider}
         disabled={!!existing}
         onchange={changeProvider}
-        >{#each shopProviders as option}<option value={option.id}>{option.label}</option
-          >{/each}</select
-      ></label
-    >
-    <label
-      >Bezeichnung<input
+      >
+        {#each shopProviders as option}<option value={option.id}>{option.label}</option>{/each}
+      </select>
+    </label>
+    <label>
+      Bezeichnung<input
         required
         maxlength="120"
         bind:value={connection.label}
         placeholder="Mein Onlineshop"
-      /></label
-    >
-    <label class="full-width"
-      >Shop-Adresse<input
+      />
+    </label>
+    <label class="full-width">
+      Shop-Adresse<input
         required
         type="url"
         pattern="https://.*"
@@ -145,11 +145,11 @@
         bind:value={connection.url}
         disabled={!!existing}
         autocomplete="url"
-      /></label
-    >
+      />
+    </label>
     {#if connection.provider === "wix"}
-      <label class="full-width"
-        >Wix-Website-ID (Site-ID)<input
+      <label class="full-width">
+        Wix-Website-ID (Site-ID)<input
           aria-label="Wix-Website-ID (Site-ID)"
           required
           type="text"
@@ -160,11 +160,11 @@
           disabled={!!existing}
           autocomplete="off"
           spellcheck="false"
-        /><small class="setup-help"
-          >Die Site-ID deiner Wix-Website als UUID. Verwende die ID der Website, für die dein
-          API-Schlüssel freigeschaltet ist.</small
-        ></label
-      >
+        /><small class="setup-help">
+          Die Site-ID deiner Wix-Website als UUID. Verwende die ID der Website, für die dein
+          API-Schlüssel freigeschaltet ist.
+        </small>
+      </label>
     {/if}
     {#if provider}
       <p class="setup-help full-width">{provider.setup}</p>
@@ -175,16 +175,17 @@
       {/if}
     {/if}
     {#if connection.provider === "shopify"}
-      <label class="full-width"
-        >Anmeldung<select
+      <label class="full-width">
+        Anmeldung<select
           aria-label="Anmeldung"
           bind:value={shopifyAuth}
           onchange={clearCredentials}
-          ><option value="token">Admin-API-Zugriffstoken</option><option value="client"
-            >Client-ID und Client-Secret</option
-          ></select
-        ></label
-      >
+        >
+          <option value="token">Admin-API-Zugriffstoken</option><option value="client">
+            Client-ID und Client-Secret
+          </option>
+        </select>
+      </label>
       {#if shopifyAuth === "client"}
         <p class="setup-help full-width">
           Für Apps der eigenen Shopify-Organisation mit Client-Credentials-Zugriff.
@@ -192,45 +193,45 @@
       {/if}
     {/if}
     {#each credentialFields as field (field.key)}
-      <label class:full-width={credentialFields.length === 1}
-        >{field.label}<input
+      <label class:full-width={credentialFields.length === 1}>
+        {field.label}<input
           required
           type="password"
           autocomplete="off"
           spellcheck="false"
           bind:value={credentials[field.key]}
-        /></label
-      >
+        />
+      </label>
     {/each}
-    <label
-      >Bestellungen importieren ab<DateField
+    <label>
+      Bestellungen importieren ab<DateField
         required
         bind:value={connection.importFrom}
         disabled={!!existing}
-      /></label
-    >
+      />
+    </label>
     <label class="full-width shop-auto-drafts">
       <input type="checkbox" bind:checked={connection.autoCreateDrafts} />
-      <span
-        >Rechnungsentwürfe automatisch erstellen<small
-          >Für geeignete Bestellungen. Prüfen und ausstellen kannst du die Rechnung anschließend wie
-          gewohnt.</small
-        ></span
-      >
+      <span>
+        Rechnungsentwürfe automatisch erstellen<small>
+          Für geeignete Bestellungen. Prüfen und ausstellen kannst du die Rechnung anschließend wie
+          gewohnt.
+        </small>
+      </span>
     </label>
   </div>
   <p class="setup-help credentials-note">
     Die Zugangsdaten liegen im Schlüsselbund deines Betriebssystems. Beim Verbinden prüft die App
     den Lesezugriff auf deine Bestellungen.
   </p>
-  <button type="button" class="text setup-link" disabled={busy} onclick={openSetupGuide}
-    >Offizielle Anleitung öffnen</button
-  >
+  <button type="button" class="text setup-link" disabled={busy} onclick={openSetupGuide}>
+    Offizielle Anleitung öffnen
+  </button>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button class="primary" disabled={busy}
-      >{busy ? "Verbindung wird geprüft …" : "Shop verbinden"}</button
-    >
+    <button class="primary" disabled={busy}>
+      {busy ? "Verbindung wird geprüft …" : "Shop verbinden"}
+    </button>
   {/snippet}
 </FormDialog>
 

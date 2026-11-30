@@ -422,10 +422,11 @@
             aria-current={part === name ? "step" : undefined}
             disabled={locked || !partReached(name)}
             onclick={() => openPart(name)}
-            ><span class="wizard-bar" aria-hidden="true"
-              ><span style:width={`${partProgress(name) * 100}%`}></span></span
-            >{name}</button
           >
+            <span class="wizard-bar" aria-hidden="true">
+              <span style:width={`${partProgress(name) * 100}%`}></span>
+            </span>{name}
+          </button>
         </li>
       {/each}
     </ol>
@@ -446,84 +447,74 @@
           deine IBAN bereit. Was du nicht zur Hand hast, trägst du später nach.
         </p>
         <div class="form-grid cols-2">
-          <label class="full-width"
-            >Name oder Firma<input
+          <label class="full-width">
+            Name oder Firma<input
               required
               bind:value={company.name}
               autocomplete="organization"
               placeholder="Erika Muster oder Muster GmbH"
-            /></label
-          >
+            />
+          </label>
           <p class="form-help full-width wizard-tight">
             Selbstständig ohne Gesellschaft? Dann dein Vor- und Nachname, gern mit Zusatz wie „Erika
             Muster Grafikdesign“.
           </p>
-          <label class="full-width"
-            >Straße und Hausnummer<input
+          <label class="full-width">
+            Straße und Hausnummer<input
               required
               bind:value={company.address.street}
               autocomplete="address-line1"
-            /></label
-          >
-          {#if addressExtra}<label class="full-width"
-              >Adresszusatz<input
+            />
+          </label>
+          {#if addressExtra}<label class="full-width">
+              Adresszusatz<input
                 bind:value={company.address.additional}
                 autocomplete="address-line2"
                 placeholder="z. B. Hinterhaus oder c/o"
-              /></label
-            >{/if}
+              />
+            </label>{/if}
           <div class="full-width wizard-place">
-            <label
-              >Postleitzahl<input
+            <label>
+              Postleitzahl<input
                 required
                 bind:value={company.address.postcode}
                 autocomplete="postal-code"
-              /></label
-            >
-            <label
-              >Ort<input
-                required
-                bind:value={company.address.city}
-                autocomplete="address-level2"
-              /></label
-            >
-            <label
-              >Land<select required bind:value={company.address.country}
-                >{#each countries as country}<option value={country.id}>{country.label}</option
-                  >{/each}</select
-              ></label
-            >
+              />
+            </label>
+            <label>
+              Ort<input required bind:value={company.address.city} autocomplete="address-level2" />
+            </label>
+            <label>
+              Land<select required bind:value={company.address.country}>
+                {#each countries as country}<option value={country.id}>
+                    {country.label}
+                  </option>{/each}
+              </select>
+            </label>
           </div>
         </div>
-        {#if !addressExtra}<button type="button" class="text" onclick={() => (addressExtra = true)}
-            >Adresszusatz hinzufügen</button
-          >{/if}
+        {#if !addressExtra}<button type="button" class="text" onclick={() => (addressExtra = true)}>
+            Adresszusatz hinzufügen
+          </button>{/if}
       {:else if step === "contact"}
         <p class="wizard-lead">
           Steht auf deinen Rechnungen, damit Kunden bei Fragen antworten können.
         </p>
         <div class="form-grid cols-2">
-          <label class="full-width"
-            >E-Mail<input
+          <label class="full-width">
+            E-Mail<input
               type="email"
               bind:value={company.email}
               autocomplete="email"
               placeholder="info@deine-firma.de"
-            /></label
-          >
-          <label
-            >Telefon (optional)<input
-              type="tel"
-              bind:value={company.phone}
-              autocomplete="tel"
-            /></label
-          >
-          <label
-            >Ansprechpartner (optional)<input
-              bind:value={company.contactName}
-              autocomplete="name"
-            /></label
-          >
+            />
+          </label>
+          <label>
+            Telefon (optional)<input type="tel" bind:value={company.phone} autocomplete="tel" />
+          </label>
+          <label>
+            Ansprechpartner (optional)<input bind:value={company.contactName} autocomplete="name" />
+          </label>
         </div>
       {:else if step === "tax"}
         <p class="wizard-lead">
@@ -567,24 +558,24 @@
       {:else if step === "taxNumber"}
         <p class="wizard-lead">Eine von beiden Nummern gehört in der Regel auf deine Rechnungen.</p>
         <div class="form-grid cols-2">
-          <label
-            >Steuernummer<input
+          <label>
+            Steuernummer<input
               bind:value={company.taxNumber}
               placeholder="z. B. 12/345/67890"
-            /><small class="form-help"
-              >Steht oben auf den Briefen deines Finanzamts. Nicht gemeint ist deine persönliche
-              Steuer-ID mit elf Ziffern.</small
-            ></label
-          >
-          <label
-            >USt-IdNr., falls du eine hast<input
+            /><small class="form-help">
+              Steht oben auf den Briefen deines Finanzamts. Nicht gemeint ist deine persönliche
+              Steuer-ID mit elf Ziffern.
+            </small>
+          </label>
+          <label>
+            USt-IdNr., falls du eine hast<input
               bind:value={company.vatId}
               placeholder="z. B. DE123456789"
-            /><small class="form-help"
-              >Beginnt mit „DE“ und kommt vom Bundeszentralamt für Steuern. Viele Unternehmen haben
-              keine.</small
-            ></label
-          >
+            /><small class="form-help">
+              Beginnt mit „DE“ und kommt vom Bundeszentralamt für Steuern. Viele Unternehmen haben
+              keine.
+            </small>
+          </label>
         </div>
       {:else if step === "activity"}
         <p class="wizard-lead">
@@ -630,10 +621,10 @@
             </label>
           {/each}
         </div>
-        {#if ["monthly", "quarterly"].includes(taxProfile.vatPeriod)}<label class="wizard-check"
-            ><input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine Dauerfristverlängerung,
-            also einen Monat mehr Zeit</label
-          >{/if}
+        {#if ["monthly", "quarterly"].includes(taxProfile.vatPeriod)}<label class="wizard-check">
+            <input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine Dauerfristverlängerung,
+            also einen Monat mehr Zeit
+          </label>{/if}
       {:else if step === "basis"}
         <p class="wizard-lead">
           Beispiel: Du arbeitest im März, dein Kunde zahlt im Mai. Gehört die Umsatzsteuer in den
@@ -671,19 +662,19 @@
         <div class="wizard-choices wizard-pair">
           <label class:selected={mailChoice === "app"}>
             <input type="radio" name="mail" value="app" bind:group={mailChoice} />
-            <span
-              ><strong>Ja, mit meiner E-Mail-Adresse</strong><small
-                >Kunden sehen dich als Absender und antworten dir direkt.</small
-              ></span
-            >
+            <span>
+              <strong>Ja, mit meiner E-Mail-Adresse</strong><small>
+                Kunden sehen dich als Absender und antworten dir direkt.
+              </small>
+            </span>
           </label>
           <label class:selected={mailChoice === "self"}>
             <input type="radio" name="mail" value="self" bind:group={mailChoice} />
-            <span
-              ><strong>Nein, ich verschicke sie selbst</strong><small
-                >Die App speichert jede Rechnung als Datei, du hängst sie an deine E-Mail an.</small
-              ></span
-            >
+            <span>
+              <strong>Nein, ich verschicke sie selbst</strong><small>
+                Die App speichert jede Rechnung als Datei, du hängst sie an deine E-Mail an.
+              </small>
+            </span>
           </label>
         </div>
         {#if mailChoice === "app"}
@@ -710,37 +701,40 @@
         <div class="wizard-choices">
           <label class:selected={moves}>
             <input type="checkbox" bind:checked={moves} />
-            <span
-              ><strong>Ich habe bisher ein anderes Rechnungsprogramm benutzt</strong><small
-                >Nach der Einrichtung holst du Rechnungen, Kunden, Artikel und Belege herüber.</small
-              ></span
-            >
+            <span>
+              <strong>Ich habe bisher ein anderes Rechnungsprogramm benutzt</strong><small>
+                Nach der Einrichtung holst du Rechnungen, Kunden, Artikel und Belege herüber.
+              </small>
+            </span>
           </label>
-          {#if moves}<label class="wizard-field"
-              ><span>Welches Programm?</span><select bind:value={moving}
-                ><option value="">Bitte wählen</option>{#each sources as source (source.id)}<option
+          {#if moves}<label class="wizard-field">
+              <span>Welches Programm?</span><select bind:value={moving}>
+                <option value="">Bitte wählen</option>{#each sources as source (source.id)}<option
                     value={source.id}
-                    >{source.name}{source.deadline
+                  >
+                    {source.name}{source.deadline
                       ? ` – endet am ${source.deadline.split("-").reverse().join(".")}`
-                      : ""}</option
-                  >{/each}</select
-              ></label
-            >{/if}
+                      : ""}
+                  </option>{/each}
+              </select>
+            </label>{/if}
           <label class:selected={sells}>
             <input type="checkbox" bind:checked={sells} />
-            <span
-              ><strong>Ich verkaufe über einen Online-Shop</strong><small
-                >Aus neuen Bestellungen werden Rechnungsentwürfe, die du nur noch prüfst.</small
-              ></span
-            >
+            <span>
+              <strong>Ich verkaufe über einen Online-Shop</strong><small>
+                Aus neuen Bestellungen werden Rechnungsentwürfe, die du nur noch prüfst.
+              </small>
+            </span>
           </label>
-          {#if sells}<label class="wizard-field"
-              ><span>Welcher Shop?</span><select bind:value={shop}
-                ><option value="">Bitte wählen</option>{#each shopProviders as provider}<option
-                    value={provider.id}>{provider.label}</option
-                  >{/each}</select
-              ></label
-            >{/if}
+          {#if sells}<label class="wizard-field">
+              <span>Welcher Shop?</span><select bind:value={shop}>
+                <option value="">Bitte wählen</option>{#each shopProviders as provider}<option
+                    value={provider.id}
+                  >
+                    {provider.label}
+                  </option>{/each}
+              </select>
+            </label>{/if}
         </div>
       {:else if step === "plus"}
         <p class="wizard-lead">
@@ -769,9 +763,9 @@
                     <CheckIcon size={15} aria-hidden="true" /><span>{item}</span>
                   </li>{/each}
               </ul>
-              <button type="button" class="secondary" onclick={openSupport}
-                >Community Support ansehen</button
-              >
+              <button type="button" class="secondary" onclick={openSupport}>
+                Community Support ansehen
+              </button>
               <p class="form-help">
                 Gebucht wird auf papierleicht.de. Steuerliche und rechtliche Fragen beantwortet der
                 Support nicht.
@@ -786,9 +780,9 @@
             <Notice tone="info" title="Das kannst du später nachtragen">
               <ul>
                 {#each missing as item}<li>
-                    <button type="button" class="text" onclick={() => go(item.step, true)}
-                      >{item.message}</button
-                    >
+                    <button type="button" class="text" onclick={() => go(item.step, true)}>
+                      {item.message}
+                    </button>
                   </li>{/each}
               </ul>
             </Notice>
@@ -804,8 +798,10 @@
                 type="button"
                 class="text"
                 aria-label={`${row.label} ändern`}
-                onclick={() => go(row.step, true)}>Ändern</button
+                onclick={() => go(row.step, true)}
               >
+                Ändern
+              </button>
             </div>
           {/each}
         </dl>
@@ -819,9 +815,9 @@
       {/if}
       {#if (localError && step !== "payment") || error}<div class="wizard-error">
           <div bind:this={errorElement}>
-            <Notice tone="error" role="alert"
-              ><p>{(step !== "payment" && localError) || error}</p></Notice
-            >
+            <Notice tone="error" role="alert">
+              <p>{(step !== "payment" && localError) || error}</p>
+            </Notice>
           </div>
         </div>{/if}
       <footer class="wizard-footer">
@@ -830,15 +826,17 @@
             class="secondary"
             data-back
             onclick={() => go(changing ? "review" : setupNeighbour(step, -1, skipped))}
-            >Zurück</button
-          >{/if}
+          >
+            Zurück
+          </button>{/if}
         {#if step === "review"}<span>Bleibt auf diesem Gerät gespeichert</span>{/if}
         <button
           type="submit"
           class={(later || skips) && !changing ? "secondary" : "primary"}
           disabled={locked}
           formnovalidate={step === "mail" || step === "news"}
-          >{checking
+        >
+          {checking
             ? "Wird geprüft …"
             : busy
               ? "Wird gespeichert …"
@@ -850,15 +848,15 @@
                     ? "Später nachholen"
                     : skips
                       ? "Überspringen"
-                      : "Weiter"}<Icon name="next" size={16} /></button
-        >
+                      : "Weiter"}<Icon name="next" size={16} />
+        </button>
       </footer>
     </fieldset>
   </form>
   {#if step === "company"}<p class="restore-link">
-      Schon eingerichtet? <button type="button" class="text" onclick={onrestore} disabled={busy}
-        >Lokale Sicherung wiederherstellen</button
-      >
+      Schon eingerichtet? <button type="button" class="text" onclick={onrestore} disabled={busy}>
+        Lokale Sicherung wiederherstellen
+      </button>
     </p>{/if}
 </main>
 

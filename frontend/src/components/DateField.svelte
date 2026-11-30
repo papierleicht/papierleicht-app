@@ -131,8 +131,10 @@
         aria-label="Kalender öffnen"
         tabindex="-1"
         {disabled}
-        onclick={open}><CalendarIcon size={16} aria-hidden="true" /></button
-      ><input
+        onclick={open}
+      >
+        <CalendarIcon size={16} aria-hidden="true" />
+      </button><input
         bind:this={native}
         class="date-native"
         type="date"
@@ -151,8 +153,10 @@
           type="button"
           class="text"
           class:chosen={s.value === value}
-          onclick={() => choose(s.value)}>{s.label}</button
-        >{/each}
+          onclick={() => choose(s.value)}
+        >
+          {s.label}
+        </button>{/each}
     </span>{/if}
 </span>
 

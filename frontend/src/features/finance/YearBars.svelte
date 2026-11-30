@@ -102,22 +102,22 @@
 
 <div class="year-bars">
   <div class="readout" aria-live="polite">
-    <span class="readout-title"
-      >{shown ? `${longNames[shown.month - 1]} ${data.year}` : `Summe ${data.year}`}</span
-    >
-    <span class="readout-item"
-      ><span class="key in" aria-hidden="true"></span>Einnahmen
-      <strong>{amountLabel(shown ? shown.inValue : totals.inValue)}</strong></span
-    >
-    <span class="readout-item"
-      ><span class="key out" aria-hidden="true"></span>Ausgaben
-      <strong>{amountLabel(shown ? shown.outValue : totals.outValue)}</strong></span
-    >
-    <span class="readout-item"
-      >Ergebnis <strong class:loss={(shown ? shown.resultValue : totals.resultValue) < 0}
-        >{signed(shown ? shown.resultValue : totals.resultValue)}</strong
-      ></span
-    >
+    <span class="readout-title">
+      {shown ? `${longNames[shown.month - 1]} ${data.year}` : `Summe ${data.year}`}
+    </span>
+    <span class="readout-item">
+      <span class="key in" aria-hidden="true"></span>Einnahmen
+      <strong>{amountLabel(shown ? shown.inValue : totals.inValue)}</strong>
+    </span>
+    <span class="readout-item">
+      <span class="key out" aria-hidden="true"></span>Ausgaben
+      <strong>{amountLabel(shown ? shown.outValue : totals.outValue)}</strong>
+    </span>
+    <span class="readout-item">
+      Ergebnis <strong class:loss={(shown ? shown.resultValue : totals.resultValue) < 0}>
+        {signed(shown ? shown.resultValue : totals.resultValue)}
+      </strong>
+    </span>
   </div>
   <div class="chart" bind:clientWidth={width}>
     <svg
@@ -195,9 +195,9 @@
               rx="3"
               fill="url(#{pattern}-vat)"
             />{/if}
-          <text class="name" x={centre(i)} y={height - 8}
-            >{names[i]}{#if m.incomplete}<tspan class="flag">*</tspan>{/if}</text
-          >
+          <text class="name" x={centre(i)} y={height - 8}>
+            {names[i]}{#if m.incomplete}<tspan class="flag">*</tspan>{/if}
+          </text>
         </g>
       {/each}
     </svg>

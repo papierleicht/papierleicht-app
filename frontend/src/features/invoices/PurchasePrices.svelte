@@ -72,8 +72,8 @@
         {#each lines as line (line.id)}
           {#if typed[line.id]}
             <li>
-              <span class="purchase-line"
-                >{line.name}<small>{line.quantity} × {amountLabel(line.unitPrice)}</small>
+              <span class="purchase-line">
+                {line.name}<small>{line.quantity} × {amountLabel(line.unitPrice)}</small>
                 <PurchaseSourceField
                   source={typed[line.id].source}
                   quantity={line.quantity}
@@ -83,10 +83,10 @@
                     typed[line.id].source = choice?.link ?? null;
                     if (choice?.price) typed[line.id].price = choice.price;
                   }}
-                /></span
-              >
-              <span class="input-suffix"
-                ><input
+                />
+              </span>
+              <span class="input-suffix">
+                <input
                   aria-label={`Einkaufspreis je Einheit für ${line.name}`}
                   inputmode="decimal"
                   bind:value={typed[line.id].price}
@@ -96,8 +96,8 @@
                     const rounded = roundPrice(typedPrice(typed[line.id].price));
                     if (rounded) typed[line.id].price = rounded;
                   }}
-                /><span>€</span></span
-              >
+                /><span>€</span>
+              </span>
             </li>
           {/if}
         {/each}

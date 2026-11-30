@@ -213,9 +213,9 @@
   {#if error}
     <div class="shop-feedback shop-error" role="alert">
       <p>{error}</p>
-      <button class="text" disabled={busy || loading} onclick={() => refresh().catch(showError)}
-        >Erneut laden</button
-      >
+      <button class="text" disabled={busy || loading} onclick={() => refresh().catch(showError)}>
+        Erneut laden
+      </button>
     </div>
   {/if}
   {#if notice}<p class="shop-feedback shop-success" role="status">{notice}</p>{/if}
@@ -271,15 +271,17 @@
                   {connection.enabled ? "Pausieren" : "Aktivieren"}
                 </button>
               {:else}
-                <button class="secondary" disabled={locked} onclick={() => configure(connection)}
-                  >Zugang erneuern</button
-                >
+                <button class="secondary" disabled={locked} onclick={() => configure(connection)}>
+                  Zugang erneuern
+                </button>
               {/if}
               <button
                 class="text danger-text"
                 disabled={locked}
-                onclick={() => disconnect(connection)}>Trennen</button
+                onclick={() => disconnect(connection)}
               >
+                Trennen
+              </button>
             </div>
           </article>
         {/each}
@@ -302,9 +304,9 @@
           gebauten Shop. Neue Bestellungen übernimmt die App beim Abruf und bereitet sie für die
           Rechnung vor.
         </p>
-        <button class="secondary" disabled={locked} onclick={() => configure()}
-          >Ersten Shop verbinden</button
-        >
+        <button class="secondary" disabled={locked} onclick={() => configure()}>
+          Ersten Shop verbinden
+        </button>
       </div>
     {/if}
 
@@ -318,9 +320,9 @@
                 : `${reviewCount} Bestellungen brauchen`} deine Prüfung.
             </p>{/if}
         </div>
-        <button class="text" disabled={locked} onclick={() => refresh().catch(showError)}
-          ><Icon name="refresh" size={14} /> Aktualisieren</button
-        >
+        <button class="text" disabled={locked} onclick={() => refresh().catch(showError)}>
+          <Icon name="refresh" size={14} /> Aktualisieren
+        </button>
       </div>
       <div class="shop-order-filters">
         <input
@@ -330,23 +332,25 @@
           placeholder="Bestellung oder Kunde suchen"
           bind:value={query}
         />
-        <label class="shop-select"
-          ><span>Status</span><select bind:value={filter}
-            ><option value="all">Alle Bestellungen</option><option value="ready"
-              >Bereit für Entwurf</option
-            ><option value="review">Prüfung nötig</option><option value="waiting"
-              >Wartet auf Freigabe</option
-            ><option value="invoice">Mit Rechnung</option></select
-          ></label
-        >
+        <label class="shop-select">
+          <span>Status</span><select bind:value={filter}>
+            <option value="all">Alle Bestellungen</option><option value="ready">
+              Bereit für Entwurf
+            </option><option value="review">Prüfung nötig</option><option value="waiting">
+              Wartet auf Freigabe
+            </option><option value="invoice">Mit Rechnung</option>
+          </select>
+        </label>
         {#if overview.connections.length > 1}
-          <label class="shop-select"
-            ><span>Shop</span><select bind:value={selectedShop}
-              ><option value="">Alle Shops</option>{#each overview.connections as connection}<option
-                  value={connection.id}>{connection.label}</option
-                >{/each}</select
-            ></label
-          >
+          <label class="shop-select">
+            <span>Shop</span><select bind:value={selectedShop}>
+              <option value="">Alle Shops</option>{#each overview.connections as connection}<option
+                  value={connection.id}
+                >
+                  {connection.label}
+                </option>{/each}
+            </select>
+          </label>
         {/if}
       </div>
       {#if filtered.length}
@@ -359,54 +363,57 @@
           aria-label="Importierte Bestellungen"
         >
           <table class="shop-table">
-            <thead
-              ><tr
-                ><th>Bestellung</th><th>Kunde</th><th class="shop-amount">Gesamt</th><th>Status</th
-                ><th><span class="shop-sr-only">Aktion</span></th></tr
-              ></thead
-            >
+            <thead>
+              <tr>
+                <th>Bestellung</th><th>Kunde</th><th class="shop-amount">Gesamt</th><th>
+                  Status
+                </th><th><span class="shop-sr-only">Aktion</span></th>
+              </tr>
+            </thead>
             <tbody>
               {#each filtered as order (order.id)}
                 {@const reviewReason = shopOrderReviewReason(order)}
                 {@const uploadState = shopUploadLabel(order)}
                 <tr>
-                  <td
-                    ><strong>{order.number || order.externalId}</strong><small
-                      >{orderDate(order)} · {connectionLabel(order.connectionId)}</small
-                    ></td
-                  >
-                  <td
-                    ><strong>{order.customer.name || "Kundendaten fehlen"}</strong><small
-                      >{order.customer.email}</small
-                    ></td
-                  >
-                  <td class="shop-amount"
-                    ><strong>{shopMoney(order.gross, order.currency)}</strong><small
-                      >{shopPaymentLabel(order)}</small
-                    ></td
-                  >
+                  <td>
+                    <strong>{order.number || order.externalId}</strong><small>
+                      {orderDate(order)} · {connectionLabel(order.connectionId)}
+                    </small>
+                  </td>
+                  <td>
+                    <strong>{order.customer.name || "Kundendaten fehlen"}</strong><small>
+                      {order.customer.email}
+                    </small>
+                  </td>
+                  <td class="shop-amount">
+                    <strong>{shopMoney(order.gross, order.currency)}</strong><small>
+                      {shopPaymentLabel(order)}
+                    </small>
+                  </td>
                   <td class="shop-order-status">
-                    <span class="shop-badge" class:shop-warning={!!reviewReason}
-                      >{reviewReason
+                    <span class="shop-badge" class:shop-warning={!!reviewReason}>
+                      {reviewReason
                         ? "Prüfung nötig"
                         : order.invoiceId
                           ? "Rechnung verknüpft"
                           : order.awaitingRelease
                             ? "Wartet auf Freigabe"
-                            : "Bereit für Entwurf"}</span
-                    >
+                            : "Bereit für Entwurf"}
+                    </span>
                     {#if reviewReason}<small class="shop-review-reason">{reviewReason}</small>{/if}
-                    {#if uploadState}<small class:shop-review-reason={uploadState.failed}
-                        >{uploadState.text}</small
-                      >{/if}
+                    {#if uploadState}<small class:shop-review-reason={uploadState.failed}>
+                        {uploadState.text}
+                      </small>{/if}
                   </td>
                   <td class="shop-order-action">
                     {#if order.invoiceId}
                       <button
                         class="secondary"
                         disabled={locked}
-                        onclick={() => openInvoice(order.invoiceId)}>Rechnung öffnen</button
+                        onclick={() => openInvoice(order.invoiceId)}
                       >
+                        Rechnung öffnen
+                      </button>
                     {:else if order.awaitingRelease && !order.reviewReason}
                       <span class="shop-muted">Der Shop gibt sie noch nicht frei</span>
                     {:else if !order.reviewReason}
@@ -414,8 +421,9 @@
                         class="secondary"
                         disabled={locked}
                         onclick={() => createInvoice(order)}
-                        >{order.conversionError ? "Erneut prüfen" : "Entwurf erstellen"}</button
                       >
+                        {order.conversionError ? "Erneut prüfen" : "Entwurf erstellen"}
+                      </button>
                     {:else}
                       <span class="shop-muted">Daten im Shop prüfen</span>
                     {/if}

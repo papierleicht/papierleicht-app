@@ -31,15 +31,15 @@
   {:else if filing && !changed}
     <button class="text" onclick={onunmark}>Vermerk „übermittelt“ entfernen</button>
   {:else}
-    <label
-      >{changed ? "Berichtigung übermittelt am" : "Übermittelt am"}<DateField
+    <label>
+      {changed ? "Berichtigung übermittelt am" : "Übermittelt am"}<DateField
         bind:value={filedOn}
         max={today}
-      /></label
-    >
-    <button class="primary" onclick={() => onmark(filedOn)}
-      >{changed ? "Berichtigung als übermittelt markieren" : "Als übermittelt markieren"}</button
-    >
+      />
+    </label>
+    <button class="primary" onclick={() => onmark(filedOn)}>
+      {changed ? "Berichtigung als übermittelt markieren" : "Als übermittelt markieren"}
+    </button>
     {#if filing}<button class="text" onclick={onunmark}>Vermerk entfernen</button>{/if}
   {/if}
 </div>

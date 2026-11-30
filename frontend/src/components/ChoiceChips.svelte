@@ -22,8 +22,9 @@
       aria-pressed={selected === item.id}
       title={item.title}
       onclick={() => onselect(item.id)}
-      >{item.label}{#if item.count}<span class="count">{item.count}</span>{/if}</button
     >
+      {item.label}{#if item.count}<span class="count">{item.count}</span>{/if}
+    </button>
   {/each}
 </div>
 

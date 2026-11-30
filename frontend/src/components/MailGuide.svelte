@@ -24,9 +24,10 @@
     </ol>
   {/if}
   {#if preset.linkUrl}
-    <button type="button" class="secondary" onclick={open}
-      >{preset.linkLabel} <ExternalLinkIcon size={15} aria-hidden="true" /></button
-    >
+    <button type="button" class="secondary" onclick={open}>
+      {preset.linkLabel}
+      <ExternalLinkIcon size={15} aria-hidden="true" />
+    </button>
     {#if failed}<p class="mail-guide-link">
         Die Seite ließ sich nicht öffnen: {preset.linkUrl}
       </p>{/if}

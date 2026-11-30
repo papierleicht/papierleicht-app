@@ -128,9 +128,9 @@
     onclick={tile.onclick}
   >
     <span class="tile-icon"><tile.icon {...iconProps} /></span>
-    <span class="tile-text"
-      ><strong>{tile.label}</strong><small>{tile.hint || "\u00a0"}</small></span
-    >
+    <span class="tile-text">
+      <strong>{tile.label}</strong><small>{tile.hint || "\u00a0"}</small>
+    </span>
   </button>
 {/snippet}
 
@@ -154,9 +154,9 @@
             onclick={tile.onclick}
             in:slideIn|global={{ index, count: tiles.length }}
           >
-            <tile.icon {...stripIconProps} /><span class:visually-hidden={iconOnly(tile)}
-              >{tile.label}</span
-            >
+            <tile.icon {...stripIconProps} /><span class:visually-hidden={iconOnly(tile)}>
+              {tile.label}
+            </span>
           </button>
         {/each}
       </div>{/if}

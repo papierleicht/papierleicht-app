@@ -95,43 +95,33 @@
         <section class="settings-group" aria-labelledby={`reminder-level-${index}`}>
           <h3 id={`reminder-level-${index}`}>Stufe {index + 1}: {level.title}</h3>
           <div class="form-grid cols-4">
-            <label class="span-1"
-              >Bezeichnung<input bind:value={level.title} maxlength="80" /></label
-            >
-            <label class="span-1"
-              >Wartezeit (Tage)<input
-                type="number"
-                min="0"
-                max="365"
-                bind:value={level.waitDays}
-              /></label
-            >
-            <label class="span-1"
-              >Frist in Tagen<input
-                type="number"
-                min="1"
-                max="90"
-                bind:value={level.paymentDays}
-              /></label
-            >
-            <label class="span-1"
-              >Mahngebühr<input bind:value={level.fee} inputmode="decimal" /></label
-            >
+            <label class="span-1">
+              Bezeichnung<input bind:value={level.title} maxlength="80" />
+            </label>
+            <label class="span-1">
+              Wartezeit (Tage)<input type="number" min="0" max="365" bind:value={level.waitDays} />
+            </label>
+            <label class="span-1">
+              Frist in Tagen<input type="number" min="1" max="90" bind:value={level.paymentDays} />
+            </label>
+            <label class="span-1">
+              Mahngebühr<input bind:value={level.fee} inputmode="decimal" />
+            </label>
             <label class="wide">Betreff<input bind:value={level.subject} maxlength="200" /></label>
-            <label class="wide"
-              >Text<textarea bind:value={level.text} rows="8" maxlength="5000"></textarea></label
-            >
+            <label class="wide">
+              Text<textarea bind:value={level.text} rows="8" maxlength="5000"></textarea>
+            </label>
           </div>
         </section>
       {/each}
       <div class="form-grid cols-4">
-        <label
-          >Verzugszinsen in % p. a. (optional)<input
+        <label>
+          Verzugszinsen in % p. a. (optional)<input
             bind:value={settings.interestRate}
             inputmode="decimal"
             placeholder="leer = keine"
-          /></label
-        >
+          />
+        </label>
       </div>
       <p class="form-help">
         Platzhalter: {#each reminderPlaceholders as [key, label], i}<code>{key}</code>
@@ -145,14 +135,16 @@
       {#if error}<p class="error" role="alert">{error}</p>{/if}
       {#if notice}<p role="status">{notice}</p>{/if}
       <div class="actions">
-        <button type="button" class="primary" disabled={disabled || busy || !dirty} onclick={save}
-          >Erinnerungen speichern</button
-        ><button
+        <button type="button" class="primary" disabled={disabled || busy || !dirty} onclick={save}>
+          Erinnerungen speichern
+        </button><button
           type="button"
           class="secondary"
           disabled={disabled || busy}
-          onclick={restoreDefaults}>Standardtexte einsetzen</button
+          onclick={restoreDefaults}
         >
+          Standardtexte einsetzen
+        </button>
       </div>
     {:else if error}<p class="error" role="alert">{error}</p>{/if}
   </div>

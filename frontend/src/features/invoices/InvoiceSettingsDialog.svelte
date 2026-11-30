@@ -144,8 +144,10 @@
         disabled={busy}
         class="dialog-close"
         title="Schließen (Esc)"
-        onclick={cancel}><Icon name="close" /></button
+        onclick={cancel}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       <fieldset class="dialog-fields" disabled={busy}>
@@ -178,13 +180,13 @@
             : "Steuerfall sowie Rabatte und Zuschläge"}
         >
           <div class="form-grid cols-2">
-            {#if invoice}<label
-                >Belegart<select data-field="kind" bind:value={working.kind}
-                  ><option value="invoice">Rechnung</option><option value="credit-note"
-                    >Gutschrift</option
-                  ><option value="corrected-invoice">Rechnungskorrektur</option></select
-                ></label
-              >{/if}
+            {#if invoice}<label>
+                Belegart<select data-field="kind" bind:value={working.kind}>
+                  <option value="invoice">Rechnung</option><option value="credit-note">
+                    Gutschrift
+                  </option><option value="corrected-invoice">Rechnungskorrektur</option>
+                </select>
+              </label>{/if}
             <label class="wide-setting position-tax-toggle">
               <input
                 type="checkbox"
@@ -194,29 +196,35 @@
               />
               <span>Umsatzsteuer je Position festlegen</span>
             </label>
-            <label class="wide-setting" class:tax-muted={working.taxTreatment === "mixed"}
-              >Steuerfall<select
+            <label class="wide-setting" class:tax-muted={working.taxTreatment === "mixed"}>
+              Steuerfall<select
                 disabled={working.taxTreatment === "mixed"}
                 value={working.taxTreatment === "mixed" ? uniformTax : working.taxTreatment}
                 onchange={(event) => chooseTaxTreatment(working, event.currentTarget.value)}
               >
-                <optgroup label="Übliche Abrechnung"
-                  >{#each taxChoices.filter( (c) => ["standard", "small-business"].includes(c.id) ) as choice}<option
-                      value={choice.id}>{choice.label}</option
-                    >{/each}</optgroup
-                >
-                <optgroup label="Differenzbesteuerung"
-                  >{#each taxChoices.filter((c) => c.id.startsWith("margin-")) as choice}<option
-                      value={choice.id}>{choice.label}</option
-                    >{/each}</optgroup
-                >
-                <optgroup label="Weitere Steuerfälle"
-                  >{#each taxChoices.filter((c) => !["standard", "small-business"].includes(c.id) && !c.id.startsWith("margin-")) as choice}<option
-                      value={choice.id}>{choice.label}</option
-                    >{/each}</optgroup
-                >
-              </select></label
-            >
+                <optgroup label="Übliche Abrechnung">
+                  {#each taxChoices.filter( (c) => ["standard", "small-business"].includes(c.id) ) as choice}<option
+                      value={choice.id}
+                    >
+                      {choice.label}
+                    </option>{/each}
+                </optgroup>
+                <optgroup label="Differenzbesteuerung">
+                  {#each taxChoices.filter((c) => c.id.startsWith("margin-")) as choice}<option
+                      value={choice.id}
+                    >
+                      {choice.label}
+                    </option>{/each}
+                </optgroup>
+                <optgroup label="Weitere Steuerfälle">
+                  {#each taxChoices.filter((c) => !["standard", "small-business"].includes(c.id) && !c.id.startsWith("margin-")) as choice}<option
+                      value={choice.id}
+                    >
+                      {choice.label}
+                    </option>{/each}
+                </optgroup>
+              </select>
+            </label>
             <div class="wide-setting">
               <p class="form-help">
                 {working.taxSource === "company"
@@ -240,8 +248,10 @@
                       working,
                       company.smallBusiness ? "small-business" : "standard",
                     );
-                }}>Profilvorgaben übernehmen</button
+                }}
               >
+                Profilvorgaben übernehmen
+              </button>
               <p class="form-help">
                 {invoice
                   ? "Übernimmt Steuerbehandlung und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
@@ -263,7 +273,8 @@
               </p>{/if}
             {#if !["standard", "zero-rated", "mixed", "margin-goods", "margin-art", "margin-collectibles"].includes(working.taxTreatment)}<label
                 class="wide-setting"
-                >Steuerlicher Hinweis<input
+              >
+                Steuerlicher Hinweis<input
                   data-field="taxExemptionReason"
                   bind:value={working.taxExemptionReason}
                   oninput={() => (working.taxSource = "manual")}
@@ -271,65 +282,70 @@
                   placeholder={working.taxTreatment === "exempt"
                     ? "Grund der Steuerbefreiung"
                     : "Standardhinweis automatisch verwenden"}
-                /></label
-              >{/if}
-            {#if invoice}<label class="wide-setting"
-                >Zahlungsart<select
+                />
+              </label>{/if}
+            {#if invoice}<label class="wide-setting">
+                Zahlungsart<select
                   data-field="paymentMeansCode"
                   bind:value={working.paymentMeansCode}
-                  ><option value="">Unternehmensstandard</option
-                  >{#each paymentChoices as choice}<option value={choice.id}>{choice.label}</option
-                    >{/each}</select
-                ></label
-              >
+                >
+                  <option value="">
+                    Unternehmensstandard
+                  </option>{#each paymentChoices as choice}<option value={choice.id}>
+                      {choice.label}
+                    </option>{/each}
+                </select>
+              </label>
               {#if canHavePaymentQR(working, company)}<div class="wide-setting">
                   <PaymentQRControls bind:draft={working} {company} />
                 </div>{/if}
               {#if working.kind === "corrected-invoice" || working.precedingInvoiceNumber}
-                <label
-                  >Ursprüngliche Rechnungsnummer<input
+                <label>
+                  Ursprüngliche Rechnungsnummer<input
                     data-field="precedingInvoiceNumber"
                     required={working.kind === "corrected-invoice"}
                     bind:value={working.precedingInvoiceNumber}
-                  /></label
-                >
-                <label
-                  >Ursprüngliches Rechnungsdatum<DateField
+                  />
+                </label>
+                <label>
+                  Ursprüngliches Rechnungsdatum<DateField
                     data-field="precedingInvoiceDate"
                     bind:value={working.precedingInvoiceDate}
-                  /></label
-                >
+                  />
+                </label>
                 {#if working.kind === "corrected-invoice"}<p class="form-help wide-setting">
                     Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
                     Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert
                     erhalten.
                   </p>{/if}
               {/if}
-              <label class="wide-setting"
-                >E-Rechnungsformat<select
+              <label class="wide-setting">
+                E-Rechnungsformat<select
                   data-field="profile"
                   bind:value={working.profile}
                   onchange={() => {
                     if (format) working.syntax = format.syntax;
                   }}
                 >
-                  {#each invoiceFormats as choice}<option value={choice.id}>{choice.label}</option
-                    >{/each}
-                  {#if !format}<option value={working.profile}>Nicht unterstütztes Format</option
-                    >{/if}
-                </select><small>{format?.description}</small></label
-              >{/if}
+                  {#each invoiceFormats as choice}<option value={choice.id}>
+                      {choice.label}
+                    </option>{/each}
+                  {#if !format}<option value={working.profile}>
+                      Nicht unterstütztes Format
+                    </option>{/if}
+                </select><small>{format?.description}</small>
+              </label>{/if}
           </div>
           <AdjustmentsEditor bind:draft={working} />
           {#if invoice && xrechnung}<div class="xrechnung-options form-grid">
               <strong>Angaben für XRechnung</strong>
-              <label
-                >Käuferreferenz / Leitweg-ID<input
+              <label>
+                Käuferreferenz / Leitweg-ID<input
                   data-field="buyerReference"
                   bind:value={working.buyerReference}
                   placeholder="Vom Empfänger mitgeteilt"
-                /></label
-              >
+                />
+              </label>
               <ElectronicAddress
                 bind:endpoint={working.customer.endpoint}
                 bind:scheme={working.customer.endpointScheme}
@@ -337,38 +353,36 @@
                 field="customer"
               />
               {#if working.taxTreatment === "intra-community" || (working.taxTreatment === "mixed" && working.lines?.some((line) => line.taxTreatment === "intra-community"))}
-                <label
-                  >Lieferort<input
-                    data-field="deliveryCity"
-                    bind:value={working.deliveryCity}
-                  /></label
-                ><label
-                  >Postleitzahl der Lieferung<input
+                <label>
+                  Lieferort<input data-field="deliveryCity" bind:value={working.deliveryCity} />
+                </label><label>
+                  Postleitzahl der Lieferung<input
                     data-field="deliveryPostcode"
                     bind:value={working.deliveryPostcode}
-                  /></label
-                >
+                  />
+                </label>
               {/if}
-              <label
-                >Geschäftsprozess<input
+              <label>
+                Geschäftsprozess<input
                   data-field="businessProcess"
                   bind:value={working.businessProcess}
                   placeholder="urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
-                /></label
-              >
-              {#if oncompany}<button type="button" class="text" disabled={busy} onclick={oncompany}
-                  >Absenderangaben bearbeiten</button
-                >{/if}
+                />
+              </label>
+              {#if oncompany}<button type="button" class="text" disabled={busy} onclick={oncompany}>
+                  Absenderangaben bearbeiten
+                </button>{/if}
             </div>{/if}
         </SettingSection>
         {#if error}<p class="dialog-error" role="alert">{error}</p>{/if}
       </fieldset>
     </div>
     <footer>
-      <button class="secondary" type="button" disabled={busy} onclick={cancel}>Abbrechen</button
-      ><button class="primary" disabled={busy}
-        >{busy ? "Wird gespeichert …" : "Einstellungen speichern"}</button
-      >
+      <button class="secondary" type="button" disabled={busy} onclick={cancel}>
+        Abbrechen
+      </button><button class="primary" disabled={busy}>
+        {busy ? "Wird gespeichert …" : "Einstellungen speichern"}
+      </button>
     </footer>
   </form>
 </dialog>

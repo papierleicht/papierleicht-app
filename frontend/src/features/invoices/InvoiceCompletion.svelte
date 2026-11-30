@@ -204,20 +204,20 @@
     <div class="correction-reason" role="radiogroup" aria-labelledby="correction-reason-title">
       <strong id="correction-reason-title">Warum korrigierst du die Rechnung?</strong>
       {#each correctionReasons as reason (reason.id)}
-        <label
-          ><input
+        <label>
+          <input
             type="radio"
             name="correction-reason"
             value={reason.id}
             checked={draft.correctionReason === reason.id}
             onchange={() => applyTaxReview({ ...draft, correctionReason: reason.id })}
-          /><span>{reason.label}<small>{reason.effect}</small></span></label
-        >
+          /><span>{reason.label}<small>{reason.effect}</small></span>
+        </label>
       {/each}
-      {#if !draft.correctionReason}<small
-          >Ohne Auswahl zählt eine Gutschrift über den vollen Betrag im ursprünglichen Zeitraum,
-          eine teilweise im Zeitraum der Gutschrift.</small
-        >{/if}
+      {#if !draft.correctionReason}<small>
+          Ohne Auswahl zählt eine Gutschrift über den vollen Betrag im ursprünglichen Zeitraum, eine
+          teilweise im Zeitraum der Gutschrift.
+        </small>{/if}
     </div>
   {/if}
   {#if draft.status === "draft"}
@@ -258,9 +258,9 @@
           an Unternehmen schuldet dann in der Regel der Kunde die Steuer, bei Warenlieferungen kann
           die Lieferung steuerfrei sein. Ob das hier zutrifft, entscheidest du.
         </p>
-        <button class="secondary" disabled={busy} onclick={() => resolveField("taxTreatment")}
-          >Steuerbehandlung ansehen</button
-        >
+        <button class="secondary" disabled={busy} onclick={() => resolveField("taxTreatment")}>
+          Steuerbehandlung ansehen
+        </button>
       </aside>{/if}
     {#if laterInvoice}<aside class="completion-hint">
         <p>
@@ -270,32 +270,31 @@
       </aside>{/if}
     <footer class="completion-actions">
       <div class="draft-actions">
-        {#if draft.id}<button class="danger-text" onclick={deleteDraft} disabled={busy}
-            >Entwurf löschen</button
-          >{/if}
-        <button class="secondary" onclick={validate} disabled={busy}
-          ><Icon name="checkFile" size={16} /> Erneut prüfen</button
-        >
+        {#if draft.id}<button class="danger-text" onclick={deleteDraft} disabled={busy}>
+            Entwurf löschen
+          </button>{/if}
+        <button class="secondary" onclick={validate} disabled={busy}>
+          <Icon name="checkFile" size={16} /> Erneut prüfen
+        </button>
       </div>
       <div class="issue-action">
-        <span
-          >{previewPending
+        <span>
+          {previewPending
             ? "Änderungen werden geprüft …"
             : view?.validation.state === "valid"
               ? isXRechnung
                 ? "Beim Ausstellen speichert die App die XRechnung-XML und die passende PDF automatisch im Exportordner."
                 : "Beim Ausstellen speichert die App die passende E-Rechnungs-PDF automatisch im Exportordner."
-              : "Ergänze die oben genannten Angaben. Einen Entwurf kannst du jederzeit speichern."}</span
-        >
+              : "Ergänze die oben genannten Angaben. Einen Entwurf kannst du jederzeit speichern."}
+        </span>
         <div class="issue-split">
           <button
             class="primary issue-button"
             onclick={() => issue()}
             disabled={busy || previewPending || view?.validation.state !== "valid"}
-            >{issuing
-              ? "Wird ausgestellt …"
-              : documentLabel(draft.kind) + " verbindlich ausstellen"}</button
           >
+            {issuing ? "Wird ausgestellt …" : documentLabel(draft.kind) + " verbindlich ausstellen"}
+          </button>
           <ExportMenu
             disabled={busy || previewPending || view?.validation.state !== "valid"}
             onxml={() => issue("xml")}
@@ -324,11 +323,11 @@
           </p>
         </div>
         <div class="document-actions">
-          {#if view?.export.error}<button class="primary" onclick={retryExport} disabled={busy}
-              ><Icon name="refresh" size={16} /> Export wiederholen</button
-            >{:else}<button class="primary" onclick={openPDF} disabled={busy || !view?.xml}
-              ><Icon name="open" size={16} /> PDF öffnen</button
-            >{/if}
+          {#if view?.export.error}<button class="primary" onclick={retryExport} disabled={busy}>
+              <Icon name="refresh" size={16} /> Export wiederholen
+            </button>{:else}<button class="primary" onclick={openPDF} disabled={busy || !view?.xml}>
+              <Icon name="open" size={16} /> PDF öffnen
+            </button>{/if}
           <MoreMenu items={moreItems} disabled={busy} title="Weitere Rechnungsaktionen" />
         </div>
         {#if draft.id}<InvoiceMail
@@ -345,16 +344,16 @@
                 draft.markedSentAt,
               )}.
             </p>
-            <button class="text" disabled={busy} onclick={() => markSent(false)}
-              >Markierung zurücknehmen</button
-            >
+            <button class="text" disabled={busy} onclick={() => markSent(false)}>
+              Markierung zurücknehmen
+            </button>
           </div>
         {:else if !mailed}
           <div class="sent-mark">
             <p>Selbst verschickt, etwa mit deinem E-Mail-Programm?</p>
-            <button class="text" disabled={busy} onclick={() => markSent(true)}
-              >Als verschickt markieren</button
-            >
+            <button class="text" disabled={busy} onclick={() => markSent(true)}>
+              Als verschickt markieren
+            </button>
           </div>
         {/if}
         {#if view?.export.error}<p class="export-error" role="alert">
@@ -370,11 +369,11 @@
     </div>
     {#if view?.validation.state === "valid"}<div class="detail-list">
         <details>
-          <summary
-            ><span class="detail-title">Technische Prüfung</span><span class="detail-state good"
-              >Bestanden</span
-            ></summary
-          >
+          <summary>
+            <span class="detail-title">Technische Prüfung</span><span class="detail-state good">
+              Bestanden
+            </span>
+          </summary>
           <p>Die gespeicherte E-Rechnung entspricht den unterstützten Format- und Rechenregeln.</p>
         </details>
       </div>{:else}<ValidationReport result={view?.validation} />{/if}

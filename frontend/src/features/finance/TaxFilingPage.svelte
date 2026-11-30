@@ -131,11 +131,11 @@
                   <li>
                     <button class={`task ${t.state}`} onclick={() => (selected = t.id)}>
                       <span class="what">{t.title}</span>
-                      <span class="when"
-                        >{stateLabels[t.state]} · {t.filedOn
+                      <span class="when">
+                        {stateLabels[t.state]} · {t.filedOn
                           ? `übermittelt am ${dateLabel(t.filedOn)}`
-                          : `fällig am ${dateLabel(t.due)}`}</span
-                      >
+                          : `fällig am ${dateLabel(t.due)}`}
+                      </span>
                       <ChevronRightIcon size={16} aria-hidden="true" />
                     </button>
                   </li>

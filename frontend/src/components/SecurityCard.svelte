@@ -37,8 +37,9 @@
             <strong>{stage.title}</strong>
             <span>{stage.summary}</span>
           </span>
-          {#if stage.action && open !== stage.id}<span class="stage-hint">{stage.action.label}</span
-            >{/if}
+          {#if stage.action && open !== stage.id}<span class="stage-hint">
+              {stage.action.label}
+            </span>{/if}
           <span class="stage-chevron" aria-hidden="true"><Icon name="next" size={14} /></span>
         </button>
         {#if open === stage.id}
@@ -54,9 +55,9 @@
             </ul>
             {#if stage.action}
               {@const action = stage.action}
-              <button class="primary" type="button" onclick={() => onaction(action.kind)}
-                >{action.label}</button
-              >
+              <button class="primary" type="button" onclick={() => onaction(action.kind)}>
+                {action.label}
+              </button>
             {/if}
           </div>
         {/if}
@@ -64,9 +65,9 @@
     {/each}
   </ol>
   {#if $security.level > 0}
-    <button class="text manage" type="button" onclick={() => onaction("website")}
-      >Abo verwalten</button
-    >
+    <button class="text manage" type="button" onclick={() => onaction("website")}>
+      Abo verwalten
+    </button>
   {/if}
 </section>
 

@@ -40,21 +40,25 @@
     >
       <span class="invoice-entry-title">
         <!-- A draft has no number yet; it gets one when it is issued. -->
-        <strong class:entry-draft={invoice.status === "draft"}
-          >{invoice.status === "draft" ? "Entwurf" : invoice.number}</strong
-        >
-        <small
-          ><span class="entry-customer" title={invoice.customerName || undefined}
-            >{invoice.customerName || "Ohne Kunde"}</span
-          >{#if invoice.sentAt}{" · "}<span
+        <strong class:entry-draft={invoice.status === "draft"}>
+          {invoice.status === "draft" ? "Entwurf" : invoice.number}
+        </strong>
+        <small>
+          <span class="entry-customer" title={invoice.customerName || undefined}>
+            {invoice.customerName || "Ohne Kunde"}
+          </span>{#if invoice.sentAt}{" · "}<span
               class="invoice-entry-sent"
               title={invoice.sentVia === "manual"
                 ? "Als verschickt markiert"
-                : "Per E-Mail versendet"}>Versendet</span
-            >{/if}{#if currentId && invoice.id === currentId}{" · "}<span class="entry-current"
-              >Geöffnet</span
-            >{/if}</small
-        >
+                : "Per E-Mail versendet"}
+            >
+              Versendet
+            </span>{/if}{#if currentId && invoice.id === currentId}{" · "}<span
+              class="entry-current"
+            >
+              Geöffnet
+            </span>{/if}
+        </small>
       </span>
       <span class="invoice-entry-date">{dateLabel(invoice.issueDate)}</span>
       <strong class="invoice-entry-amount">{amountLabel(invoice.gross)}</strong>

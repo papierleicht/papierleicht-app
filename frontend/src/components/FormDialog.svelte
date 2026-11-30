@@ -87,8 +87,10 @@
         aria-label="Dialog schließen"
         title="Schließen (Esc)"
         disabled={busy}
-        onclick={close}><Icon name="close" /></button
+        onclick={close}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="dialog-body">
       <fieldset disabled={busy} class="dialog-fields">{@render children()}</fieldset>

@@ -19,16 +19,16 @@
 <article class="figure" class:emphasis class:plain class:incomplete={figure.incomplete}>
   <header>
     <h3>{figure.label}</h3>
-    {#if figure.incomplete}<span class="flag" title="Es fehlen Daten, siehe offene Punkte"
-        >unvollständig</span
-      >{/if}
+    {#if figure.incomplete}<span class="flag" title="Es fehlen Daten, siehe offene Punkte">
+        unvollständig
+      </span>{/if}
   </header>
   <strong class="amount">{figure.available ? amountLabel(figure.amount) : "—"}</strong>
   <p>{figure.explanation}</p>
   {#if entries.length}
-    <button type="button" class="entries-link" onclick={() => (entriesOpen = true)}
-      >{countLabel}</button
-    >
+    <button type="button" class="entries-link" onclick={() => (entriesOpen = true)}>
+      {countLabel}
+    </button>
   {/if}
 </article>
 

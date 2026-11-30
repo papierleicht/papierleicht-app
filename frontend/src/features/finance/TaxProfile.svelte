@@ -120,14 +120,14 @@
     {#if error}<div class="alert error" role="alert">{error}</div>{/if}
     <fieldset>
       <legend>Wer übermittelt deine Steuererklärungen?</legend>
-      <label
-        ><input type="radio" bind:group={filing} value="self" /> Ich selbst über Mein ELSTER – die App
-        zeigt mir die Werte</label
-      >
-      <label
-        ><input type="radio" bind:group={filing} value="advisor" /> Meine Steuerkanzlei – ich gebe ihr
-        die Daten als DATEV-Export</label
-      >
+      <label>
+        <input type="radio" bind:group={filing} value="self" /> Ich selbst über Mein ELSTER – die App
+        zeigt mir die Werte
+      </label>
+      <label>
+        <input type="radio" bind:group={filing} value="advisor" /> Meine Steuerkanzlei – ich gebe ihr
+        die Daten als DATEV-Export
+      </label>
     </fieldset>
     <fieldset>
       <legend>Was für eine Tätigkeit hast du?</legend>
@@ -137,14 +137,14 @@
         Künstler; sie melden kein Gewerbe an. Was für dich gilt, steht im Schreiben des Finanzamts
         zur steuerlichen Erfassung.
       </p>
-      <label
-        ><input type="radio" bind:group={activity} value="trade" /> Gewerbe – mit Gewerbeanmeldung, Anlage
-        G, Gewerbesteuer auf den Gewerbeertrag über 24.500 € im Jahr</label
-      >
-      <label
-        ><input type="radio" bind:group={activity} value="freelance" /> Freiberuflich – ohne Gewerbeanmeldung,
-        Anlage S, keine Gewerbesteuer</label
-      >
+      <label>
+        <input type="radio" bind:group={activity} value="trade" /> Gewerbe – mit Gewerbeanmeldung, Anlage
+        G, Gewerbesteuer auf den Gewerbeertrag über 24.500 € im Jahr
+      </label>
+      <label>
+        <input type="radio" bind:group={activity} value="freelance" /> Freiberuflich – ohne Gewerbeanmeldung,
+        Anlage S, keine Gewerbesteuer
+      </label>
     </fieldset>
     {#if setup.smallBusiness}
       <p class="tax-muted">
@@ -154,14 +154,14 @@
     {:else}
       <fieldset>
         <legend>Wann entsteht deine Umsatzsteuer?</legend>
-        <label
-          ><input type="radio" bind:group={taxBasis} value="soll" /> Mit der Leistung (Soll-Versteuerung,
-          der Normalfall)</label
-        >
-        <label
-          ><input type="radio" bind:group={taxBasis} value="ist" /> Mit der Zahlung (Ist-Versteuerung,
-          nur mit Genehmigung des Finanzamts nach § 20 UStG)</label
-        >
+        <label>
+          <input type="radio" bind:group={taxBasis} value="soll" /> Mit der Leistung (Soll-Versteuerung,
+          der Normalfall)
+        </label>
+        <label>
+          <input type="radio" bind:group={taxBasis} value="ist" /> Mit der Zahlung (Ist-Versteuerung,
+          nur mit Genehmigung des Finanzamts nach § 20 UStG)
+        </label>
       </fieldset>
     {/if}
     {#if asksForReturns}
@@ -172,38 +172,36 @@
             ? "Nur für Zeiträume, in denen du als Empfänger Steuer schuldest – meist für das Kalendervierteljahr, sonst wie vom Finanzamt festgelegt."
             : "In der Regel vierteljährlich, monatlich bei mehr als 9.000 € Steuer im Vorjahr. Bei Gründung zählt die voraussichtliche Steuer des ersten Jahres; die frühere Pflicht zur monatlichen Abgabe ist bis Ende 2026 ausgesetzt."}
         </p>
-        {#each setup.smallBusiness ? ["monthly", "quarterly"] : ["monthly", "quarterly", "yearly"] as value}<label
-            ><input type="radio" bind:group={vatPeriod} {value} />
-            {value === "yearly"
-              ? "Gar nicht – nur die Jahreserklärung"
-              : frequencyLabels[value]}</label
-          >{/each}
-        {#if vatPeriod !== "yearly"}<label
-            ><input type="checkbox" bind:checked={vatExtension} /> Dauerfristverlängerung (Abgabe einen
-            Monat später)</label
-          >{/if}
-        {#if vatExtension && vatPeriod === "monthly"}<label class="stacked"
-            >Festgesetzte Sondervorauszahlung (wird im Dezember abgezogen)<input
+        {#each setup.smallBusiness ? ["monthly", "quarterly"] : ["monthly", "quarterly", "yearly"] as value}<label>
+            <input type="radio" bind:group={vatPeriod} {value} />
+            {value === "yearly" ? "Gar nicht – nur die Jahreserklärung" : frequencyLabels[value]}
+          </label>{/each}
+        {#if vatPeriod !== "yearly"}<label>
+            <input type="checkbox" bind:checked={vatExtension} /> Dauerfristverlängerung (Abgabe einen
+            Monat später)
+          </label>{/if}
+        {#if vatExtension && vatPeriod === "monthly"}<label class="stacked">
+            Festgesetzte Sondervorauszahlung (wird im Dezember abgezogen)<input
               inputmode="decimal"
               bind:value={specialPrepayment}
               placeholder="0,00"
-            /></label
-          >{/if}
+            />
+          </label>{/if}
       </fieldset>
     {:else}
       <p class="tax-muted">
         Eine Umsatzsteuer-Voranmeldung brauchst du in der Regel nur, wenn du als Empfänger Steuer
         schuldest.
-        <button class="text" type="button" onclick={() => (returnsOpen = true)}
-          >Angaben ergänzen</button
-        >
+        <button class="text" type="button" onclick={() => (returnsOpen = true)}>
+          Angaben ergänzen
+        </button>
       </p>
     {/if}
     <div class="tax-actions">
       <button class="primary" disabled={busy} onclick={save}>Speichern</button>
-      {#if !missing}<button class="secondary" disabled={busy} onclick={() => (editing = false)}
-          >Abbrechen</button
-        >{/if}
+      {#if !missing}<button class="secondary" disabled={busy} onclick={() => (editing = false)}>
+          Abbrechen
+        </button>{/if}
     </div>
   </section>
 {/if}

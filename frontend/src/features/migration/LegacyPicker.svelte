@@ -87,10 +87,11 @@
             picked = match;
             onpick(match);
           }}
-          ><span class="row-text"
-            ><strong>{label(match)}</strong><small>{details(match)}</small></span
-          ></button
-        >{/each}
+        >
+          <span class="row-text">
+            <strong>{label(match)}</strong><small>{details(match)}</small>
+          </span>
+        </button>{/each}
     </div>
     {#if matches.length > 3}<p class="form-help">Weitere Belege findest du über die Suche.</p>{/if}
   {:else if searched}<p class="form-help">

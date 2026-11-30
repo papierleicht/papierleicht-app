@@ -327,11 +327,11 @@
       <p>{exportOffer(exportTables.tables)} Sieh dir jede Zeile an, bevor sie übernommen werden.</p>
       <div class="move-offer-actions">
         {#each exportTables.tables as table (table.origin + table.table)}
-          <button class="secondary" disabled={busy} onclick={() => openExportTable(table)}
-            >{exportTables.tables.length === 1
+          <button class="secondary" disabled={busy} onclick={() => openExportTable(table)}>
+            {exportTables.tables.length === 1
               ? `${tableNoun(table)} aus dem Export prüfen`
-              : `${tableNoun(table)} prüfen: ${table.label}`}</button
-          >
+              : `${tableNoun(table)} prüfen: ${table.label}`}
+          </button>
         {/each}
       </div>
     </div>
@@ -363,8 +363,9 @@
               onclick={() => (selectedId = source.id)}
             >
               <span class="move-source-name">{source.name}</span>
-              {#if source.deadline}<span class="move-deadline">{deadlineText(source)}</span
-                >{:else}<span class="move-source-summary">{source.summary}</span>{/if}
+              {#if source.deadline}<span class="move-deadline">
+                  {deadlineText(source)}
+                </span>{:else}<span class="move-source-summary">{source.summary}</span>{/if}
             </button>
           {/each}
           <p class="move-sources-more">
@@ -388,30 +389,31 @@
             </div>
             <div class="move-actions" role="group" aria-label="Übernehmen">
               {#if selected.api}
-                <button class="primary" disabled={busy} onclick={() => (connecting = true)}
-                  >Direkt verbinden</button
-                >
+                <button class="primary" disabled={busy} onclick={() => (connecting = true)}>
+                  Direkt verbinden
+                </button>
               {/if}
               {#if selected.ways.includes("files")}
                 <button
                   class={selected.api ? "secondary" : "primary"}
                   disabled={busy}
                   onclick={() => chooseFiles(true)}
-                  ><Icon name="folder" size={16} /> Ordner übernehmen</button
                 >
-                <button class="secondary" disabled={busy} onclick={() => chooseFiles(false)}
-                  >Dateien oder ZIP</button
-                >
+                  <Icon name="folder" size={16} /> Ordner übernehmen
+                </button>
+                <button class="secondary" disabled={busy} onclick={() => chooseFiles(false)}>
+                  Dateien oder ZIP
+                </button>
               {/if}
               {#if selected.ways.includes("customers")}
-                <button class="secondary" disabled={busy} onclick={() => chooseList("customers")}
-                  >Kunden aus Liste</button
-                >
+                <button class="secondary" disabled={busy} onclick={() => chooseList("customers")}>
+                  Kunden aus Liste
+                </button>
               {/if}
               {#if selected.ways.includes("products")}
-                <button class="secondary" disabled={busy} onclick={() => chooseList("products")}
-                  >Artikel aus Liste</button
-                >
+                <button class="secondary" disabled={busy} onclick={() => chooseList("products")}>
+                  Artikel aus Liste
+                </button>
               {/if}
             </div>
             <GuideView text={selected.guide} checked={selected.checked} />

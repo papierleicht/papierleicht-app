@@ -123,9 +123,10 @@
 
 {#snippet saveActions()}
   <span class="save-state" role="status">{dirty ? "Ungespeichert" : "Gespeichert"}</span>
-  <button class="primary" disabled={busy || !dirty} onclick={onsave}
-    ><Icon name="save" size={16} /> {saving ? "Wird gespeichert …" : "Speichern"}</button
-  >
+  <button class="primary" disabled={busy || !dirty} onclick={onsave}>
+    <Icon name="save" size={16} />
+    {saving ? "Wird gespeichert …" : "Speichern"}
+  </button>
 {/snippet}
 {#if back}
   <PageHeader {back} {onback} title="Einstellungen" disabled={backDisabled} actions={saveActions} />
@@ -159,9 +160,9 @@
       <strong id="setup-banner-title">Noch zu ergänzen für deine erste Rechnung</strong>
       <ul>
         {#each missing as item}<li>
-            <button type="button" class="text" onclick={() => (activeTab = "company")}
-              >{item.message}</button
-            >
+            <button type="button" class="text" onclick={() => (activeTab = "company")}>
+              {item.message}
+            </button>
           </li>{/each}
       </ul>
     </aside>
@@ -199,9 +200,9 @@
           {#if !installLocation.canUpdate}
             <p class="update-result error" role="status">
               {installProblemText(installLocation.problem ?? "")}
-              <button type="button" class="text" onclick={onmoveapp}
-                >{installLocation.target ? "App verschieben …" : "Mehr erfahren"}</button
-              >
+              <button type="button" class="text" onclick={onmoveapp}>
+                {installLocation.target ? "App verschieben …" : "Mehr erfahren"}
+              </button>
             </p>
           {/if}
           {#if updateCheck.state !== "idle"}
@@ -231,8 +232,10 @@
             type="button"
             class="secondary"
             disabled={updateCheck.state === "checking"}
-            onclick={runUpdateCheck}>Jetzt nach Updates suchen</button
+            onclick={runUpdateCheck}
           >
+            Jetzt nach Updates suchen
+          </button>
         </div>
       </section>
       <section
@@ -285,11 +288,11 @@
           />
         </div>
         <div class="actions">
-          <button class="secondary" disabled={busy} onclick={exportBackup}
-            >Sicherung exportieren</button
-          ><button class="secondary" disabled={busy} onclick={importBackup}
-            >Sicherung importieren</button
-          >
+          <button class="secondary" disabled={busy} onclick={exportBackup}>
+            Sicherung exportieren
+          </button><button class="secondary" disabled={busy} onclick={importBackup}>
+            Sicherung importieren
+          </button>
         </div>
       </div>
       <div class="backup">
@@ -302,9 +305,9 @@
           </p>
         </div>
         <div class="actions">
-          <button class="danger-text" disabled={busy} onclick={() => (resetOpen = true)}
-            ><Icon name="trash" size={16} /> Zurücksetzen …</button
-          >
+          <button class="danger-text" disabled={busy} onclick={() => (resetOpen = true)}>
+            <Icon name="trash" size={16} /> Zurücksetzen …
+          </button>
         </div>
       </div>
     </div>
@@ -319,27 +322,23 @@
       <p class="settings-help">
         Diese Angaben erscheinen auf deinen Rechnungen. Ergänze Anschrift, steuerliche Kennungen und
         Bankverbindung und speichere anschließend deine Änderungen. Logo und Aussehen findest du
-        unter <button type="button" class="text" onclick={() => (activeTab = "design")}
-          >Design</button
-        >.
+        unter <button type="button" class="text" onclick={() => (activeTab = "design")}>
+          Design
+        </button>.
       </p>
       <section class="settings-group" aria-labelledby="company-contact-title">
         <h3 id="company-contact-title">Unternehmen und Kontakt</h3>
         <div class="form-grid cols-4">
           <label>Firmenname<input data-field="company.name" bind:value={company.name} /></label>
-          <label
-            >Ansprechpartner<input
+          <label>
+            Ansprechpartner<input
               data-field="company.contactName"
               bind:value={company.contactName}
-            /></label
-          >
-          <label
-            >E-Mail<input
-              data-field="company.email"
-              type="email"
-              bind:value={company.email}
-            /></label
-          >
+            />
+          </label>
+          <label>
+            E-Mail<input data-field="company.email" type="email" bind:value={company.email} />
+          </label>
           <label>Telefon<input data-field="company.phone" bind:value={company.phone} /></label>
         </div>
       </section>
@@ -361,47 +360,44 @@
       <section class="settings-group" aria-labelledby="company-address-title">
         <h3 id="company-address-title">Anschrift</h3>
         <div class="form-grid cols-4">
-          <label
-            >Straße und Hausnummer<input
+          <label>
+            Straße und Hausnummer<input
               data-field="company.address.street"
               bind:value={company.address.street}
-            /></label
-          >
-          <label
-            >Adresszusatz<input
+            />
+          </label>
+          <label>
+            Adresszusatz<input
               data-field="company.address.additional"
               bind:value={company.address.additional}
-            /></label
-          >
-          <label class="span-1"
-            >Postleitzahl<input
+            />
+          </label>
+          <label class="span-1">
+            Postleitzahl<input
               data-field="company.address.postcode"
               bind:value={company.address.postcode}
-            /></label
-          >
-          <label
-            >Ort<input data-field="company.address.city" bind:value={company.address.city} /></label
-          >
-          <label class="span-1"
-            >Land<input
+            />
+          </label>
+          <label>
+            Ort<input data-field="company.address.city" bind:value={company.address.city} />
+          </label>
+          <label class="span-1">
+            Land<input
               data-field="company.address.country"
               maxlength="2"
               placeholder="DE"
               bind:value={company.address.country}
-            /></label
-          >
+            />
+          </label>
         </div>
       </section>
       <section class="settings-group" aria-labelledby="company-tax-ids-title">
         <h3 id="company-tax-ids-title">Steuerliche Kennungen</h3>
         <div class="form-grid cols-4">
           <label>USt-IdNr.<input data-field="company.vatId" bind:value={company.vatId} /></label>
-          <label
-            >Steuernummer<input
-              data-field="company.taxNumber"
-              bind:value={company.taxNumber}
-            /></label
-          >
+          <label>
+            Steuernummer<input data-field="company.taxNumber" bind:value={company.taxNumber} />
+          </label>
         </div>
       </section>
       <section class="settings-group" aria-labelledby="company-bank-title">
@@ -422,9 +418,9 @@
             data-field="company.paymentMeansCode"
             value={company.paymentMeansCode || "58"}
             onchange={(event) => (company.paymentMeansCode = event.currentTarget.value)}
-            >{#each paymentChoices as choice}<option value={choice.id}>{choice.label}</option
-              >{/each}</select
           >
+            {#each paymentChoices as choice}<option value={choice.id}>{choice.label}</option>{/each}
+          </select>
         </div>
         <p class="form-help">
           SEPA ist die normale Überweisung in Euro mit IBAN, in Deutschland und fast ganz Europa. In
@@ -470,14 +466,16 @@
           <input id="export-directory" bind:value={settings.exportDirectory} /><button
             class="secondary"
             disabled={busy}
-            onclick={chooseExportDirectory}><Icon name="folder" size={16} /> Ordner wählen …</button
+            onclick={chooseExportDirectory}
           >
+            <Icon name="folder" size={16} /> Ordner wählen …
+          </button>
         </div>
         <div class="export-folder-footer">
-          <span
-            >Standard: Dokumente/Rechnungen. Klicke oben rechts auf „Speichern“, um Änderungen zu
-            übernehmen.</span
-          >
+          <span>
+            Standard: Dokumente/Rechnungen. Klicke oben rechts auf „Speichern“, um Änderungen zu
+            übernehmen.
+          </span>
         </div>
       </section>
       <ReminderSettings

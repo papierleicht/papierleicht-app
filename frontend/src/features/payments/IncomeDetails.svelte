@@ -135,15 +135,15 @@
         Die {name} zählt dann nicht mehr und bleibt mit dem Grund sichtbar.{#if income.bookingId}
           Der Bankumsatz lässt sich neu zuordnen.{/if}
       </p>
-      <label
-        >Grund<input
+      <label>
+        Grund<input
           bind:value={reason}
           maxlength="500"
           required
           placeholder="z. B. falsche Rechnung gewählt"
           disabled={busy}
-        /></label
-      >
+        />
+      </label>
     {:else}
       <dl>
         {#each rows as [name, value] (name)}<div>
@@ -157,10 +157,10 @@
             {#each bookings as b (b.id)}<div class="row">
                 <div class="row-text">
                   <strong>{b.data.counterparty_name || "Bankumsatz"}</strong>
-                  <small
-                    >{dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}. Das
-                    Datum übernimmt die App aus dem Umsatz.</small
-                  >
+                  <small>
+                    {dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}. Das Datum
+                    übernimmt die App aus dem Umsatz.
+                  </small>
                 </div>
                 <button
                   class="secondary"
@@ -170,8 +170,10 @@
                     void run(
                       () => API.AssignBookingToIncome(b.id, income.id),
                       "Bankumsatz zugeordnet.",
-                    )}>Zuordnen</button
+                    )}
                 >
+                  Zuordnen
+                </button>
               </div>{:else}<p class="row row-note">
                 Noch kein offener Bankumsatz über {money(income.gross, "EUR")}. Sobald er da ist,
                 ordnest du ihn hier oder unter „Zuordnen“ zu.
@@ -196,9 +198,9 @@
           onfile={(file) => void attach(file)}
         >
           {#snippet selfAction()}<div class="confirm">
-              {#if !income.note}<label
-                  >Wofür war das?<input bind:value={note} maxlength="2000" disabled={busy} /></label
-                >{/if}
+              {#if !income.note}<label>
+                  Wofür war das?<input bind:value={note} maxlength="2000" disabled={busy} />
+                </label>{/if}
               <button
                 class="primary"
                 type="button"
@@ -207,8 +209,10 @@
                   void run(
                     () => API.ConfirmIncomeProof(income.id, note, proofReason),
                     "Die Buchung gilt jetzt als Eigenbeleg.",
-                  )}>Als Eigenbeleg bestätigen</button
+                  )}
               >
+                Als Eigenbeleg bestätigen
+              </button>
             </div>{/snippet}
         </ProofRows>{/if}
     {/if}
@@ -220,27 +224,32 @@
         type="button"
         data-back
         disabled={busy}
-        onclick={() => (cancelling = false)}>Zurück</button
+        onclick={() => (cancelling = false)}
       >
-      <button class="primary" type="submit" disabled={busy || !reason.trim()}
-        >{name} stornieren</button
-      >
+        Zurück
+      </button>
+      <button class="primary" type="submit" disabled={busy || !reason.trim()}>
+        {name} stornieren
+      </button>
     {:else}
       {#if !cancelled}<button
           class="secondary"
           type="button"
           disabled={busy}
-          onclick={() => (cancelling = true)}>Stornieren …</button
-        >{/if}
+          onclick={() => (cancelling = true)}
+        >
+          Stornieren …
+        </button>{/if}
       {#if income.fileSum || income.legacyId || income.selfProof}<button
           class="secondary"
           type="button"
           disabled={busy}
           onclick={() => void run(() => API.OpenIncomeFile(income.id), "")}
-          >{income.selfProof && !income.fileSum && !income.legacyId
+        >
+          {income.selfProof && !income.fileSum && !income.legacyId
             ? "Eigenbeleg öffnen"
-            : "Beleg öffnen"}</button
-        >{/if}
+            : "Beleg öffnen"}
+        </button>{/if}
       <button class="primary" type="submit" disabled={busy}>Schließen</button>
     {/if}
   {/snippet}

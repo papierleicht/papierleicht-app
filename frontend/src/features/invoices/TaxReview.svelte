@@ -77,9 +77,9 @@
     {#if dismissed !== signature}
       <header>
         <strong>Passt die Umsatzsteuer zu deiner Rechnung?</strong>
-        <button type="button" class="text" disabled={busy} onclick={() => (dismissed = signature)}
-          >Ausblenden</button
-        >
+        <button type="button" class="text" disabled={busy} onclick={() => (dismissed = signature)}>
+          Ausblenden
+        </button>
       </header>
       <p>
         Schau dir {items.length === 1 ? "diese Position" : "diese Positionen"} bitte noch einmal an. Mit
@@ -89,10 +89,10 @@
         {#each items as item}
           <li>
             <div class="review-copy">
-              <strong
-                >Position {item.index + 1}: {draft.lines?.[item.index]?.name || "Ohne Bezeichnung"} ·
-                {String(item.rate).replace(".", ",")} %</strong
-              >
+              <strong>
+                Position {item.index + 1}: {draft.lines?.[item.index]?.name || "Ohne Bezeichnung"} ·
+                {String(item.rate).replace(".", ",")} %
+              </strong>
               <p>{item.message}</p>
               {#if item.rate === 0}<details class="review-note link-toggle">
                   <summary>Was passiert, wenn ich nichts ändere?</summary>
@@ -103,9 +103,14 @@
                   </p>
                 </details>{/if}
             </div>
-            <button type="button" class="secondary" disabled={busy} onclick={() => open(item.index)}
-              >Jetzt prüfen</button
+            <button
+              type="button"
+              class="secondary"
+              disabled={busy}
+              onclick={() => open(item.index)}
             >
+              Jetzt prüfen
+            </button>
           </li>
         {/each}
       </ul>
@@ -115,19 +120,23 @@
           type="button"
           class="text"
           disabled={busy}
-          onclick={() => (dismissed = "")}>Wieder anzeigen ({items.length})</button
+          onclick={() => (dismissed = "")}
         >
+          Wieder anzeigen ({items.length})
+        </button>
       </header>
     {/if}
   </aside>
 {/if}
 
 <details class="tax-reference detail-row">
-  <summary
-    ><span class="detail-title">Gut zu wissen: Umsatzsteuer auf deiner Rechnung</span><span
-      class="detail-state">Steuersätze und Sonderfälle</span
-    ></summary
-  >
+  <summary>
+    <span class="detail-title">Gut zu wissen: Umsatzsteuer auf deiner Rechnung</span><span
+      class="detail-state"
+    >
+      Steuersätze und Sonderfälle
+    </span>
+  </summary>
   <div class="reference-content">
     <p>
       <strong>Meist sind es 19 % oder 7 %.</strong> Welcher Satz gilt, hängt von deiner Leistung ab. Bei
@@ -160,20 +169,24 @@
           Stand: 16.09.2026 · <a
             href="https://www.gesetze-im-internet.de/ustg_1980/"
             target="_blank"
-            rel="noreferrer">Umsatzsteuergesetz</a
+            rel="noreferrer"
           >
+            Umsatzsteuergesetz
+          </a>
           ·
           <a
             href="https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL5305/"
             target="_blank"
-            rel="noreferrer">Technische Steuerkennzeichen</a
+            rel="noreferrer"
           >
+            Technische Steuerkennzeichen
+          </a>
         </p>
       </div>
     </details>
-    <button type="button" class="text settings-link" disabled={busy} onclick={onsettings}
-      >Rechnungseinstellungen öffnen</button
-    >
+    <button type="button" class="text settings-link" disabled={busy} onclick={onsettings}>
+      Rechnungseinstellungen öffnen
+    </button>
   </div>
 </details>
 
@@ -204,20 +217,19 @@
       </div>
       {#if step === 1}
         <fieldset class="answer-list">
-          <legend class="answer-legend"
-            >Wähle die passende Aussage. Im nächsten Schritt erklären wir, worauf du achten
-            solltest.</legend
-          >
+          <legend class="answer-legend">
+            Wähle die passende Aussage. Im nächsten Schritt erklären wir, worauf du achten solltest.
+          </legend>
           {#each taxQuestions.slice(0, 4) as q}
-            <label class="answer-option" class:chosen={answer === q.id}
-              ><input
+            <label class="answer-option" class:chosen={answer === q.id}>
+              <input
                 type="radio"
                 name="tax-answer"
                 value={q.id}
                 bind:group={answer}
                 onchange={resetAnswerDetails}
-              /><span>{q.question}</span></label
-            >
+              /><span>{q.question}</span>
+            </label>
           {/each}
           <details
             class="more-options link-toggle"
@@ -228,25 +240,26 @@
               {#each taxQuestions.slice(4) as q}<label
                   class="answer-option"
                   class:chosen={answer === q.id}
-                  ><input
+                >
+                  <input
                     type="radio"
                     name="tax-answer"
                     value={q.id}
                     bind:group={answer}
                     onchange={resetAnswerDetails}
-                  /><span>{q.question}</span></label
-                >{/each}
+                  /><span>{q.question}</span>
+                </label>{/each}
             </div>
           </details>
-          <label class="answer-option" class:chosen={answer === "unknown"}
-            ><input
+          <label class="answer-option" class:chosen={answer === "unknown"}>
+            <input
               type="radio"
               name="tax-answer"
               value="unknown"
               bind:group={answer}
               onchange={resetAnswerDetails}
-            /><span>Ich bin mir nicht sicher</span></label
-          >
+            /><span>Ich bin mir nicht sicher</span>
+          </label>
         </fieldset>
       {:else if question && choice}
         <div class="recommendation">
@@ -255,29 +268,29 @@
         </div>
         {#if answer === "standard" || answer === "exempt"}
           <div class="form-grid">
-            {#if answer === "standard"}<label
-                >Wie viel Umsatzsteuer berechnest du?<input
+            {#if answer === "standard"}<label>
+                Wie viel Umsatzsteuer berechnest du?<input
                   required
                   inputmode="decimal"
                   bind:value={rate}
                   placeholder="z. B. 19 oder 7"
-                /><small>Steuersatz in Prozent</small></label
-              >{/if}
-            {#if answer === "exempt"}<label
-                >Warum ist deine Leistung steuerfrei?<input
+                /><small>Steuersatz in Prozent</small>
+              </label>{/if}
+            {#if answer === "exempt"}<label>
+                Warum ist deine Leistung steuerfrei?<input
                   required
                   bind:value={reason}
                   placeholder="z. B. Heilbehandlung nach § 4 Nr. 14 UStG"
-                /><small>Dieser Hinweis erscheint auf deiner Rechnung.</small></label
-              >{/if}
+                /><small>Dieser Hinweis erscheint auf deiner Rechnung.</small>
+              </label>{/if}
           </div>
         {/if}
         <details class="technical-details link-toggle">
           <summary>Rechtsgrundlage und technische Angaben</summary>
           <div class="reference-content">
-            <a href={question.source} target="_blank" rel="noreferrer"
-              >Regelung und Voraussetzungen nachlesen</a
-            >
+            <a href={question.source} target="_blank" rel="noreferrer">
+              Regelung und Voraussetzungen nachlesen
+            </a>
             <p>
               In der E-Rechnung steht das Steuerkennzeichen <strong>{choice.category}</strong>
               ({choice.label}). Den Code musst du nicht selbst eingeben.
@@ -285,11 +298,11 @@
           </div>
         </details>
         {#if !draft.adjustments?.length}
-          <label class="confirmation"
-            ><input type="checkbox" bind:checked={confirmed} /><span
-              >Ja, die beschriebenen Voraussetzungen treffen auf diese Position zu.</span
-            ></label
-          >
+          <label class="confirmation">
+            <input type="checkbox" bind:checked={confirmed} /><span>
+              Ja, die beschriebenen Voraussetzungen treffen auf diese Position zu.
+            </span>
+          </label>
           <p class="quiet-copy">
             Wir ändern nur diese Position und berechnen die Rechnung neu. Die anderen Positionen
             bleiben unverändert.
@@ -317,8 +330,10 @@
             onclick={() => {
               selected = null;
               onsettings();
-            }}>Rechnungseinstellungen öffnen</button
+            }}
           >
+            Rechnungseinstellungen öffnen
+          </button>
         </div>{/if}
       {#if step === 2 && answer === "margin-goods" && !draft.adjustments?.length}<button
           type="button"
@@ -327,14 +342,16 @@
           onclick={() => {
             selected = null;
             onsettings();
-          }}>Kunst oder Sammlerstücke? Rechnungseinstellungen öffnen</button
-        >{/if}
+          }}
+        >
+          Kunst oder Sammlerstücke? Rechnungseinstellungen öffnen
+        </button>{/if}
     </div>
     {#snippet footer()}
       {#if step === 1}
-        <button type="button" class="secondary" disabled={busy} onclick={() => (selected = null)}
-          >Abbrechen</button
-        >
+        <button type="button" class="secondary" disabled={busy} onclick={() => (selected = null)}>
+          Abbrechen
+        </button>
         <button class="primary" disabled={busy || !answer}>Weiter</button>
       {:else}
         <button
@@ -342,17 +359,23 @@
           class="secondary"
           data-back
           disabled={busy}
-          onclick={() => goToStep(1)}>Zurück</button
+          onclick={() => goToStep(1)}
         >
+          Zurück
+        </button>
         {#if choice && !draft.adjustments?.length}<button
             class="primary"
-            disabled={busy || !confirmed}>Angaben übernehmen</button
-          >{:else}<button
+            disabled={busy || !confirmed}
+          >
+            Angaben übernehmen
+          </button>{:else}<button
             type="button"
             class="primary"
             disabled={busy}
-            onclick={() => (selected = null)}>Schließen</button
-          >{/if}
+            onclick={() => (selected = null)}
+          >
+            Schließen
+          </button>{/if}
       {/if}
     {/snippet}
   </FormDialog>

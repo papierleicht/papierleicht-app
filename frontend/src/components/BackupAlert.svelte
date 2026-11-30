@@ -29,9 +29,9 @@
 {#if days > 0}
   <button type="button" class="backup-alert" onclick={onselect}>
     <Icon name="refresh" size={15} />
-    <span
-      >{status?.lastError ? "Sicherung fehlgeschlagen" : `Seit ${days} Tagen keine Sicherung`}</span
-    >
+    <span>
+      {status?.lastError ? "Sicherung fehlgeschlagen" : `Seit ${days} Tagen keine Sicherung`}
+    </span>
   </button>
 {/if}
 

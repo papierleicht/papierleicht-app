@@ -28,12 +28,14 @@
 <!-- The head of every sub-page in the window's top row: back to where you came
      from, title and status, actions on the right. The description follows below. -->
 <header class="topbar page-header">
-  <button class="text page-back" data-back {disabled} onclick={onback}
-    ><Icon name="back" size={16} /> {back}</button
-  >
+  <button class="text page-back" data-back {disabled} onclick={onback}>
+    <Icon name="back" size={16} />
+    {back}
+  </button>
   <h1>
-    <span class="page-title">{title}</span>{#if badge}<span class="badge {badgeClass}">{badge}</span
-      >{/if}
+    <span class="page-title">{title}</span>{#if badge}<span class="badge {badgeClass}">
+        {badge}
+      </span>{/if}
   </h1>
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </header>

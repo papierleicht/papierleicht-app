@@ -155,9 +155,9 @@
         <button type="button" class="secondary" onclick={() => retry++}>Erneut versuchen</button>
         {#if draft.status === "draft"}
           {#each Object.entries(labels) as [part, label]}
-            <button type="button" class="secondary" {disabled} onclick={() => onedit(part)}
-              >{label}</button
-            >
+            <button type="button" class="secondary" {disabled} onclick={() => onedit(part)}>
+              {label}
+            </button>
           {/each}
         {/if}
       </div>

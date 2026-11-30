@@ -84,15 +84,15 @@
 
 <div class="audit-data">
   <div class="audit-data-tools">
-    <label
-      >Tabelle<select bind:value={selected} onchange={loadTable}>
+    <label>
+      Tabelle<select bind:value={selected} onchange={loadTable}>
         {#each tables as t (t.name)}<option value={t.name}>{t.title} ({t.rows})</option>{/each}
-      </select></label
-    >
+      </select>
+    </label>
     <label>Suchen<input bind:value={query} placeholder="in allen Spalten" type="search" /></label>
-    <button type="button" class="secondary" disabled={!view} onclick={saveCSV}
-      >Als CSV speichern</button
-    >
+    <button type="button" class="secondary" disabled={!view} onclick={saveCSV}>
+      Als CSV speichern
+    </button>
   </div>
   {#if error}<p class="audit-error" role="alert">{error}</p>{/if}
   {#if message}<p class="settings-help" role="status">{message}</p>{/if}
@@ -110,8 +110,9 @@
             {#each view.columns as column, index}
               <th
                 aria-sort={sortColumn === index ? (ascending ? "ascending" : "descending") : "none"}
-                ><button type="button" onclick={() => sortBy(index)}>{column}</button></th
               >
+                <button type="button" onclick={() => sortBy(index)}>{column}</button>
+              </th>
             {/each}
           </tr>
         </thead>
@@ -119,9 +120,9 @@
           {#each rows.slice(0, shownRows) as row}
             <tr>
               {#each view.columns as _, index}
-                <td class:numeric={view.numeric[index]} title={row[index] ?? ""}
-                  >{row[index] ?? ""}</td
-                >
+                <td class:numeric={view.numeric[index]} title={row[index] ?? ""}>
+                  {row[index] ?? ""}
+                </td>
               {/each}
             </tr>
           {/each}

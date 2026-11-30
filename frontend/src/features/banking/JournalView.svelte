@@ -268,27 +268,29 @@
       bind:value={year}
       disabled={task}
       title={task ? "Was noch zu erledigen ist, steht hier aus allen Jahren" : undefined}
-      >{#each years as y (y)}<option value={y}>{y}</option>{/each}</select
     >
+      {#each years as y (y)}<option value={y}>{y}</option>{/each}
+    </select>
     <select
       aria-label="Monat"
       bind:value={month}
       disabled={task}
       title={task ? "Was noch zu erledigen ist, steht hier aus allen Jahren" : undefined}
-      ><option value="">Ganzes Jahr</option>{#each months as m (m.id)}<option value={m.id}
-          >{m.label}</option
-        >{/each}</select
     >
-    <select aria-label="Kategorie" bind:value={category}
-      ><option value="">Alle Kategorien</option>{#each categories as c (c)}<option value={c}
-          >{c}</option
-        >{/each}</select
-    >
-    {#if accounts.length > 1}<select aria-label="Konto" bind:value={account}
-        ><option value="">Alle Konten</option>{#each accounts as a (a)}<option value={a}
-            >{shortAccount(a)}</option
-          >{/each}</select
-      >{/if}
+      <option value="">Ganzes Jahr</option>{#each months as m (m.id)}<option value={m.id}>
+          {m.label}
+        </option>{/each}
+    </select>
+    <select aria-label="Kategorie" bind:value={category}>
+      <option value="">Alle Kategorien</option>{#each categories as c (c)}<option value={c}>
+          {c}
+        </option>{/each}
+    </select>
+    {#if accounts.length > 1}<select aria-label="Konto" bind:value={account}>
+        <option value="">Alle Konten</option>{#each accounts as a (a)}<option value={a}>
+            {shortAccount(a)}
+          </option>{/each}
+      </select>{/if}
   </div>
   <ListHeader {count} placeholder="Journal durchsuchen" bind:query sort={order} onsort={setOrder} />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
@@ -320,8 +322,10 @@
     {#if shown.length > limit}<button
         class="secondary journal-more"
         type="button"
-        onclick={() => (limit += 200)}>Weitere Einträge zeigen</button
-      >{/if}
+        onclick={() => (limit += 200)}
+      >
+        Weitere Einträge zeigen
+      </button>{/if}
   {:else if loaded}<div class="empty-state">
       <h2>{empty.title}</h2>
       <p>{empty.text}</p>
@@ -344,11 +348,9 @@
         <div class="row">
           <div class="row-text">
             <strong>{part.number || "Rechnung"}</strong>
-            <small
-              >{[part.partner, money(part.amount, split.currency)]
-                .filter(Boolean)
-                .join(" · ")}</small
-            >
+            <small>
+              {[part.partner, money(part.amount, split.currency)].filter(Boolean).join(" · ")}
+            </small>
           </div>
           <button
             type="button"
@@ -359,8 +361,10 @@
               // An open dialog blocks the way to another page.
               await tick();
               onopen(side(row), part.refId);
-            }}>Öffnen</button
+            }}
           >
+            Öffnen
+          </button>
         </div>
       {/each}
     </div>

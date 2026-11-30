@@ -103,9 +103,9 @@
             ? "Versuche es mit einem anderen Namen oder Ort – oder lege den Kunden neu an."
             : "Lege deinen ersten Kunden an. Beim nächsten Mal reicht dann ein Klick."}
         </p>
-        <button class="secondary" disabled={busy} onclick={() => (mode = "new")}
-          ><Icon name="plus" size={16} /> Neuen Kunden anlegen</button
-        >
+        <button class="secondary" disabled={busy} onclick={() => (mode = "new")}>
+          <Icon name="plus" size={16} /> Neuen Kunden anlegen
+        </button>
       </div>{/if}
   {:else if mode === "new"}
     <form
@@ -117,50 +117,39 @@
     >
       <fieldset disabled={busy}>
         <div class="form-grid cols-2">
-          <label class="full-width"
-            >Name oder Unternehmen *<input
+          <label class="full-width">
+            Name oder Unternehmen *<input
               required
               bind:value={customer.name}
               autocomplete="organization"
               placeholder={kind === "invoice"
                 ? "Name des Rechnungsempfängers"
                 : "Name des Angebotsempfängers"}
-            /></label
-          >
-          <label class="full-width"
-            >Straße und Hausnummer *<input
+            />
+          </label>
+          <label class="full-width">
+            Straße und Hausnummer *<input
               required
               bind:value={customer.address.street}
               autocomplete="address-line1"
-            /></label
-          >
-          <label
-            >Postleitzahl<input
-              bind:value={customer.address.postcode}
-              autocomplete="postal-code"
-            /></label
-          ><label
-            >Ort *<input
-              required
-              bind:value={customer.address.city}
-              autocomplete="address-level2"
-            /></label
-          >
-          <label
-            >Land (Kürzel) *<input
+            />
+          </label>
+          <label>
+            Postleitzahl<input bind:value={customer.address.postcode} autocomplete="postal-code" />
+          </label><label>
+            Ort *<input required bind:value={customer.address.city} autocomplete="address-level2" />
+          </label>
+          <label>
+            Land (Kürzel) *<input
               required
               minlength="2"
               maxlength="2"
               bind:value={customer.address.country}
               placeholder="DE"
-            /></label
-          ><label
-            >E-Mail (optional)<input
-              type="email"
-              bind:value={customer.email}
-              autocomplete="email"
-            /></label
-          >
+            />
+          </label><label>
+            E-Mail (optional)<input type="email" bind:value={customer.email} autocomplete="email" />
+          </label>
         </div>
         <SettingSection
           title="Weitere Kundenangaben (optional)"
@@ -174,30 +163,30 @@
             .join(" · ") || "USt-IdNr., Kundenreferenz, Ansprechpartner"}
         >
           <div class="form-grid cols-2">
-            <label>USt-IdNr.<input bind:value={customer.vatId} /></label><label
-              >Kundenreferenz<input
+            <label>USt-IdNr.<input bind:value={customer.vatId} /></label><label>
+              Kundenreferenz<input
                 bind:value={customer.buyerReference}
                 placeholder="Vom Kunden mitgeteilte Referenz"
-              /></label
-            ><label>Ansprechpartner<input bind:value={customer.contactName} /></label>
+              />
+            </label><label>Ansprechpartner<input bind:value={customer.contactName} /></label>
           </div>
         </SettingSection>
-        <label class="remember-customer"
-          ><input type="checkbox" bind:checked={saveForLater} /><span
-            >In der Kundenliste speichern</span
-          ></label
-        >
+        <label class="remember-customer">
+          <input type="checkbox" bind:checked={saveForLater} /><span>
+            In der Kundenliste speichern
+          </span>
+        </label>
       </fieldset>
       <footer>
-        <span>* Pflichtangaben</span><button class="primary" disabled={busy}
-          >{busy
+        <span>* Pflichtangaben</span><button class="primary" disabled={busy}>
+          {busy
             ? "Wird übernommen …"
             : saveForLater
               ? `Kunden speichern & ${write}`
               : kind === "invoice"
                 ? "Weiter zur Rechnung"
-                : "Weiter zum Angebot"}<Icon name="next" size={16} /></button
-        >
+                : "Weiter zum Angebot"}<Icon name="next" size={16} />
+        </button>
       </footer>
     </form>
   {:else if kind === "quote"}

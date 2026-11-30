@@ -66,32 +66,32 @@
     </div>
   {/if}
   <div class="form-grid join-fields">
-    <label
-      >Anzeigename<input
+    <label>
+      Anzeigename<input
         bind:value={name}
         required
         minlength="2"
         maxlength="30"
         autocomplete="nickname"
         placeholder="z. B. Lena Grafik oder Murat Elektro"
-      /></label
-    >
+      />
+    </label>
     <p class="form-help">
       2 bis 30 Zeichen. Gern Vorname und Gewerk, damit man dich findet. Deine E-Mail-Adresse sieht
       niemand.
     </p>
     {#if !rename}
-      <label
-        ><input type="checkbox" bind:checked={accepted} />Ich habe die Community-Richtlinien gelesen
-        und halte mich daran.</label
-      >
+      <label>
+        <input type="checkbox" bind:checked={accepted} />Ich habe die Community-Richtlinien gelesen
+        und halte mich daran.
+      </label>
     {/if}
   </div>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy || outdated}
-      >{busy ? "Wird gespeichert …" : rename ? "Namen speichern" : "Community beitreten"}</button
-    >
+    <button type="submit" class="primary" disabled={busy || outdated}>
+      {busy ? "Wird gespeichert …" : rename ? "Namen speichern" : "Community beitreten"}
+    </button>
   {/snippet}
 </FormDialog>
 

@@ -61,13 +61,17 @@
   onsubmit={onsave}
 >
   <div class="form-grid cols-2">
-    <label>Name<input required bind:value={plan.name} placeholder="z. B. Hosting" /></label><label
-      >Rhythmus<select bind:value={plan.interval}
-        >{#each recurringIntervals as [value, label]}<option {value}>{label}</option>{/each}</select
-      ></label
-    ><label>Nächste Rechnung am<DateField required bind:value={plan.nextDate} /></label><label
-      >Leistungszeitraum beginnt am<DateField required bind:value={plan.periodStart} /></label
-    ><label>Letzte Rechnung spätestens am (optional)<DateField bind:value={plan.endDate} /></label>
+    <label>Name<input required bind:value={plan.name} placeholder="z. B. Hosting" /></label><label>
+      Rhythmus<select bind:value={plan.interval}>
+        {#each recurringIntervals as [value, label]}<option {value}>{label}</option>{/each}
+      </select>
+    </label><label>
+      Nächste Rechnung am<DateField required bind:value={plan.nextDate} />
+    </label><label>
+      Leistungszeitraum beginnt am<DateField required bind:value={plan.periodStart} />
+    </label><label>
+      Letzte Rechnung spätestens am (optional)<DateField bind:value={plan.endDate} />
+    </label>
   </div>
   <p class="recurring-summary">
     Rechnung an <strong>{plan.template.customer.name}</strong>{plan.gross
@@ -83,18 +87,23 @@
     </p>{/if}
 
   {#snippet footer()}
-    {#if ondelete}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}
-        ><Icon name="trash" size={16} /> Löschen</button
-      >{/if}
+    {#if ondelete}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}>
+        <Icon name="trash" size={16} /> Löschen
+      </button>{/if}
     <span class="footer-spacer"></span>
     {#if onpause && plan.status !== "ended"}<button
         type="button"
         class="secondary"
         disabled={busy}
-        onclick={onpause}>{plan.paused ? "Fortsetzen" : "Pausieren"}</button
-      >{/if}
-    <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button
-    ><button class="primary" disabled={busy}>{busy ? "Wird gespeichert …" : "Speichern"}</button>
+        onclick={onpause}
+      >
+        {plan.paused ? "Fortsetzen" : "Pausieren"}
+      </button>{/if}
+    <button type="button" class="secondary" disabled={busy} onclick={onclose}>
+      Abbrechen
+    </button><button class="primary" disabled={busy}>
+      {busy ? "Wird gespeichert …" : "Speichern"}
+    </button>
   {/snippet}
 </FormDialog>
 

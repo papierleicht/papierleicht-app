@@ -46,12 +46,12 @@
   {onclose}
 >
   <div class="dialog-stack">
-    {#if preview.duplicate}<Notice
-        ><p>
+    {#if preview.duplicate}<Notice>
+        <p>
           Diese Originaldatei ist schon gespeichert. Wir öffnen den vorhandenen Beleg; sein Status
           bleibt erhalten.
-        </p></Notice
-      >{:else if plain}<p class="form-help">
+        </p>
+      </Notice>{:else if plain}<p class="form-help">
         Diese Datei enthält keine Rechnungsdaten. Nach dem Speichern erfasst du die Beträge; was im
         PDF steht, schlägt die App vor.
       </p>{:else}<p class="form-help">
@@ -97,11 +97,11 @@
     {#if plain}<ValidationReport result={preview.inspection.validation} received />{/if}
     {#if preview.previewError}<p role="status">{preview.previewError}</p>{/if}
     {#if isXML}<details class="detail-row">
-        <summary
-          ><span class="detail-title">XML-Originalansicht</span><span class="detail-state"
-            >Rohdaten der E-Rechnung</span
-          ></summary
-        >
+        <summary>
+          <span class="detail-title">XML-Originalansicht</span><span class="detail-state">
+            Rohdaten der E-Rechnung
+          </span>
+        </summary>
         <pre>{xml}</pre>
       </details>{/if}
   </div>
@@ -111,10 +111,12 @@
         type="button"
         class="primary"
         disabled={busy}
-        onclick={onexisting}>Vorhandenen Beleg öffnen</button
-      >{:else}<button type="button" class="primary" disabled={busy} onclick={onconfirm}
-        >{busy ? "Wird gespeichert …" : "Beleg speichern"}</button
-      >{/if}
+        onclick={onexisting}
+      >
+        Vorhandenen Beleg öffnen
+      </button>{:else}<button type="button" class="primary" disabled={busy} onclick={onconfirm}>
+        {busy ? "Wird gespeichert …" : "Beleg speichern"}
+      </button>{/if}
   {/snippet}
 </FormDialog>
 

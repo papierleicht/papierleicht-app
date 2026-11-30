@@ -33,9 +33,10 @@
 <!-- Count and search above every list, as on the invoice overview. -->
 <div class="section-title list-header">
   <div>
-    {#if filter}<button class="filter-chip" onclick={onclearfilter} title="Filter aufheben"
-        >{filter} <Icon name="close" size={14} /></button
-      >{:else}<span>{count}</span>{/if}
+    {#if filter}<button class="filter-chip" onclick={onclearfilter} title="Filter aufheben">
+        {filter}
+        <Icon name="close" size={14} />
+      </button>{:else}<span>{count}</span>{/if}
   </div>
   {#if sort}<div class="list-tools">
       <button
@@ -43,10 +44,11 @@
         class="secondary sort-button"
         title="Sortierung wechseln"
         onclick={() => onsort(sort === "newest" ? "oldest" : "newest")}
-        ><ArrowDownUpIcon size={14} aria-hidden="true" />{sort === "newest"
+      >
+        <ArrowDownUpIcon size={14} aria-hidden="true" />{sort === "newest"
           ? "Neueste zuerst"
-          : "Älteste zuerst"}</button
-      >{#if placeholder}<input
+          : "Älteste zuerst"}
+      </button>{#if placeholder}<input
           class="invoice-search"
           type="search"
           aria-label={placeholder}

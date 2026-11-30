@@ -33,19 +33,21 @@
           : "Angebot öffnen"}
     >
       <span class="invoice-entry-title">
-        <strong class:entry-draft={quote.status === "draft"}
-          >{quote.status === "draft" ? "Entwurf" : quote.number}</strong
-        >
-        <small
-          ><span class="entry-customer" title={quote.customerName || undefined}
-            >{quote.customerName || "Ohne Kunde"}</span
-          >
+        <strong class:entry-draft={quote.status === "draft"}>
+          {quote.status === "draft" ? "Entwurf" : quote.number}
+        </strong>
+        <small>
+          <span class="entry-customer" title={quote.customerName || undefined}>
+            {quote.customerName || "Ohne Kunde"}
+          </span>
           · gültig bis {dateLabel(quote.validUntil)}{#if quote.mailedAt}{" · "}versendet
             {dateLabel(quote.mailedAt.slice(0, 10))}{/if}{#if quote.invoiceNumber}{" · "}Rechnung
             {quote.invoiceNumber}{:else if quote.invoiceId}{" · "}Rechnungsentwurf{/if}{#if currentId && quote.id === currentId}{" · "}<span
-              class="entry-current">Geöffnet</span
-            >{/if}</small
-        >
+              class="entry-current"
+            >
+              Geöffnet
+            </span>{/if}
+        </small>
       </span>
       <span class="invoice-entry-date">{dateLabel(quote.issueDate)}</span>
       <strong class="invoice-entry-amount">{amountLabel(quote.gross)}</strong>

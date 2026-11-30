@@ -20,8 +20,8 @@
 </script>
 
 <div class="self-proof">
-  <label
-    >Warum gibt es keinen Beleg? (optional)<select
+  <label>
+    Warum gibt es keinen Beleg? (optional)<select
       value={other ? "other" : reason}
       {disabled}
       onchange={(event) => {
@@ -32,16 +32,11 @@
       <option value="">Keine Angabe</option>
       {#each proofReasons as r (r)}<option value={r}>{r}</option>{/each}
       <option value="other">Anderer Grund …</option>
-    </select></label
-  >
-  {#if other}<label
-      >Grund<input
-        bind:value={reason}
-        maxlength="200"
-        {disabled}
-        placeholder="In ein paar Worten"
-      /></label
-    >{/if}
+    </select>
+  </label>
+  {#if other}<label>
+      Grund<input bind:value={reason} maxlength="200" {disabled} placeholder="In ein paar Worten" />
+    </label>{/if}
   {#each hints as hint (hint)}<p class="form-help">{hint}</p>{/each}
 </div>
 

@@ -234,9 +234,9 @@
   <p class="page-intro community-intro">
     {#if member && chat?.member}
       Du bist als <strong>{chat.member.displayName}</strong> dabei.
-      <button type="button" class="text inline-link" onclick={() => (dialog = "rename")}
-        >Namen ändern</button
-      >
+      <button type="button" class="text inline-link" onclick={() => (dialog = "rename")}>
+        Namen ändern
+      </button>
     {:else}
       Die Community für Unternehmer: Fragen klären, Aufträge finden, Hilfe bekommen.
     {/if}
@@ -253,8 +253,10 @@
         onclick={() => {
           loading = true;
           void loadState();
-        }}>Erneut versuchen</button
+        }}
       >
+        Erneut versuchen
+      </button>
     </div>
   {/if}
 
@@ -306,20 +308,20 @@
           </p>
         {/if}
         {#if chat?.access === "join"}
-          <button type="button" class="primary" onclick={() => (dialog = "join")}
-            >Community beitreten</button
-          >
+          <button type="button" class="primary" onclick={() => (dialog = "join")}>
+            Community beitreten
+          </button>
         {:else}
-          <button type="button" class="primary" onclick={() => book("support")}
-            >Community Support{supportMonthly ? ` · ${supportMonthly} im Monat` : " buchen"}</button
-          >
-          <button type="button" class="secondary" onclick={() => book("plus")}
-            >Mit Plus freischalten</button
-          >
+          <button type="button" class="primary" onclick={() => book("support")}>
+            Community Support{supportMonthly ? ` · ${supportMonthly} im Monat` : " buchen"}
+          </button>
+          <button type="button" class="secondary" onclick={() => book("plus")}>
+            Mit Plus freischalten
+          </button>
           {#if chat?.access === "signed-out"}
-            <button type="button" class="text" onclick={onaccount}
-              >Schon gebucht? In der App anmelden</button
-            >
+            <button type="button" class="text" onclick={onaccount}>
+              Schon gebucht? In der App anmelden
+            </button>
           {/if}
         {/if}
         {#if booked}
@@ -389,12 +391,12 @@
         </p>
       </div>
       <div class="contact-actions">
-        <button type="button" class="primary" onclick={mail}
-          ><MailIcon size={16} aria-hidden="true" /> E-Mail schreiben</button
-        >
-        <a href={`mailto:${CONTACT_EMAIL}`} onclick={(event) => (event.preventDefault(), mail())}
-          >{CONTACT_EMAIL}</a
-        >
+        <button type="button" class="primary" onclick={mail}>
+          <MailIcon size={16} aria-hidden="true" /> E-Mail schreiben
+        </button>
+        <a href={`mailto:${CONTACT_EMAIL}`} onclick={(event) => (event.preventDefault(), mail())}>
+          {CONTACT_EMAIL}
+        </a>
       </div>
     </section>
   {/if}

@@ -12,15 +12,17 @@
       <ul>
         {#each block.items as item}
           <li>
-            {#each item as span}{#if span.strong}<strong>{span.text}</strong
-                >{:else}{span.text}{/if}{/each}
+            {#each item as span}{#if span.strong}<strong>
+                  {span.text}
+                </strong>{:else}{span.text}{/if}{/each}
           </li>
         {/each}
       </ul>
     {:else}
       <p>
-        {#each block.spans as span}{#if span.strong}<strong>{span.text}</strong
-            >{:else}{span.text}{/if}{/each}
+        {#each block.spans as span}{#if span.strong}<strong>
+              {span.text}
+            </strong>{:else}{span.text}{/if}{/each}
       </p>
     {/if}
   {:else}

@@ -35,36 +35,30 @@
       {/if}
       <div>
         <strong>Hauptkonto</strong>
-        <small
-          >{primaryBank?.name ??
-            company.bankName ??
-            "Erscheint als Erstes auf deinen Rechnungen"}</small
-        >
+        <small>
+          {primaryBank?.name ?? company.bankName ?? "Erscheint als Erstes auf deinen Rechnungen"}
+        </small>
       </div>
     </header>
     <div class="form-grid cols-2">
-      <label class="full-width"
-        >IBAN<input
+      <label class="full-width">
+        IBAN<input
           data-field={`${field}.iban`}
           value={company.iban}
           placeholder="DE00 0000 0000 0000 0000 00"
           oninput={(event) => setPrimaryIBAN(event.currentTarget.value)}
-        /></label
-      >
-      <label
-        >Bank<input
+        />
+      </label>
+      <label>
+        Bank<input
           data-field={`${field}.bankName`}
           bind:value={company.bankName}
           placeholder="Automatisch"
-        /></label
-      >
-      <label
-        >BIC<input
-          data-field={`${field}.bic`}
-          bind:value={company.bic}
-          placeholder="Automatisch"
-        /></label
-      >
+        />
+      </label>
+      <label>
+        BIC<input data-field={`${field}.bic`} bind:value={company.bic} placeholder="Automatisch" />
+      </label>
     </div>
   </article>
   {#each company.additionalAccounts ?? [] as account, index}
@@ -87,24 +81,26 @@
           onclick={() =>
             (company.additionalAccounts = company.additionalAccounts?.filter(
               (_, i) => i !== index,
-            ))}><Icon name="trash" size={16} /></button
+            ))}
         >
+          <Icon name="trash" size={16} />
+        </button>
       </header>
       <div class="form-grid cols-2">
-        <label class="full-width"
-          >IBAN<input
+        <label class="full-width">
+          IBAN<input
             data-field={`${field}.additionalAccounts.${index}.iban`}
             value={account.iban}
             oninput={(event) => setAdditionalIBAN(index, event.currentTarget.value)}
-          /></label
-        >
+          />
+        </label>
         <label>Kontoinhaber / Bezeichnung<input bind:value={account.name} /></label>
-        <label
-          >BIC<input
+        <label>
+          BIC<input
             data-field={`${field}.additionalAccounts.${index}.bic`}
             bind:value={account.bic}
-          /></label
-        >
+          />
+        </label>
       </div>
     </article>
   {/each}
@@ -115,8 +111,10 @@
       (company.additionalAccounts = [
         ...(company.additionalAccounts ?? []),
         { iban: "", bic: "", name: "" },
-      ])}><Icon name="plus" size={16} /> Weiteres Konto hinzufügen</button
+      ])}
   >
+    <Icon name="plus" size={16} /> Weiteres Konto hinzufügen
+  </button>
 </div>
 
 <style>

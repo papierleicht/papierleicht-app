@@ -74,100 +74,102 @@
     </div>
 
     <div class="tax-row" role="row">
-      <span class="what" role="cell"
-        ><strong>Umsatzsteuer</strong><small
-          >{setup.smallBusiness
+      <span class="what" role="cell">
+        <strong>Umsatzsteuer</strong><small>
+          {setup.smallBusiness
             ? "Als Kleinunternehmer nur bei Steuerschuld als Empfänger"
-            : "Auf deine Umsätze, minus Vorsteuer, ans Finanzamt"}</small
-        ></span
-      >
-      <span class="num" role="cell"
-        ><button type="button" class="amount" onclick={() => (shown = taxes.vatPaid)}
-          >{amountLabel(taxes.vatPaid.amount)}</button
-        ><small class="narrow-label">gezahlt</small></span
-      >
-      <span class="num" role="cell"
-        >{#if current}<button type="button" class="amount" onclick={() => (shown = taxes.vatOpen)}
-            >{amountLabel(taxes.vatOpen.amount)}</button
-          ><small>offen</small>{/if}</span
-      >
+            : "Auf deine Umsätze, minus Vorsteuer, ans Finanzamt"}
+        </small>
+      </span>
+      <span class="num" role="cell">
+        <button type="button" class="amount" onclick={() => (shown = taxes.vatPaid)}>
+          {amountLabel(taxes.vatPaid.amount)}
+        </button><small class="narrow-label">gezahlt</small>
+      </span>
+      <span class="num" role="cell">
+        {#if current}<button type="button" class="amount" onclick={() => (shown = taxes.vatOpen)}>
+            {amountLabel(taxes.vatOpen.amount)}
+          </button><small>offen</small>{/if}
+      </span>
       <span class="next" role="cell">
-        {#if nextVAT}<button type="button" class="next-task" onclick={() => onopen(nextVAT.id)}
-            ><span
-              >{nextVAT.title.replace("Umsatzsteuer-", "")}<small
-                >bis {dateLabel(nextVAT.due)}</small
-              ></span
-            ><ChevronRightIcon size={16} aria-hidden="true" /></button
-          >{:else}<small>Nichts offen</small>{/if}
+        {#if nextVAT}<button type="button" class="next-task" onclick={() => onopen(nextVAT.id)}>
+            <span>
+              {nextVAT.title.replace("Umsatzsteuer-", "")}<small>
+                bis {dateLabel(nextVAT.due)}
+              </small>
+            </span><ChevronRightIcon size={16} aria-hidden="true" />
+          </button>{:else}<small>Nichts offen</small>{/if}
       </span>
     </div>
 
     <div class="tax-row" role="row">
-      <span class="what" role="cell"
-        ><strong>Einkommensteuer</strong><small
-          >Auf deinen Gewinn, mit Soli und ggf. Kirchensteuer, privat gezahlt</small
-        ></span
-      >
-      <span class="num" role="cell"
-        ><button type="button" class="amount" onclick={() => (shown = taxes.incomeTaxPaid)}
-          >{amountLabel(taxes.incomeTaxPaid.amount)}</button
-        ><small class="narrow-label">gezahlt</small></span
-      >
-      <span class="num" role="cell"
-        >{#if current}{#if taxes.incomeTaxReserve.available}<button
+      <span class="what" role="cell">
+        <strong>Einkommensteuer</strong><small>
+          Auf deinen Gewinn, mit Soli und ggf. Kirchensteuer, privat gezahlt
+        </small>
+      </span>
+      <span class="num" role="cell">
+        <button type="button" class="amount" onclick={() => (shown = taxes.incomeTaxPaid)}>
+          {amountLabel(taxes.incomeTaxPaid.amount)}
+        </button><small class="narrow-label">gezahlt</small>
+      </span>
+      <span class="num" role="cell">
+        {#if current}{#if taxes.incomeTaxReserve.available}<button
               type="button"
               class="amount"
               onclick={() => (shown = taxes.incomeTaxReserve)}
-              >{amountLabel(taxes.incomeTaxReserve.amount)}</button
-            ><small>Rücklage</small>{:else}<small class="missing"
-              >Rücklagensatz fehlt, unter „Konto & Finanzen“</small
-            >{/if}{/if}</span
-      >
+            >
+              {amountLabel(taxes.incomeTaxReserve.amount)}
+            </button><small>Rücklage</small>{:else}<small class="missing">
+              Rücklagensatz fehlt, unter „Konto & Finanzen“
+            </small>{/if}{/if}
+      </span>
       <span class="next" role="cell">
-        {#if current && taxes.incomeTaxNext}<small
-            >Vorauszahlung {dateLabel(taxes.incomeTaxNext)}, falls festgesetzt</small
-          >{/if}
+        {#if current && taxes.incomeTaxNext}<small>
+            Vorauszahlung {dateLabel(taxes.incomeTaxNext)}, falls festgesetzt
+          </small>{/if}
         {#if annual}<button
             type="button"
             class="next-task"
             onclick={() => onopen(`annual:${annual.year}`)}
-            ><span
-              >Erklärung {annual.year}<small
-                >{annual.filing
+          >
+            <span>
+              Erklärung {annual.year}<small>
+                {annual.filing
                   ? `übermittelt am ${dateLabel(annual.filing.submittedOn)}`
-                  : `bis ${dateLabel(annual.due)}`}</small
-              ></span
-            ><ChevronRightIcon size={16} aria-hidden="true" /></button
-          >{/if}
+                  : `bis ${dateLabel(annual.due)}`}
+              </small>
+            </span><ChevronRightIcon size={16} aria-hidden="true" />
+          </button>{/if}
       </span>
     </div>
 
     {#if trade}
       <div class="tax-row" role="row">
-        <span class="what" role="cell"
-          ><strong>Gewerbesteuer</strong><small
-            >{setup.activity === "trade"
+        <span class="what" role="cell">
+          <strong>Gewerbesteuer</strong><small>
+            {setup.activity === "trade"
               ? "Auf den Gewerbeertrag über 24.500 €, an die Gemeinde"
-              : "Nur bei einem Gewerbe; lege die Tätigkeit im Steuerprofil fest"}</small
-          ></span
-        >
-        <span class="num" role="cell"
-          ><button type="button" class="amount" onclick={() => (shown = taxes.tradeTaxPaid)}
-            >{amountLabel(taxes.tradeTaxPaid.amount)}</button
-          ><small class="narrow-label">gezahlt</small></span
-        >
-        <span class="num" role="cell"
-          >{#if current}<small>rechnet die App nicht</small>{/if}</span
-        >
+              : "Nur bei einem Gewerbe; lege die Tätigkeit im Steuerprofil fest"}
+          </small>
+        </span>
+        <span class="num" role="cell">
+          <button type="button" class="amount" onclick={() => (shown = taxes.tradeTaxPaid)}>
+            {amountLabel(taxes.tradeTaxPaid.amount)}
+          </button><small class="narrow-label">gezahlt</small>
+        </span>
+        <span class="num" role="cell">
+          {#if current}<small>rechnet die App nicht</small>{/if}
+        </span>
         <span class="next" role="cell">
-          {#if current && taxes.tradeTaxNext}<small
-              >Vorauszahlung {dateLabel(taxes.tradeTaxNext)}, falls festgesetzt</small
-            >{/if}
-          <small
-            >Gewinn laut EÜR {amountLabel(taxes.profit)}: {profit > allowance
+          {#if current && taxes.tradeTaxNext}<small>
+              Vorauszahlung {dateLabel(taxes.tradeTaxNext)}, falls festgesetzt
+            </small>{/if}
+          <small>
+            Gewinn laut EÜR {amountLabel(taxes.profit)}: {profit > allowance
               ? "über dem Freibetrag, Erklärung abgeben"
-              : "unter dem Freibetrag von 24.500 €"}</small
-          >
+              : "unter dem Freibetrag von 24.500 €"}
+          </small>
         </span>
       </div>
     {/if}

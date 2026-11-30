@@ -12,8 +12,10 @@
   style:width={`${size}px`}
   style:height={`${size}px`}
   style:font-size={`${Math.round(size * 0.38)}px`}
-  aria-hidden="true">{monogramFor(name)}</span
+  aria-hidden="true"
 >
+  {monogramFor(name)}
+</span>
 
 <style>
   .monogram {

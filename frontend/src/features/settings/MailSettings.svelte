@@ -188,35 +188,32 @@
           </div>{/if}
         <h3 class="mail-step">Zugangsdaten</h3>
         <div class="form-grid cols-2">
-          <label
-            >Absenderadresse<input
+          <label>
+            Absenderadresse<input
               type="email"
               bind:value={settings.account.fromAddress}
               placeholder="rechnung@deine-firma.de"
-            /></label
-          ><label
-            >Absendername<input
-              bind:value={settings.account.fromName}
-              placeholder="Deine Firma"
-            /></label
-          ><label
-            >Benutzername<input
+            />
+          </label><label>
+            Absendername<input bind:value={settings.account.fromName} placeholder="Deine Firma" />
+          </label><label>
+            Benutzername<input
               bind:value={settings.account.username}
               autocomplete="username"
               placeholder="Meist die E-Mail-Adresse"
-            /></label
-          ><label
-            >Passwort<input
+            />
+          </label><label>
+            Passwort<input
               type="password"
               bind:value={password}
               autocomplete="new-password"
               placeholder={settings.hasPassword
                 ? "Im Schlüsselbund gespeichert"
                 : "Passwort oder App-Passwort"}
-            />{#if settings.hasPassword}<small class="form-help"
-                >Leer lassen, um das gespeicherte Passwort zu behalten.</small
-              >{/if}</label
-          >
+            />{#if settings.hasPassword}<small class="form-help">
+                Leer lassen, um das gespeicherte Passwort zu behalten.
+              </small>{/if}
+          </label>
         </div>
         <SettingSection
           title="Servereinstellungen"
@@ -226,26 +223,20 @@
           bind:open={serverOpen}
         >
           <div class="form-grid cols-2">
-            <label
-              >SMTP-Server<input
-                bind:value={settings.account.host}
-                placeholder="smtp.example.de"
-              /></label
-            ><label
-              >Port<input
-                type="number"
-                min="1"
-                max="65535"
-                bind:value={settings.account.port}
-              /></label
-            ><label
-              >Verschlüsselung<select
+            <label>
+              SMTP-Server<input bind:value={settings.account.host} placeholder="smtp.example.de" />
+            </label><label>
+              Port<input type="number" min="1" max="65535" bind:value={settings.account.port} />
+            </label><label>
+              Verschlüsselung<select
                 value={settings.account.security}
                 onchange={(event) => chooseSecurity(event.currentTarget.value)}
-                >{#each securityChoices as choice}<option value={choice.id}>{choice.label}</option
-                  >{/each}</select
-              ></label
-            >
+              >
+                {#each securityChoices as choice}<option value={choice.id}>
+                    {choice.label}
+                  </option>{/each}
+              </select>
+            </label>
           </div>
         </SettingSection>
         <SettingSection
@@ -253,24 +244,25 @@
           summary={`Antworten an ${settings.account.replyTo || "deine Absenderadresse"} · Kopie an dich ${settings.account.bccSelf ? "an" : "aus"}`}
         >
           <div class="form-grid cols-2">
-            <label
-              >Antwort an (optional)<input
-                type="email"
-                bind:value={settings.account.replyTo}
-              /></label
-            ><label class="mail-check"
-              ><input type="checkbox" bind:checked={settings.account.bccSelf} /> Kopie (BCC) an mich selbst</label
-            >
+            <label>
+              Antwort an (optional)<input type="email" bind:value={settings.account.replyTo} />
+            </label><label class="mail-check">
+              <input type="checkbox" bind:checked={settings.account.bccSelf} /> Kopie (BCC) an mich selbst
+            </label>
           </div>
         </SettingSection>
         <div class="mail-actions">
-          <button type="button" class="primary" onclick={save}
-            >{working ? "Einen Moment …" : "Speichern"}</button
-          ><button type="button" class="secondary" disabled={!ready} onclick={sendTest}
-            >Testmail senden</button
-          >{#if settings.hasPassword}<button type="button" class="text danger-text" onclick={forget}
-              >Passwort entfernen</button
-            >{/if}
+          <button type="button" class="primary" onclick={save}>
+            {working ? "Einen Moment …" : "Speichern"}
+          </button><button type="button" class="secondary" disabled={!ready} onclick={sendTest}>
+            Testmail senden
+          </button>{#if settings.hasPassword}<button
+              type="button"
+              class="text danger-text"
+              onclick={forget}
+            >
+              Passwort entfernen
+            </button>{/if}
         </div>
       {/if}
       {#if message}<p class="mail-message" role="status">{message}</p>{/if}
@@ -283,18 +275,20 @@
               Platzhalter: {(placeholders[kind.id] ?? []).map((name) => `{${name}}`).join(", ")}.
               Die Werte setzt die App beim Versand aus {kind.source} ein.
             </p>
-            <label class="mail-template">Betreff<input bind:value={template.subject} /></label
-            ><label class="mail-template"
-              >Text<textarea rows="9" bind:value={template.body}></textarea></label
-            >
+            <label class="mail-template">
+              Betreff<input bind:value={template.subject} />
+            </label><label class="mail-template">
+              Text<textarea rows="9" bind:value={template.body}></textarea>
+            </label>
             {#if templateIssues(kind.id).length}<p class="mail-error" role="alert">
                 Unbekannter Platzhalter: {templateIssues(kind.id).join(", ")}
               </p>{/if}
             <div class="mail-actions">
-              <button type="button" class="secondary" onclick={save}>Vorlage speichern</button
-              ><button type="button" class="text" onclick={() => resetTemplate(kind.id)}
-                >Standardtext wiederherstellen</button
-              >
+              <button type="button" class="secondary" onclick={save}>
+                Vorlage speichern
+              </button><button type="button" class="text" onclick={() => resetTemplate(kind.id)}>
+                Standardtext wiederherstellen
+              </button>
             </div>
           </SettingSection>
         {/if}

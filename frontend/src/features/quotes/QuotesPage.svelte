@@ -453,9 +453,9 @@
   <header class="topbar">
     <div><h1>Kundenrechnungen</h1></div>
     {#if !tiles}<div class="actions">
-        <button class="primary" onclick={createQuote} disabled={busy}
-          ><Icon name="plus" size={16} /> Neues Angebot</button
-        >
+        <button class="primary" onclick={createQuote} disabled={busy}>
+          <Icon name="plus" size={16} /> Neues Angebot
+        </button>
       </div>{/if}
   </header>
   <section class="invoice-dashboard">
@@ -470,9 +470,10 @@
       placeholder="Angebote suchen"
       bind:query
     />
-    {#if quote && !quoteListed}<button class="resume-invoice" disabled={busy} onclick={resume}
-        ><Icon name="invoices" /> {resumeLabel}</button
-      >{/if}
+    {#if quote && !quoteListed}<button class="resume-invoice" disabled={busy} onclick={resume}>
+        <Icon name="invoices" />
+        {resumeLabel}
+      </button>{/if}
     {#if visibleQuotes.length}<QuoteList
         quotes={visibleQuotes}
         currentId={quote?.id}
@@ -518,13 +519,14 @@
     disabled={busy}
   >
     {#snippet actions()}
-      {#if editable}<span class="save-state" role="status"
-          >{dirty || !quote?.id ? "Ungespeichert" : "Gespeichert"}</span
-        ><button class="primary" disabled={busy || !(dirty || !quote?.id)} onclick={save}
-          ><Icon name="save" size={16} /> {busy ? "Wird gespeichert …" : "Speichern"}</button
-        >{:else}<button class="secondary" disabled={busy} onclick={openPDF}
-          ><Icon name="open" size={16} /> PDF öffnen</button
-        >{/if}
+      {#if editable}<span class="save-state" role="status">
+          {dirty || !quote?.id ? "Ungespeichert" : "Gespeichert"}
+        </span><button class="primary" disabled={busy || !(dirty || !quote?.id)} onclick={save}>
+          <Icon name="save" size={16} />
+          {busy ? "Wird gespeichert …" : "Speichern"}
+        </button>{:else}<button class="secondary" disabled={busy} onclick={openPDF}>
+          <Icon name="open" size={16} /> PDF öffnen
+        </button>{/if}
     {/snippet}
   </PageHeader>
   <InvoiceDocument
@@ -589,39 +591,42 @@
     {#if editable}<ValidationReport result={view?.validation} {pending} onresolve={resolve} />{/if}
     <footer class="completion-actions">
       <div class="draft-actions">
-        {#if editable && quote.id}<button class="danger-text" onclick={remove} disabled={busy}
-            >Entwurf löschen</button
-          >{/if}
-        {#if editable}<button class="secondary" onclick={schedulePreview} disabled={busy}
-            ><Icon name="checkFile" size={16} /> Erneut prüfen</button
-          >{/if}
+        {#if editable && quote.id}<button class="danger-text" onclick={remove} disabled={busy}>
+            Entwurf löschen
+          </button>{/if}
+        {#if editable}<button class="secondary" onclick={schedulePreview} disabled={busy}>
+            <Icon name="checkFile" size={16} /> Erneut prüfen
+          </button>{/if}
         {#if quote.status === "sent" || quote.status === "expired"}
-          <button class="secondary" disabled={busy} onclick={reopenQuote}
-            ><Icon name="edit" size={16} /> Wieder bearbeiten</button
-          >
+          <button class="secondary" disabled={busy} onclick={reopenQuote}>
+            <Icon name="edit" size={16} /> Wieder bearbeiten
+          </button>
           <button
             class="secondary"
             disabled={busy}
             onclick={() => changeStatus("rejected", "Angebot als abgelehnt markiert")}
-            >Abgelehnt</button
           >
+            Abgelehnt
+          </button>
           <button
             class="secondary"
             disabled={busy}
             onclick={() => changeStatus("accepted", "Angebot als angenommen markiert")}
-            ><Icon name="check" size={16} /> Angenommen</button
           >
+            <Icon name="check" size={16} /> Angenommen
+          </button>
         {:else if quote.status === "accepted" || quote.status === "rejected"}
           <button
             class="secondary"
             disabled={busy}
             onclick={() => changeStatus("sent", "Angebot wieder offen")}
-            >Wieder auf offen setzen</button
           >
+            Wieder auf offen setzen
+          </button>
         {/if}
-        {#if !editable}<button class="secondary" disabled={busy} onclick={exportPDF}
-            ><Icon name="download" size={16} /> PDF speichern …</button
-          >{/if}
+        {#if !editable}<button class="secondary" disabled={busy} onclick={exportPDF}>
+            <Icon name="download" size={16} /> PDF speichern …
+          </button>{/if}
         {#if !editable && quote.id && (quote.status === "sent" || quote.status === "expired")}<DocumentMailButton
             documentType="quote"
             documentId={quote.id}
@@ -634,32 +639,34 @@
             onerror={notify}
             onsettings={onmailsettings}
           />{/if}
-        {#if lastMailed}<small class="quote-mailed" role="status"
-            >Versendet {sentAtLabel(lastMailed.sentAt)} an {(lastMailed.to ?? []).join(", ")}</small
-          >{/if}
+        {#if lastMailed}<small class="quote-mailed" role="status">
+            Versendet {sentAtLabel(lastMailed.sentAt)} an {(lastMailed.to ?? []).join(", ")}
+          </small>{/if}
       </div>
       <div class="issue-action">
         {#if editable}
-          <span
-            >{pending
+          <span>
+            {pending
               ? "Änderungen werden geprüft …"
               : view?.validation.state === "valid"
                 ? "Nach dem Abschließen kannst du die PDF öffnen und versenden."
-                : "Ergänze die oben genannten Angaben. Einen Entwurf kannst du jederzeit speichern."}</span
-          >
+                : "Ergänze die oben genannten Angaben. Einen Entwurf kannst du jederzeit speichern."}
+          </span>
           <button
             class="primary issue-button"
             disabled={busy || pending || view?.validation.state !== "valid"}
-            onclick={finish}>Angebot abschließen</button
+            onclick={finish}
           >
+            Angebot abschließen
+          </button>
         {:else if canConvertQuote(quote.status)}
-          <button class="primary" disabled={busy} onclick={convert}
-            ><Icon name="invoices" size={16} /> In Rechnung umwandeln</button
-          >
+          <button class="primary" disabled={busy} onclick={convert}>
+            <Icon name="invoices" size={16} /> In Rechnung umwandeln
+          </button>
         {:else if quote.status === "converted" && quote.invoiceId}
-          <button class="primary" disabled={busy} onclick={() => onopeninvoice(quote!.invoiceId!)}
-            ><Icon name="invoices" size={16} /> Rechnung öffnen</button
-          >
+          <button class="primary" disabled={busy} onclick={() => onopeninvoice(quote!.invoiceId!)}>
+            <Icon name="invoices" size={16} /> Rechnung öffnen
+          </button>
         {/if}
       </div>
     </footer>

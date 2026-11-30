@@ -373,9 +373,9 @@
         Alle Sicherungen werden am {formatPlanDate(account.deletionAt)} gelöscht. Bis dahin ruht die automatische
         Sicherung.
       </p>
-      <button class="secondary" type="button" disabled={working} onclick={cancelDeletion}
-        >Löschung abbrechen</button
-      >
+      <button class="secondary" type="button" disabled={working} onclick={cancelDeletion}>
+        Löschung abbrechen
+      </button>
     </div>
   {:else if readOnly}
     <p class="backup-message warning" role="status">
@@ -392,9 +392,9 @@
         Deine bisherigen Daten haben wir vorher lokal gesichert unter:<br /><code>{restored}</code>
       </p>
       <p>Die App lädt die Daten in wenigen Sekunden neu.</p>
-      <button class="primary" type="button" onclick={() => window.location.reload()}
-        >Jetzt neu laden</button
-      >
+      <button class="primary" type="button" onclick={() => window.location.reload()}>
+        Jetzt neu laden
+      </button>
     </div>
   {:else if !status}
     <p class="settings-help">Wird geladen …</p>
@@ -416,12 +416,12 @@
           <li>Bewahre ihn getrennt von diesem Gerät auf.</li>
         </ul>
         <div class="actions">
-          <button class="primary" type="button" onclick={() => (keyNoted = true)}
-            >Ich habe ihn sicher aufbewahrt</button
-          >
-          <button class="text" type="button" disabled={working} onclick={cancelNewKey}
-            >Abbrechen</button
-          >
+          <button class="primary" type="button" onclick={() => (keyNoted = true)}>
+            Ich habe ihn sicher aufbewahrt
+          </button>
+          <button class="text" type="button" disabled={working} onclick={cancelNewKey}>
+            Abbrechen
+          </button>
         </div>
       </div>
     {:else if newKey}
@@ -436,15 +436,17 @@
         <p>Tippe den Schlüssel von deiner Notiz ab. So stellen wir sicher, dass er stimmt.</p>
         <RecoveryKeyInput bind:value={confirmKey} label="Dein Schlüssel" expected={newKey} />
         <div class="actions">
-          <button class="primary" type="submit" disabled={working || confirmKey !== newKey}
-            >Sicherung starten</button
-          >
+          <button class="primary" type="submit" disabled={working || confirmKey !== newKey}>
+            Sicherung starten
+          </button>
           <button
             class="secondary"
             type="button"
             disabled={working}
-            onclick={() => (keyNoted = false)}>Zurück</button
+            onclick={() => (keyNoted = false)}
           >
+            Zurück
+          </button>
         </div>
       </form>
     {:else if keyMode === "import"}
@@ -459,12 +461,12 @@
         <p>Du hast den Schlüssel notiert, als du die Sicherung eingerichtet hast.</p>
         <RecoveryKeyInput bind:value={existingKey} label="Dein Schlüssel" />
         <div class="actions">
-          <button class="primary" type="submit" disabled={working || !keyComplete(existingKey)}
-            >Schlüssel speichern</button
-          >
-          <button class="secondary" type="button" onclick={() => (keyMode = "choose")}
-            >Zurück</button
-          >
+          <button class="primary" type="submit" disabled={working || !keyComplete(existingKey)}>
+            Schlüssel speichern
+          </button>
+          <button class="secondary" type="button" onclick={() => (keyMode = "choose")}>
+            Zurück
+          </button>
         </div>
       </form>
     {:else}
@@ -473,14 +475,18 @@
             class="primary"
             type="button"
             disabled={working}
-            onclick={createKey}>Sicherung einrichten</button
-          >{/if}
+            onclick={createKey}
+          >
+            Sicherung einrichten
+          </button>{/if}
         <button
           class="secondary"
           type="button"
           disabled={working}
-          onclick={() => (keyMode = "import")}>Ich habe schon einen Schlüssel</button
+          onclick={() => (keyMode = "import")}
         >
+          Ich habe schon einen Schlüssel
+        </button>
       </div>
     {/if}
   {:else}
@@ -518,14 +524,18 @@
           class="primary"
           type="button"
           disabled={working || status.running}
-          onclick={backupNow}>{status.running ? "Sicherung läuft …" : "Jetzt sichern"}</button
-        >{/if}
+          onclick={backupNow}
+        >
+          {status.running ? "Sicherung läuft …" : "Jetzt sichern"}
+        </button>{/if}
       {#if versions.length}<button
           class="secondary"
           type="button"
           disabled={working}
-          onclick={() => verify(versions[0].id)}>Letzte Sicherung prüfen</button
-        >{/if}
+          onclick={() => verify(versions[0].id)}
+        >
+          Letzte Sicherung prüfen
+        </button>{/if}
     </div>
     {#if verificationDue(status.lastVerifiedAt, new Date()) && versions.length}
       <p class="settings-help">
@@ -548,12 +558,12 @@
         </p>
         <RecoveryKeyInput bind:value={checkedKey} label="Dein Schlüssel" />
         <div class="actions">
-          <button class="secondary" type="submit" disabled={working || !keyComplete(checkedKey)}
-            >Schlüssel prüfen</button
-          >
-          <button class="text" type="button" disabled={working} onclick={postponeKeyCheck}
-            >Später erinnern</button
-          >
+          <button class="secondary" type="submit" disabled={working || !keyComplete(checkedKey)}>
+            Schlüssel prüfen
+          </button>
+          <button class="text" type="button" disabled={working} onclick={postponeKeyCheck}>
+            Später erinnern
+          </button>
         </div>
       </form>
     {/if}
@@ -586,10 +596,13 @@
             class="primary"
             type="button"
             disabled={working || !restoreConfirmed}
-            onclick={restore}>Wiederherstellen</button
+            onclick={restore}
           >
-          <button class="secondary" type="button" onclick={() => (preview = null)}>Abbrechen</button
-          >
+            Wiederherstellen
+          </button>
+          <button class="secondary" type="button" onclick={() => (preview = null)}>
+            Abbrechen
+          </button>
         </div>
       </div>
     {/if}
@@ -607,33 +620,39 @@
         <ul class="backup-versions">
           {#each versions as version (version.id)}
             <li>
-              <span
-                ><strong>{dateTime(version.created)}</strong>
-                <small
-                  >{version.deviceName || "Unbekanntes Gerät"} · {formatBackupSize(
+              <span>
+                <strong>{dateTime(version.created)}</strong>
+                <small>
+                  {version.deviceName || "Unbekanntes Gerät"} · {formatBackupSize(
                     version.logicalSize,
-                  )}</small
-                ></span
-              >
+                  )}
+                </small>
+              </span>
               <span class="row-actions">
                 <button
                   class="text"
                   type="button"
                   disabled={working}
-                  onclick={() => verify(version.id)}>Prüfen</button
+                  onclick={() => verify(version.id)}
                 >
+                  Prüfen
+                </button>
                 <button
                   class="text"
                   type="button"
                   disabled={working}
-                  onclick={() => saveVersion(version)}>Als Datei</button
+                  onclick={() => saveVersion(version)}
                 >
+                  Als Datei
+                </button>
                 <button
                   class="secondary"
                   type="button"
                   disabled={working}
-                  onclick={() => openPreview(version.id)}>Wiederherstellen …</button
+                  onclick={() => openPreview(version.id)}
                 >
+                  Wiederherstellen …
+                </button>
               </span>
             </li>
           {/each}
@@ -655,14 +674,15 @@
         <div class="actions">
           <button class="secondary" type="button" onclick={printKey}>Drucken</button>
           <button class="secondary" type="button" onclick={copyKey}>Kopieren</button>
-          <button class="secondary" type="button" onclick={() => (shownKey = "")}>Ausblenden</button
-          >
+          <button class="secondary" type="button" onclick={() => (shownKey = "")}>
+            Ausblenden
+          </button>
         </div>
       {:else}
         <div class="actions">
-          <button class="secondary" type="button" disabled={working} onclick={showKey}
-            >Schlüssel anzeigen</button
-          >
+          <button class="secondary" type="button" disabled={working} onclick={showKey}>
+            Schlüssel anzeigen
+          </button>
         </div>
       {/if}
       <p class="settings-help">
@@ -674,12 +694,12 @@
           Hast du den Schlüssel notiert? Ohne ihn kommst du nicht mehr an deine Sicherungen.
         </p>
         <div class="actions">
-          <button class="secondary" type="button" disabled={working} onclick={removeKey}
-            >Ja, entfernen</button
-          >
-          <button class="text" type="button" onclick={() => (confirmRemoveKey = false)}
-            >Abbrechen</button
-          >
+          <button class="secondary" type="button" disabled={working} onclick={removeKey}>
+            Ja, entfernen
+          </button>
+          <button class="text" type="button" onclick={() => (confirmRemoveKey = false)}>
+            Abbrechen
+          </button>
         </div>
       {:else}
         <div class="actions">
@@ -687,8 +707,10 @@
             class="text"
             type="button"
             disabled={working}
-            onclick={() => (confirmRemoveKey = true)}>Schlüssel von diesem Gerät entfernen</button
+            onclick={() => (confirmRemoveKey = true)}
           >
+            Schlüssel von diesem Gerät entfernen
+          </button>
         </div>
       {/if}
     </SettingSection>
@@ -735,8 +757,10 @@
           class="secondary"
           type="button"
           disabled={working || !deleteConfirmed || !!account?.deletionAt}
-          onclick={deleteAll}>Löschung vormerken</button
+          onclick={deleteAll}
         >
+          Löschung vormerken
+        </button>
       </div>
     </SettingSection>
   {/if}

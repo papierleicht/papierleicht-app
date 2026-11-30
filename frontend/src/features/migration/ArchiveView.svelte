@@ -204,14 +204,15 @@
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <div class="archive-table-wrap" tabindex="0" role="region" aria-label="Altbestand je Jahr">
         <table class="archive-table">
-          <thead
-            ><tr
-              ><th>Jahr</th><th>Gehört zu</th><th class="num">Dokumente</th><th class="num"
-                >mit Daten</th
-              ><th class="num">Netto</th><th class="num">Umsatzsteuer</th><th class="num">Brutto</th
-              ></tr
-            ></thead
-          >
+          <thead>
+            <tr>
+              <th>Jahr</th><th>Gehört zu</th><th class="num">Dokumente</th><th class="num">
+                mit Daten
+              </th><th class="num">Netto</th><th class="num">Umsatzsteuer</th><th class="num">
+                Brutto
+              </th>
+            </tr>
+          </thead>
           <tbody>
             {#each years as y (y.year + y.direction)}
               <tr>
@@ -241,28 +242,29 @@
           placeholder="Nummer, Partner oder Dateiname"
           bind:value={query}
         />
-        <label class="archive-select"
-          ><span>Jahr</span><select bind:value={year}
-            ><option value="">Alle Jahre</option>{#each yearOptions as y}<option value={y}
-                >{y}</option
-              >{/each}</select
-          ></label
-        >
-        <label class="archive-select"
-          ><span>Gehört zu</span><select bind:value={direction}
-            ><option value="">Alle</option><option value="outgoing">Einnahmen</option><option
-              value="incoming">Ausgaben</option
-            ><option value="unsorted">Nicht sortiert</option></select
-          ></label
-        >
+        <label class="archive-select">
+          <span>Jahr</span><select bind:value={year}>
+            <option value="">Alle Jahre</option>{#each yearOptions as y}<option value={y}>
+                {y}
+              </option>{/each}
+          </select>
+        </label>
+        <label class="archive-select">
+          <span>Gehört zu</span><select bind:value={direction}>
+            <option value="">Alle</option><option value="outgoing">Einnahmen</option><option
+              value="incoming"
+            >
+              Ausgaben
+            </option><option value="unsorted">Nicht sortiert</option>
+          </select>
+        </label>
       </div>
       {#if error}<p class="archive-error" role="alert">{error}</p>{/if}
       {#if notice}<p class="archive-notice" role="status">{notice}</p>{/if}
       {#if direction === "unsorted" && unsorted.length}<div class="archive-bulk">
-          <span
-            >{unsorted.length === 1 ? "Diesen Beleg" : `Alle ${unsorted.length} Belege`} einsortieren
-            als</span
-          >
+          <span>
+            {unsorted.length === 1 ? "Diesen Beleg" : `Alle ${unsorted.length} Belege`} einsortieren als
+          </span>
           <button
             class="secondary"
             disabled={busy || loading}
@@ -270,8 +272,10 @@
               sort(
                 unsorted.map((doc) => doc.id),
                 "outgoing",
-              )}>Einnahme</button
+              )}
           >
+            Einnahme
+          </button>
           <button
             class="secondary"
             disabled={busy || loading}
@@ -279,22 +283,27 @@
               sort(
                 unsorted.map((doc) => doc.id),
                 "incoming",
-              )}>Ausgabe</button
+              )}
           >
+            Ausgabe
+          </button>
           {#if readTotal}<span role="status">{read} von {readTotal} PDFs gelesen …</span>
           {:else if withSuggestion.length}<button
               class="primary"
               disabled={busy || loading}
               onclick={() => void takeSuggestions()}
-              >Vorschläge übernehmen ({suggestedFor("outgoing").length} Einnahmen, {suggestedFor(
-                "incoming",
-              ).length} Ausgaben)</button
             >
+              Vorschläge übernehmen ({suggestedFor("outgoing").length} Einnahmen, {suggestedFor(
+                "incoming",
+              ).length} Ausgaben)
+            </button>
           {:else}<button
               class="secondary"
               disabled={busy || loading}
-              onclick={() => void readSides()}>Aus den PDFs vorschlagen</button
-            >{/if}
+              onclick={() => void readSides()}
+            >
+              Aus den PDFs vorschlagen
+            </button>{/if}
         </div>{/if}
       {#if loading && !documents.length}
         <p class="archive-note" role="status">Wird geladen …</p>
@@ -304,8 +313,8 @@
             <li class="archive-row">
               <div class="archive-main">
                 <strong title={doc.origin}>{doc.number || doc.files[0]?.name}</strong>
-                <small
-                  >{doc.date ? dateLabel(doc.date) : "ohne Datum"} · {kindLabel(
+                <small>
+                  {doc.date ? dateLabel(doc.date) : "ohne Datum"} · {kindLabel(
                     doc.kind,
                     doc.basis,
                   )}{doc.basis || doc.eInvoice
@@ -313,15 +322,13 @@
                     : ""}{suggested[doc.id] && !doc.direction
                     ? ` · Vorschlag: ${suggested[doc.id] === "outgoing" ? "Einnahme" : "Ausgabe"}`
                     : ""}{doc.kind === "export" ? ` · ${doc.files.length} Dateien` : ""} · aus
-                  {doc.source}</small
-                >
+                  {doc.source}
+                </small>
               </div>
               <span class="archive-partner" title={doc.partner}>{doc.partner || "—"}</span>
-              <span class="archive-amount"
-                >{(doc.basis || doc.eInvoice) && doc.gross
-                  ? money(doc.gross, doc.currency)
-                  : ""}</span
-              >
+              <span class="archive-amount">
+                {(doc.basis || doc.eInvoice) && doc.gross ? money(doc.gross, doc.currency) : ""}
+              </span>
               <div class="archive-actions">
                 {#if sortable(doc)}<select
                     class="archive-side"
@@ -335,9 +342,9 @@
                     <option value="incoming">Ausgabe</option>
                   </select>{/if}
                 {#if doc.kind === "export"}
-                  <button class="secondary" disabled={busy} onclick={() => saveAll(doc)}
-                    >Export speichern</button
-                  >
+                  <button class="secondary" disabled={busy} onclick={() => saveAll(doc)}>
+                    Export speichern
+                  </button>
                 {:else}
                   {#each doc.files as file (file.sha256)}
                     <button
@@ -345,17 +352,17 @@
                       disabled={busy}
                       title={`${file.name} öffnen`}
                       onclick={() => open(doc, file.sha256)}
-                      >{doc.files.length > 1
-                        ? file.name.split(".").pop()?.toUpperCase()
-                        : "Öffnen"}</button
                     >
+                      {doc.files.length > 1 ? file.name.split(".").pop()?.toUpperCase() : "Öffnen"}
+                    </button>
                   {/each}
                   <button
                     class="text"
                     disabled={busy}
                     onclick={() => save(doc, doc.files[0].sha256, doc.files[0].name)}
-                    >Kopie speichern</button
                   >
+                    Kopie speichern
+                  </button>
                 {/if}
               </div>
             </li>
