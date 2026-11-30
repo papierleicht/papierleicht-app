@@ -161,6 +161,8 @@ export function invoiceFromTemplate(
   delete draft.recurringName;
   delete draft.issuerSnapshot;
   delete draft.markedSentAt;
+  delete draft.suppliedOn;
+  delete draft.suppliedRecordedAt;
   draft.createdAt = "";
   draft.updatedAt = "";
   draft.issuedAt = "";

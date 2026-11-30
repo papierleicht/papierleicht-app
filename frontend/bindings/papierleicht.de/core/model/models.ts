@@ -267,6 +267,15 @@ export interface InvoiceDraft {
     "advancePayment"?: boolean;
 
     /**
+     * SuppliedOn is the day the user says the supply of an issued advance invoice
+     * was made, SuppliedRecordedAt when they said so. From that day its tax no
+     * longer waits for the payment under Soll-Versteuerung. The document stays
+     * unchanged.
+     */
+    "suppliedOn"?: string;
+    "suppliedRecordedAt"?: string;
+
+    /**
      * NumberSeries chooses the Nummernkreis of an automatic number: empty
      * follows the customer's series, "standard" the standard one, anything
      * else is a series template such as "RE-{JJJJ}-{NNNN}".

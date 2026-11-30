@@ -453,6 +453,9 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 		for _, e := range advances.Open {
 			issues.add("issued_advance_open", advanceOpenMessage, toTaxEntry(e))
 		}
+		for _, e := range advances.Due {
+			issues.add("issued_advance_due", advanceDueMessage, toTaxEntry(e))
+		}
 		for _, e := range advances.Overpaid {
 			issues.add("issued_advance_overpaid", advanceOverpaidMessage, toTaxEntry(e))
 		}

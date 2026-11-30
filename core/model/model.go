@@ -200,6 +200,12 @@ type InvoiceDraft struct {
 	// AdvancePayment marks an invoice over a payment before the supply. Only the
 	// user sets it; under Soll-Versteuerung its tax then follows the payments.
 	AdvancePayment bool `json:"advancePayment,omitempty"`
+	// SuppliedOn is the day the user says the supply of an issued advance invoice
+	// was made, SuppliedRecordedAt when they said so. From that day its tax no
+	// longer waits for the payment under Soll-Versteuerung. The document stays
+	// unchanged.
+	SuppliedOn         string `json:"suppliedOn,omitempty"`
+	SuppliedRecordedAt string `json:"suppliedRecordedAt,omitempty"`
 	// NumberSeries chooses the Nummernkreis of an automatic number: empty
 	// follows the customer's series, "standard" the standard one, anything
 	// else is a series template such as "RE-{JJJJ}-{NNNN}".

@@ -48,6 +48,7 @@ type InvoiceLinks struct {
 	Status       string   `json:"status"`
 	MailedAt     string   `json:"mailedAt"`
 	MarkedSentAt string   `json:"markedSentAt"`
+	SuppliedOn   string   `json:"suppliedOn"`
 	Payments     int      `json:"payments"`
 	Installments bool     `json:"installments"`
 	Reminders    int      `json:"reminders"`
@@ -67,7 +68,7 @@ func invoiceLinks(q numberReader, id string) (InvoiceLinks, model.InvoiceDraft, 
 	if err := json.Unmarshal(raw, &d); err != nil {
 		return links, d, err
 	}
-	links.MarkedSentAt = d.MarkedSentAt
+	links.MarkedSentAt, links.SuppliedOn = d.MarkedSentAt, d.SuppliedOn
 	var mailLog int
 	if err := q.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='mail_log'").Scan(&mailLog); err != nil {
 		return links, d, err

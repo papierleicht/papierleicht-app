@@ -11,6 +11,7 @@
   import ExportMenu from "./ExportMenu.svelte";
   import InvoiceMail from "./InvoiceMail.svelte";
   import PurchasePrices from "./PurchasePrices.svelte";
+  import AdvanceSupply from "./AdvanceSupply.svelte";
   import TaxReview from "./TaxReview.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
@@ -54,6 +55,7 @@
     markSent,
     deleteIssued,
     savePurchasePrices = () => {},
+    saveSupply = async () => false,
     invoices = [],
   }: {
     /** All invoices, to compare dates and see whether this one went out. */
@@ -88,6 +90,8 @@
     markSent: (sent: boolean) => void;
     deleteIssued: () => void;
     /** Records purchase prices of Differenzbesteuerung items, by line ID. */
+    /** Records when the supply of an advance invoice was made. */
+    saveSupply?: (on: string) => Promise<boolean>;
     savePurchasePrices?: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
   } = $props();
   const selectedFormat = $derived(invoiceFormats.find((format) => format.id === draft.profile));
@@ -360,6 +364,7 @@
         </details>
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
+    <AdvanceSupply {draft} {busy} onsave={saveSupply} />
     <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
     <InvoicePayments
       invoiceID={draft.id}

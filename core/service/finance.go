@@ -131,6 +131,9 @@ type issuedTax struct {
 	// Advance marks an invoice the user declared an Anzahlungsrechnung. Under
 	// Soll-Versteuerung its tax follows the payments, see advance_tax.go.
 	Advance bool
+	// Planned is the day of the supply an invoice names. SuppliedOn is the day
+	// the user recorded for an advance, SuppliedRecordedAt when.
+	Planned, SuppliedOn, SuppliedRecordedAt string
 }
 
 // marginCodes mark the Differenzbesteuerung (§ 25a UStG) in a tax group.
@@ -323,6 +326,10 @@ func issuedFromDocument(d store.IssuedDocument) issuedTax {
 	v := issuedTax{ID: d.Draft.ID, Number: d.Draft.Number, Partner: d.Draft.Customer.Name, Currency: d.Draft.Currency, Credit: d.Draft.Kind == "credit-note", BuyerCountry: strings.ToUpper(d.Draft.Customer.Address.Country), BuyerVATID: d.Draft.Customer.VATID,
 		Treatment: d.Draft.TaxTreatment, IssueDate: d.Draft.IssueDate, Correction: d.Draft.Kind == "credit-note" || d.Draft.Kind == "corrected-invoice",
 		CorrectsID: d.Draft.CorrectsInvoiceID, Reason: d.Draft.CorrectionReason, Advance: advanceDraft(d.Draft)}
+	v.Planned = firstNonEmpty(d.Draft.DeliveryDate, d.Draft.PeriodEnd)
+	if v.Advance && !v.Credit {
+		v.SuppliedOn, v.SuppliedRecordedAt = d.Draft.SuppliedOn, d.Draft.SuppliedRecordedAt
+	}
 	// VAT arises with the supply; the invoice date only stands in when the
 	// invoice names neither a delivery date nor a service period.
 	v.TaxDate = firstNonEmpty(d.Draft.DeliveryDate, d.Draft.PeriodEnd, d.Draft.IssueDate)
@@ -806,6 +813,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			for _, e := range advances.Open {
 				issue("issued_advance_open", areaVAT, advanceOpenMessage, e)
 			}
+			for _, e := range advances.Due {
+				issue("issued_advance_due", areaVAT, advanceDueMessage, e)
+			}
 			for _, e := range advances.Overpaid {
 				issue("issued_advance_overpaid", areaVAT, advanceOverpaidMessage, e)
 			}
@@ -882,7 +892,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			outputEntries = append(outputEntries, FinanceEntry{Kind: p.Entry.Kind, ID: p.Entry.ID, Date: p.Entry.Date, Label: p.Entry.Label, Amount: money(taxforms.OwedTax(p)), Note: note})
 		}
 	}
-	outputExplanation := "Umsatzsteuer aus deinen Kundenrechnungen nach Leistungsdatum (Soll-Versteuerung). Anzahlungsrechnungen zählen stattdessen mit dem Zahlungseingang, nur für den bezahlten Anteil."
+	outputExplanation := "Umsatzsteuer aus deinen Kundenrechnungen nach Leistungsdatum (Soll-Versteuerung). Anzahlungsrechnungen zählen stattdessen mit dem Zahlungseingang, nur für den bezahlten Anteil, bis du den Tag der Leistung einträgst."
 	if r.TaxBasis == "ist" {
 		outputExplanation = "Umsatzsteuer aus Zahlungseingängen im Zeitraum (Ist-Versteuerung)."
 	}
@@ -1124,7 +1134,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "assets_depreciated", "foreign_currency", "missing_balance", "stale_balance", "missing_reserve_rate"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "assets_depreciated", "foreign_currency", "missing_balance", "stale_balance", "missing_reserve_rate"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true

@@ -141,6 +141,9 @@ type backupDocument struct {
 	// (Income), a sorted document of the legacy archive or a receipt proven by
 	// one (Expense.LegacyID) or by itself (Expense.SelfProof). Older programs would not count the income, would
 	// offer its booking again and drop the proof, so they refuse the backup.
+	// Version 16 is written when an advance invoice says when its supply was
+	// made (model.InvoiceDraft.SuppliedOn). Older programs would count its tax
+	// with the payment again, so they refuse the backup.
 }
 
 // Open opens or creates the database at path. extensions are the modules of
@@ -434,6 +437,7 @@ func saveInvoice(tx *sql.Tx, v model.InvoiceDraft, gross string) (model.InvoiceD
 	v.UpdatedAt = t
 	v.Status = "draft"
 	v.MarkedSentAt = ""
+	v.SuppliedOn, v.SuppliedRecordedAt = "", ""
 	raw, err := encode(v)
 	if err != nil {
 		return v, err
@@ -537,6 +541,7 @@ func (s *Store) Issue(id string, draft model.InvoiceDraft, gross string, makeArt
 		return draft, err
 	}
 	draft.MarkedSentAt = ""
+	draft.SuppliedOn, draft.SuppliedRecordedAt = "", ""
 	xml, pdf, err := makeArtifacts(draft)
 	if err != nil {
 		return draft, err
@@ -892,11 +897,26 @@ func readDocument(q sqlRunner, c *blobCollector) (backupDocument, error) {
 			doc.Version = 15
 		}
 	}
+	if advanceSupplied(doc) {
+		doc.Version = 16
+	}
 	return doc, nil
 }
 
 // linesExtended reports whether a document of the backup carries links or
 // item attributes, see backupDocument.
+func advanceSupplied(doc backupDocument) bool {
+	for _, v := range doc.Invoices {
+		var d struct {
+			SuppliedOn string `json:"suppliedOn"`
+		}
+		if json.Unmarshal(v.Data, &d) == nil && d.SuppliedOn != "" {
+			return true
+		}
+	}
+	return false
+}
+
 func linesExtended(doc backupDocument) bool {
 	for _, v := range doc.Invoices {
 		if draftExtended(v.Data) {
@@ -998,7 +1018,7 @@ func (s *Store) restore(data []byte, open BlobOpener, event BackupEvent) error {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return fmt.Errorf("Die Datensicherung konnte nicht gelesen werden: %w", err)
 	}
-	if doc.Format != "e-rechnung-studio-backup" || doc.Version < 1 || doc.Version > 15 {
+	if doc.Format != "e-rechnung-studio-backup" || doc.Version < 1 || doc.Version > 16 {
 		return errors.New("Das Format oder die Version der Datensicherung wird nicht unterstützt.")
 	}
 	if doc.Version < 11 {

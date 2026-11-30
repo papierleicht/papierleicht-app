@@ -1837,6 +1837,15 @@ const handlers: Record<string, Handler> = {
     if (sent) d.markedSentAt = now();
     else delete d.markedSentAt;
   },
+  "InvoiceService.SetInvoiceSupplied": (id: string, on: string) => {
+    const d = find(db.invoices, id, "Rechnung");
+    if (d.status === "draft" || !d.advancePayment)
+      throw new Error(
+        "Wann die Leistung ausgeführt ist, trägst du nur bei ausgestellten Anzahlungsrechnungen ein.",
+      );
+    d.suppliedOn = on;
+    d.suppliedRecordedAt = on ? now() : "";
+  },
   "InvoiceService.SetPurchasePrices": (
     id: string,
     prices: Record<

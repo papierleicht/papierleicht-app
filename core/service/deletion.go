@@ -79,6 +79,9 @@ func deletionBlockers(links store.InvoiceLinks, filed []string) []string {
 	if links.MailedAt != "" {
 		out = append(out, fmt.Sprintf("Du hast sie am %s per E-Mail verschickt.", germanDay(links.MailedAt)))
 	}
+	if links.SuppliedOn != "" {
+		out = append(out, fmt.Sprintf("Du hast eingetragen, dass die Leistung am %s ausgeführt war.", germanDay(links.SuppliedOn)))
+	}
 	if links.MarkedSentAt != "" {
 		out = append(out, fmt.Sprintf("Du hast sie am %s als verschickt markiert.", germanDay(links.MarkedSentAt)))
 	}
@@ -208,10 +211,30 @@ func (s *InvoiceService) DraftFromDeletedInvoice(id string) (model.InvoiceView, 
 	d.ID, d.Number, d.AutomaticNumber, d.Status = "", "", true, "draft"
 	d.IssueDate = today.Format(time.DateOnly)
 	d.CreatedAt, d.UpdatedAt, d.IssuedAt, d.PaidAt, d.MarkedSentAt = "", "", "", "", ""
+	d.SuppliedOn, d.SuppliedRecordedAt = "", ""
 	d.OriginalXML, d.GeneratedXML, d.GeneratedAt, d.LastValidationState = "", "", "", ""
 	d.IssuerSnapshot = nil
 	d.RecurringID, d.RecurringName = "", ""
 	return s.SaveInvoice(d)
+}
+
+// SetInvoiceSupplied records the day the supply of an issued advance invoice was
+// made ("YYYY-MM-DD"), or takes it back with an empty day. Under
+// Soll-Versteuerung the tax of what is still unpaid then arises in its period.
+func (s *InvoiceService) SetInvoiceSupplied(id, on string) error {
+	if id == "" {
+		return errors.New("Die Rechnung wurde nicht gefunden.")
+	}
+	if on != "" {
+		day, err := time.Parse(time.DateOnly, on)
+		if err != nil {
+			return errors.New("Gib den Tag der Leistung als Datum an.")
+		}
+		if day.Format(time.DateOnly) > time.Now().Format(time.DateOnly) {
+			return errors.New("Der Tag der Leistung liegt in der Zukunft.")
+		}
+	}
+	return s.store.SetSupplied(id, on)
 }
 
 // MarkInvoiceSent notes that an issued invoice left the app another way.

@@ -126,6 +126,7 @@ type datevDoc struct {
 	// Advance and CorrectsID: see issuedTax.
 	Advance    bool
 	CorrectsID string
+	SuppliedOn string
 }
 
 type datevInput struct {
@@ -379,6 +380,9 @@ func issuedDatevDoc(d store.IssuedDocument) datevDoc {
 		VATID: d.Draft.Customer.VATID, Country: strings.ToUpper(strings.TrimSpace(d.Draft.Customer.Address.Country)),
 		Currency: firstNonEmpty(d.Draft.Currency, "EUR"), Treatment: d.Draft.TaxTreatment, Profile: d.Draft.Profile, Credit: d.Draft.Kind == "credit-note",
 		Advance: advanceDraft(d.Draft), CorrectsID: d.Draft.CorrectsInvoiceID}
+	if v.Advance && !v.Credit {
+		v.SuppliedOn = d.Draft.SuppliedOn
+	}
 	if d.Draft.CustomerID != "" {
 		v.PartnerKey = "customer:" + d.Draft.CustomerID
 	} else {
@@ -726,16 +730,18 @@ func buildDatevExport(in datevInput) datevBuild {
 		}
 		var parts []advancePart
 		var overpaid bool
-		for _, part := range advanceParts(doc.advance(), in.Payments) {
+		for _, part := range advanceSchedule(doc.advance(), advanceDocs, in.Payments) {
 			if inPeriod(part.Date, in.From, in.To) {
 				parts = append(parts, part)
-				overpaid = overpaid || part.Overpaid
 			}
+		}
+		for _, part := range advanceParts(doc.advance(), in.Payments) {
+			overpaid = overpaid || (part.Overpaid && inPeriod(part.Date, in.From, in.To))
 		}
 		for _, part := range overpaidParts(doc.advance(), in.Payments) {
 			overpaid = overpaid || inPeriod(part.Date, in.From, in.To)
 		}
-		if open := advanceOpen(doc.advance(), advanceDocs, in.Payments); open.IsPositive() && doc.Date <= in.To {
+		if open := advanceOpen(doc.advance(), advanceDocs, in.Payments); doc.SuppliedOn == "" && open.IsPositive() && doc.Date <= in.To {
 			e := entryOf(doc)
 			e.Note = advanceOpenNote(open)
 			issue("issued_advance_open", severityExcluded, "Anzahlungsrechnungen ohne vollständigen Zahlungseingang fehlen im Export, soweit nichts bezahlt ist. Sie stehen in der Voranmeldung als offener Punkt.", e)
@@ -764,7 +770,10 @@ func buildDatevExport(in datevInput) datevBuild {
 			bookIssued(doc, followPayment, part.of, date, "Anzahlung ")
 			e := entryOf(doc)
 			e.Date, e.Note = part.Date, "Zahlung vom "+germanDate(part.Date)
-			issue("advance_booked", severityReview, "Diese Anzahlungsrechnungen sind mit dem Zahlungsdatum und dem bezahlten Anteil auf dem Erlöskonto gebucht, passend zur Voranmeldung. Ob ein Konto für erhaltene Anzahlungen besser passt, entscheidet deine Kanzlei.", e)
+			if part.Supplied {
+				e.Note = "Leistung vom " + germanDate(part.Date)
+			}
+			issue("advance_booked", severityReview, "Diese Anzahlungsrechnungen sind mit dem Zahlungsdatum und dem bezahlten Anteil, nach der Leistung mit dem Rest, auf dem Erlöskonto gebucht, passend zur Voranmeldung. Ob ein Konto für erhaltene Anzahlungen besser passt, entscheidet deine Kanzlei.", e)
 		}
 	}
 
@@ -1187,7 +1196,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.NotCovered = []string{
 		"Bankumsätze ohne Rechnung, Beleg oder erfasste Einnahme, z. B. Privatentnahmen oder Steuerzahlungen",
 		"Abschreibungen und andere Buchungen ohne Beleg",
-		"Leistungsdatum und Fälligkeit: Die Steuerperiode ergibt sich aus dem Rechnungsdatum, bei Anzahlungsrechnungen unter Soll-Versteuerung aus dem Zahlungsdatum",
+		"Leistungsdatum und Fälligkeit: Die Steuerperiode ergibt sich aus dem Rechnungsdatum, bei Anzahlungsrechnungen unter Soll-Versteuerung aus dem Zahlungsdatum oder dem Tag der Leistung",
 	}
 	if !set.IncludePayments {
 		p.NotCovered = append(p.NotCovered, "Zahlungen: Deine Kanzlei bucht sie meist direkt aus den Kontoauszügen")
