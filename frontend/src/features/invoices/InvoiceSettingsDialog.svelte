@@ -18,6 +18,7 @@
   } from "../../lib/tax";
   import AdjustmentsEditor from "./AdjustmentsEditor.svelte";
   import PaymentQRControls from "./PaymentQRControls.svelte";
+  import { canHavePaymentQR } from "../../lib/paymentQR";
 
   let {
     draft,
@@ -287,9 +288,9 @@
                     >{/each}</select
                 ></label
               >
-              <div class="wide-setting">
-                <PaymentQRControls bind:draft={working} {company} />
-              </div>
+              {#if canHavePaymentQR(working, company)}<div class="wide-setting">
+                  <PaymentQRControls bind:draft={working} {company} />
+                </div>{/if}
               {#if working.kind === "corrected-invoice" || working.precedingInvoiceNumber}
                 <label
                   >Ursprüngliche Rechnungsnummer<input
