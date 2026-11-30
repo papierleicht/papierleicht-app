@@ -628,6 +628,9 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 	// Every profile keeps the snapshot so the printed logo stays reproducible;
 	// only BASIC also uses its contact and bank fields for the presentation.
 	d.IssuerSnapshot = &company
+	if d.FinalBilling, err = s.finalBilling(d, company); err != nil {
+		return checked, err
+	}
 	issued, err := s.store.Issue(d.ID, d, checked.Totals.Gross, func(numbered model.InvoiceDraft) ([]byte, []byte, error) {
 		inv, err := s.engine.Build(numbered, company)
 		if err != nil {

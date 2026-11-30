@@ -88,6 +88,9 @@ func deletionBlockers(links store.InvoiceLinks, filed []string) []string {
 	if links.ShopHeldAt != "" {
 		out = append(out, fmt.Sprintf("Sie liegt seit dem %s in deinem Shop, der sie an den Kunden geben kann.", germanDay(links.ShopHeldAt)))
 	}
+	if len(links.TakenOverBy) > 0 {
+		out = append(out, fmt.Sprintf("Sie ist in Rechnung %s enthalten.", strings.Join(links.TakenOverBy, ", ")))
+	}
 	if links.Status == "paid" || links.Payments > 0 {
 		out = append(out, "Für sie sind Zahlungen erfasst.")
 	}
