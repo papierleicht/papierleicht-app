@@ -147,6 +147,10 @@ body {
   /* Only the workspace scrolls: the sidebar stays out of it, and its scrollbar
      starts below the top row, whose line it continues. */
   .app-shell {
+    /* Contains labels hidden for screen readers; they would make the window
+       scroll as well. On the workspace itself this leaves WebKit showing the
+       old page after a change. */
+    position: relative;
     height: 100vh;
     height: 100dvh;
     overflow: hidden;
