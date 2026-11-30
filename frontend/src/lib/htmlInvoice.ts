@@ -2,29 +2,20 @@
  * fixed while the browser's zoom adjusts the native text to the available space. */
 export const paperCSS = `
 html { background: transparent; width:210mm; }
-body { margin:0; font-family:'sans'; background:transparent; --body-leading:13.05pt; }
+body { margin:0; font-family:'sans'; background:transparent; }
 * { box-sizing:border-box; }
-/* htmlbag ignores paragraph padding, borders and text-transform. Match those
-   semantics in the browser. */
-/* htmlbag sets these headings on their own 1.45 leading but places the glyphs
-   differently. A single line keeps the body-leading footprint that matches the
-   PDF page plan; each further line adds the real leading, so long names wrap
-   without overlapping. */
-h1:not(.seller-compact),h2,.recipient-name { --leading:1.45em; --gap:2mm; line-height:var(--leading); position:relative; top:calc((var(--body-leading) - var(--leading)) / 2); margin-bottom:calc(var(--gap) + var(--body-leading) - var(--leading)); }
-.invoice-head h1 { margin-top:1.5mm; }
-.recipient-name { --gap:1.5mm; }
 /* htmlbag hyphenates by default; long names need that here too. */
-.invoice-head td,.recipient { hyphens:auto; overflow-wrap:anywhere; }
-.total-entry,.grand { padding:0; border:0; }
-.eyebrow,.caption,.positions th { text-transform:none; }
-table { table-layout:fixed; }
+.letterhead,.recipient { hyphens:auto; overflow-wrap:anywhere; }
+/* Rules and areas belong to their cells, so they move with their row. */
+table { table-layout:fixed; border-collapse:separate; border-spacing:0; }
 td,th { overflow-wrap:anywhere; }
-/* htmlbag sets the logo without a text baseline below it. */
-.invoice-logo img { display:block; margin-left:auto; }
-.html-page { position:relative; width:210mm; height:297mm; padding:12mm 14mm 32mm; margin-bottom:24px; background:white; }
+h2 { line-height:1.45; }
+/* htmlbag sets images without a text baseline below them. */
+img { display:block; }
+.html-page { position:relative; width:210mm; height:297mm; padding:12mm 20mm 32mm; margin-bottom:24px; background:white; }
 .html-content { height:253mm; display:flow-root; }
-.pagefooter { position:absolute; top:265mm; left:14mm; right:14mm; font-family:'sans'; }
-.html-page-number { position:absolute; right:17mm; bottom:7mm; font:7pt 'sans'; color:var(--paper-muted); }
+.pagefooter { position:absolute; top:264.1mm; left:20mm; right:20mm; font-family:'sans'; }
+.html-page-number { position:absolute; right:20mm; bottom:7mm; font:7pt 'sans'; color:var(--paper-muted); }
 .html-content > :first-child { margin-top:0; }
 .html-page:last-child { margin-bottom:0; }
 [data-edit] { cursor:pointer; }
@@ -126,7 +117,91 @@ export function paginateInvoice(doc: Document) {
         "Dieser Abschnitt passt nicht in den PDF-Seitenplan. Sieh dir das PDF über „PDF öffnen“ an.",
       );
   }
+  alignToPDF(body);
   return count;
+}
+
+const pixelsPerPoint = 96 / 72;
+/** The embedded fonts' ascent as the browser lays a line out, and where the
+ * typesetter sets the first baseline below the top of a paragraph, in ems. */
+const ascent = 1.125;
+const emBox = 1.432;
+const firstBaseline = 0.786;
+
+const targetTop = (element: HTMLElement) => {
+  const page = element.closest(".html-page");
+  return element.dataset.top && page
+    ? Number(element.dataset.top) * pixelsPerPoint + page.getBoundingClientRect().top
+    : null;
+};
+
+/** How far the box of a paragraph stands from its place in the PDF, in pixels;
+ * its cell, with rules and areas, stands as far. */
+function boxOffset(element: HTMLElement): number | null {
+  const target = targetTop(element);
+  return target === null ? null : target - element.getBoundingClientRect().top;
+}
+
+/** The same for what it shows: its first baseline or, when it holds nothing
+ * else, the top of its image. */
+function contentOffset(element: HTMLElement): number | null {
+  const target = targetTop(element);
+  if (target === null) return null;
+  const image = element.querySelector("img");
+  if (image) return target - image.getBoundingClientRect().top;
+  const doc = element.ownerDocument;
+  const text = doc.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode();
+  if (!text) return null;
+  const range = doc.createRange();
+  range.selectNodeContents(text);
+  const line = range.getClientRects()[0];
+  if (!line) return null;
+  const size = (node: Element) => parseFloat(doc.defaultView!.getComputedStyle(node).fontSize);
+  return target + firstBaseline * size(element) - (line.top + ascent * size(text.parentElement!));
+}
+
+function move(element: HTMLElement, offset: number | null) {
+  if (offset !== null && Math.abs(offset) > 0.05)
+    element.style.transform = `translateY(${offset.toFixed(2)}px)`;
+}
+
+/** What you see is what you get: every block and every paragraph in it moves
+ * to where the typesetter put it. Without its measurements, as in the demo,
+ * the browser's own layout stays. */
+function alignToPDF(body: HTMLElement) {
+  const marker = (atom: Element) => atom.querySelector<HTMLElement>("[data-top]");
+  // Rows first take the height they have in the PDF, so their rules fit.
+  for (const section of Array.from(body.querySelectorAll("tbody"))) {
+    const rows = Array.from(section.rows);
+    rows.forEach((row, index) => {
+      const next = rows[index + 1];
+      if (!next || !marker(row)?.dataset.top || !marker(next)?.dataset.top) return;
+      const height = Number(marker(next)!.dataset.top) - Number(marker(row)!.dataset.top);
+      if (height > 0) row.style.height = `${height * pixelsPerPoint}px`;
+    });
+  }
+  const atoms = Array.from(body.querySelectorAll<HTMLElement>("[data-flow-id]"));
+  const shifts = atoms.map((atom) => {
+    const first = marker(atom);
+    return first ? boxOffset(first) : null;
+  });
+  atoms.forEach((atom, index) => {
+    move(atom, shifts[index]);
+    // The head of a table, repeated on every page, stays with its first row.
+    const table = atom.closest("table");
+    if (table?.tHead && table.tBodies[0]?.rows[0] === atom) move(table.tHead, shifts[index]);
+  });
+  // A repeated head has one measurement for all its pages, so only its text
+  // moves within its line.
+  for (const paragraph of Array.from(body.querySelectorAll<HTMLElement>("thead p[data-top]"))) {
+    const style = body.ownerDocument.defaultView!.getComputedStyle(paragraph);
+    const size = parseFloat(style.fontSize);
+    const leading = (parseFloat(style.lineHeight) - emBox * size) / 2;
+    move(paragraph, (firstBaseline - ascent) * size - leading);
+  }
+  const paragraphs = Array.from(body.querySelectorAll<HTMLElement>("[data-flow-id] [data-top]"));
+  const offsets = paragraphs.map(contentOffset);
+  paragraphs.forEach((paragraph, index) => move(paragraph, offsets[index]));
 }
 
 export function prepareInvoice(doc: Document, html: string, fonts: string) {
@@ -144,6 +219,7 @@ export function prepareInvoice(doc: Document, html: string, fonts: string) {
     doc.head.append(style);
   }
   style.textContent = fonts + source.querySelector("style")!.textContent + paperCSS;
+  doc.body.className = source.body.className;
   doc.body.dataset.pageCount = source.body.dataset.pageCount;
   doc.body.replaceChildren(
     ...Array.from(source.body.childNodes).map((n) => doc.importNode(n, true)),
@@ -167,7 +243,7 @@ export function enableInvoiceEditing(
   if (!editable) return;
   // Nested targets come after their region; a click only reaches the innermost.
   const regions: [string, string, string][] = [
-    [".invoice-head", "company", "Absender bearbeiten"],
+    [".letterhead", "company", "Absender bearbeiten"],
     [".pagefooter", "company", "Unternehmensprofil bearbeiten"],
     [".recipient", "customer", "Empfänger bearbeiten"],
     [".invoice-meta", "dates", "Rechnungsdaten bearbeiten"],
@@ -176,10 +252,7 @@ export function enableInvoiceEditing(
     [".payment-qr", "qr", "QR-Code bearbeiten"],
   ];
   if (numberEditable)
-    regions.push(
-      [".invoice-head .identity", "number", "Rechnungsnummer ändern"],
-      [".invoice-meta h2", "number", "Rechnungsnummer ändern"],
-    );
+    regions.push([".invoice-meta h2, [data-number]", "number", "Rechnungsnummer ändern"]);
   for (const [selector, part, label] of regions) {
     doc.querySelectorAll<HTMLElement>(selector).forEach((el) => {
       el.dataset.edit = part;

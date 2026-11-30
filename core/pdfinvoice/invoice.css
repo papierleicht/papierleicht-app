@@ -1,55 +1,93 @@
-@page { size: A4; margin: 12mm 14mm 32mm; @bottom-center { content: element(pagefooter); } @bottom-right { content: "Seite " counter(page); font-family: sans; font-size: 7pt; color: #586b63; vertical-align: bottom; margin-bottom: 7mm; } }
+@page { size: A4; margin: 12mm 20mm 32mm; @bottom-center { content: element(pagefooter); } @bottom-right { content: "Seite " counter(page); font-family: sans; font-size: 7pt; color: #586b63; vertical-align: bottom; margin-bottom: 7mm; } }
 body { font-family: sans; font-size: 9pt; line-height: 1.45; color: #293f3a; }
 p { margin: 0 0 1.5mm; }
 table { width: 100%; border-collapse: collapse; }
-td { vertical-align: top; }
-.eyebrow { color: #397e6b; font-size: 8pt; font-weight: bold; }
+td { vertical-align: top; padding: 0; }
 /* One family in two weights: sizes and weight alone set the headings apart. */
 h1 { font-size: 20pt; color: #293f3a; margin: 3mm 0 2mm; }
-/* Long seller names: see splitSellerName. Short names keep the h1 above. */
-h1.seller-compact { font-size: 14pt; line-height: 1.4; }
-.seller-subtitle { font-size: 11pt; font-weight: bold; line-height: 1.4; color: #293f3a; margin: 0 0 2mm; }
-h2 { font-size: 14pt; color: #293f3a; margin: 0 0 2mm; }
-.invoice-head { border-bottom: 0.8mm solid #397e6b; }
-.invoice-head td { padding: 0 0 8mm; }
-.identity { text-align: right; font-size: 11pt; font-weight: bold; color: #293f3a; padding-left: 4mm; }
+h2 { font-size: 15pt; color: #293f3a; margin: 0 0 1mm; }
+.at-right, .num { text-align: right; }
+.small { font-size: 8pt; color: #586b63; margin: 0; }
+.caption { font-size: 8pt; color: #586b63; margin: 0; }
+.paragraph { white-space: pre-wrap; margin: 0; }
+
+/* The head. Its height keeps the address field in one place below a head of
+   usual size. */
+.letterhead { height: 33mm; }
+.letterhead td { height: 33mm; }
+.logo { margin: 0; }
+.logo p { margin: 0; }
+.sender-name { font-size: 15pt; font-weight: bold; margin: 0 0 1mm; }
+.sender-name.compact { font-size: 11pt; }
+.sender-subtitle { font-size: 10pt; font-weight: bold; margin: 0 0 1mm; }
+.sender { margin: 0; color: #586b63; }
+.sender-line { text-align: center; color: #586b63; font-size: 8pt; margin: 2mm 0 0; }
+
+.recipient { width: 92mm; padding: 5mm 0 0; }
+div.recipient { height: 46mm; }
+/* Without a head, the address field moves up. */
+.head-space { height: 15mm; }
+.head-space p { margin: 0; }
 /* htmlbag ignores paragraph margins in table cells; a div's margin is kept. */
-.invoice-logo { margin: 0 0 4mm; text-align: right; }
-.invoice-logo p { margin: 0; line-height: 1; }
-.sender { line-height: 1.55; }
-.recipient { width: 98mm; margin: 10mm 0 8mm; padding: 3mm; min-height: 38mm; }
-.return-address { font-size: 7pt; color: #586b63; padding-bottom: 1mm; border-bottom: 0.2mm solid #d2dbd1; margin-bottom: 5mm; }
-.recipient-name { font-size: 11pt; font-weight: bold; color: #293f3a; }
-.small { font-size: 8pt; color: #586b63; }
-.invoice-meta { margin-bottom: 8mm; }
-.invoice-meta td { padding: 1mm 3mm; }
-.date-label { color: #586b63; font-size: 7pt; }
-.date-value { font-size: 8pt; text-align: right; }
-.positions th { font-size: 7pt; text-align: left; text-transform: uppercase; color: #586b63; padding: 2mm 1.5mm; border-bottom: 0.3mm solid #d2dbd1; }
-.positions td { padding: 2.5mm 1.5mm; border-bottom: 0.2mm solid #d2dbd1; }
-.num, .positions th.num { text-align: right; }
-.description { font-size: 8pt; color: #586b63; margin-top: 1mm; white-space: pre-wrap; }
-.attributes { font-size: 8pt; margin-top: 1mm; white-space: pre-wrap; overflow-wrap: anywhere; }
+.return { margin: 0 0 3mm; }
+.return-address { font-size: 7pt; color: #586b63; margin: 0; }
+.recipient-name { font-size: 10pt; font-weight: bold; margin: 0 0 0.5mm; }
+.recipient-address { margin: 0 0 1mm; }
+
+.invoice-meta { margin: 0 0 7mm; }
+.meta-label { font-size: 8pt; color: #586b63; margin: 0; }
+.meta-line { margin: 0; }
+
+.positions th { font-size: 8pt; font-weight: bold; text-align: left; color: #586b63; padding: 1.8mm 1.5mm 1.2mm; border-bottom: 0.3mm solid #d2dbd1; }
+.positions p, .adjustments p { margin: 0; }
+.positions td { padding: 2.4mm 1.5mm 1.6mm; border-bottom: 0.2mm solid #d2dbd1; }
+.positions th.num, .adjustments th.num { text-align: right; }
+.description { font-size: 8pt; color: #586b63; white-space: pre-wrap; }
+.attributes { font-size: 8pt; white-space: pre-wrap; overflow-wrap: anywhere; }
 .positions tr.joined td { border-bottom: none; padding-bottom: 0; }
 .positions tr.follows td { padding-top: 0; }
-.positions tr.follows .attributes { margin-top: 0; }
-.document-bottom { margin-top: 0; }
-.first-bottom { margin-top: 8mm; page-break-inside: avoid; }
-.payment { padding: 2mm 10mm 0 0; }
+.adjustments { margin-top: 5mm; }
+.adjustments th { text-align: left; font-size: 8pt; color: #586b63; padding: 1.5mm; }
+.adjustments td { padding: 1.8mm 1.5mm 1.2mm; border-bottom: 0.2mm solid #d2dbd1; }
 
-.caption { font-size: 7pt; text-transform: uppercase; color: #586b63; font-weight: bold; }
-.paragraph { white-space: pre-wrap; font-size: 9pt; margin-bottom: 2mm; }
-.total-labels, .total-values { padding: 0 1mm; }
-.total-values { text-align: right; }
-.total-entry { margin: 0; padding: 2mm 0; }
-.grand { border-top: 0.6mm solid #293f3a; padding-top: 3mm; font-size: 12pt; font-weight: bold; color: #293f3a; }
-.positions th p { margin: 0; }
+.totals { margin-top: 5mm; page-break-inside: avoid; }
+.totals p { margin: 0; }
+.totals td { padding: 1mm 1.5mm; }
+.totals tr.grand td.sum { border-top: 0.3mm solid #293f3a; padding: 2.2mm 1.5mm 1.2mm; font-size: 11pt; font-weight: bold; }
+.notes { margin-top: 7mm; }
+.notes td { padding: 0 1.5mm 2mm 0; }
+.payment-qr { margin-top: 5mm; page-break-inside: avoid; }
+.payment-qr td { vertical-align: middle; }
+.letter { margin: 0 0 4mm; }
+
 .pagefooter { position: running(pagefooter); font-family: sans; font-size: 7pt; line-height: 1.5; color: #586b63; }
 .pagefooter table { width: 100%; border-top: 0.2mm solid #d2dbd1; }
 .pagefooter td { padding: 3mm 3mm 0 0; }
-.adjustments { margin-top: 5mm; font-size: 9pt; }
-.adjustments th { text-align: left; font-size: 7pt; color: #586b63; padding: 2mm 1mm; }
-.adjustments td { padding: 2mm 1mm; border-bottom: 0.2mm solid #d2dbd1; }
-.adjustments th.num { text-align: right; }
-.payment-qr { margin-top: 5mm; page-break-inside: avoid; }
-.payment-qr td { vertical-align: middle; }
+
+/* Classic: a rule in the accent color below the sender. */
+.design- .letterhead { border-bottom: 0.5mm solid #397e6b; }
+.design- .totals tr.grand td.sum { border-top: 0.5mm solid #397e6b; }
+
+/* Modern: the dates in a panel beside the address, filled table heads. */
+.design-modern h2 { color: #397e6b; font-size: 18pt; }
+.design-modern .sender-name { color: #397e6b; }
+.design-modern .address-row { margin: 0 0 8mm; }
+.design-modern .panel { background-color: #edf3f2; padding: 5mm 2mm 2mm; }
+.design-modern .panel-left { padding-left: 5mm; }
+.design-modern .field { margin: 0 0 2mm; }
+.design-modern .meta-value { font-weight: bold; margin: 0; }
+.design-modern .positions th { background-color: #397e6b; color: #ffffff; border-bottom: none; padding: 2.6mm 1.5mm 1.4mm; }
+.design-modern .positions thead tr { background-color: #397e6b; }
+.design-modern .totals tr.grand td.sum { background-color: #edf3f2; border-top: none; color: #397e6b; padding: 3.1mm 1.5mm 1.7mm; }
+
+/* Plain: no color, no rules but those of the sums. */
+.design-plain h2 { font-size: 13pt; }
+.design-plain .sender-name { font-size: 11pt; }
+.design-plain .title { margin: 0 0 4mm; }
+.design-plain .strip { margin: 0 0 4mm; }
+.design-plain .meta-value { margin: 0; }
+.design-plain .positions th { font-weight: normal; border-bottom: 0.2mm solid #293f3a; padding: 1.5mm 0; }
+.design-plain .positions td { border-bottom: none; padding: 1.6mm 0; }
+.design-plain .totals td { padding: 0.8mm 0; }
+.design-plain .totals tr.grand td.sum { border-top: 0.2mm solid #293f3a; font-size: 10pt; padding: 1.6mm 0; }
+.design-plain .pagefooter table { border-top: none; }

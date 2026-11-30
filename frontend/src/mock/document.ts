@@ -15,6 +15,7 @@ import type {
   ValidationIssue,
   ValidationResult,
 } from "../../bindings/papierleicht.de/core/model/models";
+import { accents, printedLogo } from "../lib/design";
 import { cents, displayIBAN, fixed, germanDate, money, parseAmount, plainNumber } from "./money";
 
 type Tax = { category: string; rate: string; reason: string };
@@ -197,6 +198,7 @@ const units: Record<string, string> = {
   DAY: "Tage",
   KGM: "kg",
   MTR: "Meter",
+  LS: "Pauschale",
 };
 
 function title(d: InvoiceDraft, quote: boolean) {
@@ -224,7 +226,9 @@ function sellerHeading(name: string): { html: string; lines: number } {
   const max = 32;
   name = name.trim();
   const length = (text: string) => Array.from(text).length;
-  if (length(name) <= max) return { html: `<h1>${esc(name)}</h1>`, lines: 1 };
+  const heading = (text: string, compact = false) =>
+    `<p class="sender-name${compact ? " compact" : ""}" id="edit-company">${esc(text)}</p>`;
+  if (length(name) <= max) return { html: heading(name), lines: 1 };
   for (const dash of [" – ", " — ", " - "]) {
     const at = name.indexOf(dash);
     if (at < 0) continue;
@@ -232,13 +236,141 @@ function sellerHeading(name: string): { html: string; lines: number } {
     const rest = name.slice(at + dash.length).trim();
     if (head && rest && length(head) <= max)
       return {
-        html: `<h1>${esc(head)}</h1><p class="seller-subtitle">${esc(rest)}</p>`,
+        html: `${heading(head)}<p class="sender-subtitle">${esc(rest)}</p>`,
         lines: 1 + Math.ceil(length(rest) / 55),
       };
   }
   return length(name) > 2 * max
-    ? { html: `<h1 class="seller-compact">${esc(name)}</h1>`, lines: Math.ceil(length(name) / 50) }
-    : { html: `<h1>${esc(name)}</h1>`, lines: 2 };
+    ? { html: heading(name, true), lines: Math.ceil(length(name) / 50) }
+    : { html: heading(name), lines: 2 };
+}
+
+type MetaField = { label: string; value: string; number?: boolean };
+
+/** Mirrors core/pdfinvoice/opening.html: head, address field, title and dates. */
+function openingBlocks(
+  c: Company,
+  recipient: string,
+  title: string,
+  number: string,
+  quote: boolean,
+  meta: MetaField[],
+  references: string[],
+) {
+  const { layout, hideSender, logoPosition } = c.design;
+  const a = c.address;
+  const country = a.country !== "DE" ? ` · ${esc(a.country)}` : "";
+  const lines = [a.street, a.additional, `${a.postcode} ${a.city}`].filter(Boolean).map(esc);
+  const seller = sellerHeading(c.name);
+  const sender = `${seller.html}<p class="sender">${lines.join("<br/>")}${country}</p>`;
+  const blocks: { html: string; height: number }[] = [];
+  let logo = "",
+    indent = "";
+  if (c.logo) {
+    const size = printedLogo(c.design, pngSize(c.logo));
+    const column = !hideSender && logoPosition !== "center" ? 170 * 0.46 : 170;
+    const left =
+      logoPosition === "left"
+        ? 0
+        : logoPosition === "center"
+          ? (column - size.width) / 2
+          : column - size.width;
+    indent = `margin-left:${left}mm`;
+    logo = `<img src="data:image/png;base64,${esc(c.logo)}" alt="" style="width:${size.width}mm;height:${size.height}mm"/>`;
+  }
+  const height = 33 + Math.max(0, seller.lines - 2) * 8;
+  if (!hideSender && logo && logoPosition !== "center") {
+    const cells = [
+      `<td${logoPosition === "left" ? ' class="at-right"' : ""}>${sender}</td>`,
+      `<td><div class="logo"><p style="${indent}">${logo}</p></div></td>`,
+    ];
+    const cols = [54, 46];
+    if (logoPosition === "left") {
+      cells.reverse();
+      cols.reverse();
+    }
+    blocks.push({
+      height,
+      html: `<table class="letterhead"><colgroup>${cols.map((w) => `<col data-width="${w}*"/>`).join("")}</colgroup><tbody><tr data-flow>${cells.join("")}</tr></tbody></table>`,
+    });
+  } else if (logo)
+    blocks.push({
+      height,
+      html: `<div class="letterhead" data-flow><p class="logo" style="${indent}">${logo}</p>${hideSender ? "" : `<p class="sender-line" id="edit-company">${[esc(c.name), ...lines].join(" · ")}${country}</p>`}</div>`,
+    });
+  else if (!hideSender)
+    blocks.push({
+      height,
+      html: `<table class="letterhead"><colgroup><col data-width="100*"/></colgroup><tbody><tr data-flow><td>${sender}</td></tr></tbody></table>`,
+    });
+  else blocks.push({ height: 15, html: `<div class="head-space" data-flow><p>&nbsp;</p></div>` });
+
+  const label = (field: MetaField) =>
+    `<p class="meta-label">${field.label}</p><p class="meta-value">${field.value}</p>`;
+  const heading = `<h2 id="edit-dates">${title}${layout === "modern" ? "" : " " + number}</h2>`;
+  const notes = references.map((text) => `<p class="small">${text}</p>`).join("");
+  if (layout === "modern") {
+    const fields = [
+      { label: quote ? "Angebotsnummer" : "Rechnungsnummer", value: number, number: true },
+      ...meta,
+    ];
+    const column = (first: number) =>
+      fields
+        .filter((_, index) => index % 2 === first)
+        .map(
+          (field) =>
+            `<div class="field"${field.number ? ' data-number=""' : ""}>${label(field)}</div>`,
+        )
+        .join("");
+    blocks.push({
+      height: 54,
+      html: `<table class="address-row"><colgroup><col data-width="90*"/><col data-width="8*"/><col data-width="36*"/><col data-width="36*"/></colgroup><tbody><tr data-flow><td class="recipient">${recipient}</td><td></td><td class="invoice-meta panel panel-left">${column(0)}</td><td class="invoice-meta panel">${column(1)}</td></tr></tbody></table>`,
+    });
+    blocks.push({
+      height: 18,
+      html: `<div class="invoice-meta title" data-flow>${heading}${notes}</div>`,
+    });
+    return blocks;
+  }
+  blocks.push({ height: 46, html: `<div class="recipient" data-flow>${recipient}</div>` });
+  if (layout === "plain") {
+    blocks.push({
+      height: 12,
+      html: `<div class="invoice-meta title" data-flow>${heading}${notes}</div>`,
+    });
+    for (let i = 0; i < meta.length; i += 4)
+      blocks.push({
+        height: 14,
+        html: `<table class="invoice-meta strip"><colgroup>${'<col data-width="25*"/>'.repeat(4)}</colgroup><tbody><tr data-flow>${[0, 1, 2, 3].map((n) => `<td>${meta[i + n] ? label(meta[i + n]) : ""}</td>`).join("")}</tr></tbody></table>`,
+      });
+    return blocks;
+  }
+  blocks.push({
+    height: 10 + Math.max(2, meta.length) * 5,
+    html: `<table class="invoice-meta"><colgroup><col data-width="58*"/><col data-width="42*"/></colgroup><tbody><tr data-flow><td>${heading}${notes}</td><td class="at-right">${meta.map((field) => `<p class="meta-line"><span class="meta-label">${field.label}</span> ${field.value}</p>`).join("")}</td></tr></tbody></table>`,
+  });
+  return blocks;
+}
+
+/** Mirrors `colored` in core/pdfinvoice/colors.go. */
+function colored(css: string, c: Company) {
+  const plain = c.design.layout === "plain";
+  if (!plain && !c.design.accent) return css;
+  const accent = plain
+    ? "#262b2e"
+    : (accents.find((item) => item.id === c.design.accent)?.color ?? accents[0].color);
+  const light = [1, 3, 5]
+    .map((at) => Math.round(parseInt(accent.slice(at, at + 2), 16) * 0.09 + 255 * 0.91))
+    .map((tone) => tone.toString(16).padStart(2, "0"))
+    .join("");
+  const colors: Record<string, string> = {
+    "#293f3a": "#262b2e",
+    "#397e6b": accent,
+    "#586b63": "#596267",
+    "#d2dbd1": "#d6dadd",
+    "#edf3f2": "#" + light,
+  };
+  return css.replace(/#[0-9a-f]{6}/g, (color) => colors[color] ?? color);
 }
 
 /** Estimated height in mm of each flow atom; pages hold 253 mm of content. */
@@ -260,6 +392,14 @@ function plan(atoms: number[]): number[] {
 const textLines = (text: string, perLine: number) =>
   text.split("\n").reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / perLine)), 0);
 
+/** Width and height as a PNG states them. */
+function pngSize(encoded: string) {
+  const bytes = atob(encoded.slice(0, 32));
+  const at = (offset: number) =>
+    [0, 1, 2, 3].reduce((value, i) => value * 256 + bytes.charCodeAt(offset + i), 0);
+  return { width: at(16), height: at(20) };
+}
+
 export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptions = {}): string {
   const quote = options.quoteValidUntil !== undefined;
   const calc = calculate(d);
@@ -273,48 +413,28 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   ].filter((x) => x.iban);
   const blocks: { html: string; height: number }[] = [];
 
-  const logo = c.logo
-    ? `<div class="invoice-logo"><p><img src="data:image/png;base64,${esc(c.logo)}" style="max-width:45mm;max-height:22mm"/></p></div><p>${number}</p>`
-    : number;
-  const seller = sellerHeading(c.name);
-  blocks.push({
-    height: (c.logo ? 62 : 40) + (seller.lines - 1) * 8,
-    html: `<table class="invoice-head"><colgroup><col data-width="72*"/><col data-width="28*"/></colgroup><tbody><tr data-flow><td><p class="eyebrow" id="edit-company">${name}</p>${seller.html}<p class="sender">${esc(a.street)}${a.additional ? "<br/>" + esc(a.additional) : ""}<br/>${esc(a.postcode)} ${esc(a.city)}${a.country !== "DE" ? " · " + esc(a.country) : ""}</p></td><td class="identity">${logo}</td></tr></tbody></table>`,
-  });
   const contact = d.customer.contactName ? esc(d.customer.contactName) + "<br/>" : "";
-  blocks.push({
-    height: 64,
-    html: `<div class="recipient" data-flow><p class="return-address" id="edit-customer">${esc(c.name)} · ${esc(a.street)} · ${esc(a.postcode)} ${esc(a.city)}</p><p class="recipient-name">${esc(d.customer.name)}</p><p>${contact}${esc(b.street)}${b.additional ? "<br/>" + esc(b.additional) : ""}<br/>${esc(b.postcode)} ${esc(b.city)}<br/>${esc(b.country)}</p>${d.customer.vatId ? `<p class="small">USt-IdNr.: ${esc(d.customer.vatId)}</p>` : ""}${d.customer.email ? `<p class="small">${esc(d.customer.email)}</p>` : ""}</div>`,
-  });
-
-  const meta: string[] = [];
-  const metaRow = (label: string, value: string) =>
-    meta.push(
-      `<tr data-flow><td></td><td class="date-label">${label}</td><td class="date-value"><p style="margin:0">${value}</p></td></tr>`,
-    );
-  const noteRow = (text: string) =>
-    meta.push(`<tr data-flow><td><p class="small">${text}</p></td><td></td><td></td></tr>`);
-  meta.push(
-    `<tr data-flow><td><h2 id="edit-dates">${name} ${number}</h2></td><td class="date-label">${quote ? "Angebotsdatum" : "Rechnungsdatum"}</td><td class="date-value">${germanDate(d.issueDate)}</td></tr>`,
-  );
-  if (quote && options.quoteValidUntil) metaRow("Gültig bis", germanDate(options.quoteValidUntil));
-  if (d.precedingInvoiceNumber)
-    noteRow(
-      `Bezug: Rechnung ${esc(d.precedingInvoiceNumber)}${d.precedingInvoiceDate ? " vom " + germanDate(d.precedingInvoiceDate) : ""}`,
-    );
-  if (d.buyerReference) noteRow(`Kundenreferenz: ${esc(d.buyerReference)}`);
+  const recipient = `<div class="return"><p class="return-address" id="edit-customer">${esc(c.name)} · ${esc(a.street)} · ${esc(a.postcode)} ${esc(a.city)}</p></div><p class="recipient-name">${esc(d.customer.name)}</p><p class="recipient-address">${contact}${esc(b.street)}${b.additional ? "<br/>" + esc(b.additional) : ""}<br/>${esc(b.postcode)} ${esc(b.city)}<br/>${esc(b.country)}</p>${d.customer.vatId ? `<p class="small">USt-IdNr.: ${esc(d.customer.vatId)}</p>` : ""}${d.customer.email ? `<p class="small">${esc(d.customer.email)}</p>` : ""}`;
+  const meta: MetaField[] = [];
+  const metaField = (label: string, value: string) => meta.push({ label, value });
+  metaField(quote ? "Angebotsdatum" : "Rechnungsdatum", germanDate(d.issueDate));
+  if (quote && options.quoteValidUntil)
+    metaField("Gültig bis", germanDate(options.quoteValidUntil));
   if (d.deliveryDate && !d.periodStart)
-    metaRow(
+    metaField(
       d.advancePayment ? "Voraussichtliche Leistung" : "Leistungsdatum",
       germanDate(d.deliveryDate),
     );
-  if (d.periodStart) metaRow("Leistung von", germanDate(d.periodStart));
-  if (d.periodEnd) metaRow("Leistung bis", germanDate(d.periodEnd));
-  if (!quote && d.dueDate) metaRow("Fällig am", germanDate(d.dueDate));
-  blocks.push({
-    height: 8 + meta.length * 7,
-    html: `<table class="invoice-meta"><colgroup><col data-width="57*"/><col data-width="24*"/><col data-width="19*"/></colgroup><tbody>${meta.join("")}</tbody></table>`,
-  });
+  if (d.periodStart) metaField("Leistung von", germanDate(d.periodStart));
+  if (d.periodEnd) metaField("Leistung bis", germanDate(d.periodEnd));
+  if (!quote && d.dueDate) metaField("Fällig am", germanDate(d.dueDate));
+  const references: string[] = [];
+  if (d.precedingInvoiceNumber)
+    references.push(
+      `Bezug: Rechnung ${esc(d.precedingInvoiceNumber)}${d.precedingInvoiceDate ? " vom " + germanDate(d.precedingInvoiceDate) : ""}`,
+    );
+  if (d.buyerReference) references.push(`Kundenreferenz: ${esc(d.buyerReference)}`);
+  blocks.push(...openingBlocks(c, recipient, name, number, quote, meta, references));
 
   const rows = (d.lines ?? []).map((line, i) => {
     const tax = lineTax(d, line);
@@ -330,12 +450,12 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
         11 +
         (line.description ? textLines(line.description, 55) * 4 : 0) +
         (attributes.length ? textLines(attributes.join("\n"), 55) * 4 : 0),
-      html: `<tr data-flow><td><p style="margin:0">${i + 1}</p></td><td>${line.name ? `<b>${esc(line.name)}</b>` : ""}${details}${attributeText}</td><td class="num">${esc(plainNumber(line.quantity))}<br/><span class="small">${esc(units[line.unit] ?? line.unit)}</span></td><td class="num">${esc(price(line.unitPrice))}</td><td class="num">${plainNumber(tax.rate)} %</td><td class="num">${money(calc.lineCents[i])}</td></tr>`,
+      html: `<tr data-flow><td><p>${i + 1}</p></td><td>${line.name ? `<p><b>${esc(line.name)}</b></p>` : ""}${details}${attributeText}</td><td class="num"><p>${esc(plainNumber(line.quantity))} <span class="small">${esc(units[line.unit] ?? line.unit)}</span></p></td><td class="num"><p>${esc(price(line.unitPrice))}</p></td><td class="num"><p>${plainNumber(tax.rate)} %</p></td><td class="num"><p>${money(calc.lineCents[i])}</p></td></tr>`,
     };
   });
   blocks.push({
     height: 9 + rows.reduce((s, r) => s + r.height, 0),
-    html: `<table class="positions"><colgroup><col data-width="6*"/><col data-width="37*"/><col data-width="12*"/><col data-width="17*"/><col data-width="11*"/><col data-width="17*"/></colgroup><thead><tr><th>Pos.</th><th><p id="edit-lines">Beschreibung</p></th><th class="num">Menge</th><th class="num">Preis netto</th><th class="num">USt.</th><th class="num">Netto</th></tr></thead><tbody>${rows.map((r) => r.html).join("")}</tbody></table>`,
+    html: `<table class="positions"><colgroup><col data-width="6*"/><col data-width="40*"/><col data-width="17*"/><col data-width="14*"/><col data-width="9*"/><col data-width="14*"/></colgroup><thead><tr><th><p>Pos.</p></th><th><p id="edit-lines">Beschreibung</p></th><th class="num"><p>Menge</p></th><th class="num"><p>Preis netto</p></th><th class="num"><p>USt.</p></th><th class="num"><p>Netto</p></th></tr></thead><tbody>${rows.map((r) => r.html).join("")}</tbody></table>`,
   });
 
   const adjustments = d.adjustments ?? [];
@@ -374,24 +494,27 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   for (const g of calc.groups)
     totals.push({ label: `Umsatzsteuer ${plainNumber(g.rate)} %`, amount: g.tax });
   totals.push({ label: "Gesamt", amount: cents(calc.totals.gross), grand: true });
-  const first = notes[0];
   blocks.push({
-    height: 12 + totals.length * 8,
-    html: `<table class="document-bottom first-bottom"><colgroup><col data-width="57*"/><col data-width="24*"/><col data-width="19*"/></colgroup><tbody><tr data-flow><td class="payment">${first ? `<p class="caption">${first.caption}</p><p class="paragraph">${esc(first.text)}</p>` : ""}</td><td class="total-labels">${totals.map((t, i) => `<p class="total-entry ${t.grand ? "grand" : ""}"${i === 0 ? ' id="edit-payment"' : ""}>${t.label}</p>`).join("")}</td><td class="total-values">${totals.map((t) => `<p class="total-entry ${t.grand ? "grand" : ""}">${money(t.amount)} ${esc(d.currency)}</p>`).join("")}</td></tr></tbody></table>`,
+    height: 8 + totals.length * 7,
+    html: `<table class="document-bottom totals"><colgroup><col data-width="50*"/><col data-width="30*"/><col data-width="20*"/></colgroup><tbody>${totals
+      .map(
+        (t, i) =>
+          `<tr data-flow${t.grand ? ' class="grand"' : ""}><td class="gap"></td><td class="sum"><p${i === 0 ? ' id="edit-payment"' : ""}>${t.label}</p></td><td class="num sum"><p>${money(t.amount)} ${esc(d.currency)}</p></td></tr>`,
+      )
+      .join("")}</tbody></table>`,
   });
-  if (notes.length > 1)
+  if (notes.length)
     blocks.push({
-      height: notes.slice(1).reduce((s, n) => s + 9 + textLines(n.text, 70) * 4, 0),
-      html: `<table class="document-bottom"><colgroup><col data-width="57*"/><col data-width="24*"/><col data-width="19*"/></colgroup><tbody>${notes
-        .slice(1)
+      height: 7 + notes.reduce((s, n) => s + 3 + textLines(n.text, 70) * 4.6, 0),
+      html: `<table class="document-bottom notes"><colgroup><col data-width="26*"/><col data-width="74*"/></colgroup><tbody>${notes
         .map(
           (n, i) =>
-            `<tr data-flow><td class="payment"><p class="caption">${n.caption}</p><p class="paragraph" id="edit-payment-1-${i}">${esc(n.text)}</p></td><td></td><td></td></tr>`,
+            `<tr data-flow><td><p class="caption">${n.caption}</p></td><td><p class="paragraph" id="edit-payment-1-${i}">${esc(n.text)}</p></td></tr>`,
         )
         .join("")}</tbody></table>`,
     });
 
-  const footer = `<footer class="pagefooter"><table><colgroup><col data-width="33*"/><col data-width="34*"/><col data-width="33*"/></colgroup><tbody><tr><td>${esc(c.name)}<br/>${esc(a.street)}<br/>${esc(a.postcode)} ${esc(a.city)}</td><td>${accounts
+  const footer = `<footer class="pagefooter"><table><colgroup><col data-width="33*"/><col data-width="34*"/><col data-width="33*"/></colgroup><tbody><tr><td>${esc(c.name)}<br/>${esc(a.street)}<br/>${esc(a.postcode)} ${esc(a.city)}${c.design.hideSender && a.country !== "DE" ? " · " + esc(a.country) : ""}</td><td>${accounts
     .slice(0, 2)
     .map(
       (x) =>
@@ -414,7 +537,7 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   let index = 0;
   html = html.replace(/data-flow(?=[ >])/g, () => `data-flow-page="${pages[index++]}"`);
   const pageCount = Math.max(1, ...pages);
-  return `<html lang="de"><head><meta charset="utf-8"><style>${invoiceCSS}</style></head><body data-page-count="${pageCount}">${footer}${html}</body></html>`;
+  return `<html lang="de"><head><meta charset="utf-8"><style>${colored(invoiceCSS, c)}</style></head><body class="design-${c.design.layout ?? ""}" data-page-count="${pageCount}">${footer}${html}</body></html>`;
 }
 
 /** Same family as the desktop renderer, resolved to one installed locally. */

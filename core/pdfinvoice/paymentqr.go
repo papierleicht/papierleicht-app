@@ -61,10 +61,13 @@ func paymentQRPayload(inv *einvoice.Invoice) string {
 
 // Use integer module scaling and a four-module white quiet zone. The temporary
 // file is private and is removed by the renderer immediately after PDF creation.
-func paymentQRImage(inv *einvoice.Invoice) (string, error) {
+func paymentQRImage(inv *einvoice.Invoice, example bool) (string, error) {
 	payload := paymentQRPayload(inv)
 	if payload == "" {
 		return "", nil
+	}
+	if example {
+		payload = "Beispielrechnung, keine Zahlung"
 	}
 	code, err := paymentqr.Encode(payload)
 	if err != nil {

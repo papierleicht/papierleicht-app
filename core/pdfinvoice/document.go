@@ -156,7 +156,7 @@ var documentSource string
 // words such as serial numbers also break at the points wordBreaks gives
 // them, without a hyphen.
 const documentCSS = `
-.doc-head-gap { margin-top: 10mm; }
+.no-recipient { height: 10mm; }
 .doc-text { white-space: pre-wrap; font-size: 9pt; line-height: 1.55; margin: 0 0 3mm; }
 .doc-heading { font-size: 11pt; font-weight: bold; color: #293f3a; margin: 5mm 0 2mm; break-after: avoid; }
 .doc-fields { margin: 0 0 4mm; }
@@ -195,15 +195,9 @@ var documentTemplate = template.Must(template.Must(invoiceTemplate.Clone()).New(
 const documentCellRunes = 300
 
 type documentView struct {
-	Title, Number, Date string
-	Heading             sellerHeading
-	Sender              []string
-	Return              string
-	Recipient           []string
-	RecipientName       string
-	Footer              [3][]string
-	Logo                template.HTMLAttr
-	Blocks              []blockView
+	Opening opening
+	Footer  [3][]string
+	Blocks  []blockView
 }
 
 type blockView struct {
@@ -269,7 +263,7 @@ func RenderDocument(company *model.Company, doc Document) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		view.Logo = logoAttributes(localImageSource(logoPath), logo)
+		view.Opening.documentHead = headOf(company, localImageSource(logoPath), logo)
 		data, overfull, err := renderDocumentView(view, company, doc)
 		if err != nil || len(overfull) == 0 || pass == 3 {
 			return data, err
@@ -355,7 +349,7 @@ func renderDocumentView(view documentView, company *model.Company, doc Document)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS + pdfCSS + documentCSS)); err != nil {
+	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS+documentCSS, company)); err != nil {
 		return nil, nil, err
 	}
 	if err = cb.InitPage(); err != nil {
@@ -442,21 +436,22 @@ func overfullPieces(n node.Node) []string {
 func documentViewOf(company *model.Company, doc Document, w wordBreaks) (documentView, error) {
 	a := company.Address
 	name := cleanText(company.Name)
-	v := documentView{
-		Title: w.text(doc.Title), Number: w.text(doc.Number),
-		Heading: splitSellerName(name),
-	}
-	v.Heading.Title, v.Heading.Subtitle = w.text(v.Heading.Title), w.text(v.Heading.Subtitle)
-	if !doc.Date.IsZero() {
-		v.Date = doc.Date.Format("02.01.2006")
-	}
+	o := opening{Seller: splitSellerName(name), Title: w.text(doc.Title), Number: w.text(doc.Number), NumberLabel: "Nummer"}
+	o.Seller.Title, o.Seller.Subtitle = w.text(o.Seller.Title), w.text(o.Seller.Subtitle)
+	o.addDate("Datum", doc.Date)
 	place := strings.TrimSpace(cleanText(a.Postcode) + " " + cleanText(a.City))
-	v.Sender = nonEmpty(cleanText(a.Street), cleanText(a.Additional), place)
-	if country := strings.ToUpper(cleanText(a.Country)); country != "" && country != "DE" && len(v.Sender) > 0 {
-		v.Sender[len(v.Sender)-1] += " · " + country
+	o.Sender = nonEmpty(cleanText(a.Street), cleanText(a.Additional), place)
+	if country := strings.ToUpper(cleanText(a.Country)); country != "" && country != "DE" && len(o.Sender) > 0 {
+		o.Sender[len(o.Sender)-1] += " · " + country
 	}
-	v.Return = w.text(strings.Join(nonEmpty(name, cleanText(a.Street), place), " · "))
+	o.SenderLine = w.text(strings.Join(append([]string{name}, o.Sender...), " · "))
+	o.Return = w.text(strings.Join(nonEmpty(name, cleanText(a.Street), place), " · "))
+	var v documentView
 	v.Footer[0] = nonEmpty(name, cleanText(a.Street), cleanText(a.Additional), place)
+	if company.Design.HideSender {
+		// Without the head, the footer alone names the sender's country.
+		v.Footer[0] = append([]string{name}, o.Sender...)
+	}
 	for i, account := range company.BankAccounts() {
 		if i == 2 {
 			break
@@ -480,13 +475,14 @@ func documentViewOf(company *model.Company, doc Document, w wordBreaks) (documen
 	}
 	if r := doc.Recipient; r != nil {
 		ra := r.Address
-		v.RecipientName = w.text(r.Name)
-		v.Recipient = nonEmpty(cleanText(r.Contact), cleanText(ra.Street), cleanText(ra.Additional),
+		o.ShowRecipient, o.RecipientName = true, w.text(r.Name)
+		o.Recipient = nonEmpty(cleanText(r.Contact), cleanText(ra.Street), cleanText(ra.Additional),
 			strings.TrimSpace(cleanText(ra.Postcode)+" "+cleanText(ra.City)), strings.ToUpper(cleanText(ra.Country)))
-		for i := range v.Recipient {
-			v.Recipient[i] = w.text(v.Recipient[i])
+		for i := range o.Recipient {
+			o.Recipient[i] = w.text(o.Recipient[i])
 		}
 	}
+	v.Opening = o
 	// A page break starts the next block on a new page; one at the end, or
 	// one after another, has nothing to start.
 	pageBreak := false

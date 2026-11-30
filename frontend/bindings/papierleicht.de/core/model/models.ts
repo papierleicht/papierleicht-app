@@ -92,6 +92,11 @@ export interface Company {
      * Logo is a normalized base64 PNG (see invoicelogo), printed on invoices.
      */
     "logo"?: string;
+
+    /**
+     * Design is the look of the invoices, quotes and reminders.
+     */
+    "design": DocumentDesign;
 }
 
 export interface Customer {
@@ -108,6 +113,40 @@ export interface Customer {
     "address": Address;
     "createdAt": string;
     "updatedAt": string;
+}
+
+/**
+ * DocumentDesign is how a company's documents look. The zero value is the
+ * classic design; issued invoices keep the one of their snapshot.
+ */
+export interface DocumentDesign {
+    /**
+     * Layout is DesignClassic, DesignModern or DesignPlain.
+     */
+    "layout"?: string;
+
+    /**
+     * Accent is the id of one of the accent colors (pdfinvoice.Accents), ""
+     * for the program's own. The plain design uses none.
+     */
+    "accent"?: string;
+
+    /**
+     * HideSender leaves the name and address out of the head. They remain in
+     * the return address and in the footer.
+     */
+    "hideSender"?: boolean;
+
+    /**
+     * LogoPosition is LogoLeft, LogoCenter or, when empty, the right.
+     */
+    "logoPosition"?: string;
+
+    /**
+     * LogoScale is the size of the logo in percent of the largest one,
+     * MinLogoScale to 100; 0 stands for DefaultLogoScale.
+     */
+    "logoScale"?: number;
 }
 
 export interface ImportInspection {

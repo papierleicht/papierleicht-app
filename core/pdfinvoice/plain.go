@@ -47,7 +47,7 @@ func RenderPlain(title, author, html string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS + pdfCSS + plainCSS)); err != nil {
+	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS+plainCSS, nil)); err != nil {
 		return nil, err
 	}
 	if err = cb.InitPage(); err != nil {

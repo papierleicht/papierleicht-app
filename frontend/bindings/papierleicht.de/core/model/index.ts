@@ -9,6 +9,7 @@ export type {
     Bootstrap,
     Company,
     Customer,
+    DocumentDesign,
     ImportInspection,
     InputTaxChoice,
     InputTaxStatus,

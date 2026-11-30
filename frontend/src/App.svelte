@@ -336,9 +336,9 @@
   // links to a tax form open that task under Steuern.
   let financeTab = $state<BankView>("overview");
   let financePeriod = $state("");
-  let settingsTab = $state<"general" | "company" | "invoice" | "mail" | "audit" | "account">(
-    "general",
-  );
+  let settingsTab = $state<
+    "general" | "company" | "design" | "invoice" | "mail" | "audit" | "account"
+  >("general");
   let sidebarOpen = $state(true),
     selectedCustomerId = $state("");
   let systemDark = $state(false);
@@ -738,7 +738,9 @@
         "company.exemptionReason",
       ].includes(field)
         ? "invoice"
-        : "company";
+        : /^company\.(logo|design)/.test(field)
+          ? "design"
+          : "company";
       showSettings();
     } else {
       section = "invoices";
@@ -2118,6 +2120,7 @@
             await openInvoice({ id } as InvoiceSummary);
           }}
           oneditcompany={() => resolveField("company.name")}
+          oneditdesign={() => resolveField("company.design")}
           oncustomersaved={(customer) => (data!.customers ??= []).push(customer)}
           ondirtychange={(dirty) => (quoteDirty = dirty)}
           onmailsettings={openMailSettings}
@@ -2254,6 +2257,7 @@
               pageSettingsOpen = true;
             }}
             onedittax={() => resolveField("taxTreatment")}
+            oneditdesign={() => resolveField("company.design")}
             oneditcompany={() => resolveField("company.name")}
             onchangecustomer={showCustomerStep}
             oneditline={editLines}

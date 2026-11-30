@@ -180,7 +180,7 @@ func TestDocumentSetsEveryBlockInOrder(t *testing.T) {
 	doc := Document{Title: "Übergabeprotokoll", Number: "UP-2026-001", Date: time.Date(2026, 11, 23, 0, 0, 0, 0, time.UTC), Recipient: documentRecipient(), Blocks: everyBlock()}
 	_, got := renderDocumentPages(t, "document-every-block", documentCompany(t, false), doc)
 	if err := inOrder(got.text(),
-		"Muster GmbH", "Musterweg 1", "UP-2026-001", "Beispielkunde AG", "Erika Musterfrau", "Kundenweg 2", "20095 Hamburg",
+		"Muster GmbH", "Musterweg 1", "Beispielkunde AG", "Erika Musterfrau", "Kundenweg 2", "20095 Hamburg",
 		"Übergabeprotokoll UP-2026-001", "Datum", "23.11.2026",
 		"Sehr geehrte Damen und Herren,", "Erhalt der Unterlagen", "Angaben zum Gegenstand", "Seriennummer", "SN-2026-0042",
 		"Aufstellung", "Leistung", "Betrag", "Reinigung", "40,00 €", "Summe", "58,00 €",
@@ -229,7 +229,7 @@ func TestDocumentWithLogo(t *testing.T) {
 	if !bytes.Contains(with, []byte("/Subtype /Image")) && !bytes.Contains(with, []byte("/Subtype/Image")) {
 		t.Fatal("the logo is missing")
 	}
-	if err := inOrder(got.text(), "Muster GmbH", "B-7", "Beispielkunde AG", "Bestätigung B-7"); err != nil {
+	if err := inOrder(got.text(), "Muster GmbH", "Beispielkunde AG", "Bestätigung B-7"); err != nil {
 		t.Fatal(err)
 	}
 	without, _ := renderDocumentPages(t, "document-no-logo", documentCompany(t, false), doc)

@@ -31,7 +31,7 @@ func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paym
 	}
 	var qrSource template.HTMLAttr
 	if paymentQR.Enabled {
-		path, err := paymentQRImage(inv)
+		path, err := paymentQRImage(inv, paymentQR.Example)
 		if err != nil {
 			return "", err
 		}
@@ -54,18 +54,19 @@ func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paym
 	}
 	var out bytes.Buffer
 	margin := isMarginSchemeInvoice(inv)
+	head := headOf(issuer, logoSource, logo)
 	err = invoiceTemplate.Execute(&out, invoiceTemplateData{
 		Invoice: inv, Rows: layoutRows(inv.InvoiceLines, margin), BottomGroups: bottomGroups(inv, margin),
 		MarginScheme: margin, PaymentQR: qrSource, HidePaymentQRDetails: paymentQR.HideDetails,
-		Logo: logoAttributes(logoSource, logo), Quote: quote,
+		Opening: openingOf(inv, head, quote), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
 	})
 	if err != nil {
 		return "", err
 	}
 	// Only renderer-owned CSS is inserted as markup. All invoice fields continue
 	// through html/template's escaping. No user HTML is accepted.
-	head := "<head><meta charset=\"utf-8\"><style>" + colored(invoiceCSS) + "</style></head>"
-	return flowDocument(strings.Replace(out.String(), "<body>", head+"<body>", 1), &plan)
+	style := "<head><meta charset=\"utf-8\"><style>" + colored(invoiceCSS, issuer) + "</style></head>"
+	return flowDocument(strings.Replace(out.String(), "<body", style+"<body", 1), &plan, false)
 }
 
 // Loaded once by the frontend; identical font bytes to htmlbag's PDF defaults.

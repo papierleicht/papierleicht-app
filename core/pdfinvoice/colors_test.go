@@ -7,14 +7,14 @@ import (
 
 func TestDocumentsTakeTheColorsSetForThem(t *testing.T) {
 	t.Cleanup(func() { _ = SetColors(Colors{}) })
-	if colored(invoiceCSS) != invoiceCSS || CurrentColors() != AppColors {
+	if colored(invoiceCSS, nil) != invoiceCSS || CurrentColors() != AppColors {
 		t.Fatal("the app's colors change the stylesheet")
 	}
 	steel := Colors{Ink: "#20262C", Accent: "#4a5868", Muted: "#5a6570", Border: "#d3d8de"}
 	if err := SetColors(steel); err != nil {
 		t.Fatal(err)
 	}
-	css := colored(invoiceCSS + pdfCSS + documentCSS + plainCSS)
+	css := colored(invoiceCSS+pdfCSS+documentCSS+plainCSS, nil)
 	for _, app := range []string{AppColors.Ink, AppColors.Accent, AppColors.Muted, AppColors.Border} {
 		if strings.Contains(css, app) {
 			t.Errorf("%s is still in the stylesheet", app)

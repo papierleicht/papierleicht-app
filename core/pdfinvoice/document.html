@@ -1,17 +1,8 @@
-<html lang="de"><body>
+<html lang="de"><body class="design-{{.Opening.Layout}}">
 <footer class="pagefooter"><table><colgroup><col data-width="33*"/><col data-width="34*"/><col data-width="33*"/></colgroup><tr>
 {{range .Footer}}<td>{{range $i, $line := .}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</td>{{end}}
 </tr></table></footer>
-<table class="invoice-head"><colgroup><col data-width="72*"/><col data-width="28*"/></colgroup><tr><td>
-<p class="eyebrow">{{.Title}}</p>
-{{with .Heading}}<h1{{if .Compact}} class="seller-compact"{{end}}>{{.Title}}</h1>{{if .Subtitle}}<p class="seller-subtitle">{{.Subtitle}}</p>{{end}}{{end}}<p class="sender">{{range $i, $line := .Sender}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</p>
-</td><td class="identity">{{if .Logo}}<div class="invoice-logo"><p><img {{.Logo}}/></p></div>{{if .Number}}<p>{{.Number}}</p>{{end}}{{else}}{{.Number}}{{end}}</td></tr></table>
-{{if .RecipientName}}<div class="recipient"><p class="return-address">{{.Return}}</p>
-<p class="recipient-name">{{.RecipientName}}</p><p>{{range $i, $line := .Recipient}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</p>
-</div>{{else}}<div class="doc-head-gap"></div>{{end}}
-<table class="invoice-meta"><colgroup><col data-width="57*"/><col data-width="24*"/><col data-width="19*"/></colgroup>
-<tr><td><h2>{{.Title}}{{if .Number}} {{.Number}}{{end}}</h2></td><td class="date-label">{{if .Date}}Datum{{end}}</td><td class="date-value">{{.Date}}</td></tr>
-</table>
+{{template "opening" .Opening}}
 {{range .Blocks}}{{template "doc-block" .}}{{end}}
 </body></html>
 {{define "doc-spans"}}{{range .}}{{if .Bold}}<b>{{.Text}}</b>{{else}}{{.Text}}{{end}}{{end}}{{end}}
