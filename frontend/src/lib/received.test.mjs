@@ -215,3 +215,10 @@ test("the original of a correction is the invoice of the same supplier with the 
     undefined,
   );
 });
+
+test("a check that changes nothing for a small business waits for nobody", () => {
+  const inspection = { validation: { state: "invalid" }, inputTax: { allowed: false } };
+  assert.equal(awaitsInputTaxDecision(inspection), true);
+  inspection.inputTax.irrelevant = true;
+  assert.equal(awaitsInputTaxDecision(inspection), false);
+});

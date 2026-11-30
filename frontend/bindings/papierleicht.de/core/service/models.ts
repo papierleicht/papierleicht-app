@@ -284,6 +284,11 @@ export interface DashboardSummary {
      * TaxProfileMissing means no tax dates can show until the profile is set.
      */
     "taxProfileMissing": boolean;
+
+    /**
+     * SmallBusiness deducts no Vorsteuer, so the tasks do not mention it.
+     */
+    "smallBusiness": boolean;
     "financeLabel": string;
     "financeFrom": string;
     "financeTo": string;

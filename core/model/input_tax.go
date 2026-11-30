@@ -20,6 +20,9 @@ type InputTaxStatus struct {
 	// OnPayment marks a suggestion that counts Tax with the document's payments
 	// instead of on its date.
 	OnPayment bool `json:"onPayment,omitempty"`
+	// Irrelevant marks a document whose check changes nothing for a small
+	// business: it deducts no Vorsteuer and owes no tax on it.
+	Irrelevant bool `json:"irrelevant,omitempty"`
 	// Choice is the user's decision. It replaces the suggestion.
 	Choice *InputTaxChoice `json:"choice,omitempty"`
 }
