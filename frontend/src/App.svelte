@@ -1263,6 +1263,7 @@
     section = "invoices";
     // The number settings may have changed while the draft waited.
     if (draft.status === "draft") schedulePreview();
+    tick().then(() => scrollPageToTop());
   }
   /** Whether the open invoice is one of the rows shown; then that row resumes it. */
   function draftListed() {
@@ -1285,6 +1286,7 @@
     pushPage();
     invoiceStep = "document";
     section = "invoices";
+    tick().then(() => scrollPageToTop());
   }
   /**
    * Opens an invoice in the editor. The one it already holds goes on as it
