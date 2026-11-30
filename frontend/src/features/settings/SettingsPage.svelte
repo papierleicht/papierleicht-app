@@ -411,7 +411,8 @@
           >
         </div>
         <p class="form-help">
-          In den Rechnungseinstellungen kannst du pro Rechnung eine andere Zahlungsart wählen.
+          SEPA ist die normale Überweisung in Euro mit IBAN, in Deutschland und fast ganz Europa. In
+          den Rechnungseinstellungen kannst du pro Rechnung eine andere Zahlungsart wählen.
         </p>
       </section>
     </div>
