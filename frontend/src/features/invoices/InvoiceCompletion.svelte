@@ -23,7 +23,7 @@
   import TrashIcon from "@lucide/svelte/icons/trash";
   import { invoiceFormats } from "../../lib/formats";
   import { amountLabel, dateLabel, statusLabel } from "../../lib/format";
-  import { reverseChargeHint } from "../../lib/taxReview";
+  import { chargesAsSmallBusiness, reverseChargeHint } from "../../lib/taxReview";
   import { sentAtLabel } from "../../lib/mail";
   import { correctionReasons, documentLabel } from "../../lib/tax";
   import Slot from "../../editions/Slot.svelte";
@@ -56,6 +56,8 @@
     deleteIssued,
     savePurchasePrices = () => {},
     saveSupply = async () => false,
+    smallBusiness = false,
+    onstatus = () => {},
     invoices = [],
   }: {
     /** All invoices, to compare dates and see whether this one went out. */
@@ -90,6 +92,10 @@
     markSent: (sent: boolean) => void;
     deleteIssued: () => void;
     /** Records purchase prices of Differenzbesteuerung items, by line ID. */
+    /** The company profile names § 19 UStG. */
+    smallBusiness?: boolean;
+    /** Leads to the tax status of the company. */
+    onstatus?: () => void;
     /** Records when the supply of an advance invoice was made. */
     saveSupply?: (on: string) => Promise<boolean>;
     savePurchasePrices?: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
@@ -237,6 +243,15 @@
       onapply={applyTaxReview}
       onsettings={() => resolveField("taxTreatment")}
     />
+    {#if chargesAsSmallBusiness(draft, smallBusiness)}<aside class="completion-hint">
+        <p>
+          Diese Rechnung weist Umsatzsteuer aus, im Profil bist du aber Kleinunternehmer (§ 19
+          UStG). Die ausgewiesene Steuer schuldest du in der Regel dem Finanzamt (§ 14c UStG).
+          Prüfe, ob dein Status noch stimmt und ob du dafür eine Voranmeldung abgeben musst. Die App
+          rechnet diese Steuer erst ein, wenn du den Status änderst.
+        </p>
+        <button class="secondary" disabled={busy} onclick={onstatus}>Status prüfen</button>
+      </aside>{/if}
     {#if reverseChargeHint(draft)}<aside class="completion-hint">
         <p>
           Dein Kunde sitzt in einem anderen EU-Land und hat eine USt-IdNr. Bei sonstigen Leistungen

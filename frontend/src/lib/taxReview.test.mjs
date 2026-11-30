@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { applyTaxDecision, taxReviewItems } from "./taxReview.ts";
+import { chargesAsSmallBusiness, applyTaxDecision, taxReviewItems } from "./taxReview.ts";
 
 const line = (taxRate, extra = {}) => ({ taxRate, taxCategory: "S", name: "Leistung", ...extra });
 const draft = (lines, extra = {}) => ({
@@ -97,4 +97,20 @@ test("outside-scope cannot silently create invalid mixed invoices; adjustments n
       ),
     /Zuschläge/,
   );
+});
+
+test("a small business is told when an invoice shows Umsatzsteuer", () => {
+  const draft = (taxTreatment, lines, kind = "invoice") => ({ kind, taxTreatment, lines });
+  const line = { taxRate: "19" };
+  assert.equal(chargesAsSmallBusiness(draft("standard", [line]), true), true);
+  assert.equal(chargesAsSmallBusiness(draft("standard", [line]), false), false);
+  // The stored rate of a line counts only where it is charged.
+  assert.equal(chargesAsSmallBusiness(draft("small-business", [line]), true), false);
+  assert.equal(chargesAsSmallBusiness(draft("reverse-charge", [line]), true), false);
+  assert.equal(chargesAsSmallBusiness(draft("standard", [{ taxRate: "0" }]), true), false);
+  const mixed = [{ taxRate: "19", taxTreatment: "small-business" }];
+  assert.equal(chargesAsSmallBusiness(draft("mixed", mixed), true), false);
+  mixed.push({ taxRate: "7,0", taxTreatment: "standard" });
+  assert.equal(chargesAsSmallBusiness(draft("mixed", mixed), true), true);
+  assert.equal(chargesAsSmallBusiness(draft("standard", [line], "credit-note"), true), false);
 });

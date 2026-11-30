@@ -2274,6 +2274,8 @@
             markSent={markInvoiceSent}
             savePurchasePrices={saveIssuedPurchasePrices}
             saveSupply={saveAdvanceSupply}
+            smallBusiness={Boolean(data?.company.smallBusiness)}
+            onstatus={() => resolveField("company.taxStatusUnclear")}
             deleteIssued={() => (deletingInvoice = true)}
           />
           {#if deletingInvoice && draft.id}<DeleteInvoiceDialog

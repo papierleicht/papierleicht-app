@@ -28,6 +28,16 @@ export function taxReviewItems(draft: InvoiceDraft) {
   });
 }
 
+/** A small business that shows Umsatzsteuer on an invoice, by whatever way it got there. */
+export function chargesAsSmallBusiness(draft: InvoiceDraft, smallBusiness: boolean): boolean {
+  if (!smallBusiness || draft.kind === "credit-note") return false;
+  return (draft.lines ?? []).some((line) => {
+    const kind =
+      draft.taxTreatment === "mixed" ? line.taxTreatment || "standard" : draft.taxTreatment;
+    return kind === "standard" && Number(line.taxRate.trim().replace(",", ".")) > 0;
+  });
+}
+
 export const taxQuestions = [
   {
     id: "small-business",
