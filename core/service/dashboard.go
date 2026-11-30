@@ -39,6 +39,8 @@ type DashboardSummary struct {
 	RefundsToCredit    int `json:"refundsToCredit"`
 	// TaxProfileMissing means no tax dates can show until the profile is set.
 	TaxProfileMissing bool `json:"taxProfileMissing"`
+	// SmallBusiness deducts no Vorsteuer, so the tasks do not mention it.
+	SmallBusiness bool `json:"smallBusiness"`
 
 	FinanceLabel string `json:"financeLabel"`
 	FinanceFrom  string `json:"financeFrom"`
@@ -82,6 +84,7 @@ func buildDashboard(in financeInput, report FinanceReport) DashboardSummary {
 		}
 		sums[b] = sums[b].Add(amount)
 	}
+	r.SmallBusiness = in.SmallBusiness
 	r.TaxProfileMissing = !in.SmallBusiness && taxSetup(in.Settings, in.SmallBusiness).VATPeriod == ""
 	for _, b := range in.Overview.Invoices {
 		if b.PlanNeedsReview {
@@ -149,7 +152,7 @@ func buildDashboard(in financeInput, report FinanceReport) DashboardSummary {
 		if v.Status == "misimport" || expenseOfReceived[v.ID] || choiceOf(in.InputTaxChoices, v.ID) != nil {
 			continue
 		}
-		if v.Inspection.IssueDate == "" || !validator.ReceivedInputTax(v.Inspection.Validation).Allowed {
+		if v.Inspection.IssueDate == "" || (!validator.ReceivedInputTax(v.Inspection.Validation).Allowed && !withoutInputTax(v.ID, in.SmallBusiness, in.ReceivedTax)) {
 			r.ReceivedToReview++
 		}
 	}

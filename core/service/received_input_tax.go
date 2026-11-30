@@ -279,10 +279,35 @@ func (s *InvoiceService) presentReceived(items []model.ReceivedInvoice) error {
 	if err != nil {
 		return err
 	}
+	company, err := s.store.Company()
+	if err != nil {
+		return err
+	}
+	blocked := []model.ReceivedInvoice{}
 	for i := range items {
 		items[i].Inspection = describeInputTax(items[i], choiceOf(choices, items[i].ID))
+		if company.SmallBusiness && !items[i].Inspection.InputTax.Allowed {
+			blocked = append(blocked, items[i])
+		}
+	}
+	if len(blocked) == 0 {
+		return nil
+	}
+	taxes := s.receivedTaxes(blocked)
+	for i := range items {
+		if status := items[i].Inspection.InputTax; !status.Allowed {
+			status.Irrelevant = withoutInputTax(items[i].ID, company.SmallBusiness, taxes)
+		}
 	}
 	return nil
+}
+
+// withoutInputTax reports a received document whose check changes nothing for a
+// small business: it deducts no Vorsteuer, and the document is known not to make
+// it owe the tax itself.
+func withoutInputTax(id string, smallBusiness bool, taxes map[string]receivedTax) bool {
+	t, known := taxes[id]
+	return smallBusiness && known && !t.owesTax()
 }
 
 func choiceOf(choices map[string]model.InputTaxChoice, id string) *model.InputTaxChoice {

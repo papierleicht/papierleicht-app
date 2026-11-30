@@ -210,6 +210,12 @@ export interface InputTaxStatus {
     "onPayment"?: boolean;
 
     /**
+     * Irrelevant marks a document whose check changes nothing for a small
+     * business: it deducts no Vorsteuer and owes no tax on it.
+     */
+    "irrelevant"?: boolean;
+
+    /**
      * Choice is the user's decision. It replaces the suggestion.
      */
     "choice"?: InputTaxChoice | null;

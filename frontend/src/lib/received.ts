@@ -68,7 +68,11 @@ export function countsForInputTax(inspection: Checked): boolean {
 
 /** Whether a document waits for the user: the app left it out and nobody has decided yet. */
 export function awaitsInputTaxDecision(inspection: Checked): boolean {
-  return !inspection.inputTax?.choice && !countsForInputTax(inspection);
+  return (
+    !inspection.inputTax?.irrelevant &&
+    !inspection.inputTax?.choice &&
+    !countsForInputTax(inspection)
+  );
 }
 
 /** List label of a check; findings that concern no Pflichtangabe say so instead of "Fehler gefunden". */

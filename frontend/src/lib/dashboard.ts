@@ -60,8 +60,9 @@ export function dashboardTasks(summary: DashboardSummary, drafts: number): Dashb
   add(summary.receivedToReview, {
     id: "received",
     title: `${count(summary.receivedToReview, "Beleg", "Belege")} prüfen`,
-    detail:
-      "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann",
+    detail: summary.smallBusiness
+      ? "Das Rechnungsdatum fehlt, oder du schuldest die Umsatzsteuer vielleicht selbst"
+      : "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann",
     target: "received",
     urgent: false,
   });
