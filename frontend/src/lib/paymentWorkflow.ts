@@ -21,6 +21,7 @@ export function collectable(balance: PaymentBalance): number {
   return Math.round(cents) / 100;
 }
 export function paymentTitle(balance: PaymentBalance): string {
+  if (balance.absorbedBy) return `In ${balance.absorbedBy} enthalten`;
   if (balance.planNeedsReview) return "Ratenplan prüfen";
   if (balance.state === "bezahlt") return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
@@ -42,6 +43,8 @@ export function invoiceBadge(
   return { label: statusLabel(status), class: status };
 }
 export function paymentDescription(balance: PaymentBalance): string {
+  if (balance.absorbedBy)
+    return `Was noch offen war, ist Teil der Rechnung ${balance.absorbedBy}. Zahlungen erfasst du dort.`;
   if (balance.planNeedsReview)
     return "Eine frühere Zahlung hat sich geändert. Aktualisiere die Vereinbarung.";
   if (balance.state === "bezahlt")

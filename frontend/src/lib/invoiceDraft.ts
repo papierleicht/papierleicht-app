@@ -164,6 +164,7 @@ export function invoiceFromTemplate(
   delete draft.markedSentAt;
   delete draft.suppliedOn;
   delete draft.suppliedRecordedAt;
+  delete draft.finalBilling;
   draft.createdAt = "";
   draft.updatedAt = "";
   draft.issuedAt = "";

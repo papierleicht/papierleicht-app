@@ -12,6 +12,8 @@
   import InvoiceMail from "./InvoiceMail.svelte";
   import PurchasePrices from "./PurchasePrices.svelte";
   import AdvanceSupply from "./AdvanceSupply.svelte";
+  import RemainderInvoice from "./RemainderInvoice.svelte";
+  import type { RemainderTotal } from "../../../bindings/papierleicht.de/core/service/models";
   import TaxReview from "./TaxReview.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
@@ -57,6 +59,7 @@
     deleteIssued,
     savePurchasePrices = () => {},
     saveSupply = async () => false,
+    createRemainder = async () => false,
     smallBusiness = false,
     onstatus = () => {},
     invoices = [],
@@ -101,6 +104,8 @@
     onstatus?: () => void;
     /** Records when the supply of an advance invoice was made. */
     saveSupply?: (on: string) => Promise<boolean>;
+    /** Creates the draft of a remainder invoice over the chosen advances. */
+    createRemainder?: (ids: string[], totals: RemainderTotal[]) => Promise<boolean>;
     savePurchasePrices?: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
   } = $props();
   const selectedFormat = $derived(invoiceFormats.find((format) => format.id === draft.profile));
@@ -195,6 +200,13 @@
       {#if fullyPrepaid}Es ist nichts mehr offen.{/if}
       {#if fullyPrepaid && draft.status === "draft"}Beim Ausstellen trägt die App die Zahlung ins
         Zahlungsbuch ein.{/if}
+    </p>{/if}
+  {#if draft.finalBilling?.mode === "remainder"}<p class="correction-reference">
+      Restrechnung zu {(draft.finalBilling.advances ?? [])
+        .map((a) => a.number || "einer Anzahlungsrechnung")
+        .join(", ")}. Sie nennt nur den Rest nach den Anzahlungen. {draft.status === "draft"
+        ? "Die Anzahlungen gelten erst als abgerechnet, wenn du sie ausstellst."
+        : "Die Anzahlungsrechnungen bleiben unverändert erhalten."}
     </p>{/if}
   {#if draft.precedingInvoiceNumber}<p class="correction-reference">
       Korrektur zu Rechnung {draft.precedingInvoiceNumber} vom {dateLabel(
@@ -382,6 +394,7 @@
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
     <AdvanceSupply {draft} {busy} onsave={saveSupply} />
+    <RemainderInvoice {draft} {busy} oncreate={createRemainder} />
     <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
     <InvoicePayments
       invoiceID={draft.id}

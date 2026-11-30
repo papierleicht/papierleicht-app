@@ -2094,6 +2094,86 @@ const handlers: Record<string, Handler> = {
     });
     return invoiceView(storeDraft(withNumber(d)));
   },
+  // The demo knows the advance invoices of a customer and what was paid on them.
+  "InvoiceService.RemainderAdvances": (id: string) => {
+    const first = find(db.invoices, id, "Rechnung");
+    const taken = new Set(
+      db.invoices.flatMap((d) => (d.finalBilling?.advances ?? []).map((a) => a.invoiceId)),
+    );
+    return db.invoices
+      .filter(
+        (d) =>
+          d.status !== "draft" &&
+          d.advancePayment &&
+          !taken.has(d.id) &&
+          d.customerId === first.customerId,
+      )
+      .sort((a, b) => Number(b.id === id) - Number(a.id === id))
+      .map((d) => {
+        const calculation = calculate(d);
+        const gross = Number(calculation.totals.gross);
+        const received = db.payments
+          .filter((p) => p.invoiceId === d.id && p.direction === "outgoing" && !p.revokedAt)
+          .reduce((sum, p) => sum + Number(p.amount), 0);
+        const groups = calculation.groups;
+        return {
+          id: d.id,
+          number: d.number,
+          issueDate: d.issueDate,
+          gross: gross.toFixed(2),
+          received: Math.min(gross, received).toFixed(2),
+          open: Math.max(0, gross - received).toFixed(2),
+          groups: groups.map((g) => ({
+            category: g.category,
+            rate: g.rate.toFixed(2),
+            basis: (g.basis / 100).toFixed(2),
+            tax: (g.tax / 100).toFixed(2),
+          })),
+        };
+      });
+  },
+  "InvoiceService.RemainderDraft": (
+    ids: string[],
+    totals: { category: string; rate: string; net: string }[],
+  ) => {
+    const first = find(db.invoices, ids[0], "Rechnung");
+    const d = clone(first);
+    const lines = totals
+      .filter((t) => Number(t.net) > 0)
+      .map((t, i) => ({
+        id: String(i + 1),
+        productId: "",
+        name: "Restliches Entgelt",
+        description: "Gesamtleistung abzüglich der Anzahlungen",
+        quantity: "1",
+        unit: "C62",
+        unitPrice: Number(t.net).toFixed(2),
+        taxRate: String(Number(t.rate)),
+        taxCategory: t.category,
+      }));
+    Object.assign(d, {
+      id: "",
+      number: "",
+      automaticNumber: true,
+      kind: "invoice",
+      status: "draft",
+      issueDate: day(),
+      advancePayment: false,
+      paymentReference: "",
+      issuerSnapshot: null,
+      issuedAt: "",
+      paidAt: "",
+      lines,
+      finalBilling: {
+        mode: "remainder",
+        advances: ids.map((id) => ({
+          invoiceId: id,
+          number: find(db.invoices, id, "Rechnung").number,
+        })),
+      },
+    });
+    return invoiceView(storeDraft(withNumber(d)));
+  },
   "InvoiceService.InvoiceNumberOptions": (d: InvoiceDraft) => {
     const last = [...db.invoices]
       .filter((x) => x.status !== "draft")

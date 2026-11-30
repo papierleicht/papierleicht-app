@@ -112,3 +112,9 @@ test("the badge of an issued invoice names a write-off instead of calling it ope
   assert.equal(invoiceBadge("draft").label, "Entwurf");
   assert.equal(invoiceBadge("paid", { ...invoice, state: "bezahlt" }).class, "paid");
 });
+
+test("an advance that an invoice took over says where its rest went", () => {
+  const balance = { state: "bezahlt", absorbedBy: "RR-2026-0003", currency: "EUR", overpaid: "0" };
+  assert.equal(paymentTitle(balance), "In RR-2026-0003 enthalten");
+  assert.match(paymentDescription(balance), /Teil der Rechnung RR-2026-0003/);
+});
