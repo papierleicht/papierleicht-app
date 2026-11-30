@@ -1,38 +1,45 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
+  import { Browser } from "@wailsio/runtime";
   import Icon from "../../components/Icon.svelte";
   import PapierleichtLogo from "../../components/PapierleichtLogo.svelte";
-  import ElectronicAddress from "../../components/ElectronicAddress.svelte";
-  import { taxLabel, paymentChoices } from "../../lib/tax";
-  import { chooseSetupTax, setupMissing } from "../../lib/onboarding";
-  import { setupTaxGuidance, setupPaymentGuidance } from "../../lib/setupGuidance";
-  import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
-  import { Status as AccountStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
-  import { serviceErrorMessage } from "../../lib/errors";
-  import BankAccountsEditor from "../../components/BankAccountsEditor.svelte";
-  import DesignSettings from "./DesignSettings.svelte";
-  import { designSummary } from "../../lib/design";
-  import MailSetup from "./MailSetup.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
-  import SetupPlusOffer from "./SetupPlusOffer.svelte";
+  import Notice from "../../components/Notice.svelte";
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
-  import { Browser } from "@wailsio/runtime";
-  import StoreIcon from "@lucide/svelte/icons/store";
-  import FolderInputIcon from "@lucide/svelte/icons/folder-input";
-  import { onMount } from "svelte";
-  import { migration as migrationAPI, type Source } from "../../lib/migration-api";
   import LifeBuoyIcon from "@lucide/svelte/icons/life-buoy";
   import CheckIcon from "@lucide/svelte/icons/check";
-  import { shopProviders, shopProviderByID } from "../../lib/shopProviders";
+  import DesignSettings from "./DesignSettings.svelte";
+  import MailSetup from "./MailSetup.svelte";
+  import SetupPlusOffer from "./SetupPlusOffer.svelte";
+  import SetupPayment from "./SetupPayment.svelte";
+  import SetupMailPreview from "./SetupMailPreview.svelte";
+  import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import { Status as AccountStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
+  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
+  import { serviceErrorMessage } from "../../lib/errors";
+  import { migration as migrationAPI, type Source } from "../../lib/migration-api";
+  import {
+    chooseSetupTax,
+    followContactEmail,
+    setupCountries,
+    setupIndex,
+    setupMissing,
+    setupNeighbour,
+    setupParts,
+    setupSteps,
+    setupTaxAnswers,
+    type SetupStep,
+    type SetupTaxProfile,
+  } from "../../lib/onboarding";
+  import { designSummary } from "../../lib/design";
+  import { setupPaymentGuidance } from "../../lib/setupGuidance";
   import {
     setupPlanSummary,
     setupShopSummary,
     setupSupportOffer,
     type SetupPlusTier,
   } from "../../lib/setupOffers";
-  import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
-  import { frequencyLabels } from "../../lib/expenses";
-  import type { SetupTaxProfile } from "../../lib/onboarding";
+  import { shopProviders, shopProviderByID } from "../../lib/shopProviders";
   let {
     company,
     busy,
@@ -54,35 +61,64 @@
     }) => void;
     onrestore: () => void;
   } = $props();
-  const steps = [
-    "Unternehmen",
-    "Kontakt",
-    "Steuern",
-    "Steuerprofil",
-    "Zahlung",
-    "Design",
-    "E-Mail",
-    "Shop",
-    "Umzug",
-    "Plus",
-    "Newsletter",
-    "Prüfen",
+  // One question per page; the pages are short enough to read without scrolling.
+  const titles: Record<SetupStep, string> = {
+    company: "Wie heißt dein Unternehmen?",
+    contact: "Wie erreichen dich deine Kunden?",
+    tax: "Bist du Kleinunternehmer?",
+    taxNumber: "Wie lautet deine Steuernummer?",
+    activity: "Was für eine Tätigkeit hast du?",
+    vat: "Wie oft meldest du Umsatzsteuer?",
+    basis: "Wann zählt die Umsatzsteuer?",
+    payment: "Wie bezahlen dich deine Kunden?",
+    design: "Wie sollen deine Rechnungen aussehen?",
+    mail: "Rechnungen gleich aus der App mailen?",
+    start: "Bringst du schon etwas mit?",
+    plus: "Möchtest du mehr automatisieren?",
+    news: "Neuigkeiten und Hilfe",
+    review: "Stimmt alles?",
+  };
+  const vatChoices = [
+    { id: "quarterly", title: "Alle drei Monate", hint: "Das gilt in der Regel." },
+    {
+      id: "monthly",
+      title: "Jeden Monat",
+      hint: "In der Regel ab mehr als 9.000 € Umsatzsteuer im Vorjahr.",
+    },
+    {
+      id: "yearly",
+      title: "Nur einmal im Jahr",
+      hint: "Das Finanzamt hat dich von der Voranmeldung befreit.",
+    },
+    {
+      id: "unknown",
+      title: "Weiß ich noch nicht",
+      hint: "Die App fragt später unter „Steuern“ noch einmal.",
+    },
   ];
-  const taxStep = 2;
-  const profileStep = 3;
-  const paymentStep = 4;
-  const designStep = 5;
-  const mailStep = 6;
-  const shopStep = 7;
-  const migrationStep = 8;
-  const plusStep = 9;
-  const newsStep = 10;
-  const last = steps.length - 1;
-  let mailSaved = $state(false);
-  // "" while unanswered, "none" without a shop, otherwise the provider ID.
-  let shop = $state("");
-  // "" while unanswered, "none" for a fresh start, otherwise the program.
+  let step = $state<SetupStep>("company");
+  let furthest = $state(0);
+  // Opened from the overview at the end: one change, then back there.
+  let changing = $state(false);
+  // svelte-ignore state_referenced_locally
+  let addressExtra = $state(Boolean(company.address.additional));
+  let taxConfirmed = $state(false);
+  // How the business files its taxes; the same answers as the tax profile.
+  // "unknown" is an answer, "" is none yet.
+  let taxProfile = $state<SetupTaxProfile>({
+    activity: "",
+    filing: "self",
+    vatPeriod: "",
+    taxBasis: "soll",
+    vatExtension: false,
+  });
+  // "" while unanswered.
+  let mailChoice = $state<"" | "app" | "self">("");
+  let mailAddress = $state("");
+  let moves = $state(false);
   let moving = $state("");
+  let sells = $state(false);
+  let shop = $state("");
   let sources = $state<Source[]>([]);
   onMount(() => {
     migrationAPI.overview().then(
@@ -94,29 +130,34 @@
   let newsletterEmail = $state("");
   // Helping is off until chosen.
   let statistics = $state({ improvement: false });
-  let step = $state(0);
-  let furthest = $state(0);
-  let taxConfirmed = $state(false);
-  // How the business files its taxes; the same answers as the tax profile.
-  let taxProfile = $state<SetupTaxProfile>({
-    activity: "",
-    filing: "self",
-    vatPeriod: "quarterly",
-    taxBasis: "soll",
-    vatExtension: false,
-  });
-  let taxHelp = $state(false);
   let localError = $state("");
   let checking = $state(false);
-  let errorElement: HTMLParagraphElement | undefined = $state();
-  const locked = $derived(busy || checking);
+  let errorElement: HTMLDivElement | undefined = $state();
   let heading: HTMLHeadingElement;
+  const locked = $derived(busy || checking);
+  const index = $derived(setupIndex(step));
+  const part = $derived(setupSteps[index].part);
   const tax = $derived(
     company.taxStatusUnclear ? "unknown" : company.smallBusiness ? "small-business" : "standard",
   );
   const payment = $derived(company.paymentMeansCode || "58");
   const transfer = $derived(["58", "30"].includes(payment));
   const missing = $derived(setupMissing(company));
+  // Pages without a question for this business.
+  const skipped = $derived<SetupStep[]>([
+    ...(taxConfirmed && tax !== "standard" ? (["vat", "basis"] as const) : []),
+    // Who opened the booking page gets the newsletter offer there.
+    ...(plusBooked ? (["news"] as const) : []),
+  ]);
+  const countries = $derived(setupCountries(company.address.country));
+  const movingName = $derived(sources.find((source) => source.id === moving)?.name ?? moving);
+  // Pages that can wait: the button says so and steps back visually.
+  const later = $derived(
+    (step === "mail" && mailChoice !== "self" && !mailAddress) ||
+      (step === "taxNumber" && !company.taxNumber.trim() && !company.vatId.trim()) ||
+      (step === "payment" && transfer && !company.iban.trim()),
+  );
+  const skips = $derived((step === "plus" && !plusBooked) || (step === "news" && !newsletterEmail));
   async function openSupport() {
     let manage = "https://papierleicht.de/konto";
     try {
@@ -130,100 +171,260 @@
       localError = `Die Website ließ sich nicht öffnen. Du findest den Support unter ${manage}?tarif=support.`;
     }
   }
-  async function go(next: number) {
+  async function go(next: SetupStep, fromReview = false) {
+    changing = fromReview;
     step = next;
     localError = "";
     await tick();
     heading.focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  async function submit(next = step + 1) {
+  async function fail(message: string) {
+    localError = message;
+    await tick();
+    // The message is announced; the cursor stays in the field to correct.
+    errorElement?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  /** The open question of a page that needs an answer, "" if there is none. */
+  function unanswered(page: SetupStep): string {
+    if (page === "tax" && !taxConfirmed)
+      return "Wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.";
+    if (page === "activity" && !taxProfile.activity)
+      return "Wähle, ob du ein Gewerbe hast oder freiberuflich arbeitest.";
+    if (page === "vat" && !skipped.includes("vat") && !taxProfile.vatPeriod)
+      return "Wähle eine Antwort. „Weiß ich noch nicht“ ist auch in Ordnung.";
+    if (page === "start" && moves && !moving) return "Wähle dein bisheriges Programm aus.";
+    if (page === "start" && sells && !shop) return "Wähle deinen Online-Shop aus.";
+    return "";
+  }
+  /** Checks entered numbers before the next page; opens the page they belong to. */
+  async function numbersValid(pages: ("taxNumber" | "payment")[]): Promise<boolean> {
+    checking = true;
+    try {
+      for (const page of pages) {
+        const issues = await ValidateCompanyStep(
+          JSON.parse(JSON.stringify(company)),
+          page === "taxNumber" ? "tax" : "payment",
+        );
+        if (!issues?.length) continue;
+        if (step !== page) await go(page, step === "review");
+        await fail(issues.map((issue) => issue.message).join(" "));
+        return false;
+      }
+      return true;
+    } catch (e) {
+      await fail(
+        serviceErrorMessage(e, "Wir konnten deine Angaben nicht prüfen. Versuche es noch einmal."),
+      );
+      return false;
+    } finally {
+      checking = false;
+    }
+  }
+  async function submit(target?: SetupStep) {
     if (locked) return;
     localError = "";
-    if (step === profileStep && !taxProfile.activity) {
-      localError = "Wähle, ob du ein Gewerbe hast oder freiberuflich arbeitest.";
-      return;
+    const open = unanswered(step);
+    if (open) return fail(open);
+    if (step === "contact") followContactEmail(company);
+    if (step === "taxNumber" || step === "payment") {
+      if (!(await numbersValid([step]))) return;
     }
-    if (step === taxStep) {
-      if (!taxConfirmed) {
-        localError =
-          "Gib bitte an, ob du die Kleinunternehmerregelung nutzt. Du kannst auch „Noch unklar“ wählen.";
-        return;
-      }
+    if (step !== "review") {
+      const next = target ?? (changing ? "review" : setupNeighbour(step, 1, skipped));
+      furthest = Math.max(furthest, setupIndex(next));
+      return go(next);
     }
-    if (step === taxStep || step === paymentStep || step === last) {
-      checking = true;
-      try {
-        const stages = step === last ? [taxStep, paymentStep] : [step];
-        for (const stage of stages) {
-          const issues = await ValidateCompanyStep(
-            JSON.parse(JSON.stringify(company)),
-            stage === taxStep ? "tax" : "payment",
-          );
-          if (issues?.length) {
-            await go(stage);
-            localError = issues.map((issue) => issue.message).join(" ");
-            await tick();
-            errorElement?.focus();
-            errorElement?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-            return;
-          }
-        }
-      } catch (e) {
-        localError = serviceErrorMessage(
-          e,
-          "Wir konnten deine Angaben nicht prüfen. Versuche es noch einmal.",
-        );
-        await tick();
-        errorElement?.focus();
-        return;
-      } finally {
-        checking = false;
-      }
-    }
-    // Who opened the booking page gets the newsletter offer there.
-    if (step === plusStep && plusBooked && next === newsStep) next = last;
-    if (step < last) {
-      furthest = Math.max(furthest, next);
-      void go(next);
-      return;
-    }
-    const addressIssue = missing.find((item) => item.step === 0);
-    if (addressIssue) {
-      void go(0);
-      return;
-    }
-    if (!taxConfirmed) {
-      void go(taxStep);
-      return;
-    }
-    if (!taxProfile.activity) {
-      void go(profileStep);
+    if (!(await numbersValid(["taxNumber", "payment"]))) return;
+    const gap =
+      missing.find((item) => item.step === "company")?.step ??
+      setupSteps.find((item) => unanswered(item.id))?.id;
+    if (gap) {
+      await go(gap, true);
+      const message = unanswered(gap);
+      if (message) await fail(message);
       return;
     }
     company.paymentMeansCode = payment;
     oncomplete({
-      shop: shop === "none" ? "" : shop,
-      migration: moving === "none" ? "" : moving,
-      taxProfile: { ...taxProfile },
+      shop: sells ? shop : "",
+      migration: moves ? moving : "",
+      taxProfile: setupTaxAnswers(taxProfile, company),
       statistics: { ...statistics },
     });
   }
+  /** Opens a part of the progress: back at any time, forward as far as reached. */
+  function openPart(name: string) {
+    const pages = setupSteps.filter((item) => item.part === name && !skipped.includes(item.id));
+    const first = pages[0].id;
+    if (setupIndex(first) > index) void submit(first);
+    else void go(first);
+  }
+  const partReached = (name: string) =>
+    setupSteps.findIndex((item) => item.part === name) <= furthest;
+  /** How much of a part is done, for its bar in the progress. */
+  function partProgress(name: string): number {
+    const pages = setupSteps.filter((item) => item.part === name && !skipped.includes(item.id));
+    const position = pages.findIndex((item) => item.id === step);
+    if (position >= 0) return (position + 1) / pages.length;
+    return setupParts.indexOf(name) < setupParts.indexOf(part) ? 1 : 0;
+  }
+  const taxChoices = [
+    {
+      id: "standard",
+      title: "Nein",
+      hint: "Auf deinen Rechnungen steht normalerweise Umsatzsteuer, meist 19 % oder 7 %.",
+    },
+    {
+      id: "small-business",
+      title: "Ja, ich nutze die Kleinunternehmerregelung (§ 19)",
+      hint: "Deine Rechnungen sind ohne Umsatzsteuer. Den nötigen Hinweis setzt die App für dich.",
+    },
+    {
+      id: "unknown",
+      title: "Weiß ich noch nicht",
+      hint: "Kein Problem. Du kannst alles vorbereiten und klärst es vor der ersten Rechnung.",
+    },
+  ];
+  const review = $derived<{ step: SetupStep; label: string; lines: string[] }[]>([
+    {
+      step: "company",
+      label: "Unternehmen",
+      lines: [
+        company.name,
+        [
+          company.address.street,
+          company.address.additional,
+          `${company.address.postcode} ${company.address.city}`,
+        ]
+          .filter((line) => line?.trim())
+          .join(", "),
+      ],
+    },
+    {
+      step: "contact",
+      label: "Kontakt",
+      lines: [
+        [company.email || "Keine E-Mail", company.phone, company.contactName]
+          .filter((line) => line?.trim())
+          .join(" · "),
+      ],
+    },
+    {
+      step: "tax",
+      label: "Umsatzsteuer",
+      lines: [
+        tax === "unknown"
+          ? "Noch offen, vor der ersten Rechnung klären"
+          : tax === "small-business"
+            ? "Kleinunternehmer (§ 19)"
+            : "Kein Kleinunternehmer",
+      ],
+    },
+    {
+      step: "taxNumber",
+      label: "Steuernummer",
+      lines: [company.taxNumber, company.vatId].filter((line) => line.trim()).length
+        ? [company.taxNumber, company.vatId].filter((line) => line.trim())
+        : ["Noch offen"],
+    },
+    {
+      step: "activity",
+      label: "Tätigkeit",
+      lines: [
+        `${taxProfile.activity === "trade" ? "Gewerbe" : "Freiberuflich"} · Steuererklärungen ${taxProfile.filing === "advisor" ? "macht die Kanzlei" : "machst du selbst"}`,
+      ],
+    },
+    ...(skipped.includes("vat")
+      ? []
+      : [
+          {
+            step: "vat" as const,
+            label: "Voranmeldung",
+            lines: [
+              taxProfile.vatPeriod === "unknown"
+                ? "Noch offen"
+                : (vatChoices.find((choice) => choice.id === taxProfile.vatPeriod)?.title ??
+                  "Noch offen"),
+            ],
+          },
+          {
+            step: "basis" as const,
+            label: "Umsatzsteuer zählt",
+            lines: [
+              taxProfile.taxBasis === "ist"
+                ? "Wenn der Kunde bezahlt hat (Ist)"
+                : "Wenn du geleistet hast (Soll)",
+            ],
+          },
+        ]),
+    {
+      step: "payment",
+      label: "Bezahlung",
+      lines: [
+        setupPaymentGuidance[payment]?.title ?? "",
+        ...(transfer
+          ? [[company.iban || "IBAN noch offen", company.bankName].filter(Boolean).join(" · ")]
+          : []),
+      ],
+    },
+    {
+      step: "design",
+      label: "Design",
+      lines: [`${designSummary(company.design)} · ${company.logo ? "mit Logo" : "ohne Logo"}`],
+    },
+    {
+      step: "mail",
+      label: "Versand",
+      lines: [
+        mailChoice === "self"
+          ? "Du verschickst Rechnungen selbst"
+          : mailAddress
+            ? `Aus der App, von ${mailAddress}`
+            : "Noch nicht eingerichtet",
+      ],
+    },
+    {
+      step: "start",
+      label: "Mitgebracht",
+      lines: [
+        moves ? `Umzug aus ${movingName}` : "Kein Umzug",
+        setupShopSummary(sells ? shop : "", (id) => shopProviderByID(id)?.label),
+      ],
+    },
+    {
+      step: "plus",
+      label: "Tarif",
+      lines: [setupPlanSummary(plusBooked)],
+    },
+    ...(plusBooked
+      ? []
+      : [
+          {
+            step: "news" as const,
+            label: "Newsletter",
+            lines: [
+              newsletterEmail ? `Bestätigung an ${newsletterEmail} geschickt` : "Nicht abonniert",
+            ],
+          },
+        ]),
+  ]);
 </script>
 
-<main class="welcome-page setup-wizard" class:wide={step === designStep}>
+<main class="welcome-page setup-wizard" class:wide={step === "design"}>
   <div class="welcome-brand"><PapierleichtLogo /></div>
-  <nav aria-label="Einrichtungsschritte">
+  <nav aria-label="Einrichtung">
     <ol class="wizard-progress">
-      {#each steps as label, index}
+      {#each setupParts as name}
         <li>
           <button
             type="button"
-            aria-current={step === index ? "step" : undefined}
-            disabled={locked || index > furthest}
-            onclick={() => (index > step ? submit(index) : go(index))}
-          >
-            <span>{index + 1}</span>{label}</button
+            aria-current={part === name ? "step" : undefined}
+            disabled={locked || !partReached(name)}
+            onclick={() => openPart(name)}
+            ><span class="wizard-bar" aria-hidden="true"
+              ><span style:width={`${partProgress(name) * 100}%`}></span></span
+            >{name}</button
           >
         </li>
       {/each}
@@ -238,92 +439,76 @@
     }}
   >
     <fieldset disabled={locked}>
-      <h1 bind:this={heading} tabindex="-1">
-        {[
-          "Wie heißt dein Unternehmen?",
-          "Wie können Kunden dich erreichen?",
-          "Wie rechnest du normalerweise ab?",
-          "Wie meldest du deine Steuern?",
-          "Wie sollen deine Kunden bezahlen?",
-          "Wie sollen deine Rechnungen aussehen?",
-          "Wie verschickst du Rechnungen per E-Mail?",
-          "Verkaufst du über einen Online-Shop?",
-          "Ziehst du von einem anderen Programm um?",
-          "Möchtest du mehr automatisieren?",
-          "Neuigkeiten und Hilfe",
-          "Stimmt alles?",
-        ][step]}
-      </h1>
-      <p class="heading-subtitle">Schritt {step + 1} von {steps.length}</p>
-      {#if step === 0}
-        <details class="wizard-help link-toggle">
-          <summary>Welchen Namen trage ich ein?</summary>
-          <p>
-            Bei einem Einzelunternehmen nimmst du deinen Vor- und Nachnamen, gegebenenfalls mit
-            Geschäftsbezeichnung. Bei einer Gesellschaft nimmst du die vollständige
-            Unternehmensbezeichnung einschließlich Rechtsform, zum Beispiel „Muster GmbH“.
-          </p>
-          <p>Die Anschrift ist die Adresse deines Unternehmens – nicht die deines Kunden.</p>
-        </details>
-        <p>
-          Diese Angaben stehen als Absender auf deinen Rechnungen. Trage deinen vollständigen Namen
-          bzw. die offizielle Unternehmensbezeichnung ein.
+      <h1 bind:this={heading} tabindex="-1">{titles[step]}</h1>
+      {#if step === "company"}
+        <p class="wizard-lead">
+          So stehst du als Absender auf deinen Rechnungen. Leg dir am besten deine Steuernummer und
+          deine IBAN bereit. Was du nicht zur Hand hast, trägst du später nach.
         </p>
         <div class="form-grid cols-2">
           <label class="full-width"
-            >Unternehmensname / vollständiger Name *<input
+            >Name oder Firma<input
               required
               bind:value={company.name}
               autocomplete="organization"
+              placeholder="Erika Muster oder Muster GmbH"
             /></label
           >
+          <p class="form-help full-width wizard-tight">
+            Selbstständig ohne Gesellschaft? Dann dein Vor- und Nachname, gern mit Zusatz wie „Erika
+            Muster Grafikdesign“.
+          </p>
           <label class="full-width"
-            >Straße und Hausnummer *<input
+            >Straße und Hausnummer<input
               required
               bind:value={company.address.street}
               autocomplete="address-line1"
             /></label
           >
-          <label class="full-width"
-            >Adresszusatz (optional)<input
-              bind:value={company.address.additional}
-              autocomplete="address-line2"
-            /></label
-          >
-          <label
-            >Postleitzahl *<input
-              required
-              bind:value={company.address.postcode}
-              autocomplete="postal-code"
-            /></label
-          >
-          <label
-            >Ort *<input
-              required
-              bind:value={company.address.city}
-              autocomplete="address-level2"
-            /></label
-          >
-          <label
-            >Land (zweistellig) *<input
-              required
-              pattern={"[A-Za-z]{2}"}
-              maxlength="2"
-              bind:value={company.address.country}
-              placeholder="DE"
-            /></label
-          >
+          {#if addressExtra}<label class="full-width"
+              >Adresszusatz<input
+                bind:value={company.address.additional}
+                autocomplete="address-line2"
+                placeholder="z. B. Hinterhaus oder c/o"
+              /></label
+            >{/if}
+          <div class="full-width wizard-place">
+            <label
+              >Postleitzahl<input
+                required
+                bind:value={company.address.postcode}
+                autocomplete="postal-code"
+              /></label
+            >
+            <label
+              >Ort<input
+                required
+                bind:value={company.address.city}
+                autocomplete="address-level2"
+              /></label
+            >
+            <label
+              >Land<select required bind:value={company.address.country}
+                >{#each countries as country}<option value={country.id}>{country.label}</option
+                  >{/each}</select
+              ></label
+            >
+          </div>
         </div>
-      {:else if step === 1}
-        <p>
-          Eine Kontaktadresse hilft bei Rückfragen. Für strukturierte E-Rechnungen kannst du
-          zusätzlich eine elektronische Absenderadresse hinterlegen.
+        {#if !addressExtra}<button type="button" class="text" onclick={() => (addressExtra = true)}
+            >Adresszusatz hinzufügen</button
+          >{/if}
+      {:else if step === "contact"}
+        <p class="wizard-lead">
+          Steht auf deinen Rechnungen, damit Kunden bei Fragen antworten können.
         </p>
         <div class="form-grid cols-2">
-          <label
-            >Ansprechpartner (optional)<input
-              bind:value={company.contactName}
-              autocomplete="name"
+          <label class="full-width"
+            >E-Mail<input
+              type="email"
+              bind:value={company.email}
+              autocomplete="email"
+              placeholder="info@deine-firma.de"
             /></label
           >
           <label
@@ -333,65 +518,20 @@
               autocomplete="tel"
             /></label
           >
-          <label class="full-width"
-            >Kontakt-E-Mail<input
-              type="email"
-              bind:value={company.email}
-              autocomplete="email"
-              placeholder="rechnung@unternehmen.de"
+          <label
+            >Ansprechpartner (optional)<input
+              bind:value={company.contactName}
+              autocomplete="name"
             /></label
           >
         </div>
-        <section class="optional-setup" aria-labelledby="setup-electronic-address-title">
-          <h3 id="setup-electronic-address-title">Elektronische Absenderadresse</h3>
-          <p>
-            Die Kennung identifiziert dich in den Rechnungsdaten. Standardmäßig übernehmen wir deine
-            Kontakt-E-Mail. Dadurch wird die Adresse nicht automatisch zum Versanddienst.
-          </p>
-          <ElectronicAddress
-            bind:endpoint={company.endpoint}
-            bind:scheme={company.endpointScheme}
-            email={company.email}
-            field="company"
-            followEmail
-          />
-        </section>
-      {:else if step === taxStep}
-        <p>
-          Nutzt du die Kleinunternehmerregelung (§ 19)? Die Frage betrifft deinen
-          Unternehmensstatus, nicht die steuerliche Behandlung jeder einzelnen Leistung.
+      {:else if step === "tax"}
+        <p class="wizard-lead">
+          Kleinunternehmer schreiben keine Umsatzsteuer auf ihre Rechnungen. Das legst du beim
+          Finanzamt fest. Ein Kleingewerbe ist etwas anderes.
         </p>
-        <button
-          type="button"
-          class="text"
-          aria-expanded={taxHelp}
-          onclick={() => (taxHelp = !taxHelp)}
-          >Ich bin unsicher – hilf mir bei der Einordnung</button
-        >
-        {#if taxHelp}<aside class="wizard-note">
-            <h2>Schau zuerst in deine Unterlagen</h2>
-            <ol>
-              <li>
-                Hast du die Kleinunternehmerregelung mit deiner Steuerberatung oder bei der
-                steuerlichen Erfassung festgelegt? Dann passt die Antwort mit § 19.
-              </li>
-              <li>
-                Nutzt du die Kleinunternehmerregelung nicht? Dann wähle „Nein“. Das heißt nicht,
-                dass jede deiner Leistungen umsatzsteuerpflichtig ist.
-              </li>
-              <li>
-                Andere Steuerbefreiungen und Sonderregelungen legst du auf der Rechnung fest.
-                Wiederkehrende Fälle kannst du später unter „Rechnungsvorgaben“ vorbelegen.
-              </li>
-            </ol>
-            <p>
-              „Kleingewerbe“, „nebenberuflich“ oder „freiberuflich“ beantwortet die
-              Umsatzsteuerfrage allein nicht. Auch eine vorhandene USt-IdNr. entscheidet die Frage
-              nicht allein. Wenn die Einordnung offen ist, kläre sie vor der Auswahl.
-            </p>
-          </aside>{/if}
         <div class="wizard-choices">
-          {#each [{ id: "standard", title: "Nein, ich nutze die Kleinunternehmerregelung nicht", hint: "Steuersätze und mögliche Befreiungen prüfst du je Leistung." }, { id: "small-business", title: "Ja, ich nutze die Kleinunternehmerregelung (§ 19)", hint: "Neue Rechnungen starten mit der Kleinunternehmer-Behandlung." }, { id: "unknown", title: "Noch unklar", hint: "Du richtest die App weiter ein und speicherst Entwürfe. Kläre die Frage, bevor du eine Rechnung ausstellst." }] as choice}
+          {#each taxChoices as choice}
             <label class:selected={taxConfirmed && tax === choice.id}>
               <input
                 type="radio"
@@ -406,69 +546,52 @@
             </label>
           {/each}
         </div>
-        <p class="form-help">
-          Optionale Sonderbehandlungen findest du nach der Einrichtung unter Einstellungen →
-          Rechnungsvorgaben. Sie ändern deinen Unternehmensstatus nicht.
-        </p>
-        {#if taxConfirmed && tax === "standard"}<aside class="wizard-note" aria-live="polite">
-            <h2>Keine Kleinunternehmerregelung</h2>
-            <p>
-              Standard ist die reguläre Umsatzsteuer-Behandlung. Einzelne Leistungen können trotzdem
-              steuerfrei sein oder einer Sonderregelung unterliegen. Das legst du auf der Rechnung
-              fest.
-            </p>
-          </aside>
-        {:else if taxConfirmed && setupTaxGuidance[tax]}<aside
-            class="wizard-note"
-            aria-live="polite"
-          >
-            <h2>{taxLabel(tax)} – das bedeutet deine Auswahl</h2>
-            <p>{setupTaxGuidance[tax].meaning}</p>
-            <p><strong>Zur Einordnung:</strong> {setupTaxGuidance[tax].example}</p>
-            <p>
-              <strong>So richtet die App dein Profil ein:</strong>
-              {setupTaxGuidance[tax].effect}
-            </p>
-          </aside>{/if}
-        <p class="form-help">
-          Unsicher? Kläre den Steuerfall mit deiner Steuerberatung. Die Einrichtung ersetzt keine
-          steuerliche Beratung.
-        </p>
-        <details class="wizard-help link-toggle">
-          <summary>Steuernummer oder USt-IdNr. – wo finde ich das?</summary>
-          <p>
-            Die betriebliche Steuernummer findest du auf Schreiben deines Finanzamts. Die USt-IdNr.
-            ist eine gesonderte Kennung, in Deutschland beginnt sie mit „DE“. Deine persönliche
-            elfstellige Steuer-ID ist nicht die gesuchte betriebliche Steuernummer.
-          </p>
-          <p>
-            Wenn du beide Kennungen hast, kannst du beide hinterlegen. Welche Angaben eine Rechnung
-            braucht, hängt vom Steuerfall ab.
-          </p>
+        <details class="link-toggle wizard-help">
+          <summary>So findest du es heraus</summary>
+          <ul>
+            <li>
+              Du hast schon Rechnungen geschrieben? Steht dort „§ 19“ oder „Kleinunternehmer“, wähle
+              „Ja“. Steht dort Umsatzsteuer, wähle „Nein“.
+            </li>
+            <li>
+              Du hast gerade angefangen? Deine Angabe steht im Fragebogen zur steuerlichen
+              Erfassung, den du an das Finanzamt geschickt hast.
+            </li>
+            <li>
+              Deine Leistungen sind aus einem anderen Grund steuerfrei, etwa als Arztpraxis? Dann
+              wähle „Nein“. Die Befreiung stellst du auf der Rechnung ein.
+            </li>
+          </ul>
+          <p>Im Zweifel hilft deine Steuerberatung. Die App ersetzt sie nicht.</p>
         </details>
+      {:else if step === "taxNumber"}
+        <p class="wizard-lead">Eine von beiden Nummern gehört in der Regel auf deine Rechnungen.</p>
         <div class="form-grid cols-2">
           <label
             >Steuernummer<input
               bind:value={company.taxNumber}
-              placeholder="Vom Finanzamt vergeben"
-            /></label
+              placeholder="z. B. 12/345/67890"
+            /><small class="form-help"
+              >Steht oben auf den Briefen deines Finanzamts. Nicht gemeint ist deine persönliche
+              Steuer-ID mit elf Ziffern.</small
+            ></label
           >
           <label
-            >USt-IdNr.<input bind:value={company.vatId} placeholder="z. B. DE123456789" /></label
+            >USt-IdNr., falls du eine hast<input
+              bind:value={company.vatId}
+              placeholder="z. B. DE123456789"
+            /><small class="form-help"
+              >Beginnt mit „DE“ und kommt vom Bundeszentralamt für Steuern. Viele Unternehmen haben
+              keine.</small
+            ></label
           >
         </div>
-        {#if !company.taxNumber && !company.vatId}<p class="wizard-note">
-            Die steuerliche Kennung kannst du später in den Einstellungen ergänzen.
-          </p>{/if}
-      {:else if step === profileStep}
-        <p>
-          Danach richtet die App Fristen, Formulare und Hinweise unter „Steuern“ aus. Die Angaben
-          stehen im Schreiben deines Finanzamts zur steuerlichen Erfassung. Du kannst sie später
-          unter „Steuern“ ändern.
+      {:else if step === "activity"}
+        <p class="wizard-lead">
+          Danach zeigt dir die App unter „Steuern“ die passenden Formulare und Fristen.
         </p>
-        <h2 class="wizard-question">Was für eine Tätigkeit hast du?</h2>
-        <div class="wizard-choices">
-          {#each [{ id: "trade", title: "Gewerbe", hint: "Mit Gewerbeanmeldung, etwa Handel, Handwerk, Online-Shop oder Agentur. Gewinn in der Anlage G, Gewerbesteuer auf den Gewerbeertrag über 24.500 € im Jahr." }, { id: "freelance", title: "Freiberuflich", hint: "Berufe nach § 18 EStG ohne Gewerbeanmeldung, etwa Ärzte, Architektinnen, Journalisten, Übersetzerinnen oder Künstler. Gewinn in der Anlage S, keine Gewerbesteuer." }] as choice}
+        <div class="wizard-choices wizard-pair">
+          {#each [{ id: "trade", title: "Gewerbe", hint: "Mit Gewerbeanmeldung, etwa Handel, Handwerk, Online-Shop oder Agentur." }, { id: "freelance", title: "Freiberuflich", hint: "Ohne Gewerbeanmeldung, etwa Ärztinnen, Architekten, Journalistinnen oder Künstler." }] as choice}
             <label class:selected={taxProfile.activity === choice.id}>
               <input
                 type="radio"
@@ -480,212 +603,155 @@
             </label>
           {/each}
         </div>
-        <h2 class="wizard-question">Wer übermittelt deine Steuererklärungen?</h2>
-        <div class="wizard-choices">
-          {#each [{ id: "self", title: "Ich selbst über Mein ELSTER", hint: "Die App zeigt dir die Werte Zeile für Zeile zum Übertragen." }, { id: "advisor", title: "Meine Steuerkanzlei", hint: "Du gibst ihr die Daten als DATEV-Export; die App erinnert an die Fristen." }] as choice}
+        <h2 class="wizard-question">Wer macht deine Steuererklärungen?</h2>
+        <div class="wizard-choices wizard-pair">
+          {#each [{ id: "self", title: "Ich selbst", hint: "Über Mein ELSTER. Die App zeigt dir, welche Zahl in welche Zeile gehört." }, { id: "advisor", title: "Meine Steuerkanzlei", hint: "Du gibst ihr die Daten aus der App weiter." }] as choice}
             <label class:selected={taxProfile.filing === choice.id}>
               <input type="radio" name="filing" value={choice.id} bind:group={taxProfile.filing} />
               <span><strong>{choice.title}</strong><small>{choice.hint}</small></span>
             </label>
           {/each}
         </div>
-        {#if !company.smallBusiness}
-          <h2 class="wizard-question">Wie oft gibst du die Umsatzsteuer-Voranmeldung ab?</h2>
-          <p class="form-help">
-            In der Regel vierteljährlich, monatlich bei mehr als 9.000 € Umsatzsteuer im Vorjahr.
-            Bei Gründung zählt die voraussichtliche Steuer des ersten Jahres. Was gilt, steht im
-            Schreiben des Finanzamts.
-          </p>
-          <div class="wizard-options" role="radiogroup" aria-label="Rhythmus der Voranmeldung">
-            {#each ["monthly", "quarterly", "yearly"] as value}<label
-                ><input type="radio" name="vatPeriod" {value} bind:group={taxProfile.vatPeriod} />
-                {value === "yearly"
-                  ? "Gar nicht – nur die Jahreserklärung"
-                  : frequencyLabels[value]}</label
-              >{/each}
-            {#if taxProfile.vatPeriod !== "yearly"}<label
-                ><input type="checkbox" bind:checked={taxProfile.vatExtension} /> Mit Dauerfristverlängerung
-                (Abgabe einen Monat später)</label
-              >{/if}
-          </div>
-          <h2 class="wizard-question">Wann entsteht deine Umsatzsteuer?</h2>
-          <div class="wizard-options" role="radiogroup" aria-label="Versteuerung">
-            <label
-              ><input type="radio" name="taxBasis" value="soll" bind:group={taxProfile.taxBasis} />
-              Mit der Leistung (Soll-Versteuerung, der Normalfall)</label
-            >
-            <label
-              ><input type="radio" name="taxBasis" value="ist" bind:group={taxProfile.taxBasis} />
-              Mit der Zahlung (Ist-Versteuerung, nur mit Genehmigung des Finanzamts)</label
-            >
-          </div>
-        {/if}
-      {:else if step === paymentStep}
-        <p>
-          Diese Zahlungsart übernehmen wir für neue Rechnungen. Bei Bedarf änderst du sie pro
-          Rechnung.
+      {:else if step === "vat"}
+        <p class="wizard-lead">
+          Gemeint ist die Umsatzsteuer-Voranmeldung. Was für dich gilt, hat dir das Finanzamt
+          geschrieben.
+        </p>
+        <div class="wizard-choices wizard-pair">
+          {#each vatChoices as choice}
+            <label class:selected={taxProfile.vatPeriod === choice.id}>
+              <input
+                type="radio"
+                name="vatPeriod"
+                value={choice.id}
+                bind:group={taxProfile.vatPeriod}
+              />
+              <span><strong>{choice.title}</strong><small>{choice.hint}</small></span>
+            </label>
+          {/each}
+        </div>
+        {#if ["monthly", "quarterly"].includes(taxProfile.vatPeriod)}<label class="wizard-check"
+            ><input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine Dauerfristverlängerung,
+            also einen Monat mehr Zeit</label
+          >{/if}
+      {:else if step === "basis"}
+        <p class="wizard-lead">
+          Beispiel: Du arbeitest im März, dein Kunde zahlt im Mai. Gehört die Umsatzsteuer in den
+          März oder in den Mai?
         </p>
         <div class="wizard-choices">
-          {#each paymentChoices as choice}
-            <label class:selected={payment === choice.id}>
+          {#each [{ id: "soll", title: "In den März, wenn ich geleistet habe", hint: "Der Normalfall. Das Finanzamt nennt es Soll-Versteuerung." }, { id: "ist", title: "In den Mai, wenn der Kunde bezahlt hat", hint: "Nur wenn das Finanzamt es dir genehmigt hat. Das heißt Ist-Versteuerung." }] as choice}
+            <label class:selected={taxProfile.taxBasis === choice.id}>
               <input
                 type="radio"
-                name="payment"
-                checked={payment === choice.id}
-                onchange={() => (company.paymentMeansCode = choice.id)}
+                name="taxBasis"
+                value={choice.id}
+                bind:group={taxProfile.taxBasis}
               />
-              <span
-                ><strong>{choice.label}</strong><small>{setupPaymentGuidance[choice.id]}</small
-                ></span
-              >
+              <span><strong>{choice.title}</strong><small>{choice.hint}</small></span>
             </label>
           {/each}
         </div>
-        {#if transfer || company.iban || company.bic || company.additionalAccounts?.length}
-          {#if !transfer}<p class="form-help">
-              Deine bereits eingegebenen Bankdaten bleiben erhalten. Du kannst sie hier korrigieren
-              oder leeren; für die gewählte Zahlungsart brauchst du sie nicht.
-            </p>{/if}
-          <BankAccountsEditor bind:company field="setup" />
-          <p class="form-help">IBAN mit oder ohne Leerzeichen; Bank und BIC werden ergänzt.</p>
-          {#if !company.iban}<p class="wizard-note">
-              Die Bankverbindung kannst du später hinzufügen.
-            </p>{/if}
-        {:else}<p class="wizard-note">
-            {payment === "10"
-              ? "Für Barzahlung brauchst du keine Bankverbindung."
-              : "Die konkreten Zahlungsbedingungen vereinbarst du mit deinem Kunden."}
-          </p>{/if}
-        <p class="form-help">
-          Das Zahlungsziel legst du beim Kunden oder auf der Rechnung fest. Neue Kunden starten
-          derzeit mit 14 Tagen.
+      {:else if step === "payment"}
+        <p class="wizard-lead">
+          Das steht dann auf neuen Rechnungen. Für einzelne Rechnungen kannst du es ändern.
         </p>
-      {:else if step === designStep}
-        <p>
-          Wähle ein Design und lege fest, was oben auf der Rechnung steht. Das Beispiel zeigt jede
-          Änderung sofort und genau so, wie sie in der PDF steht. Du kannst alles später unter
-          Einstellungen → Design ändern.
+        <SetupPayment {company} error={localError} />
+      {:else if step === "design"}
+        <p class="wizard-lead">
+          Das Beispiel zeigt jede Änderung sofort, genau so, wie sie in der PDF steht. Du kannst das
+          Design später jederzeit ändern.
         </p>
         <DesignSettings bind:company disabled={locked} />
-      {:else if step === mailStep}
-        <p>
-          Optional: Verbinde dein E-Mail-Konto, um Rechnungen, Angebote und Erinnerungen direkt aus
-          der App zu verschicken. Das Passwort liegt nur im Schlüsselbund dieses Geräts.
+      {:else if step === "mail"}
+        <p class="wizard-lead">
+          Text und Rechnung sind dann schon drin, du musst nichts speichern oder anhängen. Vor dem
+          Senden siehst du die E-Mail noch einmal.
         </p>
-        <MailSetup
-          email={company.email}
-          name={company.name}
-          {busy}
-          onsaved={() => (mailSaved = true)}
-        />
-        <p class="wizard-note">
-          {mailSaved
-            ? "E-Mail-Konto gespeichert."
-            : "Du kannst diesen Schritt überspringen und das E-Mail-Konto später unter Einstellungen → E-Mail einrichten."}
-        </p>
-      {:else if step === shopStep}
-        <p>
-          Kostenlos in jeder Version: Die App holt neue Bestellungen aus deinem Shop und macht
-          daraus fertige Rechnungsentwürfe, mit Kunde, Positionen und bezahltem Betrag. Du prüfst
-          und stellst sie nur noch aus.
-        </p>
-        <div class="wizard-choices shop-choices">
-          {#each shopProviders as provider}
-            <label class:selected={shop === provider.id}>
-              <input
-                type="radio"
-                name="shop"
-                checked={shop === provider.id}
-                onchange={() => (shop = provider.id)}
-              />
-              <span><strong>{provider.label}</strong></span>
-            </label>
-          {/each}
-          <label class="shop-none" class:selected={shop === "none"}>
-            <input
-              type="radio"
-              name="shop"
-              checked={shop === "none"}
-              onchange={() => (shop = "none")}
-            />
+        <div class="wizard-choices wizard-pair">
+          <label class:selected={mailChoice === "app"}>
+            <input type="radio" name="mail" value="app" bind:group={mailChoice} />
             <span
-              ><strong>Nein, ich habe keinen Online-Shop</strong><small
-                >Den Shop-Import findest du jederzeit unter Shop-Bestellungen.</small
+              ><strong>Ja, mit meiner E-Mail-Adresse</strong><small
+                >Kunden sehen dich als Absender und antworten dir direkt.</small
+              ></span
+            >
+          </label>
+          <label class:selected={mailChoice === "self"}>
+            <input type="radio" name="mail" value="self" bind:group={mailChoice} />
+            <span
+              ><strong>Nein, ich verschicke sie selbst</strong><small
+                >Die App speichert jede Rechnung als Datei, du hängst sie an deine E-Mail an.</small
               ></span
             >
           </label>
         </div>
-        {#if shop && shop !== "none"}<aside class="wizard-note shop-note" aria-live="polite">
-            <StoreIcon size={20} aria-hidden="true" />
-            <p>
-              Direkt nach dem Start öffnen wir die Verbindung zu {shopProviderByID(shop)?.label}.
-              Halte die Zugangsdaten mit Lesezugriff auf Bestellungen bereit; die App führt dich
-              durch die Einrichtung.
-            </p>
-          </aside>{/if}
-      {:else if step === migrationStep}
-        <p>
-          Kostenlos in jeder Version: Bring Rechnungen, Belege, Kunden und Artikel aus deinem
-          bisherigen Programm mit. Die App zeigt dir Schritt für Schritt, was du dort exportierst.
-        </p>
-        <div class="wizard-choices move-choices">
-          <label class:selected={!!moving && moving !== "none"}>
-            <input
-              type="radio"
-              name="moving"
-              checked={!!moving && moving !== "none"}
-              onchange={() => (moving = sources[0]?.id ?? "andere")}
-            />
-            <span
-              ><strong>Ja, ich ziehe um</strong><small
-                >Wähle dein bisheriges Programm. Die Anleitung öffnet sich nach dem Start.</small
-              ></span
-            >
-          </label>
-          <label class:selected={moving === "none"}>
-            <input
-              type="radio"
-              name="moving"
-              checked={moving === "none"}
-              onchange={() => (moving = "none")}
-            />
-            <span
-              ><strong>Nein, ich fange neu an</strong><small
-                >Den Umzug kannst du später unter Einstellungen → Allgemein → Bereiche im Menü
-                einblenden.</small
-              ></span
-            >
-          </label>
-        </div>
-        {#if moving && moving !== "none"}
-          <label class="move-program"
-            ><span>Bisheriges Programm</span><select bind:value={moving}
-              >{#each sources as source (source.id)}<option value={source.id}
-                  >{source.name}{source.deadline
-                    ? ` – endet am ${source.deadline.split("-").reverse().join(".")}`
-                    : ""}</option
-                >{/each}</select
-            ></label
+        {#if mailChoice === "app"}
+          <section
+            class:wizard-card={!mailAddress}
+            class="wizard-mail"
+            aria-label="E-Mail-Konto verbinden"
           >
+            <MailSetup
+              email={company.email}
+              name={company.name}
+              {busy}
+              onsaved={(address) => (mailAddress = address)}
+            />
+          </section>
+        {:else if !mailChoice}
+          <p class="form-help wizard-example">So kommt deine Rechnung beim Kunden an:</p>
+          <SetupMailPreview from={company.email} name={company.name} />
         {/if}
-        {#if moving && moving !== "none"}<aside class="wizard-note shop-note" aria-live="polite">
-            <FolderInputIcon size={20} aria-hidden="true" />
-            <p>
-              Direkt nach dem Start öffnen wir die Anleitung für {sources.find(
-                (source) => source.id === moving,
-              )?.name}. Dort übernimmst du Rechnungen, Belege, Kunden und Artikel.
-            </p>
-          </aside>{/if}
-      {:else if step === plusStep}
-        <p>
+      {:else if step === "start"}
+        <p class="wizard-lead">
+          Wähle, was auf dich zutrifft. Nichts davon? Dann geh einfach weiter.
+        </p>
+        <div class="wizard-choices">
+          <label class:selected={moves}>
+            <input type="checkbox" bind:checked={moves} />
+            <span
+              ><strong>Ich habe bisher ein anderes Rechnungsprogramm benutzt</strong><small
+                >Nach der Einrichtung holst du Rechnungen, Kunden, Artikel und Belege herüber.</small
+              ></span
+            >
+          </label>
+          {#if moves}<label class="wizard-field"
+              ><span>Welches Programm?</span><select bind:value={moving}
+                ><option value="">Bitte wählen</option>{#each sources as source (source.id)}<option
+                    value={source.id}
+                    >{source.name}{source.deadline
+                      ? ` – endet am ${source.deadline.split("-").reverse().join(".")}`
+                      : ""}</option
+                  >{/each}</select
+              ></label
+            >{/if}
+          <label class:selected={sells}>
+            <input type="checkbox" bind:checked={sells} />
+            <span
+              ><strong>Ich verkaufe über einen Online-Shop</strong><small
+                >Aus neuen Bestellungen werden Rechnungsentwürfe, die du nur noch prüfst.</small
+              ></span
+            >
+          </label>
+          {#if sells}<label class="wizard-field"
+              ><span>Welcher Shop?</span><select bind:value={shop}
+                ><option value="">Bitte wählen</option>{#each shopProviders as provider}<option
+                    value={provider.id}>{provider.label}</option
+                  >{/each}</select
+              ></label
+            >{/if}
+        </div>
+      {:else if step === "plus"}
+        <p class="wizard-lead">
           papierleicht ist kostenlos und bleibt es. Mit Plus nimmt dir die App zusätzlich Arbeit ab
-          und schützt dein Änderungsprotokoll von außen. Du kannst diesen Schritt überspringen.
+          und schützt dein Änderungsprotokoll von außen.
         </p>
         <SetupPlusOffer bind:booked={plusBooked} />
-      {:else if step === newsStep}
-        <p>
-          Zum Schluss zwei freiwillige Angebote von papierleicht. Du kannst beide überspringen; den
-          Newsletter findest du auch später unter Einstellungen → Allgemein.
+      {:else if step === "news"}
+        <p class="wizard-lead">
+          Zwei freiwillige Angebote. Den Newsletter findest du auch später unter Einstellungen →
+          Allgemein.
         </p>
         <NewsletterSignup
           email={company.email}
@@ -713,187 +779,83 @@
             </div>
           </section>{/if}
       {:else}
-        <p>
-          Kontrolliere deine Voreinstellungen. Erst mit „Profil speichern“ werden sie dauerhaft
-          übernommen.
+        <p class="wizard-lead">
+          Alles, was du hier festlegst, kannst du jederzeit unter „Einstellungen“ ändern.
         </p>
-        <div class="wizard-review">
-          <section>
-            <h2>
-              Unternehmen <button type="button" class="text" onclick={() => go(0)}>Ändern</button>
-            </h2>
-            <p>
-              {company.name}<br />{company.address.street}<br />{company.address.additional}<br
-              />{company.address.postcode}
-              {company.address.city} · {company.address.country.toUpperCase()}
-            </p>
-          </section>
-          <section>
-            <h2>
-              Kontakt <button type="button" class="text" onclick={() => go(1)}>Ändern</button>
-            </h2>
-            <p>
-              {company.contactName || "Kein Ansprechpartner"}<br />{company.email ||
-                "Keine Kontakt-E-Mail"}<br />{company.phone || "Keine Telefonnummer"}
-            </p>
-            <p>
-              Elektronische Adresse: {company.endpoint || "Nicht hinterlegt"}
-              {company.endpoint ? "(" + company.endpointScheme + ")" : ""}
-            </p>
-          </section>
-          <section>
-            <h2>
-              Steuern <button type="button" class="text" onclick={() => go(taxStep)}>Ändern</button>
-            </h2>
-            <p>
-              Kleinunternehmerregelung: {tax === "unknown"
-                ? "Noch unklar – vor dem Ausstellen klären"
-                : company.smallBusiness
-                  ? "Ja"
-                  : "Nein"}<br />Steuernummer: {company.taxNumber || "Noch offen"}<br />USt-IdNr.: {company.vatId ||
-                "Nicht hinterlegt"}
-            </p>
-            {#if company.exemptionReason}<p>{company.exemptionReason}</p>{/if}
-          </section>
-          <section>
-            <h2>
-              Steuerprofil <button type="button" class="text" onclick={() => go(profileStep)}
-                >Ändern</button
+        {#if missing.length}<div class="wizard-missing">
+            <Notice tone="info" title="Das kannst du später nachtragen">
+              <ul>
+                {#each missing as item}<li>
+                    <button type="button" class="text" onclick={() => go(item.step, true)}
+                      >{item.message}</button
+                    >
+                  </li>{/each}
+              </ul>
+            </Notice>
+          </div>{/if}
+        <dl class="wizard-review">
+          {#each review as row}
+            <div>
+              <dt>{row.label}</dt>
+              <dd>
+                {#each row.lines as line}<span>{line}</span>{/each}
+              </dd>
+              <button
+                type="button"
+                class="text"
+                aria-label={`${row.label} ändern`}
+                onclick={() => go(row.step, true)}>Ändern</button
               >
-            </h2>
-            <p>
-              {taxProfile.activity === "trade" ? "Gewerbe" : "Freiberuflich"}<br
-              />{taxProfile.filing === "advisor"
-                ? "Steuerkanzlei übermittelt"
-                : "Du übermittelst selbst über ELSTER"}{#if !company.smallBusiness}<br
-                />Voranmeldung {taxProfile.vatPeriod === "yearly"
-                  ? "nur jährlich"
-                  : frequencyLabels[taxProfile.vatPeriod]}{taxProfile.vatPeriod !== "yearly" &&
-                taxProfile.vatExtension
-                  ? " mit Dauerfristverlängerung"
-                  : ""} · {taxProfile.taxBasis === "ist"
-                  ? "Ist-Versteuerung"
-                  : "Soll-Versteuerung"}{/if}
-            </p>
-          </section>
-          <section>
-            <h2>
-              Zahlung <button type="button" class="text" onclick={() => go(paymentStep)}
-                >Ändern</button
-              >
-            </h2>
-            <p>{paymentChoices.find((choice) => choice.id === payment)?.label}</p>
-            {#if transfer}<p>
-                {company.iban || "IBAN noch offen"}<br />{company.bankName}
-                {company.bic}
-              </p>
-              {#each company.additionalAccounts ?? [] as account}<p>
-                  {account.iban} · {account.name}
-                  {account.bic}
-                </p>{/each}
-            {/if}
-          </section>
-          <section>
-            <h2>
-              Design <button type="button" class="text" onclick={() => go(designStep)}
-                >Ändern</button
-              >
-            </h2>
-            <p>
-              {designSummary(company.design)}<br />{company.logo ? "Mit Logo" : "Ohne Logo"}
-            </p>
-          </section>
-          <section>
-            <h2>
-              E-Mail <button type="button" class="text" onclick={() => go(mailStep)}>Ändern</button>
-            </h2>
-            <p>{mailSaved ? "Konto eingerichtet" : "Noch nicht eingerichtet (optional)"}</p>
-          </section>
-          <section>
-            <h2>
-              Zusätze <button type="button" class="text" onclick={() => go(shopStep)}>Ändern</button
-              >
-            </h2>
-            <p>
-              Shop: {setupShopSummary(shop, (id) => shopProviderByID(id)?.label)}<br />Umzug: {moving &&
-              moving !== "none"
-                ? `aus ${sources.find((source) => source.id === moving)?.name ?? moving}`
-                : "Nein"}<br />Tarif: {setupPlanSummary(plusBooked)}<br />Newsletter: {newsletterEmail
-                ? `Bestätigung an ${newsletterEmail} geschickt`
-                : plusBooked
-                  ? "Auf der Buchungsseite möglich"
-                  : "Nicht abonniert"}
-            </p>
-          </section>
-        </div>
+            </div>
+          {/each}
+        </dl>
         <section class="setup-statistics" aria-labelledby="setup-statistics-title">
-          <h2 id="setup-statistics-title">Statistik</h2>
+          <h2 id="setup-statistics-title">Hilfst du uns, die App zu verbessern?</h2>
           <p class="form-help">
             Freiwillig und jederzeit unter Einstellungen → Allgemein änderbar.
           </p>
           <StatisticsChoices bind:improvement={statistics.improvement} />
         </section>
-        {#if missing.length}<aside class="wizard-note">
-            <strong>Noch zu ergänzen</strong>
-            <p>
-              Du kannst das Profil speichern. Vor dem Ausstellen prüft die App die konkrete Rechnung
-              noch einmal.
-            </p>
-            <ul>
-              {#each missing as item}<li>
-                  <button type="button" class="text" onclick={() => go(item.step)}
-                    >{item.message}</button
-                  >
-                </li>{/each}
-            </ul>
-          </aside>{:else}<p class="wizard-note">
-            Deine wichtigsten Profilangaben sind vollständig. Die Rechnung prüft die App vor dem
-            Ausstellen noch einmal.
-          </p>{/if}
-        <p class="settings-later">
-          Alles, was du hier festlegst, kannst du jederzeit unter <strong>Einstellungen</strong> ändern,
-          auch welche Bereiche im Menü erscheinen, etwa Shop-Bestellungen oder Artikel.
-        </p>
       {/if}
-      {#if localError || error}<p
-          class="wizard-error"
-          role="alert"
-          tabindex="-1"
-          bind:this={errorElement}
-        >
-          {localError || error}
-        </p>{/if}
+      {#if (localError && step !== "payment") || error}<div class="wizard-error">
+          <div bind:this={errorElement}>
+            <Notice tone="error" role="alert"
+              ><p>{(step !== "payment" && localError) || error}</p></Notice
+            >
+          </div>
+        </div>{/if}
       <footer class="wizard-footer">
-        {#if step > 0}<button
+        {#if step !== "company"}<button
             type="button"
             class="secondary"
             data-back
-            onclick={() => go(step === last && plusBooked ? plusStep : step - 1)}>Zurück</button
+            onclick={() => go(changing ? "review" : setupNeighbour(step, -1, skipped))}
+            >Zurück</button
           >{/if}
-        <span
-          >{step === last
-            ? "Lokal auf diesem Gerät gespeichert"
-            : "Deine Angaben bleiben beim Zurückgehen erhalten."}</span
-        >
-        <button type="submit" class="primary" disabled={locked}
+        {#if step === "review"}<span>Bleibt auf diesem Gerät gespeichert</span>{/if}
+        <button
+          type="submit"
+          class={(later || skips) && !changing ? "secondary" : "primary"}
+          disabled={locked}
+          formnovalidate={step === "mail" || step === "news"}
           >{checking
             ? "Wird geprüft …"
             : busy
               ? "Wird gespeichert …"
-              : step === last
-                ? "Profil speichern & starten"
-                : (step === mailStep && !mailSaved) ||
-                    (step === shopStep && !shop) ||
-                    (step === migrationStep && !moving) ||
-                    (step === plusStep && !plusBooked) ||
-                    (step === newsStep && !newsletterEmail)
-                  ? "Überspringen"
-                  : "Weiter"}<Icon name="next" size={16} /></button
+              : step === "review"
+                ? "Fertig, los geht’s"
+                : changing
+                  ? "Zur Übersicht"
+                  : later
+                    ? "Später nachholen"
+                    : skips
+                      ? "Überspringen"
+                      : "Weiter"}<Icon name="next" size={16} /></button
         >
       </footer>
     </fieldset>
   </form>
-  {#if step === 0}<p class="restore-link">
+  {#if step === "company"}<p class="restore-link">
       Schon eingerichtet? <button type="button" class="text" onclick={onrestore} disabled={busy}
         >Lokale Sicherung wiederherstellen</button
       >
@@ -901,155 +863,176 @@
 </main>
 
 <style>
-  .settings-later {
-    margin: 12px 0 0;
-    color: var(--theme-muted);
-    font-size: 13px;
-    line-height: 1.5;
-  }
   .setup-wizard {
-    max-width: 820px;
+    max-width: 760px;
+    padding-top: 22px;
   }
   .setup-wizard.wide {
     max-width: 1080px;
   }
-  .wizard-help {
-    margin: 16px 0;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--theme-border);
-  }
-  .wizard-help summary {
-    cursor: pointer;
-    color: var(--theme-accent);
-  }
-  .wizard-note h2 {
-    font-size: 17px;
-    margin-top: 0;
-  }
-  .wizard-note li {
-    margin: 8px 0;
-    line-height: 1.5;
+  .setup-wizard .welcome-brand {
+    margin-bottom: 18px;
   }
   .wizard-progress {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
+    margin: 0 0 18px;
     padding: 0;
-    margin: 16px 0 24px;
     list-style: none;
   }
   .wizard-progress button {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px;
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 0;
     border: 0;
     background: transparent;
     color: var(--theme-muted);
     font-size: 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
   }
   .wizard-progress button[aria-current] {
-    background: var(--theme-selected);
     color: var(--theme-text);
-    border-radius: 6px;
-  }
-  .wizard-progress span {
     font-weight: 700;
   }
+  .wizard-bar {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--theme-border);
+  }
+  .wizard-bar > span {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--theme-accent);
+    transition: width 160ms ease;
+  }
   h1 {
+    margin: 0 0 10px;
     font-size: 28px;
   }
   h1:focus {
     outline: none;
   }
+  .wizard-lead {
+    margin: 0 0 20px;
+    color: var(--theme-muted);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .wizard-tight {
+    margin: -8px 0 0;
+  }
+  .wizard-place {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr) minmax(0, 1fr);
+    gap: 15px;
+  }
+  .wizard-place label {
+    min-width: 0;
+  }
+  .setup-form label small.form-help {
+    margin: 0;
+    font-weight: 400;
+  }
+  .setup-form button.text {
+    padding-inline: 0;
+    font-size: 13px;
+  }
   .wizard-choices {
     display: grid;
     gap: 10px;
-    margin: 20px 0;
   }
-  /* A question inside a step, smaller than the step's own heading. */
+  .wizard-pair {
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  }
+  /* A question inside a page, smaller than the page's own heading. */
   .wizard-question {
-    margin: 24px 0 0;
+    margin: 28px 0 10px;
     font-size: var(--ui-subsection-title-size);
   }
-  .wizard-question + .wizard-choices {
-    margin-top: 10px;
-  }
-  .wizard-options {
-    display: grid;
-    gap: 8px;
-    margin: 10px 0 0;
-  }
-  .wizard-options label {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
+  .wizard-choices > label:not(.wizard-field) {
     font-size: 14px;
-    font-weight: 400;
-  }
-  .wizard-options input {
-    width: auto;
-    min-height: 0;
-    flex-shrink: 0;
-  }
-  .wizard-choices label {
     display: flex;
     align-items: flex-start;
     gap: 12px;
+    padding: 14px 16px;
     border: 1px solid var(--theme-border);
     border-radius: 8px;
-    padding: 16px;
     background: var(--theme-surface);
     cursor: pointer;
   }
-  .wizard-choices label.selected {
+  .wizard-choices > label.selected:not(.wizard-field) {
     border-color: var(--theme-focus);
     background: var(--theme-selected);
   }
-  .wizard-choices input {
+  .wizard-choices input,
+  .wizard-check input {
+    flex-shrink: 0;
     width: auto;
     min-height: 0;
-    flex-shrink: 0;
+    margin-top: 3px;
+    accent-color: var(--theme-accent);
   }
-  .wizard-choices span {
+  .wizard-choices label > span {
     display: grid;
-    gap: 6px;
+    gap: 4px;
+    min-width: 0;
   }
   .wizard-choices small {
+    font-size: 13px;
     color: var(--theme-muted);
     font-weight: 400;
     line-height: 1.5;
   }
-  .shop-choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .shop-choices label {
-    align-items: center;
-  }
-  .shop-choices .shop-none {
-    grid-column: 1 / -1;
-    align-items: flex-start;
-  }
-  .move-choices {
-    grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
-  }
-  .move-program {
+  .wizard-field {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     max-width: 24rem;
-    margin-top: 12px;
+    margin: 2px 0 8px;
     font-size: 13px;
   }
-  .move-program span {
+  .wizard-field span {
     font-weight: 600;
   }
-  .shop-note {
+  .wizard-check {
     display: flex;
-    gap: 12px;
     align-items: flex-start;
+    gap: 10px;
+    margin-top: 14px;
+    font-size: 13px;
+    font-weight: 400;
   }
-  .shop-note p {
+  .wizard-help {
+    margin-top: 18px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .wizard-help ul {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    padding-left: 18px;
+  }
+  .wizard-help p {
     margin: 0;
+    color: var(--theme-muted);
+  }
+  .wizard-example {
+    margin: 20px 0 8px;
+  }
+  .wizard-mail {
+    margin-top: 16px;
+  }
+  .wizard-card {
+    padding: 20px;
+    border: 1px solid var(--theme-border);
+    border-radius: 10px;
+    background: var(--theme-surface);
   }
   .setup-statistics {
     margin: 16px 0 0;
@@ -1120,62 +1103,81 @@
   .support-offer .form-help {
     margin: 10px 0 0;
   }
-  .wizard-footer {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 12px;
-    border-top: 1px solid var(--theme-border);
-    padding-top: 20px;
-    margin-top: 24px;
+  .wizard-missing {
+    margin-bottom: 16px;
   }
-  .wizard-footer span {
-    flex: 1;
-    color: var(--theme-muted);
-    font-size: 12px;
+  .wizard-missing ul {
+    display: grid;
+    gap: 4px;
+  }
+  .wizard-missing button {
+    padding: 0;
+    text-align: left;
   }
   .wizard-review {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .wizard-review section {
-    padding: 16px;
+    margin: 0;
     border: 1px solid var(--theme-border);
-    border-radius: 8px;
-    overflow-wrap: anywhere;
+    border-radius: 10px;
+    background: var(--theme-surface);
   }
-  .wizard-review section:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .wizard-review h2 {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 16px;
-    margin-top: 0;
-  }
-  .wizard-note {
-    padding: 16px;
-    margin: 16px 0;
-    background: var(--theme-info-bg);
-    color: var(--theme-info-text);
-    border-radius: 8px;
-  }
-  .wizard-error {
-    color: var(--theme-error-text);
-    background: var(--theme-error-bg);
-    padding: 12px;
-    border-radius: 8px;
-  }
-  p {
+  .wizard-review > div {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+    gap: 4px 16px;
+    align-items: baseline;
+    padding: 10px 16px;
+    font-size: 13px;
     line-height: 1.5;
   }
+  .wizard-review > div + div {
+    border-top: 1px solid var(--theme-border);
+  }
+  .wizard-review dt {
+    color: var(--theme-muted);
+  }
+  .wizard-review dd {
+    display: grid;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .wizard-review button {
+    padding: 0;
+  }
+  .wizard-error {
+    margin-top: 16px;
+  }
+  .wizard-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--theme-border);
+  }
+  .wizard-footer span {
+    color: var(--theme-muted);
+    font-size: 12px;
+  }
+  .wizard-footer button[type="submit"] {
+    margin-left: auto;
+  }
   @media (max-width: 650px) {
-    .wizard-review,
-    .shop-choices {
+    .wizard-place {
       grid-template-columns: minmax(0, 1fr);
+    }
+    .wizard-review > div {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .wizard-review dd {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wizard-bar > span {
+      transition: none;
     }
   }
 </style>

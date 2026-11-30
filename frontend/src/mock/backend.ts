@@ -113,6 +113,16 @@ const db = structuredClone({
 // `?stress` makes every external text long, for layout checks (see stress.ts).
 if (stressMode()) applyStress(db);
 
+// `?setup` opens the first-run setup instead of the filled demo company.
+if (new URLSearchParams(globalThis.location?.search ?? "").has("setup"))
+  Object.assign(db.company, {
+    name: "",
+    setupCompleted: false,
+    address: { street: "", additional: "", postcode: "", city: "", country: "DE" },
+    ...{ email: "", phone: "", contactName: "", endpoint: "", endpointScheme: "" },
+    ...{ taxNumber: "", vatId: "", iban: "", bic: "", bankName: "", additionalAccounts: [] },
+  });
+
 const now = () => new Date().toISOString();
 const clone = <T>(value: T): T => structuredClone(value);
 const yearOf = (iso: string) => Number((iso || day()).slice(0, 4));
@@ -1709,11 +1719,12 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.ValidateCompanyStep": (c: Company, step: string) => {
     const issues =
       validate({ ...seed.blankDraft(), customer: { ...seed.customers[0] } }, c).issues ?? [];
-    return issues.filter(
-      (i) =>
-        i.field?.startsWith("company.") &&
-        (step !== "company" || !/contactName|phone|endpoint/.test(i.field)),
-    );
+    // Like the app: missing details can wait, only what is filled in is checked.
+    const filled: Record<string, string> =
+      step === "tax"
+        ? { "company.taxNumber": c.taxNumber, "company.vatId": c.vatId }
+        : { "company.iban": c.iban, "company.bic": c.bic };
+    return issues.filter((i) => Boolean(filled[i.field ?? ""]?.trim()));
   },
   "InvoiceService.SaveAppSettings": (v) => (db.settings = { ...v, automaticUpdates: false }),
   "InvoiceService.SaveSettings": (v, company: Company | null) => {

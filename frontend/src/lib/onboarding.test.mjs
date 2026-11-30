@@ -1,6 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { setupMissing, chooseSetupTax } from "./onboarding.ts";
+import {
+  chooseSetupTax,
+  followContactEmail,
+  setupCountries,
+  setupMissing,
+  setupNeighbour,
+  setupParts,
+  setupTaxAnswers,
+} from "./onboarding.ts";
 import { setupTaxGuidance, setupPaymentGuidance } from "./setupGuidance.ts";
 import {
   taxChoices,
@@ -11,16 +19,52 @@ import {
   invoiceTaxDefaults,
   initializePositionTaxes,
 } from "./tax.ts";
-import { readFileSync } from "node:fs";
-import { compile } from "svelte/compiler";
 
-test("the rendered country pattern accepts two-letter codes", () => {
-  const source = readFileSync(
-    new URL("../features/settings/CompanySetup.svelte", import.meta.url),
-    "utf8",
-  );
-  const { js } = compile(source, { generate: "server" });
-  assert.ok(js.code.includes('pattern="[A-Za-z]{2}"'));
+test("the setup lists Germany first and keeps an unlisted country", () => {
+  assert.deepEqual(setupCountries("de")[0], { id: "DE", label: "Deutschland" });
+  assert.equal(setupCountries("DE").filter((item) => item.id === "DE").length, 1);
+  assert.ok(setupCountries("JP").some((item) => item.id === "JP" && item.label === "Japan"));
+  assert.ok(setupCountries("Deutschland").some((item) => item.id === "DEUTSCHLAND"));
+});
+
+test("the setup skips pages that do not concern a business", () => {
+  assert.equal(setupNeighbour("activity", 1, []), "vat");
+  assert.equal(setupNeighbour("activity", 1, ["vat", "basis"]), "payment");
+  assert.equal(setupNeighbour("payment", -1, ["vat", "basis"]), "activity");
+  assert.equal(setupNeighbour("payment", 1, []), "design");
+  assert.equal(setupNeighbour("company", -1, []), "company");
+  assert.equal(setupNeighbour("review", 1, []), "review");
+  assert.deepEqual(setupParts, ["Unternehmen", "Steuern", "Rechnungen", "Extras", "Fertig"]);
+});
+
+test("tax answers without effect are not stored", () => {
+  const c = company();
+  const answers = {
+    activity: "trade",
+    filing: "self",
+    vatPeriod: "monthly",
+    taxBasis: "ist",
+    vatExtension: true,
+  };
+  assert.deepEqual(setupTaxAnswers(answers, c), answers);
+  const unknown = setupTaxAnswers({ ...answers, vatPeriod: "unknown" }, c);
+  assert.deepEqual([unknown.vatPeriod, unknown.taxBasis, unknown.vatExtension], ["", "ist", false]);
+  assert.equal(setupTaxAnswers({ ...answers, vatPeriod: "yearly" }, c).vatExtension, false);
+  c.smallBusiness = true;
+  const small = setupTaxAnswers(answers, c);
+  assert.deepEqual([small.vatPeriod, small.taxBasis, small.vatExtension], ["", "soll", false]);
+});
+
+test("the electronic address follows the contact e-mail", () => {
+  const c = { ...company(), endpoint: "", endpointScheme: "" };
+  followContactEmail(c);
+  assert.deepEqual([c.endpoint, c.endpointScheme], ["rechnung@example.de", "EM"]);
+  c.email = "";
+  followContactEmail(c);
+  assert.deepEqual([c.endpoint, c.endpointScheme], ["", ""]);
+  Object.assign(c, { email: "a@example.de", endpoint: "0204:1", endpointScheme: "0204" });
+  followContactEmail(c);
+  assert.equal(c.endpoint, "0204:1");
 });
 
 function company() {
@@ -43,7 +87,10 @@ test("every offered tax and payment choice has an explanation", () => {
     assert.ok(setupTaxGuidance[id]?.example);
     assert.ok(setupTaxGuidance[id]?.effect);
   }
-  for (const { id } of paymentChoices) assert.ok(setupPaymentGuidance[id]);
+  for (const { id } of paymentChoices) {
+    assert.ok(setupPaymentGuidance[id]?.title);
+    assert.ok(setupPaymentGuidance[id]?.hint);
+  }
 });
 test("company status and invoice presets are independent", () => {
   const c = company();
@@ -136,7 +183,7 @@ test("cash does not request an IBAN, transfers do", () => {
   const c = company();
   assert.deepEqual(setupMissing(c), []);
   c.paymentMeansCode = "58";
-  assert.equal(setupMissing(c)[0].step, 4);
+  assert.equal(setupMissing(c)[0].step, "payment");
 });
 test("review routes missing details to the relevant interview step", () => {
   const c = company();
@@ -145,7 +192,7 @@ test("review routes missing details to the relevant interview step", () => {
   c.taxNumber = "";
   assert.deepEqual(
     setupMissing(c).map((item) => item.step),
-    [0, 1, 2],
+    ["company", "contact", "taxNumber"],
   );
   c.defaultTaxTreatment = "intra-community";
   assert.ok(setupMissing(c).some((item) => item.message.includes("innergemeinschaftliche")));

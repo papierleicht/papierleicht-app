@@ -12,8 +12,7 @@ test("setup offers link to the plans of the booking page", () => {
 
 test("the review names the shop and plan answers", () => {
   const label = (id) => ({ shopify: "Shopify" })[id];
-  assert.equal(setupShopSummary("", label), "Übersprungen, Shop-Bestellungen ausgeblendet");
-  assert.equal(setupShopSummary("none", label), "Kein Online-Shop, Shop-Bestellungen ausgeblendet");
+  assert.equal(setupShopSummary("", label), "Kein Online-Shop");
   assert.equal(setupShopSummary("shopify", label), "Shopify, verbinden direkt nach dem Start");
   assert.equal(setupPlanSummary(""), "Community, kostenlos");
   assert.equal(setupPlanSummary("backup"), "Plus mit Backup: Buchung im Browser geöffnet");
