@@ -53,6 +53,8 @@
   background: var(--theme-surface-muted);
 }
 .tax-fields {
+  /* Holds the hidden caption, which would otherwise lengthen the window. */
+  position: relative;
   width: 100%;
   border-collapse: collapse;
 }
