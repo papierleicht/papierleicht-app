@@ -92,6 +92,8 @@ type FinanceReport struct {
 	// NotCovered lists what the report deliberately leaves out.
 	NotCovered []string       `json:"notCovered"`
 	Issues     []FinanceIssue `json:"issues"`
+	// Notes explain figures without anything left to do.
+	Notes []FinanceIssue `json:"notes"`
 }
 
 const (
@@ -1134,7 +1136,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "assets_depreciated", "foreign_currency", "missing_balance", "stale_balance", "missing_reserve_rate"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "missing_reserve_rate"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true
@@ -1145,6 +1147,10 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		if v := issues[key]; v != nil {
 			r.Issues = append(r.Issues, *v)
 		}
+	}
+	r.Notes = []FinanceIssue{}
+	if v := issues["assets_depreciated"]; v != nil {
+		r.Notes = append(r.Notes, *v)
 	}
 	// Unassigned bank movements may be undocumented income or expenses.
 	if incomplete[areaPayments] {

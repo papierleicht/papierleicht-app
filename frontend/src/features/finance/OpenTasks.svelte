@@ -18,7 +18,11 @@
   } = $props();
 
   let shown = $state<FinanceIssue | null>(null);
-  const count = $derived(issues?.length ?? 0);
+  // Without any account, "Reicht das Geld?" already asks for the balance.
+  const listed = $derived(
+    (issues ?? []).filter((i) => i.code !== "missing_balance" || (i.entries ?? []).length > 0),
+  );
+  const count = $derived(listed.length);
 
   function action(issue: FinanceIssue): { label: string; run: () => void } | null {
     switch (issue.code) {
@@ -35,11 +39,11 @@
   }
 </script>
 
-{#if issues && count === 0}
+{#if issues?.length === 0}
   <p class="all-done" role="status">
     Keine offenen Punkte. Alle Zahlen auf dieser Seite sind vollständig.
   </p>
-{:else if issues}
+{:else if count}
   <section class="open-tasks" aria-labelledby="open-tasks-title">
     <header>
       <h2 id="open-tasks-title">Zu erledigen</h2>
@@ -50,7 +54,7 @@
       Liste gilt für alle Zeiträume.
     </p>
     <ul>
-      {#each issues as issue (issue.code)}
+      {#each listed as issue (issue.code)}
         {@const step = action(issue)}
         {@const entries = issue.entries ?? []}
         <li>

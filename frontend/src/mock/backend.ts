@@ -1352,6 +1352,7 @@ function financeReport(from: string, to: string): FinanceReport {
       "Regelmäßig wiederkehrende Zahlungen um den Jahreswechsel (10-Tage-Regel)",
       "Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
     ],
+    notes: [],
     issues,
   };
 }

@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { FinanceFigure } from "../../../bindings/papierleicht.de/core/service/models";
+  import type {
+    FinanceFigure,
+    FinanceIssue,
+  } from "../../../bindings/papierleicht.de/core/service/models";
   import FigureCard from "./FigureCard.svelte";
   import { amountLabel } from "../../lib/format";
 
@@ -12,7 +15,14 @@
     income,
     expenses,
     result,
-  }: { income: FinanceFigure; expenses: FinanceFigure; result: FinanceFigure } = $props();
+    notes = [],
+  }: {
+    income: FinanceFigure;
+    expenses: FinanceFigure;
+    result: FinanceFigure;
+    /** What explains the figures without anything left to do. */
+    notes?: FinanceIssue[];
+  } = $props();
 
   const pattern = $props.id();
   type BarId = "income" | "expenses" | "result";
@@ -164,7 +174,7 @@
           </g>
         {/each}
       </svg>
-      {#if view.vat > 0 || income.incomplete || expenses.incomplete}
+      {#if view.vat > 0 || notes.length || income.incomplete || expenses.incomplete}
         <div class="bar-notes">
           {#if view.vat > 0}
             <p>
@@ -172,6 +182,7 @@
               Umsatzsteuer ans Finanzamt, oft für den Zeitraum davor.
             </p>
           {/if}
+          {#each notes as note (note.code)}<p>{note.message}</p>{/each}
           {#if income.incomplete || expenses.incomplete}
             <p class="incomplete">Unvollständig: Es fehlen Daten, siehe offene Punkte oben.</p>
           {/if}

@@ -78,7 +78,11 @@
   );
   const accountKey = (id: string) => id.replaceAll(" ", "").toUpperCase();
   const balanceOutdated = $derived(
-    (openIssues ?? []).some((i) => i.code === "missing_balance" || i.code === "stale_balance"),
+    (openIssues ?? []).some(
+      (i) =>
+        (i.code === "missing_balance" && (i.entries ?? []).length > 0) ||
+        i.code === "stale_balance",
+    ),
   );
   // Balances and reserve rate show what is stored; the form opens on "Ändern" and by
   // itself once, when a balance is missing or old or no reserve rate is set.
@@ -253,7 +257,12 @@
         Was im gewählten Zeitraum geflossen ist. Den steuerlichen Gewinn mit Abschreibungen und
         10-Tage-Regel zeigt die EÜR unter „Steuern“.
       </p>
-      <ResultBars income={report.income} expenses={report.expenses} result={report.result} />
+      <ResultBars
+        income={report.income}
+        expenses={report.expenses}
+        result={report.result}
+        notes={report.notes ?? []}
+      />
       <div class="detail-list payments-detail">
         <details>
           <summary

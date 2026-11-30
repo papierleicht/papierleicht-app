@@ -621,6 +621,11 @@ export interface FinanceReport {
      */
     "notCovered": string[] | null;
     "issues": FinanceIssue[] | null;
+
+    /**
+     * Notes explain figures without anything left to do.
+     */
+    "notes": FinanceIssue[] | null;
 }
 
 export interface FinanceYear {
