@@ -7,7 +7,7 @@ import (
 // pendingTax estimates what the open invoices add to the tax pot once they are
 // paid, for "Reicht das Geld?". Under Soll-Versteuerung their Umsatzsteuer is
 // already part of the open VAT, except for Anzahlungsrechnungen, whose tax
-// follows the payment; under Ist-Versteuerung it arises with the payment. The
+// follows the payment until the supply is made; under Ist-Versteuerung it arises with the payment. The
 // income tax reserve follows the result, which counts payments only, so it
 // grows by the user's rate on the net of what is still to come in, less what
 // is still to pay. Without a reserve rate that part stays out, as above.
@@ -106,7 +106,7 @@ func openShares(in financeInput, issued map[string]issuedTax, e FinanceEntry, op
 		}
 	}
 	net = open.Mul(basis).Div(gross)
-	if ist || v.Advance {
+	if ist || (v.Advance && v.SuppliedOn == "") {
 		vat = open.Mul(later).Div(gross)
 	}
 	return net, vat, true

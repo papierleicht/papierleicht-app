@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import DateField from "../../components/DateField.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, untrack } from "svelte";
@@ -56,6 +57,15 @@
     const days = paymentDaysBetween(working.issueDate, working.dueDate);
     if (days !== undefined) working.customer.paymentTermDays = days;
   }
+  // Only Soll-Versteuerung ties the tax of an advance to the payment.
+  let ist = $state(false);
+  onMount(() => {
+    if (kind !== "invoice" || company.smallBusiness) return;
+    API.TaxSetup().then(
+      (setup) => (ist = setup.taxBasis === "ist"),
+      () => {},
+    );
+  });
   const canMarkAdvance = $derived(
     kind === "invoice" && !company.smallBusiness && working.kind !== "credit-note",
   );
@@ -231,32 +241,34 @@
               Hinweis auf die schriftliche Vereinbarung genügt, wenn du sie bei Bedarf schnell
               vorlegen kannst (§ 14 Abs. 4 Satz 1 Nr. 7 UStG).
             </p>
-            <details class="form-help wide-setting link-toggle">
-              <summary>Anzahlungen und Restrechnung</summary>
-              <p>
-                Steht die Leistung noch aus, setze unter „Rechnungsdaten“ das Häkchen
-                „Anzahlungsrechnung“. Als Leistungsdatum genügt dann in der Regel der
-                voraussichtliche Zeitpunkt oder Monat. Was geleistet wird, muss aber schon
-                feststehen (Abschnitt 14.8 Abs. 1 und 4 UStAE). Steht der Zahltag schon fest und
-                weicht er vom Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“ (§ 14 Abs. 4
-                Satz 1 Nr. 6 UStG).
-              </p>
-              <p>
-                Bei Soll-Versteuerung entsteht die Umsatzsteuer einer Anzahlung in der Regel im
-                Zeitraum des Zahlungseingangs (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). Die App
-                rechnet deshalb nur bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte
-                Anzahlungsrechnungen zeigt sie als offenen Punkt. Das ist eine Rechenhilfe; ob eine
-                Zahlung eine Anzahlung ist, entscheidest du.
-              </p>
-              <p>
-                Eine Endrechnung, die Anzahlungen mit ihrer Steuer absetzt, schreibt die App nicht.
-                Stattdessen bietet sich eine Restrechnung an: Sie nennt nur das restliche Entgelt
-                und die Steuer darauf, nicht die Anzahlungen und deren Steuer. Unter „Hinweis“
-                kannst du zusätzlich das Gesamtentgelt ohne Steuer abzüglich der Anzahlungen ohne
-                Steuer angeben (Abschnitt 14.8 Abs. 11 UStAE). Ob das zu deinem Fall passt, klärst
-                du am besten mit deiner Steuerberatung.
-              </p>
-            </details>{/if}
+            {#if canMarkAdvance}<details class="form-help wide-setting link-toggle">
+                <summary>Anzahlungen und Restrechnung</summary>
+                <p>
+                  Steht die Leistung noch aus, setze unter „Rechnungsdaten“ das Häkchen
+                  „Anzahlungsrechnung“. Als Leistungsdatum genügt dann in der Regel der
+                  voraussichtliche Zeitpunkt oder Monat. Was geleistet wird, muss aber schon
+                  feststehen (Abschnitt 14.8 Abs. 1 und 4 UStAE). Steht der Zahltag schon fest und
+                  weicht er vom Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“ (§ 14 Abs. 4
+                  Satz 1 Nr. 6 UStG).
+                </p>
+                {#if !ist}<p>
+                    Bei Soll-Versteuerung entsteht die Umsatzsteuer einer Anzahlung in der Regel im
+                    Zeitraum des Zahlungseingangs (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). Die App
+                    rechnet deshalb nur bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte
+                    Anzahlungsrechnungen zeigt sie als offenen Punkt. Ist die Leistung ausgeführt,
+                    trägst du den Tag bei der ausgestellten Anzahlungsrechnung ein. Was bis dahin
+                    nicht bezahlt ist, zählt dann im Zeitraum der Leistung. Das ist eine
+                    Rechenhilfe; ob eine Zahlung eine Anzahlung ist, entscheidest du.
+                  </p>{/if}
+                <p>
+                  Eine Endrechnung, die Anzahlungen mit ihrer Steuer absetzt, schreibt die App
+                  nicht. Stattdessen bietet sich eine Restrechnung an: Sie nennt nur das restliche
+                  Entgelt und die Steuer darauf, nicht die Anzahlungen und deren Steuer. Unter
+                  „Hinweis“ kannst du zusätzlich das Gesamtentgelt ohne Steuer abzüglich der
+                  Anzahlungen ohne Steuer angeben (Abschnitt 14.8 Abs. 11 UStAE). Ob das zu deinem
+                  Fall passt, klärst du am besten mit deiner Steuerberatung.
+                </p>
+              </details>{/if}{/if}
           {#if kind === "invoice"}<label class="wide-setting"
               >Zahlungsreferenz/Verwendungszweck<input
                 data-field="paymentReference"

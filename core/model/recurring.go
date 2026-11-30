@@ -158,6 +158,7 @@ func RecurringTemplate(source InvoiceDraft) InvoiceDraft {
 	d.PaymentReference = ""
 	d.CorrectsInvoiceID, d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate, d.CorrectionReason = "", "", "", ""
 	d.AdvancePayment = false
+	d.SuppliedOn, d.SuppliedRecordedAt = "", ""
 	d.PrepaidAmount, d.SourceTaxes = "", nil
 	d.QuoteID, d.QuoteNumber = "", ""
 	d.RecurringID, d.RecurringName = "", ""

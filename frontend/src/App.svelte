@@ -1526,6 +1526,19 @@
     message = sent ? "Als verschickt markiert" : "Markierung zurückgenommen";
     await run(refreshApplicationLists);
   }
+  async function saveAdvanceSupply(on: string): Promise<boolean> {
+    const id = draft?.id;
+    if (!id || busy) return false;
+    const result = await run(async () => {
+      await API.SetInvoiceSupplied(id, on);
+      return API.OpenInvoice(id);
+    });
+    if (!result) return false;
+    acceptInvoiceView(result);
+    rememberDraft();
+    message = on ? "Tag der Leistung gespeichert" : "Tag der Leistung zurückgenommen";
+    return true;
+  }
   async function saveIssuedPurchasePrices(prices: Record<string, PurchaseAssignment>) {
     const id = draft?.id;
     if (!id || busy) return;
@@ -2251,6 +2264,7 @@
             }}
             markSent={markInvoiceSent}
             savePurchasePrices={saveIssuedPurchasePrices}
+            saveSupply={saveAdvanceSupply}
             deleteIssued={() => (deletingInvoice = true)}
           />
           {#if deletingInvoice && draft.id}<DeleteInvoiceDialog

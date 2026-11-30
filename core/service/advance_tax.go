@@ -13,11 +13,17 @@ import (
 // money, not with the supply (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). The user
 // marks such an invoice; the app never derives it from a date. The remaining
 // invoice stays an ordinary one.
+//
+// Once the supply is made, the tax arises on the whole amount whether paid or
+// not (sentence 1). The user records that day (SuppliedOn): what is still unpaid
+// then counts in its period, and later payments change nothing. A credit note
+// takes the unpaid part back at once and the paid part with the payout.
 
 const (
 	advanceOpenMessage     = "Diese Anzahlungsrechnungen sind laut App noch nicht voll bezahlt. Ihre Umsatzsteuer zählt hier erst mit dem Zahlungseingang. Ist schon Geld gekommen, erfasse die Zahlung."
+	advanceDueMessage      = "Bei diesen Anzahlungsrechnungen ist das genannte Leistungsdatum vorbei, aber nicht alles war bis dahin bezahlt. Ist die Leistung ausgeführt, entsteht die Umsatzsteuer in der Regel auch ohne Zahlung, im Zeitraum der Leistung (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG). Trage dann bei der Rechnung ein, wann die Leistung ausgeführt war."
 	advanceOverpaidMessage = "Auf diese Anzahlungsrechnungen ist mehr eingegangen, als sie ausweisen. Die App rechnet nur den Rechnungsbetrag ein. Was mit dem Rest gilt, klärst du am besten mit deiner Steuerberatung."
-	advanceLateMessage     = "Diese Zahlungen auf Anzahlungsrechnungen wurden nach der Festschreibung erfasst oder aufgehoben. Die Steuer folgt dem Zahlungsdatum, das Ergebnis des festgeschriebenen Zeitraums ändert sich also. Ist die Voranmeldung schon abgegeben, prüfe eine Berichtigung."
+	advanceLateMessage     = "Diese Zahlungen auf Anzahlungsrechnungen oder Angaben unter „Leistung ausgeführt“ wurden nach der Festschreibung erfasst oder zurückgenommen. Die Steuer folgt dem Datum der Zahlung oder der Leistung, das Ergebnis des festgeschriebenen Zeitraums ändert sich also. Ist die Voranmeldung schon abgegeben, prüfe eine Berichtigung."
 )
 
 // advanceDraft reports a document marked as an advance. A credit note counts only
@@ -28,15 +34,15 @@ func advanceDraft(d model.InvoiceDraft) bool {
 
 // advanceDoc is what the walk through the payments needs from an invoice.
 type advanceDoc struct {
-	ID, CorrectsID, IssueDate string
-	Credit                    bool
+	ID, CorrectsID, IssueDate, SuppliedOn string
+	Credit                                bool
 	// Gross is the invoice amount, positive on credit notes too: money paid out
 	// on a credit note is a positive payment.
 	Gross decimal.Decimal
 }
 
 func (v issuedTax) advance() advanceDoc {
-	return advanceDoc{ID: v.ID, CorrectsID: v.CorrectsID, IssueDate: v.IssueDate, Credit: v.Credit, Gross: v.Gross.Abs()}
+	return advanceDoc{ID: v.ID, CorrectsID: v.CorrectsID, IssueDate: v.IssueDate, SuppliedOn: v.SuppliedOn, Credit: v.Credit, Gross: v.Gross.Abs()}
 }
 
 func (doc datevDoc) advance() advanceDoc {
@@ -44,13 +50,15 @@ func (doc datevDoc) advance() advanceDoc {
 	for _, t := range doc.Taxes {
 		gross = gross.Add(t.Basis).Add(t.Amount)
 	}
-	return advanceDoc{ID: doc.ID, CorrectsID: doc.CorrectsID, IssueDate: doc.Date, Credit: doc.Credit, Gross: gross.Abs()}
+	return advanceDoc{ID: doc.ID, CorrectsID: doc.CorrectsID, IssueDate: doc.Date, SuppliedOn: doc.SuppliedOn, Credit: doc.Credit, Gross: gross.Abs()}
 }
 
 // advancePart is what one payment adds to the paid share of an invoice. A
-// returned payment takes its part back in the period of the refund.
+// returned payment takes its part back in the period of the refund. Supplied
+// marks a part that comes from the supply or a credit note instead of a payment.
 type advancePart struct {
 	Payment       store.Payment
+	Supplied      bool
 	Date          string
 	Before, After decimal.Decimal
 	Overpaid      bool
@@ -109,6 +117,91 @@ func advanceParts(doc advanceDoc, payments []store.Payment) []advancePart {
 		}
 	})
 	return parts
+}
+
+// advanceSchedule is when the tax of a marked invoice or credit note arises: with
+// the payments, and from the recorded day of the supply on the whole amount.
+func advanceSchedule(doc advanceDoc, all []advanceDoc, payments []store.Payment) []advancePart {
+	original := doc
+	if doc.Credit {
+		for _, o := range all {
+			if !o.Credit && o.ID == doc.CorrectsID {
+				original = o
+			}
+		}
+	}
+	parts := advanceParts(doc, payments)
+	if original.SuppliedOn == "" || !doc.Gross.IsPositive() {
+		return parts
+	}
+	before := decimal.Zero
+	kept := []advancePart{}
+	for _, part := range parts {
+		if part.Date <= original.SuppliedOn {
+			kept, before = append(kept, part), part.After
+		}
+	}
+	step := func(date string, amount decimal.Decimal) {
+		after := amount.Div(doc.Gross)
+		if !after.Equal(before) {
+			kept = append(kept, advancePart{Supplied: true, Date: date, Before: before, After: after})
+			before = after
+		}
+	}
+	if !doc.Credit {
+		step(original.SuppliedOn, doc.Gross)
+		return kept
+	}
+	credits := []advanceDoc{}
+	dates := []string{original.SuppliedOn}
+	add := func(date string) {
+		if date > original.SuppliedOn {
+			dates = append(dates, date)
+		}
+	}
+	own := map[string]bool{original.ID: true}
+	for _, c := range all {
+		if c.Credit && c.CorrectsID == original.ID {
+			credits, own[c.ID] = append(credits, c), true
+			add(c.IssueDate)
+		}
+	}
+	sort.SliceStable(credits, func(i, j int) bool {
+		if credits[i].IssueDate != credits[j].IssueDate {
+			return credits[i].IssueDate < credits[j].IssueDate
+		}
+		return credits[i].ID < credits[j].ID
+	})
+	for _, p := range payments {
+		if own[p.InvoiceID] {
+			add(p.Date)
+		}
+	}
+	sort.Strings(dates)
+	for _, date := range dates {
+		step(date, creditEffect(doc, original, credits, payments, date))
+	}
+	return kept
+}
+
+// creditEffect is how much of a credit note reduces the tax of a supplied advance
+// by the end of a day: what was paid out on it, and as far as the advance is
+// unpaid the rest as well. Paid money only counts once it has gone back
+// (Abschnitt 17.1 Abs. 2 UStAE).
+func creditEffect(doc, original advanceDoc, credits []advanceDoc, payments []store.Payment, until string) decimal.Decimal {
+	unpaid := original.Gross.Sub(advancePaid(original, payments, until))
+	for _, c := range credits {
+		out := advancePaid(c, payments, until)
+		rest := decimal.Zero
+		if c.IssueDate <= until {
+			rest = decimal.Max(decimal.Zero, decimal.Min(c.Gross.Sub(out), unpaid))
+			unpaid = unpaid.Sub(rest)
+		}
+		if c.ID == doc.ID {
+			return out.Add(rest)
+		}
+	}
+	return decimal.Zero
 }
 
 // overpaidParts lists payments that add nothing because the invoice is already
@@ -174,8 +267,8 @@ type paidAdvance struct {
 }
 
 type issuedAdvanceList struct {
-	Paid                 []paidAdvance
-	Open, Overpaid, Late []FinanceEntry
+	Paid                      []paidAdvance
+	Open, Due, Overpaid, Late []FinanceEntry
 }
 
 // issuedAdvances lists what the marked invoices add to the period in in, for
@@ -195,14 +288,22 @@ func issuedAdvances(in financeInput) issuedAdvanceList {
 		}
 		doc := v.advance()
 		label := invoiceLabel(v.Number, v.Partner)
-		for _, part := range advanceParts(doc, in.Overview.Payments) {
+		for _, part := range advanceSchedule(doc, all, in.Overview.Payments) {
 			if !inPeriod(part.Date, in.From, in.To) {
 				continue
 			}
 			e := FinanceEntry{Kind: "payment", ID: part.Payment.ID, Date: part.Date, Label: "Zahlung zu Anzahlungsrechnung " + label}
+			if part.Supplied {
+				e.Kind, e.ID, e.Label = "invoice", v.ID, "Anzahlungsrechnung "+label+", Leistung ausgeführt"
+				if v.Credit {
+					e.Label = "Gutschrift zu Anzahlungsrechnung " + label
+				}
+			}
 			e.Note = "anteilig " + part.After.Sub(part.Before).Mul(decimal.NewFromInt(100)).Round(1).String() + " %"
 			out.Paid = append(out.Paid, paidAdvance{Invoice: v, Part: part, Entry: e})
-			if part.Overpaid {
+		}
+		for _, part := range advanceParts(doc, in.Overview.Payments) {
+			if part.Overpaid && inPeriod(part.Date, in.From, in.To) {
 				out.Overpaid = append(out.Overpaid, FinanceEntry{Kind: "payment", ID: part.Payment.ID, Date: part.Date, Label: label})
 			}
 		}
@@ -211,7 +312,14 @@ func issuedAdvances(in financeInput) issuedAdvanceList {
 				out.Overpaid = append(out.Overpaid, FinanceEntry{Kind: "payment", ID: part.Payment.ID, Date: part.Date, Label: label})
 			}
 		}
-		if open := advanceOpen(doc, all, in.Overview.Payments); open.IsPositive() && v.IssueDate <= in.To {
+		if v.SuppliedOn != "" {
+			if inPeriod(v.SuppliedOn, in.From, in.To) && recordedAfterLock(v.SuppliedOn, v.SuppliedRecordedAt, in.Locks) {
+				out.Late = append(out.Late, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.SuppliedOn, Label: label})
+			}
+		} else if advanceDue(v, all, in) {
+			// Asks for more than the open payment, so it stands in for that hint.
+			out.Due = append(out.Due, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.Planned, Label: label, Note: "Leistungsdatum " + germanDate(v.Planned)})
+		} else if open := advanceOpen(doc, all, in.Overview.Payments); open.IsPositive() && v.IssueDate <= in.To {
 			out.Open = append(out.Open, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.IssueDate, Label: label, Note: advanceOpenNote(open)})
 		}
 		for _, p := range in.Overview.Payments {
@@ -221,6 +329,48 @@ func issuedAdvances(in financeInput) issuedAdvanceList {
 		}
 	}
 	return out
+}
+
+// advanceDue reports an advance whose named day of supply has passed although
+// not all of it was paid by then, so its tax may be due without a payment. It is
+// asked in the period of that day, while money is open, and where it came late.
+func advanceDue(v issuedTax, all []advanceDoc, in financeInput) bool {
+	if v.Credit || v.SuppliedOn != "" || v.Planned == "" || v.Planned > in.To {
+		return false
+	}
+	doc, counts := v.advance(), false
+	for _, t := range v.Rates {
+		counts = counts || !v.documentDated(t)
+	}
+	unpaid := doc.Gross.Sub(advancePaid(doc, in.Overview.Payments, v.Planned))
+	for _, c := range all {
+		if c.Credit && c.CorrectsID == doc.ID && c.IssueDate <= v.Planned {
+			unpaid = unpaid.Sub(c.Gross)
+		}
+	}
+	if !counts || !unpaid.IsPositive() {
+		return false
+	}
+	if inPeriod(v.Planned, in.From, in.To) || advanceOpen(doc, all, in.Overview.Payments).IsPositive() {
+		return true
+	}
+	for _, part := range advanceParts(doc, in.Overview.Payments) {
+		if part.Date > v.Planned && inPeriod(part.Date, in.From, in.To) {
+			return true
+		}
+	}
+	return false
+}
+
+// recordedAfterLock reports an entry made after the period of its day was closed
+// by hand.
+func recordedAfterLock(date, at string, locks []store.PeriodLock) bool {
+	for _, l := range locks {
+		if date <= l.To && (l.From == "" || date >= l.From) && at > l.At {
+			return true
+		}
+	}
+	return false
 }
 
 // changedAfterLock reports a payment recorded or revoked after the period of its

@@ -235,7 +235,7 @@ func TestPaymentMethodSurvivesBackupAndRestore(t *testing.T) {
 	if err != nil || !strings.Contains(plain, `"version": 10`) {
 		t.Fatal("version raised without payment methods", err)
 	}
-	if err = c.RestoreBackup(strings.Replace(backup, `"version": 12`, `"version": 16`, 1)); err == nil {
+	if err = c.RestoreBackup(strings.Replace(backup, `"version": 12`, `"version": 17`, 1)); err == nil {
 		t.Fatal("restored a backup of a newer format")
 	}
 }

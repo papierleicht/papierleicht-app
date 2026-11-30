@@ -834,6 +834,15 @@ export function SetBookingTreatment(id: string, kind: string, note: string): $Ca
     return $Call.ByID(2043095467, id, kind, note);
 }
 
+/**
+ * SetInvoiceSupplied records the day the supply of an issued advance invoice was
+ * made ("YYYY-MM-DD"), or takes it back with an empty day. Under
+ * Soll-Versteuerung the tax of what is still unpaid then arises in its period.
+ */
+export function SetInvoiceSupplied(id: string, on: string): $CancellablePromise<void> {
+    return $Call.ByID(312187503, id, on);
+}
+
 export function SetPaid(id: string, paid: boolean): $CancellablePromise<void> {
     return $Call.ByID(421249764, id, paid);
 }
