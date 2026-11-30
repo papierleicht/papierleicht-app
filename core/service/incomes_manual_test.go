@@ -332,3 +332,28 @@ func TestHomeOfficeDaysReachTheEURAndTheDatevChecklist(t *testing.T) {
 		t.Fatalf("removed: %+v", view.EUR.Expenses)
 	}
 }
+
+// The flat rate is no payment, so the DATEV export names it for the stack that
+// holds 31 December instead of booking it.
+func TestHomeOfficeFlatRateIsNamedInTheDatevChecklist(t *testing.T) {
+	in := datevCases("SKR03")
+	in.HomeOfficeDays = map[string]int{"2026": 90, "2025": 20}
+	p := buildDatevExport(in).Preview
+	if issue := datevIssue(p, "home_office_flat"); issue != nil {
+		t.Fatalf("a stack to March does not hold 31 December: %+v", issue)
+	}
+	in.To = "2026-12-31"
+	issue := datevIssue(buildDatevExport(in).Preview, "home_office_flat")
+	if issue == nil || issue.Severity != severityReview || !strings.Contains(issue.Message, "540,00") && !strings.Contains(issue.Message, "540.00") || !strings.Contains(issue.Message, "4287") {
+		t.Fatalf("2026: %+v", issue)
+	}
+	in.From, in.To = "2025-01-01", "2025-12-31"
+	if issue = datevIssue(buildDatevExport(in).Preview, "home_office_flat"); issue == nil || !strings.Contains(issue.Message, "4287") {
+		t.Fatalf("2025 uses the new accounts: %+v", issue)
+	}
+	in.HomeOfficeDays = map[string]int{"2024": 10}
+	in.From, in.To = "2024-01-01", "2024-12-31"
+	if issue = datevIssue(buildDatevExport(in).Preview, "home_office_flat"); issue == nil || !strings.Contains(issue.Message, "4288") {
+		t.Fatalf("2024 uses the old accounts: %+v", issue)
+	}
+}

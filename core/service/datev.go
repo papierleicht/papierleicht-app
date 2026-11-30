@@ -139,6 +139,9 @@ type datevInput struct {
 	Issued   []datevDoc
 	Received []datevDoc
 	Expenses []store.Expense
+	// HomeOfficeDays are the days worked at home by year; the flat rate is no
+	// payment, so the export only names it.
+	HomeOfficeDays map[string]int
 	// Incomes are bank receipts without an invoice of this app.
 	Incomes []store.Income
 	// ReceivedCategories holds the expense category chosen on a received invoice.
@@ -274,6 +277,9 @@ func (s *InvoiceService) loadDatevInput(from, to string) (datevInput, error) {
 		return in, err
 	}
 	in.SmallBusiness = company.SmallBusiness
+	if in.HomeOfficeDays, err = s.store.HomeOfficeDays(); err != nil {
+		return in, err
+	}
 	finance, err := s.store.FinanceSettings()
 	if err != nil {
 		return in, err
@@ -545,6 +551,20 @@ func buildDatevExport(in datevInput) datevBuild {
 		p.FiscalYearStart = fyStart.Format(time.DateOnly)
 		if !to.Before(fyStart.AddDate(1, 0, 0)) {
 			issue("period", severityBlocking, fmt.Sprintf("Ein Buchungsstapel darf nur ein Wirtschaftsjahr umfassen (ab %s). Teile den Zeitraum auf.", fyStart.Format("02.01.2006")), FinanceEntry{})
+		}
+	}
+	// The daily flat rate for working at home is no payment and has no
+	// document. Its year belongs to the stack that holds 31 December.
+	if e1 == nil && e2 == nil {
+		for year := from.Year(); year <= to.Year(); year++ {
+			flat, ok := taxforms.HomeOfficeFlat(year, in.HomeOfficeDays[strconv.Itoa(year)])
+			if end := time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC); ok && !end.Before(from) && !end.After(to) {
+				account := "SKR 03 4287 und SKR 04 6347"
+				if year < 2025 {
+					account = "SKR 03 4288 und SKR 04 6348"
+				}
+				issue("home_office_flat", severityReview, fmt.Sprintf("Die Homeoffice-Tagespauschale %d (%s, %s €) steht nicht im Export, weil sie keine Zahlung ist. Deine Kanzlei bucht sie auf %s.", year, strings.TrimPrefix(flat.Entry.Label, "Homeoffice-Tagespauschale: "), flat.Amount.StringFixed(2), account), FinanceEntry{})
+			}
 		}
 	}
 	chart := strings.TrimPrefix(set.Chart, "SKR")
@@ -1198,7 +1218,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.Issues = []DatevIssue{}
 	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
-		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid"} {
+		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "home_office_flat"} {
 		if v := issues[code]; v != nil {
 			p.Issues = append(p.Issues, *v)
 		}
