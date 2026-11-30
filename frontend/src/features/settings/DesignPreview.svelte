@@ -3,7 +3,7 @@
   import { DesignExample } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { previewFonts } from "../invoices/InvoiceHTML.svelte";
-  import { paginateInvoice, prepareInvoice } from "../../lib/htmlInvoice";
+  import { fitInvoice, paginateInvoice, prepareInvoice } from "../../lib/htmlInvoice";
   import { forwardSideButtons } from "../../lib/mouseBack";
   import { serviceErrorMessage } from "../../lib/errors";
   let { company, own }: { company: Company; own: boolean } = $props();
@@ -54,14 +54,12 @@
     }
   }
   function fit() {
-    for (const frame of frames) {
+    frames.forEach((frame, index) => {
       const doc = frame?.contentDocument;
-      if (!doc) continue;
-      const zoom = Math.min(1, frame.clientWidth / ((210 * 96) / 25.4));
-      doc.documentElement.style.zoom = String(zoom);
-    }
-    const doc = frames[front]?.contentDocument;
-    if (doc) height = Math.ceil(doc.body.getBoundingClientRect().height);
+      if (!doc?.body) return;
+      const fitted = fitInvoice(doc, frame.clientWidth);
+      if (index === front) height = fitted;
+    });
   }
   onMount(() => {
     let scheduled = 0;

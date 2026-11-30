@@ -106,7 +106,9 @@
               name="{group}-layout"
               checked={(company.design.layout ?? "") === layout.id}
               onchange={() => (company.design.layout = layout.id)}
-              data-field={layout.id ? undefined : "company.design"}
+              data-field={(company.design.layout ?? "") === layout.id
+                ? "company.design"
+                : undefined}
             />
             <span><strong>{layout.label}</strong><small>{layout.hint}</small></span>
           </label>

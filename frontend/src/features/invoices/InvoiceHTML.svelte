@@ -16,7 +16,12 @@
   import { onMount, onDestroy } from "svelte";
   import { InvoiceDocumentHTML } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
-  import { prepareInvoice, paginateInvoice, enableInvoiceEditing } from "../../lib/htmlInvoice";
+  import {
+    prepareInvoice,
+    paginateInvoice,
+    fitInvoice,
+    enableInvoiceEditing,
+  } from "../../lib/htmlInvoice";
   let {
     draft,
     company,
@@ -63,9 +68,7 @@
   function fit() {
     const doc = frame?.contentDocument;
     if (!doc || !rendered) return;
-    const zoom = Math.min(1, frame.clientWidth / ((210 * 96) / 25.4));
-    doc.documentElement.style.zoom = String(zoom);
-    height = Math.ceil(doc.body.getBoundingClientRect().height);
+    height = fitInvoice(doc, frame.clientWidth);
   }
   onMount(() => {
     let width = -1;

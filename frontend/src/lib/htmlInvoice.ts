@@ -1,8 +1,8 @@
 /** Browser adaptation of the shared PDF stylesheet. Paper dimensions remain
- * fixed while the browser's zoom adjusts the native text to the available space. */
+ * fixed; fitInvoice scales the finished pages to the available space. */
 export const paperCSS = `
 html { background: transparent; width:210mm; }
-body { margin:0; font-family:'sans'; background:transparent; }
+body { margin:0; font-family:'sans'; background:transparent; transform-origin:0 0; }
 * { box-sizing:border-box; }
 /* htmlbag hyphenates by default; long names need that here too. */
 .letterhead,.recipient { hyphens:auto; overflow-wrap:anywhere; }
@@ -204,9 +204,18 @@ function alignToPDF(body: HTMLElement) {
   paragraphs.forEach((paragraph, index) => move(paragraph, offsets[index]));
 }
 
+/** Scales the finished pages to the width of their frame and returns the height
+ * they then take. Unlike CSS zoom, a transform leaves the layout alone: WebKit
+ * sets no zoomed text below 9px, so small print would grow and wrap. */
+export function fitInvoice(doc: Document, width: number): number {
+  const scale = Math.min(1, width / ((210 * 96) / 25.4));
+  doc.body.style.transform = scale < 1 ? `scale(${scale})` : "";
+  return Math.ceil(doc.body.getBoundingClientRect().height);
+}
+
 export function prepareInvoice(doc: Document, html: string, fonts: string) {
   const source = new DOMParser().parseFromString(html, "text/html");
-  doc.documentElement.style.zoom = "1";
+  doc.body.style.transform = "";
   // The isolated invoice document uses the same fixed paper palette.
   const palette = getComputedStyle(document.documentElement);
   for (const token of ["--brand-sage", "--paper-muted"]) {
