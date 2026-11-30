@@ -562,8 +562,7 @@
         <Notice tone="warning">
           <p>
             {#if smallBusiness}Im Profil bist du Kleinunternehmer (§ 19 UStG). Diese Umsatzsteuer
-              schuldest du in der Regel trotzdem (§ 14c UStG). In die Voranmeldung rechnet die App
-              sie erst ein, wenn du deinen Status in den Unternehmensdaten änderst.{:else}Diese {quote
+              schuldest du in der Regel trotzdem (§ 14c UStG).{:else}Diese {quote
                 ? "Angebotspositionen"
                 : "Rechnungspositionen"}
               weisen jetzt Umsatzsteuer aus.{/if} Die Nettopreise bleiben gleich.
