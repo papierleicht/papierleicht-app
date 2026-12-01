@@ -1,4 +1,5 @@
 <script lang="ts">
+  import IssuedInvoicePDF from "./IssuedInvoicePDF.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
   import InvoiceFieldsDialog from "./InvoiceFieldsDialog.svelte";
   import InvoiceNumberDialog from "./InvoiceNumberDialog.svelte";
@@ -159,18 +160,25 @@
         .map(linkText)
         .join(", ")}
     </p>{/if}
-  <InvoiceHTML
-    draft={canEdit === (draft.status === "draft")
-      ? draft
-      : { ...draft, status: canEdit ? "draft" : "issued" }}
-    {company}
-    {disabled}
-    pending={previewPending}
-    onedit={edit}
-    {load}
-    {renderKey}
-    numberEditable={kind === "invoice"}
-  />
+  {#snippet html()}
+    <InvoiceHTML
+      draft={canEdit === (draft.status === "draft")
+        ? draft
+        : { ...draft, status: canEdit ? "draft" : "issued" }}
+      {company}
+      {disabled}
+      pending={previewPending}
+      onedit={edit}
+      {load}
+      {renderKey}
+      numberEditable={kind === "invoice"}
+    />
+  {/snippet}
+  {#if kind === "invoice" && draft.id && !canEdit && draft.status !== "draft"}
+    <IssuedInvoicePDF id={draft.id} fallback={html} />
+  {:else}
+    {@render html()}
+  {/if}
 </div>
 {#if editing === "number"}<InvoiceNumberDialog
     {draft}

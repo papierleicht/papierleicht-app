@@ -2,6 +2,7 @@ package service
 
 import (
 	"database/sql"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -34,6 +35,13 @@ func (s *InvoiceService) invoicePDF(id string) ([]byte, error) {
 		return nil, err
 	}
 	return s.store.CacheArtifact(id, "facturx-pdf", data)
+}
+
+// IssuedInvoicePDF is the PDF of an issued invoice, base64. The app shows it as
+// it was issued, whatever designs came since.
+func (s *InvoiceService) IssuedInvoicePDF(id string) (string, error) {
+	data, err := s.invoicePDF(id)
+	return base64.StdEncoding.EncodeToString(data), err
 }
 
 func (s *InvoiceService) renderInvoicePDF(xml []byte, draft model.InvoiceDraft) ([]byte, error) {

@@ -431,6 +431,14 @@ export function IssueInvoice(d: model$0.InvoiceDraft): $CancellablePromise<model
 }
 
 /**
+ * IssuedInvoicePDF is the PDF of an issued invoice, base64. The app shows it as
+ * it was issued, whatever designs came since.
+ */
+export function IssuedInvoicePDF(id: string): $CancellablePromise<string> {
+    return $Call.ByID(3213323872, id);
+}
+
+/**
  * Journal lists everything that moved money in the period, newest first:
  * payments, receipts, incomes and bank bookings without any of them. A bank
  * booking stands once, also when it paid several invoices. What is not paid
