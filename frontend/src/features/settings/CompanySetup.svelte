@@ -10,6 +10,7 @@
   import CheckIcon from "@lucide/svelte/icons/check";
   import DesignSettings from "./DesignSettings.svelte";
   import MailSetup from "./MailSetup.svelte";
+  import SetupFromInvoice from "./SetupFromInvoice.svelte";
   import SetupPlusOffer from "./SetupPlusOffer.svelte";
   import SetupPayment from "./SetupPayment.svelte";
   import SetupMailPreview from "./SetupMailPreview.svelte";
@@ -32,6 +33,7 @@
     type SetupTaxProfile,
   } from "../../lib/onboarding";
   import { designSummary } from "../../lib/design";
+  import { takenLines, type TakenInvoice } from "../../lib/setupInvoice";
   import { setupPaymentGuidance } from "../../lib/setupGuidance";
   import {
     setupPlanSummary,
@@ -58,6 +60,8 @@
       migration: string;
       taxProfile: SetupTaxProfile;
       statistics: { improvement: boolean };
+      /** An invoice written before, to archive and continue from. */
+      invoice: TakenInvoice | null;
     }) => void;
     onrestore: () => void;
   } = $props();
@@ -103,6 +107,7 @@
   // svelte-ignore state_referenced_locally
   let addressExtra = $state(Boolean(company.address.additional));
   let taxConfirmed = $state(false);
+  let taken = $state<TakenInvoice | null>(null);
   // How the business files its taxes; the same answers as the tax profile.
   // "unknown" is an answer, "" is none yet.
   let taxProfile = $state<SetupTaxProfile>({
@@ -251,6 +256,7 @@
       migration: moves ? moving : "",
       taxProfile: setupTaxAnswers(taxProfile, company),
       statistics: { ...statistics },
+      invoice: taken,
     });
   }
   /** Opens a part of the progress: back at any time, forward as far as reached. */
@@ -384,6 +390,9 @@
             : "Noch nicht eingerichtet",
       ],
     },
+    ...(taken
+      ? [{ step: "company" as const, label: "Deine Rechnung", lines: takenLines(taken) }]
+      : []),
     {
       step: "start",
       label: "Mitgebracht",
@@ -446,6 +455,14 @@
           So stehst du als Absender auf deinen Rechnungen. Leg dir am besten deine Steuernummer und
           deine IBAN bereit. Was du nicht zur Hand hast, trägst du später nach.
         </p>
+        <SetupFromInvoice
+          {company}
+          bind:taken
+          ontaken={(invoice) => {
+            if (invoice.taxStatus) taxConfirmed = true;
+            addressExtra = Boolean(company.address.additional);
+          }}
+        />
         <div class="form-grid cols-2">
           <label class="full-width">
             Name oder Firma<input

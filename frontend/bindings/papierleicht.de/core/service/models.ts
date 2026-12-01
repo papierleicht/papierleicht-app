@@ -1062,6 +1062,35 @@ export interface Reconciliation {
 }
 
 /**
+ * SetupInvoice is what an e-invoice the business wrote before says about it.
+ * The setup offers it; nothing is saved.
+ */
+export interface SetupInvoice {
+    "number": string;
+    "issueDate": string;
+    "company": model$0.Company;
+    "customer": model$0.Customer;
+
+    /**
+     * TaxStatus is "standard" or "small-business" when the invoice says so.
+     */
+    "taxStatus": string;
+
+    /**
+     * Next continues the number of the invoice, "" if it cannot be counted on.
+     */
+    "next": string;
+}
+
+/**
+ * SetupInvoiceChoice says what to take over besides the company.
+ */
+export interface SetupInvoiceChoice {
+    "customer": boolean;
+    "number": boolean;
+}
+
+/**
  * SmallBusinessStatus compares the turnover of a small business with the
  * limits of § 19 Abs. 1 UStG: at most 25,000 € in the previous year and
  * 100,000 € in the current one, 25,000 € in the year of founding. Turnover

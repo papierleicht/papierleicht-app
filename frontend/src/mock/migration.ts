@@ -219,6 +219,12 @@ export const migrationHandlers = {
   "MigrationService.ImportFiles": () => {
     throw desktopOnly("der Umzug");
   },
+  "MigrationService.PreviewSetupInvoice": () => {
+    throw desktopOnly("die Übernahme aus einer Rechnung");
+  },
+  "MigrationService.TakeSetupInvoice": () => {
+    throw desktopOnly("die Übernahme aus einer Rechnung");
+  },
   "MigrationService.PreviewList": () => {
     throw desktopOnly("der Umzug");
   },

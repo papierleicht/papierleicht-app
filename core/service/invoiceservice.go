@@ -508,27 +508,8 @@ func (s *InvoiceService) OpenInvoice(id string) (model.InvoiceView, error) {
 		return view, fmt.Errorf("Die gespeicherte Rechnungsdatei konnte nicht gelesen werden: %w", err)
 	}
 	// Issued documents must retain their original issuer as well as their buyer.
-	p := inv.Seller
-	c := model.Company{Name: p.Name, VATID: p.VATaxRegistration, TaxNumber: p.FCTaxRegistration,
-		Endpoint: p.URIUniversalCommunication, EndpointScheme: p.URIUniversalCommunicationScheme,
-		SmallBusiness: d.TaxTreatment == "small-business", ExemptionReason: d.TaxExemptionReason}
-	if a := p.PostalAddress; a != nil {
-		c.Address = model.Address{Street: a.Line1, Additional: a.Line2, Postcode: a.PostcodeCode, City: a.City, Country: a.CountryID}
-	}
-	if len(p.DefinedTradeContact) > 0 {
-		contact := p.DefinedTradeContact[0]
-		c.ContactName, c.Email, c.Phone = contact.PersonName, contact.EMail, contact.PhoneNumber
-	}
-	if len(inv.PaymentMeans) > 0 {
-		payment := inv.PaymentMeans[0]
-		c.IBAN, c.BIC, c.BankName = payment.PayeePartyCreditorFinancialAccountIBAN, payment.PayeeSpecifiedCreditorFinancialInstitutionBIC, payment.PayeePartyCreditorFinancialAccountName
-		c.PaymentMeansCode = strconv.Itoa(payment.TypeCode)
-		for _, payment := range inv.PaymentMeans[1:] {
-			if payment.PayeePartyCreditorFinancialAccountIBAN != "" {
-				c.AdditionalAccounts = append(c.AdditionalAccounts, model.BankAccount{IBAN: payment.PayeePartyCreditorFinancialAccountIBAN, BIC: payment.PayeeSpecifiedCreditorFinancialInstitutionBIC, Name: payment.PayeePartyCreditorFinancialAccountName})
-			}
-		}
-	}
+	c := issuerOf(inv)
+	c.SmallBusiness, c.ExemptionReason = d.TaxTreatment == "small-business", d.TaxExemptionReason
 	view.Company = c
 	if d.Profile == "facturx-basic" && d.IssuerSnapshot != nil {
 		// All invoice amounts/identifiers still come from the immutable XML.
@@ -552,6 +533,41 @@ func (s *InvoiceService) OpenInvoice(id string) (model.InvoiceView, error) {
 	view.XML = string(artifact)
 	view.Validation = s.validator.Validate(artifact)
 	return view, nil
+}
+
+// issuerOf reads the issuer of an invoice from its data.
+func issuerOf(inv *einvoice.Invoice) model.Company {
+	p := inv.Seller
+	c := model.Company{Name: p.Name, VATID: p.VATaxRegistration, TaxNumber: p.FCTaxRegistration,
+		Endpoint: p.URIUniversalCommunication, EndpointScheme: p.URIUniversalCommunicationScheme,
+		Address: addressOf(p.PostalAddress)}
+	c.ContactName, c.Email, c.Phone = contactOf(p)
+	if len(inv.PaymentMeans) > 0 {
+		payment := inv.PaymentMeans[0]
+		c.IBAN, c.BIC, c.BankName = payment.PayeePartyCreditorFinancialAccountIBAN, payment.PayeeSpecifiedCreditorFinancialInstitutionBIC, payment.PayeePartyCreditorFinancialAccountName
+		c.PaymentMeansCode = strconv.Itoa(payment.TypeCode)
+		for _, payment := range inv.PaymentMeans[1:] {
+			if payment.PayeePartyCreditorFinancialAccountIBAN != "" {
+				c.AdditionalAccounts = append(c.AdditionalAccounts, model.BankAccount{IBAN: payment.PayeePartyCreditorFinancialAccountIBAN, BIC: payment.PayeeSpecifiedCreditorFinancialInstitutionBIC, Name: payment.PayeePartyCreditorFinancialAccountName})
+			}
+		}
+	}
+	return c
+}
+
+func addressOf(a *einvoice.PostalAddress) model.Address {
+	if a == nil {
+		return model.Address{}
+	}
+	return model.Address{Street: a.Line1, Additional: a.Line2, Postcode: a.PostcodeCode, City: a.City, Country: a.CountryID}
+}
+
+func contactOf(p einvoice.Party) (name, email, phone string) {
+	if len(p.DefinedTradeContact) == 0 {
+		return "", "", ""
+	}
+	contact := p.DefinedTradeContact[0]
+	return contact.PersonName, contact.EMail, contact.PhoneNumber
 }
 
 // ListInvoices supports native tests and internal workflows. The frontend uses

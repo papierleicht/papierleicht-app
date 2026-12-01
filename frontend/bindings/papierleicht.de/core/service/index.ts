@@ -74,6 +74,8 @@ export type {
     PaymentSuggestion,
     PurchaseDocument,
     Reconciliation,
+    SetupInvoice,
+    SetupInvoiceChoice,
     SmallBusinessStatus,
     TaxDeadline,
     TaxOverview,

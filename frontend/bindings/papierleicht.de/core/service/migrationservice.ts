@@ -128,6 +128,13 @@ export function PreviewList(list: string, path: string, mapping: { [_ in string]
 }
 
 /**
+ * PreviewSetupInvoice reads an e-invoice of the business without saving.
+ */
+export function PreviewSetupInvoice(path: string): $CancellablePromise<$models.SetupInvoice> {
+    return $Call.ByID(3807949391, path);
+}
+
+/**
  * SaveArchiveFile writes an archived file to the chosen path.
  */
 export function SaveArchiveFile(documentID: string, sum: string, path: string): $CancellablePromise<void> {
@@ -147,4 +154,12 @@ export function SaveArchiveFiles(documentID: string, dir: string): $CancellableP
  */
 export function SetArchiveSide(ids: string[] | null, side: string): $CancellablePromise<void> {
     return $Call.ByID(2863482356, ids, side);
+}
+
+/**
+ * TakeSetupInvoice archives the invoice and takes over the customer and the
+ * number after the company is set up. It returns what the next invoice gets.
+ */
+export function TakeSetupInvoice(path: string, choice: $models.SetupInvoiceChoice): $CancellablePromise<$models.SetupInvoice> {
+    return $Call.ByID(2484856710, path, choice);
 }
