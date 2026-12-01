@@ -39,9 +39,10 @@
   onMount(() => {
     dialog.showModal();
     // Without a field, focus starts on the first harmless answer (e.g. "Abbrechen"),
-    // not on the close icon.
+    // not on the close icon. data-first names another field than the first one.
     (
-      dialog.querySelector<HTMLElement>("[data-first], input:not([type=file]), select, textarea") ??
+      dialog.querySelector<HTMLElement>("[data-first]") ??
+      dialog.querySelector<HTMLElement>("input:not([type=file]), select, textarea") ??
       dialog.querySelector<HTMLElement>("footer button:not(.danger-text)")
     )?.focus();
     const revealInvalid = (event: Event) => {
