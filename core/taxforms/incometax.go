@@ -112,6 +112,9 @@ type IncomeTaxInput struct {
 	// ChurchRate is the Kirchensteuer in percent of the Einkommensteuer: 8
 	// in Bayern and Baden-Württemberg, 9 elsewhere, zero without.
 	ChurchRate decimal.Decimal
+	// Trade is the Gewerbesteuer on the profit of a trade; it lowers the
+	// Einkommensteuer (§ 35 EStG). Zero for a freelance business.
+	Trade TradeTaxEstimate
 }
 
 // IncomeTaxEstimate is what the profit adds to the taxes on income.
@@ -121,6 +124,9 @@ type IncomeTaxEstimate struct {
 	// IncomeTax, Solidarity and Church are the shares caused by the profit:
 	// the tax with it less the tax without it.
 	IncomeTax, Solidarity, Church decimal.Decimal
+	// TradeCredit is the Gewerbesteuer taken off the Einkommensteuer
+	// (§ 35 EStG); IncomeTax and Solidarity are already lower by it.
+	TradeCredit decimal.Decimal
 }
 
 // Total is what to set aside.
@@ -132,6 +138,11 @@ func (e IncomeTaxEstimate) Total() decimal.Decimal {
 // Einkommensteuer and its surcharges: the tax on everything less the tax on
 // the other income alone, which the person owes anyway and has usually paid
 // already, as wage tax for instance. A loss adds nothing.
+//
+// The Gewerbesteuer of a trade lowers the Einkommensteuer by four times the
+// Steuermessbetrag, at most by the Gewerbesteuer itself and by the share of
+// the tax that falls on the profit (§ 35 Abs. 1 EStG). The Solidaritätszuschlag
+// follows the lowered tax, the Kirchensteuer does not (§ 51a Abs. 2 Satz 3 EStG).
 func EstimateIncomeTax(in IncomeTaxInput) IncomeTaxEstimate {
 	taxable := func(income decimal.Decimal) decimal.Decimal {
 		return decimal.Max(income.Sub(in.Deductions), decimal.Zero).Floor()
@@ -142,8 +153,14 @@ func EstimateIncomeTax(in IncomeTaxInput) IncomeTaxEstimate {
 		return e
 	}
 	taxWith, taxWithout := IncomeTax(in.Year, with, in.Joint), IncomeTax(in.Year, without, in.Joint)
-	e.IncomeTax = taxWith.Sub(taxWithout)
-	e.Solidarity = SolidaritySurcharge(in.Year, taxWith, in.Joint).Sub(SolidaritySurcharge(in.Year, taxWithout, in.Joint))
-	e.Church = e.IncomeTax.Mul(in.ChurchRate).Div(decimal.NewFromInt(100)).Truncate(2)
+	onProfit := taxWith.Sub(taxWithout)
+	if in.Trade.Measure.IsPositive() && in.Profit.IsPositive() {
+		// Ermäßigungshöchstbetrag: the trade's share of all positive income.
+		limit := taxWith.Mul(in.Profit).Div(in.Profit.Add(decimal.Max(in.OtherIncome, decimal.Zero)))
+		e.TradeCredit = decimal.Min(in.Trade.Measure.Mul(decimal.NewFromInt(4)), in.Trade.Tax, limit, onProfit).Truncate(2)
+	}
+	e.IncomeTax = onProfit.Sub(e.TradeCredit)
+	e.Solidarity = decimal.Max(SolidaritySurcharge(in.Year, taxWith.Sub(e.TradeCredit), in.Joint).Sub(SolidaritySurcharge(in.Year, taxWithout, in.Joint)), decimal.Zero)
+	e.Church = onProfit.Mul(in.ChurchRate).Div(decimal.NewFromInt(100)).Truncate(2)
 	return e
 }

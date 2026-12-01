@@ -11,7 +11,7 @@ import (
 // TaxSummary is the tax page's view of one year by kind of tax: what went to
 // the tax office or the municipality, what is still open or set aside, and
 // the next prepayment dates. All of it comes from the user's own records and
-// settings; the app does not compute Einkommen- or Gewerbesteuer.
+// settings; what is set aside for Einkommen- and Gewerbesteuer is an estimate.
 type TaxSummary struct {
 	// Paid figures add up bank bookings classified as such, by booking date;
 	// refunds reduce them.
@@ -22,6 +22,9 @@ type TaxSummary struct {
 	// what is set aside for the Einkommensteuer of the year.
 	VATOpen          FinanceFigure `json:"vatOpen"`
 	IncomeTaxReserve FinanceFigure `json:"incomeTaxReserve"`
+	// TradeTaxReserve is what is set aside for the Gewerbesteuer of the
+	// year; not available without a trade or its Hebesatz.
+	TradeTaxReserve FinanceFigure `json:"tradeTaxReserve"`
 	// Reserve is the year in the reserve; nil for a year so far back that it
 	// counts as settled.
 	Reserve *TaxYearReserve `json:"reserve,omitempty"`
@@ -84,16 +87,21 @@ func taxSummary(in financeInput, year int, profit string) TaxSummary {
 	report := buildFinanceReport(in)
 	reserve := taxReserve(in)
 	_, incomeTaxPaid := taxPaidFor(in, "tax", year)
+	_, tradeTaxPaid := taxPaidFor(in, "tradetax", year)
 	s := TaxSummary{
 		VATPaid:          paidAs(in, "vat", "Umsatzsteuer gezahlt", "Bankumsätze, die du als „Umsatzsteuer an oder vom Finanzamt“ eingeordnet hast, nach Buchungsdatum. Erstattungen sind abgezogen."),
 		IncomeTaxPaid:    figure("Einkommensteuer gezahlt", areaLiquidity, fmt.Sprintf("Bankumsätze, die du als „Private Steuer“ eingeordnet hast und die für %d sind: Vorauszahlungen und Nachzahlungen, Erstattungen abgezogen. Für welches Jahr eine Zahlung ist, legst du beim Einordnen fest.", year), incomeTaxPaid),
-		TradeTaxPaid:     paidAs(in, "tradetax", "Gewerbesteuer gezahlt", "Bankumsätze, die du als „Gewerbesteuer“ eingeordnet hast, nach Buchungsdatum. Erstattungen sind abgezogen."),
+		TradeTaxPaid:     figure("Gewerbesteuer gezahlt", areaLiquidity, fmt.Sprintf("Bankumsätze, die du als „Gewerbesteuer“ eingeordnet hast und die für %d sind. Erstattungen sind abgezogen. Für welches Jahr eine Zahlung ist, legst du beim Einordnen fest.", year), tradeTaxPaid),
+		TradeTaxReserve:  FinanceFigure{Label: fmt.Sprintf("Rücklage Gewerbesteuer %d", year), Area: areaLiquidity, Amount: "0.00", Entries: []FinanceEntry{}},
 		VATOpen:          report.VATReserve,
 		IncomeTaxReserve: reserve.IncomeTax,
 		Years:            reserve.Years,
 		Profit:           profit,
 		IncomeTaxNext:    nextDate(incomeTaxDates, in.Today),
 		TradeTaxNext:     nextDate(tradeTaxDates, in.Today),
+	}
+	if f, ok := reserve.tradeByYear[year]; ok {
+		s.TradeTaxReserve = f
 	}
 	if f, ok := reserve.byYear[year]; ok {
 		s.IncomeTaxReserve = f

@@ -61,6 +61,8 @@
   let otherIncome = $state(untrack(() => german(warm?.settings.otherIncome)));
   let taxDeductions = $state(untrack(() => german(warm?.settings.taxDeductions)));
   let churchTax = $state(warm?.settings.churchTax ?? "");
+  // The Hebesatz of the municipality, asked only of a trade.
+  let tradeTaxRate = $state(untrack(() => german(warm?.settings.tradeTaxRate)));
   function showReserve(s: FinanceSettings) {
     reservePercent = s.reservePercent;
     reserveMode = reserveBy(s);
@@ -68,6 +70,7 @@
     otherIncome = german(s.otherIncome);
     taxDeductions = german(s.taxDeductions);
     churchTax = s.churchTax ?? "";
+    tradeTaxRate = german(s.tradeTaxRate);
   }
   // The year view keeps its own year; a click on a month shows it in the period above.
   let chartYear = $state(now.getFullYear());
@@ -124,7 +127,13 @@
         : settings.reserveMode
           ? "Rücklage nach Einkommensteuertarif"
           : "Rücklage nach Einkommensteuertarif, ohne deine Angaben";
-    return `${accounts} · ${reserve}`;
+    const tradeTax =
+      settings.activity !== "trade"
+        ? ""
+        : settings.tradeTaxRate
+          ? ` · Gewerbesteuer mit Hebesatz ${german(settings.tradeTaxRate)} %`
+          : " · Gewerbesteuer ohne Hebesatz";
+    return `${accounts} · ${reserve}${tradeTax}`;
   });
 
   async function loadCurrent() {
@@ -219,6 +228,7 @@
         otherIncome,
         taxDeductions,
         churchTax,
+        tradeTaxRate,
         ...patch,
       });
       notice = message;
@@ -468,6 +478,24 @@
               Ein Jahr bleibt in der Rücklage, bis du unter „Steuern“ seine Steuer als bezahlt markierst.
             </p>
           </fieldset>
+          {#if settings?.activity === "trade"}
+            <fieldset>
+              <legend>Rücklage für die Gewerbesteuer</legend>
+              <label class="percent">
+                Hebesatz deiner Gemeinde in %<input
+                  bind:value={tradeTaxRate}
+                  inputmode="decimal"
+                  placeholder="z. B. 400"
+                />
+              </label>
+              <p class="hint">
+                Steht im Gewerbesteuerbescheid und auf der Website deiner Gemeinde. Ohne Hebesatz
+                legt die Übersicht nichts für die Gewerbesteuer zurück. Sie fällt an, sobald der
+                Gewinn eines Jahres über 24.500 € liegt; Hinzurechnungen und Kürzungen sind nicht
+                enthalten.
+              </p>
+            </fieldset>
+          {/if}
           <button class="primary" disabled={saving}>Speichern</button>
         </form>
       </SettingSection>

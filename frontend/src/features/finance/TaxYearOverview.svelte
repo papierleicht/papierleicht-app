@@ -48,32 +48,60 @@
   // The reserve of the shown year, and earlier years that are still set aside:
   // their tax is usually assessed long after the year has ended.
   const reserve = $derived(taxes.reserve ?? null);
-  const earlier = $derived(
-    current
-      ? (taxes.years ?? []).filter(
-          (y) => !y.running && !y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0,
-        )
-      : [],
-  );
+  type Earlier = {
+    tax: "income" | "trade";
+    name: string;
+    year: number;
+    target: string;
+    paid: string;
+    reserve: string;
+  };
+  const earlier = $derived.by((): Earlier[] => {
+    if (!current) return [];
+    const list: Earlier[] = [];
+    for (const y of taxes.years ?? []) {
+      if (y.running) continue;
+      if (!y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0)
+        list.push({
+          tax: "income",
+          name: "Einkommensteuer",
+          year: y.year,
+          target: y.incomeTax,
+          paid: y.incomeTaxPaid,
+          reserve: y.incomeTaxReserve,
+        });
+      if (y.tradeTax && !y.tradeTaxSettled && Number(y.tradeTaxReserve) > 0)
+        list.push({
+          tax: "trade",
+          name: "Gewerbesteuer",
+          year: y.year,
+          target: y.tradeTaxAmount,
+          paid: y.tradeTaxPaid,
+          reserve: y.tradeTaxReserve,
+        });
+    }
+    return list;
+  });
+  // A trade sets aside for the Gewerbesteuer once its Hebesatz is known.
+  const tradeReserved = $derived(trade && taxes.tradeTaxReserve.available);
   const reserved = $derived(
-    taxes.incomeTaxReserve.available && reserve && !reserve.incomeTaxSettled
-      ? value(taxes.incomeTaxReserve)
-      : 0,
+    (reserve && !reserve.incomeTaxSettled ? value(taxes.incomeTaxReserve) : 0) +
+      (reserve && tradeReserved && !reserve.tradeTaxSettled ? value(taxes.tradeTaxReserve) : 0),
   );
   const open = $derived(
     (current ? Math.max(value(taxes.vatOpen), 0) : 0) +
       reserved +
-      earlier.reduce((sum, y) => sum + Number(y.incomeTaxReserve), 0),
+      earlier.reduce((sum, y) => sum + Number(y.reserve), 0),
   );
   let shown = $state<FinanceFigure | null>(null);
 
   let busy = $state(false);
   let error = $state("");
-  async function settle(taxYear: number, settled: boolean) {
+  async function settle(tax: "income" | "trade", taxYear: number, settled: boolean) {
     busy = true;
     error = "";
     try {
-      await API.SetTaxYearSettled("income", taxYear, settled);
+      await API.SetTaxYearSettled(tax, taxYear, settled);
       await onchanged();
     } catch (cause) {
       error = serviceErrorMessage(cause, "Das Jahr konnte nicht markiert werden.");
@@ -97,9 +125,9 @@
       <strong>{amountLabel(open)}</strong>{/if}
   </p>
   <p class="hint">
-    Gezahlt nach den Bankumsätzen, die du als Steuer eingeordnet hast. Die Rücklage für die
-    Einkommensteuer ist eine Schätzung, wie du sie unter „Konto & Finanzen“ eingestellt hast, kein
-    Steuerbescheid.{trade ? " Gewerbesteuer berechnet die App nicht." : ""}
+    Gezahlt nach den Bankumsätzen, die du als Steuer eingeordnet hast. Die Rücklage für
+    {trade ? "Einkommen- und Gewerbesteuer" : "die Einkommensteuer"} ist eine Schätzung, wie du sie unter
+    „Konto & Finanzen“ eingestellt hast, kein Steuerbescheid.
   </p>
   {#if error}<p class="hint missing" role="alert">{error}</p>{/if}
 
@@ -154,7 +182,12 @@
       <span class="num" role="cell">
         {#if reserve?.incomeTaxSettled}
           <small>als bezahlt markiert</small>
-          <button type="button" class="mark" disabled={busy} onclick={() => settle(year, false)}>
+          <button
+            type="button"
+            class="mark"
+            disabled={busy}
+            onclick={() => settle("income", year, false)}
+          >
             Zurücknehmen
           </button>
         {:else if reserve}
@@ -165,7 +198,7 @@
               type="button"
               class="mark"
               disabled={busy}
-              onclick={() => settle(year, true)}
+              onclick={() => settle("income", year, true)}
             >
               Als bezahlt markieren
             </button>{/if}
@@ -206,7 +239,33 @@
           </button><small class="narrow-label">gezahlt</small>
         </span>
         <span class="num" role="cell">
-          {#if current}<small>rechnet die App nicht</small>{/if}
+          {#if !tradeReserved}
+            {#if current && setup.activity === "trade"}<small>
+                Ohne Hebesatz keine Rücklage, unter „Konto & Finanzen“
+              </small>{/if}
+          {:else if reserve?.tradeTaxSettled}
+            <small>als bezahlt markiert</small>
+            <button
+              type="button"
+              class="mark"
+              disabled={busy}
+              onclick={() => settle("trade", year, false)}
+            >
+              Zurücknehmen
+            </button>
+          {:else if reserve}
+            <button type="button" class="amount" onclick={() => (shown = taxes.tradeTaxReserve)}>
+              {amountLabel(taxes.tradeTaxReserve.amount)}
+            </button><small>Rücklage</small>
+            {#if !reserve.running}<button
+                type="button"
+                class="mark"
+                disabled={busy}
+                onclick={() => settle("trade", year, true)}
+              >
+                Als bezahlt markieren
+              </button>{/if}
+          {/if}
         </span>
         <span class="next" role="cell">
           {#if current && taxes.tradeTaxNext}<small>
@@ -230,19 +289,19 @@
         ein Jahr später, manchmal zusammen mit Vorauszahlungen für das laufende Jahr.
       </p>
       <ul>
-        {#each earlier as y (y.year)}
+        {#each earlier as y (y.tax + y.year)}
           <li>
             <span class="what">
-              <strong>Einkommensteuer {y.year}</strong><small>
-                Rücklage {amountLabel(y.incomeTax)}, davon gezahlt {amountLabel(y.incomeTaxPaid)}
+              <strong>{y.name} {y.year}</strong><small>
+                Schätzung {amountLabel(y.target)}, für {y.year} gezahlt {amountLabel(y.paid)}
               </small>
             </span>
-            <span class="earlier-amount">{amountLabel(y.incomeTaxReserve)}</span>
+            <span class="earlier-amount">{amountLabel(y.reserve)}</span>
             <button
               type="button"
               class="secondary"
               disabled={busy}
-              onclick={() => settle(y.year, true)}
+              onclick={() => settle(y.tax, y.year, true)}
             >
               Als bezahlt markieren
             </button>

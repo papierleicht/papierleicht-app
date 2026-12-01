@@ -31,14 +31,18 @@
   let shown = $state<Part | null>(null);
   const num = (value: string | undefined) => Math.abs(Number(value ?? 0)) || 0;
   const yearList = new Intl.ListFormat("de", { type: "conjunction" });
-  // Names the years in the reserve once an earlier one is among them.
+  // Names what the reserve is for, and its years once an earlier one is among them.
   function reserveLabel(r: FinanceReport) {
+    const tradeTax = r.tradeTaxReserve?.available ?? false;
     const years = (r.taxYears ?? []).filter(
-      (y) => !y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0,
+      (y) =>
+        (!y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0) ||
+        (y.tradeTax && !y.tradeTaxSettled && Number(y.tradeTaxReserve) > 0),
     );
+    const taxes = tradeTax ? "Einkommen- und Gewerbesteuer" : "Einkommensteuer";
     return years.some((y) => !y.running)
-      ? `Rücklage Einkommensteuer ${yearList.format(years.map((y) => String(y.year)))}`
-      : "Rücklage Einkommensteuer";
+      ? `Rücklage ${taxes} ${yearList.format(years.map((y) => String(y.year)))}`
+      : `Rücklage ${taxes}`;
   }
 
   const view = $derived.by(() => {
@@ -47,7 +51,10 @@
     const hasBalance = report.bankBalance.available;
     const receivables = num(report.receivables.amount);
     const payables = num(report.payables.amount);
-    const taxes = num(report.vatReserve.amount) + num(report.incomeTaxReserve.amount);
+    const taxes =
+      num(report.vatReserve.amount) +
+      num(report.incomeTaxReserve.amount) +
+      num(report.tradeTaxReserve?.amount);
     // Older reports without the field count no tax on open invoices.
     const pending = num(report.pendingTax?.amount);
     const overdue = (report.receivables.entries ?? []).filter((e) => e.date && e.date < today);
@@ -102,7 +109,11 @@
         ? `Offene Umsatzsteuer und ${reserveLabel(report)}`
         : "Offene Umsatzsteuer, ohne Rücklage Einkommensteuer",
       tone: "out-open",
-      entries: [...(report.vatReserve.entries ?? []), ...(report.incomeTaxReserve.entries ?? [])],
+      entries: [
+        ...(report.vatReserve.entries ?? []),
+        ...(report.incomeTaxReserve.entries ?? []),
+        ...(report.tradeTaxReserve?.entries ?? []),
+      ],
     });
     // Only once customers pay: it lowers what is expected to remain, not what
     // is free today, and sits in the middle like the open invoices.

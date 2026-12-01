@@ -114,3 +114,53 @@ func TestEstimateIncomeTaxOnProfit(t *testing.T) {
 		t.Fatalf("joint %+v", joint)
 	}
 }
+
+func TestEstimateTradeTax(t *testing.T) {
+	for _, c := range []struct{ profit, rate, base, measure, tax string }{
+		{"24500", "400", "0", "0", "0"},
+		{"24599.99", "400", "0", "0", "0"},
+		// 100,550 € round down to 100,500 €, less 24,500 €: 76,000 € · 3.5 %.
+		{"100550", "400", "76000", "2660", "10640"},
+		// 30,000 − 24,500 = 5,500 € · 3.5 % = 192.50 €, rounded down.
+		{"30000", "380", "5500", "192", "729.6"},
+		{"-5000", "400", "0", "0", "0"},
+	} {
+		e := EstimateTradeTax(d(c.profit), d(c.rate))
+		if !e.Base.Equal(d(c.base)) || !e.Measure.Equal(d(c.measure)) || !e.Tax.Equal(d(c.tax)) {
+			t.Errorf("profit %s at %s %%: %+v", c.profit, c.rate, e)
+		}
+	}
+}
+
+// § 35 EStG takes the Gewerbesteuer off the Einkommensteuer, up to four
+// times the Steuermessbetrag.
+func TestTradeTaxLowersTheIncomeTax(t *testing.T) {
+	plain := EstimateIncomeTax(IncomeTaxInput{Year: 2026, Profit: d("100550"), ChurchRate: d("9")})
+	// At a Hebesatz of 400 % the credit of 4 × 2,660 € covers the whole tax.
+	at400 := EstimateTradeTax(d("100550"), d("400"))
+	e := EstimateIncomeTax(IncomeTaxInput{Year: 2026, Profit: d("100550"), ChurchRate: d("9"), Trade: at400})
+	if !e.TradeCredit.Equal(d("10640")) || !e.IncomeTax.Equal(plain.IncomeTax.Sub(d("10640"))) {
+		t.Fatalf("at 400 %%: %+v, plain %+v", e, plain)
+	}
+	// The Kirchensteuer ignores the credit, the Solidaritätszuschlag follows it.
+	if !e.Church.Equal(plain.Church) || !e.Solidarity.LessThan(plain.Solidarity) {
+		t.Fatalf("surcharges %+v, plain %+v", e, plain)
+	}
+	// Above 400 % the credit stops at four times the Steuermessbetrag, so a
+	// part of the Gewerbesteuer stays a burden.
+	at500 := EstimateTradeTax(d("100550"), d("500"))
+	if e = EstimateIncomeTax(IncomeTaxInput{Year: 2026, Profit: d("100550"), Trade: at500}); !e.TradeCredit.Equal(d("10640")) || !at500.Tax.Equal(d("13300")) {
+		t.Fatalf("at 500 %%: %+v %+v", e, at500)
+	}
+	// Below 400 % it stops at the Gewerbesteuer actually due.
+	at300 := EstimateTradeTax(d("100550"), d("300"))
+	if e = EstimateIncomeTax(IncomeTaxInput{Year: 2026, Profit: d("100550"), Trade: at300}); !e.TradeCredit.Equal(d("7980")) {
+		t.Fatalf("at 300 %%: %+v", e)
+	}
+	// With little Einkommensteuer it stops at the tax that falls on the profit.
+	low := EstimateTradeTax(d("30000"), d("400"))
+	e = EstimateIncomeTax(IncomeTaxInput{Year: 2026, Profit: d("30000"), Deductions: d("15000"), Trade: low})
+	if want := IncomeTax(2026, d("15000"), false); !e.TradeCredit.Equal(want) || !e.IncomeTax.IsZero() {
+		t.Fatalf("limited by the tax: %+v, tax %s", e, want)
+	}
+}

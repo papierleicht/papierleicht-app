@@ -1335,6 +1335,11 @@ function financeReport(from: string, to: string): FinanceReport {
       ],
       incomeReserve,
     ),
+    // The demo sets nothing aside for the Gewerbesteuer.
+    tradeTaxReserve: {
+      ...figure("Rücklage Gewerbesteuer", "liquiditaet", "", []),
+      available: false,
+    },
     available: figure(
       "Frei verfügbar",
       "liquiditaet",
@@ -1376,6 +1381,11 @@ function financeReport(from: string, to: string): FinanceReport {
         incomeTaxPaid: "0.00",
         incomeTaxReserve: fixed(incomeReserve),
         incomeTaxSettled: false,
+        tradeTax: false,
+        tradeTaxAmount: "0.00",
+        tradeTaxPaid: "0.00",
+        tradeTaxReserve: "0.00",
+        tradeTaxSettled: false,
       },
     ],
     notes: [],
@@ -2333,9 +2343,10 @@ const handlers: Record<string, Handler> = {
     const t = db.treatments.find((x) => x.bookingId === id);
     if (t) t.taxYear = year;
   },
-  "InvoiceService.SetTaxYearSettled": (_tax: string, year: number, settled: boolean) => {
-    const years = (db.financeSettings.incomeTaxSettled ?? []).filter((y) => y !== year);
-    db.financeSettings.incomeTaxSettled = settled ? [...years, year].sort() : years;
+  "InvoiceService.SetTaxYearSettled": (tax: string, year: number, settled: boolean) => {
+    const key = tax === "trade" ? "tradeTaxSettled" : "incomeTaxSettled";
+    const years = (db.financeSettings[key] ?? []).filter((y) => y !== year);
+    db.financeSettings[key] = settled ? [...years, year].sort() : years;
   },
   "InvoiceService.PreviewPaymentCSV": () => {
     throw desktopOnly("der Import von Kontoauszügen als CSV-Datei");

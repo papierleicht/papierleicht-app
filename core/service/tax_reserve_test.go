@@ -298,3 +298,102 @@ func TestReserveSettingsValidation(t *testing.T) {
 		t.Fatal("default mode")
 	}
 }
+
+// A trade sets aside for the Gewerbesteuer once the Hebesatz is known, and
+// the estimate by tariff takes it off the Einkommensteuer (§ 35 EStG).
+func TestTradeTaxReserve(t *testing.T) {
+	in := yearInput("2026-12-31")
+	in.Settings = store.FinanceSettings{TaxBasis: "soll", ReserveMode: store.ReserveByTariff, Activity: "trade"}
+	in.Incomes = []store.Income{
+		{ID: "i25", Kind: store.IncomeOther, Date: "2025-06-30", Partner: "Kunde", Gross: "30000.00", Net: "30000.00", Tax: "0.00", TaxRate: "none"},
+		{ID: "i26", Kind: store.IncomeOther, Date: "2026-06-30", Partner: "Kunde", Gross: "100550.00", Net: "100550.00", Tax: "0.00", TaxRate: "none"},
+	}
+	// Without the Hebesatz nothing can be set aside; the overview asks for it.
+	r := buildFinanceReport(in)
+	plain := r.IncomeTaxReserve.Amount
+	if r.TradeTaxReserve.Available || r.TradeTaxReserve.Amount != "0.00" || !hasIssue(r, "trade_tax_rate_missing") {
+		t.Fatalf("without a rate %+v %+v", r.TradeTaxReserve, r.Issues)
+	}
+
+	in.Settings.TradeTaxRate = "400"
+	in.Settings.Balances = []store.AccountBalance{{AccountID: "DE1", Amount: "50000.00", Date: "2026-12-31"}}
+	r = buildFinanceReport(in)
+	// 2025: (30,000 − 24,500) · 3.5 % = 192 € · 400 % = 768 €.
+	// 2026: (100,500 − 24,500) · 3.5 % = 2,660 € · 400 % = 10,640 €.
+	if !r.TradeTaxReserve.Available || r.TradeTaxReserve.Amount != "11408.00" || hasIssue(r, "trade_tax_rate_missing") {
+		t.Fatalf("trade tax %+v", r.TradeTaxReserve)
+	}
+	if got := r.TaxYears[len(r.TaxYears)-1]; !got.TradeTax || got.TradeTaxAmount != "10640.00" || got.TradeTaxReserve != "10640.00" {
+		t.Fatalf("2026 %+v", got)
+	}
+	// At 400 % the whole Gewerbesteuer comes off the Einkommensteuer. The
+	// Solidaritätszuschlag follows the lowered tax: 31,095 € fall to 20,455 €,
+	// just above the Freigrenze, so it sinks from 1,278.66 € to 12.50 €.
+	if lowered := d(plain).Sub(d(r.IncomeTaxReserve.Amount)); !lowered.Equal(d("12674.16")) {
+		t.Fatalf("income tax reserve %s, without the credit %s", r.IncomeTaxReserve.Amount, plain)
+	}
+	if !strings.Contains(r.IncomeTaxReserve.Entries[len(r.IncomeTaxReserve.Entries)-1].Note, "§ 35 EStG") {
+		t.Fatalf("entries %+v", r.IncomeTaxReserve.Entries)
+	}
+	// "Frei verfügbar" takes both reserves off the balance.
+	if want := d("50000").Sub(d(r.IncomeTaxReserve.Amount)).Sub(d("11408")); !d(r.Available.Amount).Equal(want) {
+		t.Fatalf("available %s, want %s", r.Available.Amount, want)
+	}
+
+	// A prepayment for 2026 and the paid assessment for 2025.
+	in.Bookings = []PaymentBooking{described("vz", "2026-11-16", -300_000, "Gewerbesteuer-Vorauszahlung 2026"), described("alt", "2026-09-01", -76_800, "GewSt 2025 Abschluss")}
+	in.Treatments = map[string]store.BookingTreatment{"vz": {BookingID: "vz", Kind: "tradetax"}, "alt": {BookingID: "alt", Kind: "tradetax"}}
+	if r = buildFinanceReport(in); r.TradeTaxReserve.Amount != "7640.00" {
+		t.Fatalf("after payments %+v", r.TradeTaxReserve)
+	}
+	in.Settings.TradeTaxSettled = []int{2025}
+	if r = buildFinanceReport(in); r.TradeTaxReserve.Amount != "7640.00" || !r.TaxYears[0].TradeTaxSettled || r.TaxYears[0].IncomeTaxSettled {
+		t.Fatalf("settled %+v %+v", r.TradeTaxReserve, r.TaxYears)
+	}
+
+	// The tax page shows the year's share and what was paid for it.
+	s := taxSummary(in, 2026, "100550.00")
+	if s.TradeTaxPaid.Amount != "3000.00" || !s.TradeTaxReserve.Available || s.TradeTaxReserve.Amount != "7640.00" {
+		t.Fatalf("summary %+v %+v", s.TradeTaxPaid, s.TradeTaxReserve)
+	}
+
+	// With a flat share the Gewerbesteuer is set aside beside it, unchanged.
+	in.Settings.ReserveMode, in.Settings.ReservePercent = store.ReserveByPercent, "30"
+	if r = buildFinanceReport(in); r.TradeTaxReserve.Amount != "7640.00" || r.IncomeTaxReserve.Amount != "39165.00" {
+		t.Fatalf("flat share %s %s", r.TradeTaxReserve.Amount, r.IncomeTaxReserve.Amount)
+	}
+	// A freelance business owes none, whatever is stored.
+	in.Settings.Activity = "freelance"
+	if r = buildFinanceReport(in); r.TradeTaxReserve.Available || hasIssue(r, "trade_tax_rate_missing") {
+		t.Fatalf("freelance %+v", r.TradeTaxReserve)
+	}
+}
+
+func TestTradeTaxSettings(t *testing.T) {
+	s := selfFilingService(t, "quarterly")
+	for _, bad := range []string{"150", "1200", "abc", "400,123"} {
+		if _, err := s.SaveFinanceSettings(store.FinanceSettings{TaxBasis: "soll", TradeTaxRate: bad}); err == nil {
+			t.Errorf("accepted the rate %q", bad)
+		}
+	}
+	saved, err := s.SaveFinanceSettings(store.FinanceSettings{TaxBasis: "soll", Activity: "trade", TradeTaxRate: " 417,5 %"})
+	if err != nil || saved.TradeTaxRate != "417.5" {
+		t.Fatalf("saved %+v %v", saved, err)
+	}
+	if err = s.SetTaxYearSettled("trade", 2025, true); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetTaxYearSettled("income", 2024, true); err != nil {
+		t.Fatal(err)
+	}
+	settings, _ := s.FinanceSettings()
+	if len(settings.TradeTaxSettled) != 1 || settings.TradeTaxSettled[0] != 2025 || len(settings.IncomeTaxSettled) != 1 || settings.TradeTaxRate != "417.5" {
+		t.Fatalf("settings %+v", settings)
+	}
+	if err = s.SetTaxYearSettled("trade", 2025, false); err != nil {
+		t.Fatal(err)
+	}
+	if settings, _ = s.FinanceSettings(); len(settings.TradeTaxSettled) != 0 || len(settings.IncomeTaxSettled) != 1 {
+		t.Fatalf("after taking it back %+v", settings)
+	}
+}

@@ -356,6 +356,14 @@ export interface FinanceSettings {
      * marked as assessed and paid; they leave the reserve.
      */
     "incomeTaxSettled"?: number[] | null;
+
+    /**
+     * TradeTaxRate is the Hebesatz of the municipality in percent, for the
+     * Gewerbesteuer reserve of a trade; TradeTaxSettled lists the past years
+     * whose Gewerbesteuer is marked as paid.
+     */
+    "tradeTaxRate"?: string;
+    "tradeTaxSettled"?: number[] | null;
     "updatedAt": string;
 }
 

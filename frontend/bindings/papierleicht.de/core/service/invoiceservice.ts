@@ -900,8 +900,9 @@ export function SetRecurringPaused(id: string, paused: boolean): $CancellablePro
 }
 
 /**
- * SetTaxYearSettled marks the tax of a past year as assessed and paid, or
- * takes the mark back. A settled year leaves the reserve.
+ * SetTaxYearSettled marks the Einkommensteuer ("income") or Gewerbesteuer
+ * ("trade") of a past year as assessed and paid, or takes the mark back. A
+ * settled year leaves the reserve.
  */
 export function SetTaxYearSettled(tax: string, year: number, settled: boolean): $CancellablePromise<void> {
     return $Call.ByID(1176134691, tax, year, settled);
