@@ -147,6 +147,8 @@ type datevInput struct {
 	// ReceivedCategories holds the expense category chosen on a received invoice.
 	ReceivedCategories map[string]store.ReceivedCategory
 	Payments           []store.Payment
+	// Adjustments are the Skonto and write-off entries (store.IsAdjustment).
+	Adjustments []store.Payment
 	// Methods says which payments were made in cash (store.PaymentCash).
 	Methods map[string]store.PaymentMethod
 	Persons []store.DatevPersonAccount
@@ -346,7 +348,7 @@ func (s *InvoiceService) loadDatevInput(from, to string) (datevInput, error) {
 	if err != nil {
 		return in, err
 	}
-	in.Payments, in.Methods = overview.Payments, overview.Methods
+	in.Payments, in.Methods, in.Adjustments = overview.Payments, overview.Methods, overview.Adjustments
 	in.Persons, err = s.store.DatevPersonAccounts()
 	return in, err
 }
@@ -808,6 +810,17 @@ func buildDatevExport(in datevInput) datevBuild {
 		}
 	}
 
+	for _, a := range in.Adjustments {
+		if a.RevokedAt != "" || a.Date < in.From || a.Date > in.To {
+			continue
+		}
+		e := FinanceEntry{Kind: "payment", ID: a.ID, Date: a.Date, Amount: a.Amount, Label: "Skonto zu " + invoiceLabel(issued[a.InvoiceID].Number, issued[a.InvoiceID].Partner)}
+		if a.Method == "writeoff" {
+			e.Label = "Ausbuchung zu " + invoiceLabel(issued[a.InvoiceID].Number, issued[a.InvoiceID].Partner)
+		}
+		issue("payment_adjustment", severityReview, "Ein Skonto oder eine Ausbuchung ist nicht gebucht. Die Erlösschmälerung oder der Forderungsverlust und die Korrektur der Umsatzsteuer gehören noch in die Buchführung. Das bucht deine Kanzlei.", e)
+	}
+
 	// Received invoices by invoice date.
 	received := map[string]datevDoc{}
 	for _, doc := range in.Received {
@@ -1218,7 +1231,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.Issues = []DatevIssue{}
 	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
-		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "home_office_flat"} {
+		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat"} {
 		if v := issues[code]; v != nil {
 			p.Issues = append(p.Issues, *v)
 		}

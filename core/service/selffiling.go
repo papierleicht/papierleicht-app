@@ -424,6 +424,9 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 			addSale(v, e, wholeAmount, false)
 		}
 	}
+	for _, e := range adjustmentsWithoutCorrection(in) {
+		issues.add("adjustment_zm", adjustmentZMMessage, toTaxEntry(e))
+	}
 	switch {
 	case in.SmallBusiness:
 	case in.Settings.TaxBasis == "ist":
