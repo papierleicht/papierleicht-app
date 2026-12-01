@@ -13,21 +13,21 @@ func TestSkontoAndWriteOffSettleWithoutMoney(t *testing.T) {
 	if _, err := s.RecordPayment(store.Payment{InvoiceID: id, Direction: "outgoing", Amount: "780.00", Currency: "EUR", Date: "2026-10-01", Source: "manual", Reason: "Teilzahlung"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RecordAdjustment(model.PaymentDiscount, id, "20.00", "2026-10-01", ""); err == nil {
+	if _, err := s.RecordAdjustment("outgoing", model.PaymentDiscount, id, "20.00", "2026-10-01", ""); err == nil {
 		t.Fatal("an entry without a reason was accepted")
 	}
-	skonto, err := s.RecordAdjustment(model.PaymentDiscount, id, "20.00", "2026-10-01", "2 % Skonto laut Vereinbarung")
+	skonto, err := s.RecordAdjustment("outgoing", model.PaymentDiscount, id, "20.00", "2026-10-01", "2 % Skonto laut Vereinbarung")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if b := balanceOf(t, s, id); b.Remaining != "200.00" || b.Paid != "780.00" || b.Adjusted != "20.00" || b.WrittenOff != "" || b.State != "teilbezahlt" {
 		t.Fatalf("after the Skonto %+v", b)
 	}
-	if _, err = s.RecordAdjustment(model.PaymentWriteOff, id, "200.01", "2026-11-20", "Kunde insolvent"); err == nil {
+	if _, err = s.RecordAdjustment("outgoing", model.PaymentWriteOff, id, "200.01", "2026-11-20", "Kunde insolvent"); err == nil {
 		t.Fatal("more than the open amount was written off")
 	}
 	// Without an amount everything that is still open goes.
-	off, err := s.RecordAdjustment(model.PaymentWriteOff, id, "", "2026-11-20", "Kunde insolvent")
+	off, err := s.RecordAdjustment("outgoing", model.PaymentWriteOff, id, "", "2026-11-20", "Kunde insolvent")
 	if err != nil || off.Amount != "200.00" {
 		t.Fatalf("write-off %+v %v", off, err)
 	}
@@ -70,13 +70,13 @@ func TestSkontoAndWriteOffSettleWithoutMoney(t *testing.T) {
 func TestAdjustmentsOnlyForOpenIssuedInvoices(t *testing.T) {
 	s, original := reconciliationService(t)
 	credit := issueTestDoc(t, s, "RE-2026-002", "credit-note", original, "100.00")
-	if _, err := s.RecordAdjustment(model.PaymentWriteOff, credit, "10.00", "2026-11-01", "Gutschrift"); err == nil {
+	if _, err := s.RecordAdjustment("outgoing", model.PaymentWriteOff, credit, "10.00", "2026-11-01", "Gutschrift"); err == nil {
 		t.Fatal("a credit note was written off")
 	}
-	if _, err := s.RecordAdjustment("other", original, "10.00", "2026-11-01", "x"); err == nil {
+	if _, err := s.RecordAdjustment("outgoing", "other", original, "10.00", "2026-11-01", "x"); err == nil {
 		t.Fatal("an unknown kind was accepted")
 	}
-	if _, err := s.RecordAdjustment(model.PaymentDiscount, "missing", "10.00", "2026-11-01", "x"); err == nil {
+	if _, err := s.RecordAdjustment("outgoing", model.PaymentDiscount, "missing", "10.00", "2026-11-01", "x"); err == nil {
 		t.Fatal("an unknown invoice was accepted")
 	}
 	// The bank way cannot carry one.
@@ -91,7 +91,7 @@ func TestAdjustmentsSurviveBackupAsVersion17(t *testing.T) {
 	if err != nil || !strings.Contains(plain, `"version": 10`) {
 		t.Fatalf("version without an adjustment: %v", err)
 	}
-	if _, err = s.RecordAdjustment(model.PaymentWriteOff, id, "", "2026-11-20", "Kunde insolvent"); err != nil {
+	if _, err = s.RecordAdjustment("outgoing", model.PaymentWriteOff, id, "", "2026-11-20", "Kunde insolvent"); err != nil {
 		t.Fatal(err)
 	}
 	backup, err := s.store.ExportBackup()
@@ -103,5 +103,15 @@ func TestAdjustmentsSurviveBackupAsVersion17(t *testing.T) {
 	}
 	if b := balanceOf(t, s, id); b.State != store.StateWrittenOff {
 		t.Fatalf("after the restore %+v", b)
+	}
+}
+
+func TestAReceivedSkontoNeedsAnIncomingInvoiceAndNoWriteOff(t *testing.T) {
+	s, _ := reconciliationService(t)
+	if _, err := s.RecordAdjustment("incoming", model.PaymentWriteOff, "x", "1.00", "2026-11-01", "x"); err == nil {
+		t.Fatal("a payable was written off")
+	}
+	if _, err := s.RecordAdjustment("sideways", model.PaymentDiscount, "x", "1.00", "2026-11-01", "x"); err == nil {
+		t.Fatal("an unknown direction was accepted")
 	}
 }
