@@ -199,7 +199,7 @@
   }
 </script>
 
-<div class="audit-settings" aria-busy={busy}>
+<div class="audit-settings settings-cards" aria-busy={busy}>
   {#if error}<p class="audit-message error" role="alert">{error}</p>{/if}
   {#if message}<p class="audit-message" role="status">{message}</p>{/if}
 
@@ -490,15 +490,8 @@
 </div>
 
 <style>
-  .audit-settings {
-    display: grid;
-    gap: 8px;
-    min-width: 0;
-  }
-  .audit-settings > :global(.settings-group:first-of-type) {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
+  .audit-settings > .audit-message {
+    margin: 0;
   }
   .audit-message {
     overflow-wrap: anywhere;
@@ -586,6 +579,10 @@
     align-items: center;
     gap: 8px;
     font-weight: 400;
+  }
+  /* Level with the date field and the button beside it. */
+  .audit-row .audit-check {
+    min-height: var(--ui-control-height);
   }
   .audit-check input {
     flex-shrink: 0;

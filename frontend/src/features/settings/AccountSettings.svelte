@@ -188,7 +188,7 @@
   });
 </script>
 
-<section class="account-settings" aria-label="Konto und Abo" aria-busy={working}>
+<section class="account-settings settings-cards" aria-label="Konto und Abo" aria-busy={working}>
   {#if status?.configured}<SecurityCard onaction={stageAction} />{/if}
 
   {#if error}<p class="account-message error" role="alert">{error}</p>{/if}
@@ -386,19 +386,14 @@
 </section>
 
 <style>
-  /* Sections use the 18px headings of the other settings tabs; cards use 15px
+  /* Cards use the 18px headings of the other settings tabs, sections in them 15px
      headings, everything else is 13px. */
   .account-settings {
     font-size: 13px;
     line-height: 1.5;
   }
-  .account-settings :global(.settings-group:first-of-type) {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-  .account-settings :global(.settings-group > h2) {
-    margin: 0 0 4px;
+  .account-settings > .account-message {
+    margin: 0;
   }
   .account-settings :global(h3) {
     margin: 0 0 4px;

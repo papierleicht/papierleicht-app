@@ -298,8 +298,7 @@ body {
 }
 .app-shell .section-title h2,
 .app-shell .empty-state h2,
-.app-shell .completion-heading h2,
-.app-shell .backup h2 {
+.app-shell .completion-heading h2 {
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
   letter-spacing: -0.3px;
 }
@@ -1038,23 +1037,14 @@ body {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.export-folder-settings {
-  margin-top: 24px;
-  padding-top: 24px;
-  border-top: 1px solid var(--theme-border);
-}
 .export-folder-settings h2 {
   margin: 0 0 8px;
   color: var(--theme-text);
-  font:
-    600 17px -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
 }
 .export-folder-settings p {
   margin: 0 0 16px;
   color: var(--theme-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.6;
 }
 .export-folder-settings label {

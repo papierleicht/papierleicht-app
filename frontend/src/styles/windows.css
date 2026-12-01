@@ -99,7 +99,7 @@
     animation: win-fade-enter var(--win-motion-normal) ease-out both;
   }
 
-  :root[data-platform="windows"] .settings-tabs button {
+  :root[data-platform="windows"] .tabs button {
     transition:
       background-color var(--win-motion-fast) ease-out,
       border-color var(--win-motion-fast) ease-out,
@@ -107,7 +107,7 @@
       transform var(--win-motion-fast) var(--win-motion-ease);
   }
 
-  :root[data-platform="windows"] .settings-tabs button:active {
+  :root[data-platform="windows"] .tabs button:active {
     transform: scale(0.98);
   }
 

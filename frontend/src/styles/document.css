@@ -1064,9 +1064,6 @@
     margin-left: auto;
     margin-right: auto;
   }
-  .workspace:has(> .settings) {
-    --ui-page-width: 850px;
-  }
   .topbar {
     gap: var(--space-4);
   }

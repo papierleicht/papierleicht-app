@@ -8,9 +8,6 @@
 }
 
 .backup {
-  border-top: 1px solid var(--theme-border);
-  margin-top: 24px;
-  padding-top: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -18,16 +15,15 @@
 }
 
 .backup h2 {
-  font-family: Georgia, serif;
   color: var(--theme-text);
-  margin: 0 0 5px;
+  margin: 0;
 }
 
 .backup p {
   color: var(--theme-muted);
   font-size: 13px;
   max-width: 640px;
-  margin: 0;
+  margin: 6px 0 0;
   line-height: 1.5;
 }
 

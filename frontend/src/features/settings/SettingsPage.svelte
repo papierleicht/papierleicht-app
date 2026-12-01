@@ -1,6 +1,5 @@
 <script lang="ts">
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
-  import { tick } from "svelte";
   import type { Company, AppSettings } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
     InstallLocation,
@@ -21,6 +20,7 @@
   import AccountSettings from "./AccountSettings.svelte";
   import AuditSettings from "./AuditSettings.svelte";
   import ResetAppDialog from "./ResetAppDialog.svelte";
+  import Tabs from "../../components/Tabs.svelte";
   import PageHeader from "../../components/PageHeader.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
@@ -103,18 +103,6 @@
       updateCheck = { state: "error" };
     }
   }
-  async function switchTab(event: KeyboardEvent, index: number) {
-    let next = index;
-    if (event.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (event.key === "ArrowLeft") next = (index + tabs.length - 1) % tabs.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = tabs.length - 1;
-    else return;
-    event.preventDefault();
-    activeTab = tabs[next].id;
-    await tick();
-    document.getElementById(`settings-tab-${activeTab}`)?.focus();
-  }
   const missing = $derived(setupMissing(company));
   function showSection(id: string, visible: boolean) {
     settings.sections = { ...(settings.sections ?? {}), [id]: visible };
@@ -138,23 +126,14 @@
     <div class="actions">{@render saveActions()}</div>
   </header>
 {/if}
-<div class="settings-tabs" role="tablist" aria-label="Einstellungskategorien">
-  {#each tabs as tab, index}
-    <button
-      type="button"
-      role="tab"
-      id={`settings-tab-${tab.id}`}
-      aria-controls={`settings-panel-${tab.id}`}
-      aria-selected={activeTab === tab.id}
-      tabindex={activeTab === tab.id ? 0 : -1}
-      onclick={() => (activeTab = tab.id)}
-      onkeydown={(event) => switchTab(event, index)}
-    >
-      {tab.label}
-    </button>
-  {/each}
-</div>
-<section class="settings panel">
+<Tabs
+  {tabs}
+  active={activeTab}
+  label="Einstellungskategorien"
+  idPrefix="settings"
+  onchange={(tab) => (activeTab = tab)}
+/>
+<section class="settings">
   {#if missing.length}
     <aside class="setup-banner" aria-labelledby="setup-banner-title">
       <strong id="setup-banner-title">Noch zu ergänzen für deine erste Rechnung</strong>
@@ -170,6 +149,7 @@
   <fieldset class="settings-fields" disabled={busy}>
     <div
       id="settings-panel-general"
+      class="settings-cards"
       role="tabpanel"
       aria-labelledby="settings-tab-general"
       tabindex="0"
@@ -274,9 +254,9 @@
       </section>
       <Slot name="settings.section" />
       <NewsletterSignup email={company.email} source="app-settings" />
-      <div class="backup">
+      <section class="backup" aria-labelledby="backup-title">
         <div>
-          <h2>Datensicherung</h2>
+          <h2 id="backup-title">Datensicherung</h2>
           <p>
             Speichert alle Daten und Belege im Original als ZIP-Datei. Lege sie an einem anderen Ort
             ab als auf diesem Gerät, damit sie einen Ausfall übersteht.
@@ -294,10 +274,10 @@
             Sicherung importieren
           </button>
         </div>
-      </div>
-      <div class="backup">
+      </section>
+      <section class="backup" aria-labelledby="reset-title">
         <div>
-          <h2>App zurücksetzen</h2>
+          <h2 id="reset-title">App zurücksetzen</h2>
           <p>
             Löscht deine Daten auf diesem Gerät, etwa nachdem du die App ausprobiert hast. Auf
             Wunsch bleiben deine Angaben aus der Einrichtung erhalten, sonst beginnt die App wie
@@ -309,16 +289,16 @@
             <Icon name="trash" size={16} /> Zurücksetzen …
           </button>
         </div>
-      </div>
+      </section>
     </div>
     <div
       id="settings-panel-company"
+      class="settings-cards"
       role="tabpanel"
       aria-labelledby="settings-tab-company"
       tabindex="0"
       hidden={activeTab !== "company"}
     >
-      <h2>Unternehmen</h2>
       <p class="settings-help">
         Diese Angaben erscheinen auf deinen Rechnungen. Ergänze Anschrift, steuerliche Kennungen und
         Bankverbindung und speichere anschließend deine Änderungen. Logo und Aussehen findest du
@@ -327,7 +307,7 @@
         </button>.
       </p>
       <section class="settings-group" aria-labelledby="company-contact-title">
-        <h3 id="company-contact-title">Unternehmen und Kontakt</h3>
+        <h2 id="company-contact-title">Unternehmen und Kontakt</h2>
         <div class="form-grid cols-4">
           <label>Firmenname<input data-field="company.name" bind:value={company.name} /></label>
           <label>
@@ -343,7 +323,7 @@
         </div>
       </section>
       <section class="settings-group" aria-labelledby="electronic-address-title">
-        <h3 id="electronic-address-title">Elektronische Absenderadresse</h3>
+        <h2 id="electronic-address-title">Elektronische Absenderadresse</h2>
         <p class="settings-help">
           Für E-Rechnungen erforderlich. Standardmäßig übernehmen wir deine Kontakt-E-Mail-Adresse.
         </p>
@@ -358,7 +338,7 @@
         </div>
       </section>
       <section class="settings-group" aria-labelledby="company-address-title">
-        <h3 id="company-address-title">Anschrift</h3>
+        <h2 id="company-address-title">Anschrift</h2>
         <div class="form-grid cols-4">
           <label>
             Straße und Hausnummer<input
@@ -392,7 +372,7 @@
         </div>
       </section>
       <section class="settings-group" aria-labelledby="company-tax-ids-title">
-        <h3 id="company-tax-ids-title">Steuerliche Kennungen</h3>
+        <h2 id="company-tax-ids-title">Steuerliche Kennungen</h2>
         <div class="form-grid cols-4">
           <label>USt-IdNr.<input data-field="company.vatId" bind:value={company.vatId} /></label>
           <label>
@@ -401,7 +381,7 @@
         </div>
       </section>
       <section class="settings-group" aria-labelledby="company-bank-title">
-        <h3 id="company-bank-title">Bankverbindung</h3>
+        <h2 id="company-bank-title">Bankverbindung</h2>
         <p class="settings-help">
           Bei Überweisungen erscheinen alle hinterlegten Konten auf der Rechnung.
         </p>
@@ -409,7 +389,7 @@
       </section>
       <CompanyTaxSettings bind:company />
       <section class="settings-group" aria-labelledby="company-payment-title">
-        <h3 id="company-payment-title">Standard-Zahlungsart</h3>
+        <h2 id="company-payment-title">Standard-Zahlungsart</h2>
         <div class="form-field form-field-compact">
           <label for="company-payment-means">Zahlungsart für neue Rechnungen</label>
           <select
@@ -430,21 +410,25 @@
     </div>
     <div
       id="settings-panel-design"
+      class="settings-cards"
       role="tabpanel"
       aria-labelledby="settings-tab-design"
       tabindex="0"
       hidden={activeTab !== "design"}
     >
-      <h2>Rechnungsdesign</h2>
-      <p class="settings-help">
-        Die Vorschau zeigt jede Änderung sofort und genau so, wie sie in der PDF steht. Das Design
-        gilt für neue Rechnungen, Angebote und Mahnungen, sobald du es speicherst. Ausgestellte
-        Rechnungen ändern sich nicht.
-      </p>
-      {#if activeTab === "design"}<DesignSettings bind:company disabled={busy} />{/if}
+      <section aria-labelledby="design-title">
+        <h2 id="design-title">Rechnungsdesign</h2>
+        <p class="settings-help">
+          Die Vorschau zeigt jede Änderung sofort und genau so, wie sie in der PDF steht. Das Design
+          gilt für neue Rechnungen, Angebote und Mahnungen, sobald du es speicherst. Ausgestellte
+          Rechnungen ändern sich nicht.
+        </p>
+        {#if activeTab === "design"}<DesignSettings bind:company disabled={busy} />{/if}
+      </section>
     </div>
     <div
       id="settings-panel-invoice"
+      class="settings-cards"
       role="tabpanel"
       aria-labelledby="settings-tab-invoice"
       tabindex="0"
@@ -552,6 +536,10 @@
     font-weight: 650;
     text-decoration: underline;
   }
+  .settings-help .text {
+    padding: 0;
+    font-size: inherit;
+  }
   .statistics-settings {
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
@@ -584,69 +572,12 @@
     text-align: left;
     text-decoration: underline;
   }
-  .settings-tabs {
-    display: flex;
-    gap: 6px;
-    margin: 0 0 20px;
-    padding: 5px;
-    width: fit-content;
-    max-width: 100%;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    border: 1px solid var(--theme-border);
-    border-radius: 10px;
-    background: var(--theme-surface-muted);
-  }
-  .settings-tabs button {
-    flex-shrink: 0;
-    padding: 10px 18px;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--theme-muted);
-    font: inherit;
-    font-size: var(--ui-control-font-size);
-    line-height: 20px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .settings-tabs button[aria-selected="true"] {
-    background: var(--theme-surface);
-    border-color: var(--theme-border);
-    color: var(--theme-accent);
-  }
-  .settings-tabs button:hover {
-    color: var(--theme-text);
-  }
-  .settings-tabs button:focus-visible {
-    outline: 2px solid var(--theme-accent);
-    outline-offset: 2px;
-  }
   [role="tabpanel"][hidden],
   .settings-about[hidden] {
     display: none;
   }
   [role="tabpanel"] {
     min-width: 0;
-  }
-  /* Every tab starts at the same distance from the card edge. */
-  [role="tabpanel"] > :global(:first-child),
-  [role="tabpanel"] > :global(:first-child > h2:first-child) {
-    margin-top: 0;
-  }
-  @media (max-width: 1050px) {
-    .settings-tabs button {
-      padding-inline: 10px;
-    }
-  }
-  @media (max-width: 600px) {
-    .settings-tabs {
-      width: 100%;
-    }
-    .settings-tabs button {
-      flex: 1;
-      padding: 10px;
-    }
   }
   .settings-about {
     margin-top: 24px;

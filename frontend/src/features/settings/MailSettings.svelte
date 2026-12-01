@@ -155,16 +155,16 @@
   }
 </script>
 
-<section class="mail-settings" aria-labelledby="mail-settings-title">
-  <h2 id="mail-settings-title">E-Mail-Versand</h2>
-  <p class="settings-help">
-    Verschicke Rechnungen, Angebote und Zahlungserinnerungen direkt von deiner eigenen
-    E-Mail-Adresse. Das Passwort speichern wir nur im Schlüsselbund deines Betriebssystems, nicht in
-    der Datenbank und nicht in der Datensicherung.
-  </p>
-  {#if loadError}<p class="mail-error" role="alert">{loadError}</p>{/if}
-  {#if settings}
-    <fieldset class="mail-fields" disabled={busy || working}>
+<fieldset class="mail-fields settings-cards" disabled={busy || working}>
+  <section aria-labelledby="mail-settings-title">
+    <h2 id="mail-settings-title">E-Mail-Versand</h2>
+    <p class="settings-help">
+      Verschicke Rechnungen, Angebote und Zahlungserinnerungen direkt von deiner eigenen
+      E-Mail-Adresse. Das Passwort speichern wir nur im Schlüsselbund deines Betriebssystems, nicht
+      in der Datenbank und nicht in der Datensicherung.
+    </p>
+    {#if loadError}<p class="mail-error" role="alert">{loadError}</p>{/if}
+    {#if settings}
       {#if !configured}
         <MailSetup {email} {name} {busy} onsaved={connected} />
       {:else}
@@ -267,6 +267,11 @@
       {/if}
       {#if message}<p class="mail-message" role="status">{message}</p>{/if}
       {#if error}<p class="mail-error" role="alert">{error}</p>{/if}
+    {:else if !loadError}<p class="form-help">Wird geladen …</p>{/if}
+  </section>
+  {#if settings && templateKinds.some((kind) => settings?.templates?.[kind.id])}
+    <section aria-labelledby="mail-templates-title">
+      <h2 id="mail-templates-title">Textvorlagen</h2>
       {#each templateKinds as kind (kind.id)}
         {@const template = settings.templates?.[kind.id]}
         {#if template}
@@ -293,9 +298,9 @@
           </SettingSection>
         {/if}
       {/each}
-    </fieldset>
-  {:else if !loadError}<p class="form-help">Wird geladen …</p>{/if}
-</section>
+    </section>
+  {/if}
+</fieldset>
 
 <style>
   .mail-fields {

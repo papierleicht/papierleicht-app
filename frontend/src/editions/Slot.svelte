@@ -60,16 +60,9 @@
   [data-slot="dashboard.tile"] {
     margin-top: var(--ui-section-gap);
   }
-  /* Each edition's section is set apart like the app's own sections of
-     the settings (the backup below them): a line, 24px above and below it. */
+  /* Each edition's section is a card like the app's own sections of the settings. */
   [data-slot="settings.section"] {
-    gap: 0;
-    margin: 0;
-  }
-  .edition-settings {
-    margin-top: 24px;
-    padding-top: 24px;
-    border-top: 1px solid var(--theme-border);
+    gap: 16px;
   }
   [data-slot="about.notice"] {
     margin: 12px 0;

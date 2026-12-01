@@ -153,9 +153,6 @@ button {
   outline: 2px solid var(--theme-focus);
   outline-offset: 3px;
 }
-.update-settings {
-  margin-top: 24px;
-}
 .appearance-settings .update-toggle {
   display: flex;
   align-items: center;
@@ -542,10 +539,6 @@ button:disabled {
 .avatar.product {
   background: var(--theme-warning-bg);
   color: var(--theme-warning-text);
-}
-.settings {
-  padding: 24px;
-  max-width: 850px;
 }
 .modal-backdrop {
   position: fixed;
