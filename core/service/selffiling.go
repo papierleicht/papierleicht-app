@@ -554,6 +554,13 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 			issues.add("receipt_without_amounts", "PDF-Belege ohne Rechnungsdaten zählen erst, wenn du ihre Beträge erfasst.", taxforms.Entry{Kind: "received", ID: v.ID, Label: firstNonEmpty(v.Inspection.SellerName, v.Filename)})
 		}
 	}
+	skonto, skontoReview := receivedAdjustments(in)
+	for _, item := range skonto {
+		purchases = append(purchases, item.Purchases...)
+	}
+	for _, e := range skontoReview {
+		issues.add("received_skonto_review", receivedSkontoMessage, e)
+	}
 	return sales, purchases, issues.list()
 }
 
