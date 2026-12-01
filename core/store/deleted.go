@@ -277,6 +277,12 @@ func (s *Store) MarkSent(id string, sent bool) error {
 	if sent {
 		at = now()
 	}
+	return s.MarkSentAt(id, at)
+}
+
+// MarkSentAt notes that an issued invoice was sent outside the app at the
+// given time, e.g. by the shop it came from. An empty time withdraws the note.
+func (s *Store) MarkSentAt(id, at string) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
@@ -294,7 +300,7 @@ func (s *Store) MarkSent(id string, sent bool) error {
 		return err
 	}
 	action := AuditUnsent
-	if sent {
+	if at != "" {
 		action = AuditSent
 	}
 	if err = s.logChange(tx, AuditEntry{Action: action, Object: AuditInvoice, ObjectID: id, Label: "Rechnung " + number}); err != nil {

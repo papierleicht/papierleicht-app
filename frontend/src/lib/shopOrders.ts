@@ -17,13 +17,40 @@ export function shopOrderState(order: {
   return order.awaitingRelease ? "waiting" : "ready";
 }
 
-/** State of sending the issued invoice back to a shop that asks for it. */
+/**
+ * State of sending the issued invoice back to a shop that asks for it. The
+ * shop holding the invoice and the customer having it are told apart: only
+ * deliveredAt means the customer got it.
+ */
 export function shopUploadLabel(order: {
-  upload?: { sentAt?: string; error?: string } | null;
+  upload?: {
+    sentAt?: string;
+    error?: string;
+    delivery?: string;
+    deliveredAt?: string;
+  } | null;
 }): { text: string; failed: boolean } | null {
   const upload = order.upload;
   if (!upload) return null;
-  if (upload.sentAt) return { text: "Rechnung an den Shop übertragen", failed: false };
+  if (upload.deliveredAt)
+    return {
+      text: `Der Shop hat die Rechnung am ${shopDate(upload.deliveredAt)} verschickt`,
+      failed: false,
+    };
+  if (upload.sentAt) {
+    if (upload.delivery === "shop")
+      return {
+        text: "Liegt im Shop, er verschickt die Rechnung selbst",
+        failed: false,
+      };
+    if (upload.delivery === "manual")
+      return {
+        text: "Liegt im Shop, dort noch von Hand verschicken",
+        failed: false,
+      };
+    // The shop does not report what happens to the invoice.
+    return { text: "Rechnung an den Shop übertragen", failed: false };
+  }
   if (upload.error) return { text: upload.error, failed: true };
   return null;
 }

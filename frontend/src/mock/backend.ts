@@ -304,7 +304,7 @@ function deletionCheck(id: string) {
   const blockers: string[] = [];
   if (db.mailLog.some((entry) => entry.documentId === id && entry.status === "sent"))
     blockers.push("Du hast sie per E-Mail verschickt.");
-  if (d.markedSentAt) blockers.push("Du hast sie als verschickt markiert.");
+  if (d.markedSentAt) blockers.push("Sie ist als verschickt markiert.");
   if (db.payments.some((p) => p.invoiceId === id && p.direction === "outgoing"))
     blockers.push("Für sie sind Zahlungen erfasst.");
   if (db.reminders.some((r) => r.invoiceId === id))

@@ -90,3 +90,20 @@ test("orders a shop has not released wait, and the upload state is shown", () =>
     failed: true,
   });
 });
+
+test("an invoice the shop holds is told apart from one the customer has", () => {
+  const sentAt = "2026-11-24T10:00:00Z";
+  assert.equal(
+    shopUploadLabel({ upload: { sentAt, delivery: "shop" } }).text,
+    "Liegt im Shop, er verschickt die Rechnung selbst",
+  );
+  assert.equal(
+    shopUploadLabel({ upload: { sentAt, delivery: "manual" } }).text,
+    "Liegt im Shop, dort noch von Hand verschicken",
+  );
+  const delivered = shopUploadLabel({
+    upload: { sentAt, delivery: "shop", deliveredAt: "2026-11-24T10:05:00Z" },
+  });
+  assert.match(delivered.text, /^Der Shop hat die Rechnung am 24\.11\.2026 verschickt$/);
+  assert.equal(delivered.failed, false);
+});

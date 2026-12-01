@@ -25,6 +25,9 @@ const (
 // the papierleicht shop interface whose key may upload documents. It runs
 // inside begin/end of a sync. Failures stay on the order and never fail the
 // sync: the invoice is issued either way.
+//
+// Holding the document and sending it to the customer are two things for the
+// shop: SentAt says it holds the invoice, DeliveredAt that the customer got it.
 func (s *ShopService) uploadDocuments(c shops.Connection, credentials shops.Credentials, manual bool) {
 	client, ok := s.fetcher.(shops.DocumentClient)
 	if !ok || c.Provider != shops.CustomProvider || !slices.Contains(c.Capabilities, shops.CapabilityDocuments) {
@@ -50,6 +53,9 @@ func (s *ShopService) uploadDocuments(c shops.Connection, credentials shops.Cred
 		if o.Upload != nil && o.Upload.Number == invoice.Number {
 			upload = *o.Upload
 			if upload.SentAt != "" {
+				if s.noteShopDelivery(invoice, &upload, o.ShopDeliveries[invoice.Number]) {
+					_ = s.invoices.store.RecordShopDocumentUpload(o.ID, o.InvoiceID, upload)
+				}
 				continue
 			}
 		}
@@ -57,6 +63,7 @@ func (s *ShopService) uploadDocuments(c shops.Connection, credentials shops.Cred
 		// lost. One with another content is sent, so that the shop reports it.
 		if sum := o.ShopDocumentSums[invoice.Number]; slices.Contains(o.ShopDocuments, invoice.Number) && (sum == "" || sum == s.shopDocumentSum(invoice.ID)) {
 			upload.SentAt, upload.Error, upload.RetryAfter = now.Format(time.RFC3339), "", ""
+			s.noteShopDelivery(invoice, &upload, o.ShopDeliveries[invoice.Number])
 			_ = s.invoices.store.RecordShopDocumentUpload(o.ID, o.InvoiceID, upload)
 			continue
 		}
@@ -66,14 +73,17 @@ func (s *ShopService) uploadDocuments(c shops.Connection, credentials shops.Cred
 			}
 		}
 		doc, err := s.shopDocument(invoice)
+		var receipt shops.DocumentReceipt
 		if err == nil {
 			ctx, cancel := context.WithTimeout(s.ctx, 2*time.Minute)
-			err = client.UploadDocument(ctx, c, credentials, o.ExternalID, doc)
+			receipt, err = client.UploadDocument(ctx, c, credentials, o.ExternalID, doc)
 			cancel()
 		}
 		upload.Attempts++
 		if err == nil {
 			upload.SentAt, upload.Error, upload.RetryAfter = now.Format(time.RFC3339), "", ""
+			upload.Delivery = receipt.Delivery
+			s.noteShopDelivery(invoice, &upload, receipt.SentAt)
 		} else {
 			upload.Error = shopUploadMessage(err)
 			upload.RetryAfter = now.Add(shopUploadBackoff(err, upload.Attempts)).Format(time.RFC3339)
@@ -90,6 +100,21 @@ func (s *ShopService) shopDocumentSum(invoiceID string) string {
 	}
 	sum := sha256.Sum256(pdf)
 	return hex.EncodeToString(sum[:])
+}
+
+// noteShopDelivery keeps the first time a shop reports that it sent the
+// invoice on to its customer, and notes the invoice as sent so that nobody
+// sends it a second time from the app. It happens once: a note the user
+// withdraws afterwards stays withdrawn. It reports whether upload changed.
+func (s *ShopService) noteShopDelivery(invoice model.InvoiceDraft, upload *shops.DocumentUpload, deliveredAt string) bool {
+	if deliveredAt == "" || upload.DeliveredAt != "" {
+		return false
+	}
+	if invoice.MarkedSentAt == "" && s.invoices.store.MarkSentAt(invoice.ID, deliveredAt) != nil {
+		return false // The next round tries again.
+	}
+	upload.DeliveredAt = deliveredAt
+	return true
 }
 
 // shopDocument collects what the shop receives: the stored PDF and XML of the
