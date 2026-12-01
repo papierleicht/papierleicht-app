@@ -297,6 +297,42 @@ func TestDepreciationSchedule(t *testing.T) {
 	}
 }
 
+func TestDepreciationByMonth(t *testing.T) {
+	day := func(s string) time.Time {
+		v, _ := time.Parse(time.DateOnly, s)
+		return v
+	}
+	// 3,600 € net over 3 years from July 2024: 100 € a month until June 2027.
+	a := Asset{Acquired: "2024-07-15", Years: 3, Net: d("3600"), Tax: d("684")}
+	for _, c := range []struct{ from, to, want string }{
+		{"2024-01-01", "2024-12-31", "600"},  // the first year from July
+		{"2024-06-01", "2024-06-30", "0"},    // before the purchase
+		{"2024-07-01", "2024-07-31", "100"},  // the month of purchase counts in full
+		{"2025-01-01", "2025-03-31", "300"},  // a quarter
+		{"2025-01-01", "2025-12-31", "1200"}, // a whole year, as in the EÜR
+		{"2027-01-01", "2027-12-31", "600"},  // the rest until June
+		{"2027-07-01", "2027-09-30", "0"},    // written off
+		{"2024-01-01", "2028-12-31", "3600"}, // all of it, never more
+	} {
+		if got := a.DepreciationBetween(false, day(c.from), day(c.to)); !got.Equal(d(c.want)) {
+			t.Errorf("%s to %s = %s, want %s", c.from, c.to, got, c.want)
+		}
+	}
+	// A small business deducts no input tax and depreciates the gross price.
+	if got := a.DepreciationBetween(true, day("2025-01-01"), day("2025-12-31")); !got.Equal(d("1428")) {
+		t.Errorf("small business year = %s", got)
+	}
+	// Up to 800 € net and a useful life of one year count in the month of purchase.
+	for _, small := range []Asset{{Acquired: "2026-03-10", Years: 5, Net: d("800")}, {Acquired: "2026-03-10", Years: 1, Net: d("1500")}} {
+		if got := small.DepreciationBetween(false, day("2026-03-01"), day("2026-03-31")); !got.Equal(small.Net) {
+			t.Errorf("month of purchase = %s, want %s", got, small.Net)
+		}
+		if got := small.DepreciationBetween(false, day("2026-04-01"), day("2027-12-31")); !got.IsZero() {
+			t.Errorf("after the month of purchase = %s", got)
+		}
+	}
+}
+
 func TestFormatGerman(t *testing.T) {
 	if FormatGerman("1234567.5", true) != "1.234.567,50" || FormatGerman("-12", false) != "-12" || FormatGerman("999", false) != "999" {
 		t.Fatal(FormatGerman("1234567.5", true), FormatGerman("-12", false))

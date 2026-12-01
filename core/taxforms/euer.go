@@ -169,10 +169,7 @@ func BuildEUR(year int, smallBusiness bool, income []Income, vat []VATMovement, 
 
 	yearEnd := time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC)
 	for _, a := range assets {
-		cost := a.Net
-		if smallBusiness {
-			cost = a.Net.Add(a.Tax)
-		}
+		cost := a.cost(smallBusiness)
 		acquired, err := time.Parse(time.DateOnly, a.Acquired)
 		if err != nil || acquired.After(yearEnd) {
 			continue
@@ -276,6 +273,55 @@ func Depreciation(cost decimal.Decimal, acquired time.Time, years, year int) (de
 		}
 	}
 	return decimal.Zero, rest
+}
+
+// cost is what an asset is depreciated from: the net price, or the gross
+// price for a small business, which deducts no input tax.
+func (a Asset) cost(smallBusiness bool) decimal.Decimal {
+	if smallBusiness {
+		return a.Net.Add(a.Tax)
+	}
+	return a.Net
+}
+
+// Immediate reports an asset deducted in full when it is bought: a
+// geringwertiges Wirtschaftsgut or one with a useful life of one year.
+func (a Asset) Immediate(smallBusiness bool) bool {
+	return a.cost(smallBusiness).LessThanOrEqual(GWGLimit) || a.Years <= 1
+}
+
+// DepreciationBetween is what the asset takes off the profit in the months
+// from..to, counted in whole months like the AfA itself. The AfA of a year is
+// spread evenly over the months of that year in which the asset is
+// depreciated; a whole year therefore gives exactly the amount of the EÜR. A
+// geringwertiges Wirtschaftsgut and a useful life of one year count in the
+// month of purchase.
+func (a Asset) DepreciationBetween(smallBusiness bool, from, to time.Time) decimal.Decimal {
+	acquired, err := time.Parse(time.DateOnly, a.Acquired)
+	if err != nil || to.Before(from) {
+		return decimal.Zero
+	}
+	cost := a.cost(smallBusiness)
+	month := func(t time.Time) int { return t.Year()*12 + int(t.Month()) - 1 }
+	start := month(acquired)
+	if a.Immediate(smallBusiness) {
+		if start >= month(from) && start <= month(to) {
+			return cost
+		}
+		return decimal.Zero
+	}
+	end := start + a.Years*12 - 1 // the last month with AfA
+	total := decimal.Zero
+	for y := from.Year(); y <= to.Year(); y++ {
+		annual, _ := Depreciation(cost, acquired, a.Years, y)
+		first, last := max(start, y*12), min(end, y*12+11)
+		lo, hi := max(first, month(from)), min(last, month(to))
+		if !annual.IsPositive() || hi < lo {
+			continue
+		}
+		total = total.Add(annual.Mul(decimal.NewFromInt(int64(hi - lo + 1))).Div(decimal.NewFromInt(int64(last - first + 1))).Round(2))
+	}
+	return total
 }
 
 func firstLabel(values ...string) string {

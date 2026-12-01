@@ -254,8 +254,8 @@
         <PeriodPicker bind:kind bind:year bind:index />
       </header>
       <p class="hint">
-        Was im gewählten Zeitraum geflossen ist. Den steuerlichen Gewinn mit Abschreibungen und
-        10-Tage-Regel zeigt die EÜR unter „Steuern“.
+        Was im gewählten Zeitraum geflossen ist. Anschaffungen für mehrere Jahre zählen mit ihrer
+        Abschreibung. Den steuerlichen Gewinn mit 10-Tage-Regel zeigt die EÜR unter „Steuern“.
       </p>
       <ResultBars
         income={report.income}

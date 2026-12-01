@@ -211,6 +211,8 @@ type financeInput struct {
 	BankBalances []bankBalance
 	// Expenses are receipts captured by hand.
 	Expenses []store.Expense
+	// Categories are the expense categories of received invoices, by ID.
+	Categories map[string]store.ReceivedCategory
 	// Incomes are bank receipts without an invoice of this app.
 	Incomes []store.Income
 	// Locks are the periods closed by hand.
@@ -279,6 +281,9 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 		return in, err
 	}
 	if in.Expenses, err = s.store.ActiveExpenses(); err != nil {
+		return in, err
+	}
+	if in.Categories, err = s.store.ReceivedCategories(); err != nil {
 		return in, err
 	}
 	if in.Incomes, err = s.store.ActiveIncomes(); err != nil {
@@ -557,6 +562,25 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		}
 	}
 
+	// Purchases used for several years count with their depreciation, not
+	// with what was paid for them.
+	assets, _ := assetsOf(in)
+	receivedAssets := map[string]taxforms.Asset{}
+	for _, a := range assets {
+		if a.Entry.Kind == "received" {
+			receivedAssets[a.Entry.ID] = a
+		}
+	}
+	var assetOutflows, assetTax []FinanceEntry
+	// The input tax of an asset counts when it is paid, like in the EÜR: the
+	// lower Umsatzsteuer payment it leads to would otherwise raise the result.
+	paidAssetTax := func(e FinanceEntry, tax decimal.Decimal) {
+		if tax = tax.Round(2); !in.SmallBusiness && !tax.IsZero() {
+			e.Amount, e.Note = money(tax), "Vorsteuer der Anschaffung"
+			assetTax = append(assetTax, e)
+		}
+	}
+
 	// Payments by payment date. Refunds on credit notes reduce income.
 	var inflows, outflows []FinanceEntry
 	type paidShare struct {
@@ -599,9 +623,14 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			outgoingPaid = append(outgoingPaid, paidShare{p, amount})
 		} else {
 			outflows = append(outflows, e)
+			if a, ok := receivedAssets[p.InvoiceID]; ok {
+				assetOutflows = append(assetOutflows, e)
+				if gross := a.Net.Add(a.Tax); gross.IsPositive() {
+					paidAssetTax(e, amount.Mul(a.Tax).Div(gross))
+				}
+			}
 		}
 	}
-	var assetOutflows []FinanceEntry
 	// A receipt counts on the day it was paid, whatever the way: by bank, in
 	// cash, privately or settled by offset.
 	for _, x := range in.Expenses {
@@ -611,8 +640,10 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		gross, _ := decimal.NewFromString(x.Gross)
 		e := FinanceEntry{Kind: "expense", ID: x.ID, Date: x.PaidDate, Label: "Beleg " + x.Supplier, Amount: money(gross), Note: expensePaidNotes[x.PaidWith]}
 		outflows = append(outflows, e)
-		if x.Category == "asset" {
+		if x.Category == taxforms.AssetCategory {
 			assetOutflows = append(assetOutflows, e)
+			tax, _ := decimal.NewFromString(x.Tax)
+			paidAssetTax(e, tax)
 		}
 	}
 	for _, x := range in.Incomes {
@@ -733,11 +764,13 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			expenseEntries = append(expenseEntries, e)
 		}
 	}
+	expenseEntries = append(expenseEntries, assetTax...)
+	expenseEntries = append(expenseEntries, depreciationEntries(in, assets)...)
 	for _, e := range assetOutflows {
-		issue("assets_depreciated", areaEUR, "Anschaffungen für mehrere Jahre werden abgeschrieben und fehlen deshalb hier. Die Abschreibung steht unter „Steuern erledigen“ in der EÜR.", e)
+		issue("assets_depreciated", areaEUR, "Anschaffungen für mehrere Jahre zählen nicht mit dem Kaufpreis, sondern Monat für Monat mit ihrer Abschreibung.", e)
 	}
 	r.Income = figure("Betriebseinnahmen", areaEUR, "Zahlungseingänge im Zeitraum (Zuflussprinzip), brutto inklusive Umsatzsteuer, dazu Erstattungen des Finanzamts. Ob jeder Eingang steuerlich eine Betriebseinnahme ist, prüft die App nicht.", incomeEntries)
-	r.Expenses = figure("Betriebsausgaben", areaEUR, "Bezahlte Eingangsrechnungen und erfasste Belege im Zeitraum (Abflussprinzip), brutto inklusive Vorsteuer, dazu Umsatzsteuer-Zahlungen ans Finanzamt. Ob und in welcher Höhe sie abzugsfähig sind, prüft die App nicht.", expenseEntries)
+	r.Expenses = figure("Betriebsausgaben", areaEUR, "Bezahlte Eingangsrechnungen und erfasste Belege im Zeitraum (Abflussprinzip), brutto inklusive Vorsteuer, dazu Umsatzsteuer-Zahlungen ans Finanzamt. Anschaffungen für mehrere Jahre zählen mit ihrer Abschreibung je Monat. Ob und in welcher Höhe Ausgaben abzugsfähig sind, prüft die App nicht.", expenseEntries)
 	result := amountOf(r.Income).Sub(amountOf(r.Expenses))
 	r.Result = FinanceFigure{Label: "Ergebnis", Area: areaEUR, Available: true, Amount: money(result), Entries: []FinanceEntry{
 		{Kind: "figure", ID: "income", Label: "Betriebseinnahmen", Amount: r.Income.Amount},
@@ -1131,7 +1164,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 
 	r.NotCovered = []string{
-		"Abschreibungen und die 10-Tage-Regel: Beides berücksichtigt die EÜR unter „Steuern“",
+		"Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
 		"Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
 	}
 	r.Issues = []FinanceIssue{}
@@ -1164,6 +1197,33 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Complete = len(r.Issues) == 0
 	return r
+}
+
+// depreciationEntries lists what the assets take off the result in the
+// months of the period, at most up to the running month.
+func depreciationEntries(in financeInput, assets []taxforms.Asset) []FinanceEntry {
+	until := in.To
+	if in.Today != "" && in.Today < until {
+		until = in.Today
+	}
+	from, e1 := time.Parse(time.DateOnly, in.From)
+	to, e2 := time.Parse(time.DateOnly, until)
+	if e1 != nil || e2 != nil {
+		return nil
+	}
+	var out []FinanceEntry
+	for _, a := range assets {
+		amount := a.DepreciationBetween(in.SmallBusiness, from, to)
+		if !amount.IsPositive() {
+			continue
+		}
+		note := fmt.Sprintf("Anschaffung vom %s, über %d Jahre", germanDate(a.Acquired), a.Years)
+		if a.Immediate(in.SmallBusiness) {
+			note = "Anschaffung vom " + germanDate(a.Acquired) + ", sofort abgezogen"
+		}
+		out = append(out, FinanceEntry{Kind: "depreciation", ID: a.Entry.ID, Date: until, Label: "Abschreibung " + a.Entry.Label, Amount: money(amount), Note: note})
+	}
+	return out
 }
 
 // openVAT lists the Umsatzsteuer still to be paid as of today: periods that

@@ -41,10 +41,14 @@
     const vat = (expenses.entries ?? [])
       .filter((e) => e.kind === "vat")
       .reduce((sum, e) => sum + Math.abs(num(e.amount)), 0);
+    // Depreciation is an expense without a payment in the period.
+    const depreciation = (expenses.entries ?? [])
+      .filter((e) => e.kind === "depreciation")
+      .reduce((sum, e) => sum + Math.abs(num(e.amount)), 0);
     // An empty period still gets a readable axis up to 100 €.
     const top = niceCeil(Math.max(inValue, outValue, resultValue, 100));
     const bottom = resultValue < 0 ? -niceCeil(-resultValue, top) : 0;
-    return { inValue, outValue, resultValue, vat, top, bottom };
+    return { inValue, outValue, resultValue, vat, depreciation, top, bottom };
   });
 
   // A round upper end with a step of 1, 2 or 5 times a power of ten.
@@ -174,12 +178,18 @@
           </g>
         {/each}
       </svg>
-      {#if view.vat > 0 || notes.length || income.incomplete || expenses.incomplete}
+      {#if view.vat > 0 || view.depreciation > 0 || notes.length || income.incomplete || expenses.incomplete}
         <div class="bar-notes">
           {#if view.vat > 0}
             <p>
               <span class="swatch" aria-hidden="true"></span>Davon {amountLabel(view.vat)}
               Umsatzsteuer ans Finanzamt, oft für den Zeitraum davor.
+            </p>
+          {/if}
+          {#if view.depreciation > 0}
+            <p>
+              Davon {amountLabel(view.depreciation)} Abschreibung auf Anschaffungen, ohne Zahlung in diesem
+              Zeitraum.
             </p>
           {/if}
           {#each notes as note (note.code)}<p>{note.message}</p>{/each}
