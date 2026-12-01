@@ -5,11 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"papierleicht.de/core/vatid"
 )
 
 // Income is money received without an invoice of this app: the payment of an
@@ -193,10 +194,9 @@ func rawIncome(x Income) ([]byte, error) {
 }
 
 // The USt-IdNr. of a customer in another member state as the Zusammenfassende
-// Meldung and DATEV take it: the country and at most 13 letters and digits.
+// Meldung and DATEV take it: the country prefix and the shape of its country.
 var (
-	vatIDFiller  = strings.NewReplacer(" ", "", ".", "", "-", "")
-	vatIDPattern = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{2,13}$`)
+	vatIDFiller = strings.NewReplacer(" ", "", ".", "", "-", "")
 )
 
 func normalizeIncome(x *Income, validCategory func(string) bool) error {
@@ -234,8 +234,8 @@ func normalizeIncome(x *Income, validCategory func(string) bool) error {
 		return errors.New("Wähle aus, wie viel Umsatzsteuer enthalten ist.")
 	case len(x.Country) != 2 || x.Country == "DE" || x.TaxRate == RateEU != otherEU(x.Country):
 		return errors.New("Gib das Land des Kunden als zwei Buchstaben an, zum Beispiel IE für Irland. Es muss zur gewählten Steuer passen.")
-	case x.TaxRate == RateEU && (!vatIDPattern.MatchString(x.VATID) || !otherEU(x.VATID[:2])):
-		return errors.New("Gib die USt-IdNr. des Kunden mit dem Länderkürzel an, zum Beispiel IE1234567A. Sie gehört in die Zusammenfassende Meldung.")
+	case x.TaxRate == RateEU && (!vatid.Valid(x.VATID) || !otherEU(x.VATID[:2])):
+		return errors.New("Gib die USt-IdNr. des Kunden mit dem Länderkürzel und im Aufbau seines Landes an, zum Beispiel IE1234567A. Griechenland beginnt mit EL. Sie gehört in die Zusammenfassende Meldung.")
 	}
 	if x.TaxRate == RateAbroad {
 		x.VATID = ""

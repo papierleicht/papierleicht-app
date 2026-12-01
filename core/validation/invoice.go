@@ -96,7 +96,7 @@ func AdviceIssues(d model.InvoiceDraft) []model.ValidationIssue {
 	if d.Kind != "invoice" {
 		return nil
 	}
-	var issues []model.ValidationIssue
+	issues := partnerAdvice(d)
 	for i, line := range d.Lines {
 		name := strings.TrimSpace(line.Name)
 		if name == "" || !briefSupply(line) {

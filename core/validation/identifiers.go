@@ -4,25 +4,18 @@ import (
 	"fmt"
 	"papierleicht.de/core/invoicelogo"
 	"papierleicht.de/core/model"
+	"papierleicht.de/core/vatid"
 	"regexp"
 	"strings"
 )
 
-var germanVAT = regexp.MustCompile(`^DE[0-9]{9}$`)
-var internationalVAT = regexp.MustCompile(`^[A-Z]{2}[A-Z0-9]{2,14}$`)
 var germanTax = regexp.MustCompile(`^([0-9]{10,11}|[0-9]{13}|[0-9]{2,3}/[0-9]{3}/[0-9]{5}|[0-9]{3}/[0-9]{4}/[0-9]{4})$`)
 var ibanShape = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$`)
 var germanIBAN = regexp.MustCompile(`^DE[0-9]{20}$`)
 var bicShape = regexp.MustCompile(`^[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}([A-Z0-9]{3})?$`)
 
 // Local format checks do not certify that an identifier has been assigned.
-func validVAT(value string) bool {
-	value = strings.ToUpper(model.CompactIdentifier(value))
-	if strings.HasPrefix(value, "DE") {
-		return germanVAT.MatchString(value)
-	}
-	return internationalVAT.MatchString(value)
-}
+func validVAT(value string) bool { return vatid.Valid(value) }
 
 // ISO 13616 / ISO 7064 MOD97-10; German BBANs contain 18 digits.
 // National lengths from SWIFT IBAN Registry, release 101 (December 2025).
@@ -81,7 +74,7 @@ func CompanyIssues(c model.Company) []model.ValidationIssue {
 		issues = append(issues, localIssue("company.defaultTaxTreatment", "APP-TAX-TREATMENT", "Wähle eine unterstützte Abrechnungsart."))
 	}
 	if model.CompactIdentifier(c.VATID) != "" && !validVAT(c.VATID) {
-		issues = append(issues, localIssue("company.vatId", "APP-VAT-FORMAT", "Prüfe die USt-IdNr. Eine deutsche USt-IdNr. besteht aus DE und genau neun Ziffern; eine Steuernummer gehört in das separate Feld."))
+		issues = append(issues, localIssue("company.vatId", "APP-VAT-FORMAT", "Prüfe die USt-IdNr. Sie beginnt mit dem Länderkürzel und folgt dem Aufbau ihres Landes; eine deutsche besteht aus DE und genau neun Ziffern. Eine Steuernummer gehört in das separate Feld."))
 	}
 	if c.TaxNumber != "" && c.Address.Country == "DE" && !germanTax.MatchString(c.TaxNumber) {
 		issues = append(issues, localIssue("company.taxNumber", "APP-TAX-FORMAT", "Prüfe die Steuernummer. Sie hat 10, 11 oder 13 Ziffern, Schrägstriche sind erlaubt und Nullen am Anfang zählen mit."))
@@ -117,7 +110,7 @@ func CompanyIssues(c model.Company) []model.ValidationIssue {
 
 func CustomerIssues(c model.Customer) []model.ValidationIssue {
 	if model.CompactIdentifier(c.VATID) != "" && !validVAT(c.VATID) {
-		return []model.ValidationIssue{localIssue("customer.vatId", "APP-VAT-FORMAT", "Prüfe die USt-IdNr. des Empfängers. Eine deutsche USt-IdNr. besteht aus DE und genau neun Ziffern; ausländische Kennungen beginnen mit dem Länderkürzel.")}
+		return []model.ValidationIssue{localIssue("customer.vatId", "APP-VAT-FORMAT", "Prüfe die USt-IdNr. des Empfängers. Sie beginnt mit dem Länderkürzel und folgt dem Aufbau ihres Landes: eine deutsche besteht aus DE und genau neun Ziffern, eine griechische beginnt mit EL, nicht mit GR.")}
 	}
 	return nil
 }
