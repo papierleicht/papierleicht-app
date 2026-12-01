@@ -84,7 +84,7 @@ func CompanyIssues(c model.Company) []model.ValidationIssue {
 		issues = append(issues, localIssue("company.vatId", "APP-VAT-FORMAT", "Prüfe die USt-IdNr. Eine deutsche USt-IdNr. besteht aus DE und genau neun Ziffern; eine Steuernummer gehört in das separate Feld."))
 	}
 	if c.TaxNumber != "" && c.Address.Country == "DE" && !germanTax.MatchString(c.TaxNumber) {
-		issues = append(issues, localIssue("company.taxNumber", "APP-TAX-FORMAT", "Prüfe die Steuernummer: 10 oder 11 Ziffern im Landesformat (auch mit Schrägstrichen) oder 13 Ziffern im Bundesschema. Führende Nullen gehören dazu."))
+		issues = append(issues, localIssue("company.taxNumber", "APP-TAX-FORMAT", "Prüfe die Steuernummer. Sie hat 10, 11 oder 13 Ziffern, Schrägstriche sind erlaubt und Nullen am Anfang zählen mit."))
 	}
 	if c.IBAN != "" && !validIBAN(c.IBAN) {
 		issues = append(issues, localIssue("company.iban", "APP-IBAN", "Prüfe die IBAN: Aufbau, Länge oder Prüfziffer stimmen nicht. Eine deutsche IBAN hat 22 Zeichen."))

@@ -9,8 +9,8 @@ import catalog from "../../../core/catalog/invoice.json" with { type: "json" };
 export const taxChoices = catalog.taxTreatments;
 
 export const paymentChoices = [
-  { id: "58", label: "SEPA-Überweisung" },
-  { id: "30", label: "Überweisung" },
+  { id: "58", label: "Überweisung in Euro mit IBAN (SEPA)" },
+  { id: "30", label: "Andere Überweisung, z. B. ohne IBAN" },
   { id: "10", label: "Barzahlung" },
   { id: "97", label: "Nach Vereinbarung" },
 ] as const;
