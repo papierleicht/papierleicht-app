@@ -5,8 +5,12 @@ import (
 	"time"
 )
 
-// Rhythms of a recurring invoice, with their length in months.
-var recurringMonths = map[string]int{"monthly": 1, "quarterly": 3, "half-yearly": 6, "yearly": 12}
+// Rhythms of a recurring invoice, with their length: whole months, which keep
+// the day of the month, or whole days for the weekly ones.
+var recurringSteps = map[string]struct{ months, days int }{
+	"weekly": {0, 7}, "every-2-weeks": {0, 14}, "every-4-weeks": {0, 28},
+	"monthly": {1, 0}, "every-2-months": {2, 0}, "quarterly": {3, 0}, "half-yearly": {6, 0}, "yearly": {12, 0},
+}
 
 // States of a recurring invoice, derived on reading.
 const (
@@ -54,7 +58,7 @@ type RecurringRun struct {
 }
 
 // ValidRecurringInterval tells whether the rhythm exists.
-func ValidRecurringInterval(interval string) bool { return recurringMonths[interval] > 0 }
+func ValidRecurringInterval(interval string) bool { _, ok := recurringSteps[interval]; return ok }
 
 func parseDay(date string) (time.Time, error) { return time.Parse(time.DateOnly, date) }
 
@@ -65,13 +69,23 @@ func addMonths(date time.Time, months, day int) time.Time {
 	return first.AddDate(0, 0, min(day, first.AddDate(0, 1, -1).Day())-1)
 }
 
+// stepDate moves a date by one rhythm. Month rhythms continue on the given day
+// of the month, or on the last day of a shorter month; weekly ones add days.
+func stepDate(date time.Time, interval string, day int) time.Time {
+	step := recurringSteps[interval]
+	if step.days > 0 {
+		return date.AddDate(0, 0, step.days)
+	}
+	return addMonths(date, step.months, day)
+}
+
 // Decorate fills the derived fields.
 func (r RecurringInvoice) Decorate() (RecurringInvoice, error) {
 	start, err := parseDay(r.PeriodStart)
 	if err != nil {
 		return r, err
 	}
-	r.PeriodEnd = addMonths(start, recurringMonths[r.Interval], r.PeriodDay).AddDate(0, 0, -1).Format(time.DateOnly)
+	r.PeriodEnd = stepDate(start, r.Interval, r.PeriodDay).AddDate(0, 0, -1).Format(time.DateOnly)
 	switch {
 	case r.EndDate != "" && r.NextDate > r.EndDate:
 		r.Status = RecurringEnded
@@ -98,12 +112,11 @@ func (r RecurringInvoice) Advance() (RecurringInvoice, error) {
 	if err != nil {
 		return r, err
 	}
-	months := recurringMonths[r.Interval]
-	if months == 0 {
+	if !ValidRecurringInterval(r.Interval) {
 		return r, errors.New("Der Rhythmus der Dauerrechnung ist unbekannt.")
 	}
-	r.NextDate = addMonths(next, months, r.InvoiceDay).Format(time.DateOnly)
-	r.PeriodStart = addMonths(period, months, r.PeriodDay).Format(time.DateOnly)
+	r.NextDate = stepDate(next, r.Interval, r.InvoiceDay).Format(time.DateOnly)
+	r.PeriodStart = stepDate(period, r.Interval, r.PeriodDay).Format(time.DateOnly)
 	return r, nil
 }
 

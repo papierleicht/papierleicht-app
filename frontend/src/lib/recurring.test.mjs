@@ -11,6 +11,10 @@ import {
 
 test("recurring labels read as German", () => {
   assert.equal(recurringIntervalLabel("half-yearly"), "halbjährlich");
+  assert.equal(recurringIntervalLabel("weekly"), "wöchentlich");
+  assert.equal(recurringIntervalLabel("every-2-weeks"), "alle 2 Wochen");
+  assert.equal(recurringIntervalLabel("every-4-weeks"), "alle 4 Wochen");
+  assert.equal(recurringIntervalLabel("every-2-months"), "alle 2 Monate");
   assert.equal(recurringStatusLabel("active"), "Aktiv");
   assert.equal(recurringStatusLabel("paused"), "Pausiert");
   assert.equal(recurringStatusLabel("ended"), "Beendet");

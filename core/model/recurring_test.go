@@ -25,6 +25,11 @@ func TestRecurringPeriodEndsBeforeTheNextOne(t *testing.T) {
 		{"quarterly", "2027-10-01", "2027-12-31"},
 		{"half-yearly", "2027-07-01", "2027-12-31"},
 		{"yearly", "2027-01-01", "2027-12-31"},
+		{"weekly", "2027-03-01", "2027-03-07"},
+		{"every-2-weeks", "2027-03-01", "2027-03-14"},
+		{"every-4-weeks", "2027-03-01", "2027-03-28"},
+		{"every-2-months", "2027-01-01", "2027-02-28"},
+		{"every-2-months", "2027-11-01", "2027-12-31"},
 	} {
 		r, err := RecurringInvoice{Interval: tt.interval, NextDate: "2027-01-01", PeriodStart: tt.start, PeriodDay: 1}.Decorate()
 		if err != nil {
@@ -94,5 +99,46 @@ func TestRecurringDraftWithoutDueDateStaysWithout(t *testing.T) {
 	}
 	if d.DueDate != "" {
 		t.Fatalf("due date %s", d.DueDate)
+	}
+}
+
+func TestRecurringWeeklyRhythmsAddDaysAndTwoMonthsKeepTheDay(t *testing.T) {
+	for _, tt := range []struct {
+		interval, next, period, wantNext, wantPeriod string
+		invoiceDay, periodDay                        int
+	}{
+		{"weekly", "2027-12-27", "2027-12-27", "2028-01-03", "2028-01-03", 27, 27},
+		{"every-2-weeks", "2028-02-21", "2028-02-14", "2028-03-06", "2028-02-28", 21, 14},
+		{"every-4-weeks", "2027-01-04", "2027-01-04", "2027-02-01", "2027-02-01", 4, 4},
+		{"every-2-months", "2027-01-31", "2027-01-31", "2027-03-31", "2027-03-31", 31, 31},
+		{"every-2-months", "2027-11-30", "2027-11-30", "2028-01-30", "2028-01-30", 30, 30},
+		{"every-2-months", "2027-12-31", "2027-12-31", "2028-02-29", "2028-02-29", 31, 31},
+	} {
+		r, err := RecurringInvoice{Interval: tt.interval, NextDate: tt.next, PeriodStart: tt.period, InvoiceDay: tt.invoiceDay, PeriodDay: tt.periodDay}.Advance()
+		if err != nil || r.NextDate != tt.wantNext || r.PeriodStart != tt.wantPeriod {
+			t.Errorf("%s from %s: %s / %s (%v), want %s / %s", tt.interval, tt.next, r.NextDate, r.PeriodStart, err, tt.wantNext, tt.wantPeriod)
+		}
+	}
+	// Weeks never drift with the length of a month: 52 steps are 364 days.
+	r := RecurringInvoice{Interval: "weekly", NextDate: "2027-01-01", PeriodStart: "2027-01-01"}
+	for i := 0; i < 52; i++ {
+		var err error
+		if r, err = r.Advance(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r.NextDate != "2027-12-31" {
+		t.Errorf("52 weeks later: %s", r.NextDate)
+	}
+	for _, id := range []string{"weekly", "every-2-weeks", "every-4-weeks", "monthly", "every-2-months", "quarterly", "half-yearly", "yearly"} {
+		if !ValidRecurringInterval(id) {
+			t.Errorf("%s must be valid", id)
+		}
+	}
+	if ValidRecurringInterval("daily") || ValidRecurringInterval("") {
+		t.Error("unknown rhythm accepted")
+	}
+	if _, err := (RecurringInvoice{Interval: "daily", NextDate: "2027-01-01", PeriodStart: "2027-01-01"}).Advance(); err == nil {
+		t.Error("an unknown rhythm cannot advance")
 	}
 }

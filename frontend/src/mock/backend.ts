@@ -1651,9 +1651,15 @@ const newRecurringID = () => `rec-${Date.now()}`;
 const stored = (id?: string) => recurring.find((item) => item.id === id);
 const recurringMonths: Record<string, number> = {
   monthly: 1,
+  "every-2-months": 2,
   quarterly: 3,
   "half-yearly": 6,
   yearly: 12,
+};
+const recurringDays: Record<string, number> = {
+  weekly: 7,
+  "every-2-weeks": 14,
+  "every-4-weeks": 28,
 };
 function addMonths(date: string, months: number) {
   const [year, month, dayOfMonth] = date.split("-").map(Number);
@@ -1663,7 +1669,12 @@ function addMonths(date: string, months: number) {
     .slice(0, 10);
 }
 function withRecurringPeriod(r: RecurringInvoice) {
-  const end = new Date(addMonths(r.periodStart, recurringMonths[r.interval] ?? 1) + "T00:00:00Z");
+  const days = recurringDays[r.interval];
+  const end = new Date(
+    days
+      ? new Date(`${r.periodStart}T00:00:00Z`).getTime() + days * 86_400_000
+      : addMonths(r.periodStart, recurringMonths[r.interval] ?? 1) + "T00:00:00Z",
+  );
   end.setUTCDate(end.getUTCDate() - 1);
   r.periodEnd = end.toISOString().slice(0, 10);
   return r;

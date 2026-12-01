@@ -1,5 +1,9 @@
 export const recurringIntervals = [
+  ["weekly", "wöchentlich"],
+  ["every-2-weeks", "alle 2 Wochen"],
+  ["every-4-weeks", "alle 4 Wochen"],
   ["monthly", "monatlich"],
+  ["every-2-months", "alle 2 Monate"],
   ["quarterly", "vierteljährlich"],
   ["half-yearly", "halbjährlich"],
   ["yearly", "jährlich"],
