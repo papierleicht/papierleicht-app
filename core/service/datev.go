@@ -550,6 +550,17 @@ func buildDatevExport(in datevInput) datevBuild {
 	chart := strings.TrimPrefix(set.Chart, "SKR")
 	b.Header = datev.Header{Created: in.Created, ConsultantNumber: consultant, ClientNumber: client, FiscalYearStart: fyStart, AccountLength: set.AccountLength, From: from, To: to, Label: datev.Label(from, to), Chart: chart}
 
+	// The small-business revenue account changed with the chart of 2025: a
+	// stored old number is marked "a. F." in 2025 and reserved from 2026.
+	if in.SmallBusiness && !fyStart.IsZero() {
+		switch datev.SmallBusinessAccountStatus(set.Chart, accounts.Revenue.SmallBusiness, fyStart.Year()) {
+		case datev.AccountReserved:
+			issue("small_business_account", severityBlocking, fmt.Sprintf("Das Erlöskonto %s für Kleinunternehmer ist im DATEV-Kontenrahmen ab 2026 gesperrt. Trage in den DATEV-Einstellungen das aktuelle Konto ein (SKR 03: 8192, SKR 04: 4184) oder stimme ein anderes mit deiner Kanzlei ab.", accounts.Revenue.SmallBusiness), FinanceEntry{})
+		case datev.AccountOutdated:
+			issue("small_business_account", severityReview, fmt.Sprintf("Das Erlöskonto %s für Kleinunternehmer gehört nicht zum DATEV-Kontenrahmen des Wirtschaftsjahres %d (bis 2024 SKR 03: 8195 und SKR 04: 4185, ab 2025 SKR 03: 8192 und SKR 04: 4184). Prüfe das Konto mit deiner Kanzlei.", accounts.Revenue.SmallBusiness, fyStart.Year()), FinanceEntry{})
+		}
+	}
+
 	// Person accounts: one collective account or consecutive numbers that
 	// stay with the customer or supplier once assigned.
 	known := map[string]string{}
@@ -1185,7 +1196,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	}
 
 	p.Issues = []DatevIssue{}
-	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "period", "empty", "format",
+	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
 		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid"} {
 		if v := issues[code]; v != nil {

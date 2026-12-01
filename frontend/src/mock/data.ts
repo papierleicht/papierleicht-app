@@ -974,7 +974,7 @@ export const datevSettings: DatevSettings = {
       reverseCharge: "8337",
       reverseChargeEU: "8336",
       outOfScope: "8338",
-      smallBusiness: "8195",
+      smallBusiness: "8192",
       margin: "8193",
     },
     expense: "4980",
