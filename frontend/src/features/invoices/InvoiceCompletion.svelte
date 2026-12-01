@@ -35,6 +35,7 @@
     onreminder = () => {},
     reminderRevision = 0,
     draft,
+    badge = { label: statusLabel(draft.status), class: draft.status },
     view,
     busy,
     previewPending,
@@ -71,6 +72,8 @@
     /** Changes when one was recorded from the top row. */
     reminderRevision?: number;
     draft: InvoiceDraft;
+    /** What the badge of the issued invoice says. */
+    badge?: { label: string; class: string };
     view: InvoiceView | null;
     busy: boolean;
     previewPending: boolean;
@@ -311,7 +314,7 @@
           </h2>
           <p role="status">{draft.number} · Endgültig gespeichert</p>
         </div>
-        <span class="badge {draft.status}">{statusLabel(draft.status)}</span>
+        <span class="badge {badge.class}">{badge.label}</span>
       </header>
       <div class="issued-downloads">
         <div>

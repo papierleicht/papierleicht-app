@@ -104,6 +104,7 @@
   import ReceivedInvoices from "./features/received/ReceivedInvoices.svelte";
   import { encodeInvoiceFile } from "./lib/received";
   import { amountLabel, statusLabel, dateLabel } from "./lib/format";
+  import { invoiceBadge } from "./lib/paymentWorkflow";
   import {
     chooseTaxTreatment,
     companyTaxTreatment,
@@ -1805,6 +1806,13 @@
       (b) => b.direction === "outgoing" && !b.credit && isOpen(b),
     ),
   );
+  // Read only where an invoice is open.
+  const draftBadge = $derived.by(() =>
+    invoiceBadge(
+      draft?.status ?? "",
+      paymentOverview?.invoices?.find((b) => b.direction === "outgoing" && b.id === draft?.id),
+    ),
+  );
   // The same totals as the overview's tile; null until the payments are loaded.
   const receivables = $derived(
     paymentOverview
@@ -2257,8 +2265,8 @@
             title={draft.number
               ? `${documentLabel(draft.kind)} ${draft.number}`
               : documentLabel(draft.kind)}
-            badge={statusLabel(draft.status)}
-            badgeClass={draft.status}
+            badge={draftBadge.label}
+            badgeClass={draftBadge.class}
             disabled={navigationLocked || navigationPending}
           >
             {#snippet actions()}
@@ -2315,6 +2323,7 @@
             onreminder={() => reminderSeen++}
             reminderRevision={reminderSent}
             {draft}
+            badge={draftBadge}
             {view}
             {busy}
             {previewPending}
