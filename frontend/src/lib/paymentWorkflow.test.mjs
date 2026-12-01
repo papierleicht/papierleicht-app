@@ -92,3 +92,11 @@ test("a credit note says which way the money goes", () => {
   assert.match(paymentDescription({ ...credit, direction: "outgoing" }), /an den Kunden/);
   assert.match(paymentDescription({ ...credit, direction: "incoming" }), /vom Lieferanten/);
 });
+test("a written-off invoice says so, and a Skonto shows what was deducted", () => {
+  const writtenOff = { ...invoice, state: "ausgebucht", remaining: "0.00", writtenOff: "600.00" };
+  assert.equal(paymentTitle(writtenOff), "Ausgebucht");
+  assert.match(paymentDescription(writtenOff), /600,00.*uneinbringlich/);
+  const skonto = { ...invoice, state: "bezahlt", remaining: "0.00", adjusted: "20.00" };
+  assert.equal(paymentTitle(skonto), "Bezahlt");
+  assert.match(paymentDescription(skonto), /20,00.*Skonto/);
+});

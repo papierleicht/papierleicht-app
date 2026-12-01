@@ -24,6 +24,7 @@ export function paymentTitle(balance: PaymentBalance): string {
   if (balance.planNeedsReview) return "Ratenplan prüfen";
   if (balance.state === "bezahlt") return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
+  if (balance.state === "ausgebucht") return "Ausgebucht";
   if (balance.state === "gutschrift-offen") return "Gutschrift fehlt";
   if (balance.credit) return balance.direction === "incoming" ? "Erstattung offen" : "Auszuzahlen";
   if (balance.state === "überfällig")
@@ -37,9 +38,13 @@ export function paymentDescription(balance: PaymentBalance): string {
   if (balance.state === "bezahlt")
     return Number(balance.overpaid) > 0
       ? `Überzahlung: ${paymentMoney(balance.overpaid, balance.currency)}`
-      : "";
+      : Number(balance.adjusted) > 0
+        ? `Davon ${paymentMoney(balance.adjusted ?? 0, balance.currency)} als Skonto abgezogen`
+        : "";
   if (balance.state === "verrechnet")
     return `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Gutschrift ausgeglichen`;
+  if (balance.state === "ausgebucht")
+    return `${paymentMoney(balance.writtenOff ?? 0, balance.currency)} als uneinbringlich ausgebucht`;
   if (balance.state === "gutschrift-offen")
     return `${paymentMoney(balance.awaitingCredit ?? 0, balance.currency)} erstattet`;
   if (balance.credit)
