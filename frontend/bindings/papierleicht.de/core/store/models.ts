@@ -303,6 +303,29 @@ export interface FinanceSettings {
     "balances": AccountBalance[] | null;
 
     /**
+     * ReserveMode is how the reserve is found: ReserveByTariff estimates the
+     * Einkommensteuer by its tariff with the details below, ReserveByPercent
+     * takes the flat share. Empty means not chosen: the flat share where one
+     * is stored, the tariff otherwise.
+     */
+    "reserveMode"?: string;
+
+    /**
+     * JointAssessment is the Zusammenveranlagung with the Splitting-Verfahren.
+     */
+    "jointAssessment"?: boolean;
+
+    /**
+     * OtherIncome is what else is taxed in a year beside the business, after
+     * its own deductions; with JointAssessment the partner's income too.
+     * TaxDeductions are Sonderausgaben of a year, such as insurance
+     * contributions. ChurchTax is the Kirchensteuer in percent, "8" or "9".
+     */
+    "otherIncome"?: string;
+    "taxDeductions"?: string;
+    "churchTax"?: string;
+
+    /**
      * VATPeriod is how often the Umsatzsteuer-Voranmeldung is filed:
      * "monthly", "quarterly" or "yearly" (only the annual return). Empty means
      * not chosen yet.

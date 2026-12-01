@@ -31,8 +31,8 @@
       case "missing_balance":
       case "stale_balance":
         return onsettings ? { label: "Kontostand eintragen", run: onsettings } : null;
-      case "missing_reserve_rate":
-        return onsettings ? { label: "Satz festlegen", run: onsettings } : null;
+      case "reserve_unconfirmed":
+        return onsettings ? { label: "Angaben prüfen", run: onsettings } : null;
       default:
         return null;
     }

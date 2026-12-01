@@ -19,6 +19,24 @@ type AccountBalance struct {
 	Date      string `json:"date"`
 }
 
+// How the Einkommensteuer reserve is found, see FinanceSettings.ReserveMode.
+const (
+	ReserveByTariff  = "tariff"
+	ReserveByPercent = "percent"
+)
+
+// ReserveBy is the mode that applies: the chosen one, else the flat share
+// where one is stored, else the estimate by tariff.
+func (f FinanceSettings) ReserveBy() string {
+	switch {
+	case f.ReserveMode != "":
+		return f.ReserveMode
+	case f.ReservePercent != "":
+		return ReserveByPercent
+	}
+	return ReserveByTariff
+}
+
 type FinanceSettings struct {
 	// TaxBasis is "soll" (by date of supply) or "ist" (by payment date).
 	TaxBasis string `json:"taxBasis"`
@@ -26,6 +44,20 @@ type FinanceSettings struct {
 	// income tax. Empty means not configured; it is not a tax forecast.
 	ReservePercent string           `json:"reservePercent"`
 	Balances       []AccountBalance `json:"balances"`
+	// ReserveMode is how the reserve is found: ReserveByTariff estimates the
+	// Einkommensteuer by its tariff with the details below, ReserveByPercent
+	// takes the flat share. Empty means not chosen: the flat share where one
+	// is stored, the tariff otherwise.
+	ReserveMode string `json:"reserveMode,omitempty"`
+	// JointAssessment is the Zusammenveranlagung with the Splitting-Verfahren.
+	JointAssessment bool `json:"jointAssessment,omitempty"`
+	// OtherIncome is what else is taxed in a year beside the business, after
+	// its own deductions; with JointAssessment the partner's income too.
+	// TaxDeductions are Sonderausgaben of a year, such as insurance
+	// contributions. ChurchTax is the Kirchensteuer in percent, "8" or "9".
+	OtherIncome   string `json:"otherIncome,omitempty"`
+	TaxDeductions string `json:"taxDeductions,omitempty"`
+	ChurchTax     string `json:"churchTax,omitempty"`
 	// VATPeriod is how often the Umsatzsteuer-Voranmeldung is filed:
 	// "monthly", "quarterly" or "yearly" (only the annual return). Empty means
 	// not chosen yet.
@@ -81,6 +113,34 @@ func (s *Store) SaveFinanceSettings(f FinanceSettings) (FinanceSettings, error) 
 			return f, errors.New("Gib einen Rücklagensatz zwischen 0 und 100 % ein.")
 		}
 		f.ReservePercent = p.String()
+	}
+	switch f.ReserveMode {
+	case "", ReserveByTariff:
+	case ReserveByPercent:
+		if f.ReservePercent == "" {
+			return f, errors.New("Gib den Anteil an, den du vom Gewinn zurücklegen möchtest.")
+		}
+	default:
+		return f, errors.New("Wähle, wie die Rücklage berechnet wird.")
+	}
+	for _, field := range []*string{&f.OtherIncome, &f.TaxDeductions} {
+		*field = strings.TrimSpace(*field)
+		if *field == "" {
+			continue
+		}
+		amount, err := model.ParseAmount(*field)
+		if err != nil || amount.IsNegative() || !amount.Equal(amount.Round(2)) {
+			return f, errors.New("Gib weitere Einkünfte und Abzüge als Betrag im Jahr an.")
+		}
+		*field = amount.StringFixed(2)
+		if amount.IsZero() {
+			*field = ""
+		}
+	}
+	switch f.ChurchTax {
+	case "", "8", "9":
+	default:
+		return f, errors.New("Wähle bei der Kirchensteuer 8 %, 9 % oder keine.")
 	}
 	switch f.VATPeriod {
 	case "", "monthly", "quarterly", "yearly":

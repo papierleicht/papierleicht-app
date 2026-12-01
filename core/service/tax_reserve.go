@@ -43,15 +43,16 @@ type TaxYearReserve struct {
 }
 
 // incomeTaxEstimate is the Einkommensteuer the reserve aims at for a profit,
-// with a label that says how it was found.
-type incomeTaxEstimate func(year int, profit decimal.Decimal) (tax decimal.Decimal, label string)
+// with a label that says how it was found and a note on what went into it.
+type incomeTaxEstimate func(year int, profit decimal.Decimal) (tax decimal.Decimal, label, note string)
 
 // taxReserves is the reserve of all years that are still open.
 type taxReserves struct {
-	// Configured is false while the user has not said how to set aside.
-	Configured bool
-	IncomeTax  FinanceFigure
-	Years      []TaxYearReserve
+	// Assumed is true while the user has not said how to set aside: the
+	// estimate then runs on the tariff without any personal details.
+	Assumed   bool
+	IncomeTax FinanceFigure
+	Years     []TaxYearReserve
 	// byYear holds the figure of each year for the tax page.
 	byYear map[int]FinanceFigure
 	// grow says by how much the reserve of the running year rises when the
@@ -69,42 +70,75 @@ func (r taxReserves) year(year int) (TaxYearReserve, bool) {
 	return TaxYearReserve{}, false
 }
 
-// estimator returns how the user wants the Einkommensteuer set aside, or nil.
-func estimator(settings store.FinanceSettings) incomeTaxEstimate {
-	if settings.ReservePercent == "" {
-		return nil
+// estimator returns how the Einkommensteuer is set aside: the user's flat
+// share of the profit, or an estimate by the tariff with the user's details.
+func estimator(settings store.FinanceSettings) (estimate incomeTaxEstimate, explanation string) {
+	if settings.ReserveBy() == store.ReserveByPercent {
+		pct, _ := decimal.NewFromString(settings.ReservePercent)
+		return func(_ int, profit decimal.Decimal) (decimal.Decimal, string, string) {
+			return decimal.Max(profit, decimal.Zero).Mul(pct).Div(decimal.NewFromInt(100)).Round(2), pct.String() + " % vom Gewinn", "Gewinn " + euros(profit)
+		}, "Dein selbst gewählter Satz auf den Gewinn jedes Jahres, dessen Einkommensteuer noch nicht bezahlt ist, abzüglich der Zahlungen für dieses Jahr (als „Private Steuer“ eingeordnet). Das ist keine Steuerberechnung."
 	}
-	pct, _ := decimal.NewFromString(settings.ReservePercent)
-	return func(_ int, profit decimal.Decimal) (decimal.Decimal, string) {
-		return decimal.Max(profit, decimal.Zero).Mul(pct).Div(decimal.NewFromInt(100)).Round(2), pct.String() + " % vom Gewinn"
-	}
+	other, _ := decimal.NewFromString(settings.OtherIncome)
+	deductions, _ := decimal.NewFromString(settings.TaxDeductions)
+	church, _ := decimal.NewFromString(settings.ChurchTax)
+	return func(year int, profit decimal.Decimal) (decimal.Decimal, string, string) {
+		e := taxforms.EstimateIncomeTax(taxforms.IncomeTaxInput{Year: year, Profit: profit, OtherIncome: other, Deductions: deductions, Joint: settings.JointAssessment, ChurchRate: church})
+		label := "Schätzung nach Tarif"
+		if used := taxforms.TariffYear(year); used != year {
+			label = fmt.Sprintf("Schätzung nach Tarif %d", used)
+		}
+		note := "Gewinn " + euros(profit)
+		if !other.IsZero() {
+			note += ", weitere Einkünfte " + euros(other)
+		}
+		if !deductions.IsZero() {
+			note += ", Abzüge " + euros(deductions)
+		}
+		note += ": zu versteuern " + euros(e.Taxable)
+		if settings.JointAssessment {
+			note += " mit Splitting"
+		}
+		if e.Total().IsPositive() {
+			note += ". Einkommensteuer " + euros(e.IncomeTax)
+			if e.Solidarity.IsPositive() {
+				note += ", Solidaritätszuschlag " + euros(e.Solidarity)
+			}
+			if e.Church.IsPositive() {
+				note += ", Kirchensteuer " + euros(e.Church)
+			}
+		}
+		return e.Total().Round(2), label, note
+	}, "Eine Schätzung nach dem Einkommensteuertarif (§ 32a EStG): was der Gewinn jedes Jahres, dessen Steuer noch nicht bezahlt ist, an Einkommensteuer, Solidaritätszuschlag und Kirchensteuer zusätzlich auslöst, abzüglich der Zahlungen für dieses Jahr (als „Private Steuer“ eingeordnet). Sie rechnet mit deinen Angaben zu Veranlagung, weiteren Einkünften und Abzügen und kennt weder Kinderfreibeträge noch außergewöhnliche Belastungen oder Lohnersatzleistungen. Maßgeblich ist dein Steuerbescheid."
 }
+
+// euros writes an amount the German way, for notes.
+func euros(v decimal.Decimal) string { return taxforms.FormatGerman(money(v), true) + " €" }
 
 func taxReserve(in financeInput) taxReserves {
 	out := taxReserves{byYear: map[int]FinanceFigure{}, Years: []TaxYearReserve{},
 		IncomeTax: FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}}
-	estimate := estimator(in.Settings)
-	if estimate == nil {
-		out.IncomeTax.Explanation = "Lege einen Prozentsatz fest, den du vom Gewinn zurücklegen möchtest."
-		return out
-	}
-	out.Configured, out.IncomeTax.Available = true, true
-	out.IncomeTax.Explanation = fmt.Sprintf("Dein selbst gewählter Satz auf den Gewinn jedes Jahres, dessen Einkommensteuer noch nicht bezahlt ist, abzüglich der Zahlungen für dieses Jahr (als „Private Steuer“ eingeordnet). Ein Jahr bleibt in der Rücklage, bis du seine Steuer als bezahlt markierst; Jahre vor %d gelten als erledigt. Das ist keine Steuerberechnung.", yearOf(in.Today)-reserveYearsBack)
+	estimate, explanation := estimator(in.Settings)
 	running := yearOf(in.Today)
+	out.Assumed, out.IncomeTax.Available = in.Settings.ReserveMode == "" && in.Settings.ReservePercent == "", true
+	out.IncomeTax.Explanation = explanation + fmt.Sprintf(" Ein Jahr bleibt in der Rücklage, bis du seine Steuer unter „Steuern“ als bezahlt markierst; Jahre vor %d gelten als erledigt.", running-reserveYearsBack)
+	if out.Assumed {
+		out.IncomeTax.Explanation += " Solange du nichts angibst, rechnet die Schätzung mit Einzelveranlagung, ohne weitere Einkünfte, Abzüge und Kirchensteuer."
+	}
 	total := decimal.Zero
 	for year := running - reserveYearsBack; year <= running; year++ {
 		profit := yearProfit(in, year)
-		tax, label := estimate(year, profit)
+		tax, label, note := estimate(year, profit)
 		paid, _ := taxPaidFor(in, "tax", year)
 		counted := decimal.Min(decimal.Max(paid, decimal.Zero), tax)
 		y := TaxYearReserve{Year: year, Running: year == running, Profit: money(profit), IncomeTax: money(tax), IncomeTaxPaid: money(paid),
 			IncomeTaxReserve: money(tax.Sub(counted)), IncomeTaxSettled: slices.Contains(in.Settings.IncomeTaxSettled, year) && year != running}
 		f := FinanceFigure{Label: fmt.Sprintf("Rücklage Einkommensteuer %d", year), Area: areaLiquidity, Available: true, Explanation: out.IncomeTax.Explanation,
-			Entries: []FinanceEntry{{Kind: "figure", ID: fmt.Sprintf("incomeTax:%d", year), Label: fmt.Sprintf("Einkommensteuer %d: %s", year, label), Amount: money(tax), Note: "Gewinn " + taxforms.FormatGerman(money(profit), true) + " €"}}}
+			Entries: []FinanceEntry{{Kind: "figure", ID: fmt.Sprintf("incomeTax:%d", year), Label: fmt.Sprintf("Einkommensteuer %d: %s", year, label), Amount: money(tax), Note: note}}}
 		if counted.IsPositive() {
 			e := FinanceEntry{Kind: "figure", ID: fmt.Sprintf("incomeTaxPaid:%d", year), Label: fmt.Sprintf("Für %d schon gezahlt", year), Amount: money(counted.Neg())}
 			if paid.GreaterThan(counted) {
-				e.Note = "gezahlt " + taxforms.FormatGerman(money(paid), true) + " €, mehr als die Rücklage"
+				e.Note = "gezahlt " + euros(paid) + ", mehr als die Rücklage"
 			}
 			f.Entries = append(f.Entries, e)
 		}
@@ -127,7 +161,7 @@ func taxReserve(in financeInput) taxReserves {
 		if y.Running {
 			out.growLabel = label
 			out.grow = func(net decimal.Decimal) decimal.Decimal {
-				later, _ := estimate(year, profit.Add(net))
+				later, _, _ := estimate(year, profit.Add(net))
 				return decimal.Max(later.Sub(decimal.Max(tax, paid)), decimal.Zero)
 			}
 		}

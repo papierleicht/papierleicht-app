@@ -51,6 +51,24 @@
   let settings = $state<FinanceSettings | null>(warm?.settings ?? null);
   let balances = $state<AccountBalance[]>((warm?.settings.balances ?? []).map((b) => ({ ...b })));
   let reservePercent = $state(warm?.settings.reservePercent ?? "");
+  // How the Einkommensteuer reserve is found, and what the estimate by tariff
+  // needs to know about the person.
+  const reserveBy = (s: FinanceSettings | undefined | null) =>
+    s?.reserveMode || (s?.reservePercent ? "percent" : "tariff");
+  const german = (amount: string | undefined) => (amount ?? "").replace(".", ",");
+  let reserveMode = $state(untrack(() => reserveBy(warm?.settings)));
+  let jointAssessment = $state(warm?.settings.jointAssessment ?? false);
+  let otherIncome = $state(untrack(() => german(warm?.settings.otherIncome)));
+  let taxDeductions = $state(untrack(() => german(warm?.settings.taxDeductions)));
+  let churchTax = $state(warm?.settings.churchTax ?? "");
+  function showReserve(s: FinanceSettings) {
+    reservePercent = s.reservePercent;
+    reserveMode = reserveBy(s);
+    jointAssessment = s.jointAssessment ?? false;
+    otherIncome = german(s.otherIncome);
+    taxDeductions = german(s.taxDeductions);
+    churchTax = s.churchTax ?? "";
+  }
   // The year view keeps its own year; a click on a month shows it in the period above.
   let chartYear = $state(now.getFullYear());
   const chartYears = Array.from({ length: 6 }, (_, i) => now.getFullYear() - i);
@@ -84,14 +102,14 @@
         i.code === "stale_balance",
     ),
   );
-  // Balances and reserve rate show what is stored; the form opens on "Ändern" and by
-  // itself once, when a balance is missing or old or no reserve rate is set.
+  // Balances and reserve show what is stored; the form opens on "Ändern" and by
+  // itself once, when a balance is missing or old or the reserve was never set.
   let moneyOpen = $state(false);
   let moneyOpenDecided = false;
   $effect(() => {
     if (moneyOpenDecided || !settings || !todo) return;
     moneyOpenDecided = true;
-    moneyOpen = balanceOutdated || !settings.reservePercent;
+    moneyOpen = balanceOutdated || (!settings.reserveMode && !settings.reservePercent);
   });
   const moneySummary = $derived.by(() => {
     if (!settings) return "";
@@ -100,9 +118,12 @@
     const accounts = stored.length
       ? `${stored.length} ${stored.length === 1 ? "Kontostand" : "Kontostände"} von Hand, Stand ${dateLabel(latest)}${balanceOutdated ? " (nicht aktuell)" : ""}`
       : "Kein Kontostand von Hand eingetragen";
-    const reserve = settings.reservePercent
-      ? `Rücklage ${settings.reservePercent.replace(".", ",")} %`
-      : "Rücklagensatz nicht festgelegt";
+    const reserve =
+      reserveBy(settings) === "percent"
+        ? `Rücklage ${settings.reservePercent.replace(".", ",")} % vom Gewinn`
+        : settings.reserveMode
+          ? "Rücklage nach Einkommensteuertarif"
+          : "Rücklage nach Einkommensteuertarif, ohne deine Angaben";
     return `${accounts} · ${reserve}`;
   });
 
@@ -171,7 +192,7 @@
       settings = nextSettings;
       remember(`finance:${range.from}:${range.to}`, { report: nextReport, settings: nextSettings });
       balances = (nextSettings.balances ?? []).map((b) => ({ ...b }));
-      reservePercent = nextSettings.reservePercent;
+      showReserve(nextSettings);
     } catch (e) {
       if (version === loadVersion)
         error = serviceErrorMessage(e, "Die Finanzübersicht konnte nicht geladen werden.");
@@ -193,6 +214,11 @@
         ...settings,
         balances,
         reservePercent,
+        reserveMode,
+        jointAssessment,
+        otherIncome,
+        taxDeductions,
+        churchTax,
         ...patch,
       });
       notice = message;
@@ -308,7 +334,7 @@
       aria-label="Grundlagen der Übersicht"
     >
       <SettingSection
-        title="Kontostände und Rücklagensatz"
+        title="Kontostände und Steuer-Rücklage"
         summary={moneySummary}
         bind:open={moneyOpen}
       >
@@ -316,7 +342,7 @@
           class="money-form"
           onsubmit={(event) => {
             event.preventDefault();
-            void save({}, "Kontostände und Rücklagensatz gespeichert.");
+            void save({}, "Kontostände und Rücklage gespeichert.");
           }}
         >
           <fieldset>
@@ -368,19 +394,78 @@
             </div>
           </fieldset>
           <fieldset>
-            <legend>Rücklage Einkommensteuer</legend>
-            <label class="percent">
-              Anteil vom Gewinn in %<input
-                bind:value={reservePercent}
-                inputmode="decimal"
-                placeholder="z. B. 30"
-              />
-            </label>
+            <legend>Rücklage für die Einkommensteuer</legend>
+            <div class="options">
+              <label class="option">
+                <input type="radio" bind:group={reserveMode} value="tariff" />
+                <span>
+                  Nach dem Einkommensteuertarif schätzen<small>
+                    Rechnet mit dem Gewinn jedes Jahres, dem Tarif und deinen Angaben unten
+                  </small>
+                </span>
+              </label>
+              <label class="option">
+                <input type="radio" bind:group={reserveMode} value="percent" />
+                <span>
+                  Fester Anteil vom Gewinn<small>Ein Satz, den du selbst festlegst</small>
+                </span>
+              </label>
+            </div>
+            {#if reserveMode === "percent"}
+              <label class="percent">
+                Anteil vom Gewinn in %<input
+                  bind:value={reservePercent}
+                  inputmode="decimal"
+                  required
+                  placeholder="z. B. 30"
+                />
+              </label>
+            {:else}
+              <label class="option">
+                <input type="checkbox" bind:checked={jointAssessment} />
+                <span>
+                  Zusammen veranlagt mit Ehe- oder Lebenspartner<small>
+                    Dann gilt der Splittingtarif
+                  </small>
+                </span>
+              </label>
+              <div class="person">
+                <label>
+                  Weitere Einkünfte im Jahr in €<input
+                    bind:value={otherIncome}
+                    inputmode="decimal"
+                    placeholder="0,00"
+                  /><small>
+                    Was du sonst versteuerst, etwa Lohn abzüglich Werbungskosten, Miete oder Rente{jointAssessment
+                      ? ", auch von deinem Partner"
+                      : ""}. Dafür wird nichts zurückgelegt, es hebt aber den Steuersatz auf deinen
+                    Gewinn.
+                  </small>
+                </label>
+                <label>
+                  Abzüge im Jahr in €<input
+                    bind:value={taxDeductions}
+                    inputmode="decimal"
+                    placeholder="0,00"
+                  /><small>
+                    Beiträge zur Kranken-, Pflege- und Rentenversicherung und andere Sonderausgaben.
+                    Höchstbeträge prüft papierleicht nicht.
+                  </small>
+                </label>
+                <label>
+                  Kirchensteuer<select bind:value={churchTax}>
+                    <option value="">Keine</option>
+                    <option value="8">8 % (Bayern, Baden-Württemberg)</option>
+                    <option value="9">9 % (übrige Länder)</option>
+                  </select>
+                </label>
+              </div>
+            {/if}
             <p class="hint">
-              Ein fester Satz auf den Gewinn jedes Jahres, den du selbst festlegst. Die Rücklage für
-              ein Jahr bleibt über den Jahreswechsel, bis du unter „Steuern“ seine Einkommensteuer
-              als bezahlt markierst. papierleicht berechnet keine Einkommensteuer, weil dafür ein
-              geprüftes Modell und deine persönlichen Angaben fehlen.
+              {reserveMode === "percent"
+                ? "Der Satz gilt für den Gewinn jedes Jahres."
+                : "Eine Schätzung, kein Steuerbescheid: Kinderfreibeträge und andere Besonderheiten kennt sie nicht. Die Angaben gelten für jedes Jahr in der Rücklage."}
+              Ein Jahr bleibt in der Rücklage, bis du unter „Steuern“ seine Steuer als bezahlt markierst.
             </p>
           </fieldset>
           <button class="primary" disabled={saving}>Speichern</button>
@@ -526,6 +611,41 @@
   .percent {
     max-width: 200px;
     margin-bottom: 8px;
+  }
+  .options {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .option {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--theme-text);
+  }
+  .option input {
+    margin-top: 2px;
+  }
+  .option span {
+    display: grid;
+    gap: 2px;
+  }
+  label small {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--theme-muted);
+  }
+  .person {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: 12px 16px;
+    align-items: start;
+    margin: 12px 0;
+  }
+  .person select {
+    width: 100%;
   }
   /* The section's own top line and gap are not needed inside the frame. */
   .settings-panel :global(.setting-section) {
