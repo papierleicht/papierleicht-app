@@ -46,7 +46,13 @@ test("each page saves with one button in its own header, not in the window toolb
   assert.equal((app.match(/class="window-toolbar/g) || []).length, 1);
   const settings = source("features/settings/SettingsPage.svelte");
   assert.equal((settings.match(/onclick=\{onsave\}/g) || []).length, 1);
-  assert.match(settings, /<header class="topbar">[\s\S]*?onclick=\{onsave\}[\s\S]*?<\/header>/);
+  // The one button stands in both heads: with the way back to a document and without.
+  assert.match(settings, /\{#snippet saveActions\(\)\}[\s\S]*?onclick=\{onsave\}/);
+  assert.match(settings, /<PageHeader [^>]*actions=\{saveActions\}/);
+  assert.match(
+    settings,
+    /<header class="topbar">[\s\S]*?@render saveActions\(\)[\s\S]*?<\/header>/,
+  );
   assert.doesNotMatch(settings, /saveExportSettings|saveCompanyAndReturn/);
   assert.doesNotMatch(
     source("features/invoices/InvoiceCompletion.svelte"),

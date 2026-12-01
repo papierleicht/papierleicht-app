@@ -21,6 +21,7 @@
   import AccountSettings from "./AccountSettings.svelte";
   import AuditSettings from "./AuditSettings.svelte";
   import ResetAppDialog from "./ResetAppDialog.svelte";
+  import PageHeader from "../../components/PageHeader.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
   import { optionalSections, sectionVisible } from "../../lib/menuSections";
@@ -39,6 +40,9 @@
     company = $bindable(),
     settings = $bindable(),
     activeTab = $bindable("general"),
+    back = "",
+    onback = () => {},
+    backDisabled = false,
     busy,
     dirty,
     saving = false,
@@ -59,6 +63,10 @@
     company: Company;
     settings: AppSettings;
     activeTab: "general" | "company" | "invoice" | "mail" | "audit" | "account";
+    /** Where the settings were opened from, e.g. "Zurück zur Rechnung". */
+    back?: string;
+    onback?: () => void;
+    backDisabled?: boolean;
     busy: boolean;
     dirty: boolean;
     saving?: boolean;
@@ -112,17 +120,22 @@
   }
 </script>
 
-<header class="topbar">
-  <div>
-    <h1>Einstellungen</h1>
-  </div>
-  <div class="actions">
-    <span class="save-state" role="status">{dirty ? "Ungespeichert" : "Gespeichert"}</span>
-    <button class="primary" disabled={busy || !dirty} onclick={onsave}
-      ><Icon name="save" size={16} /> {saving ? "Wird gespeichert …" : "Speichern"}</button
-    >
-  </div>
-</header>
+{#snippet saveActions()}
+  <span class="save-state" role="status">{dirty ? "Ungespeichert" : "Gespeichert"}</span>
+  <button class="primary" disabled={busy || !dirty} onclick={onsave}
+    ><Icon name="save" size={16} /> {saving ? "Wird gespeichert …" : "Speichern"}</button
+  >
+{/snippet}
+{#if back}
+  <PageHeader {back} {onback} title="Einstellungen" disabled={backDisabled} actions={saveActions} />
+{:else}
+  <header class="topbar">
+    <div>
+      <h1>Einstellungen</h1>
+    </div>
+    <div class="actions">{@render saveActions()}</div>
+  </header>
+{/if}
 <div class="settings-tabs" role="tablist" aria-label="Einstellungskategorien">
   {#each tabs as tab, index}
     <button

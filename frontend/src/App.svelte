@@ -226,6 +226,8 @@
     extension?: EditionPageRef;
     /** The tab of "Konto & Finanzen" a record was opened from. */
     financeTab?: BankView;
+    /** The open document the settings were opened from; they lead back to it. */
+    document?: "invoice" | "quote";
   };
   let pageStack: Page[] = $state([]);
   let section: Section = $state("dashboard");
@@ -239,7 +241,8 @@
       : null,
   );
   /** A page that a record opened from it returns to. */
-  const leadsBack = (page?: Page | null) => !!page && !!(page.extension || page.financeTab);
+  const leadsBack = (page?: Page | null) =>
+    !!page && !!(page.extension || page.financeTab || page.document);
   // An edition's page returns to where it was opened from, and a core page
   // opened from an edition's page returns there.
   const localBackPage = $derived.by(() => {
@@ -310,6 +313,8 @@
   // The open quote's step: its document view uses the same desk as an invoice.
   let quoteEditor = $state<QuoteEditor | null>(null);
   let receivedPage: ReceivedInvoices | undefined = $state();
+  // Coming back to the open quote instead of the list.
+  let quoteContinue = $state(false);
   let quotesPage: { showList: () => void } | undefined = $state();
   let needsSetup = $state(false);
   // "Bei der Verbesserung helfen": count the opened area. The backend drops
@@ -467,6 +472,7 @@
     selectedCustomerId = page.customerId;
     extensionPage = page.extension ?? null;
     if (page.financeTab) financeTab = page.financeTab;
+    if (page.document === "quote") quoteContinue = true;
     message = "";
     tick().then(() => scrollPageToTop());
   }
@@ -548,7 +554,21 @@
       await leaveSettings(() => navigateTo(next));
       return;
     }
-    navigateTo(next);
+    if (next === "settings") showSettings();
+    else navigateTo(next);
+  }
+  /** The settings lead back to the invoice or quote they were opened from. */
+  function showSettings() {
+    const document = openQuote
+      ? "quote"
+      : section === "invoices" && invoiceStep !== "overview" && draft
+        ? "invoice"
+        : undefined;
+    if (!document) return navigateTo("settings");
+    const page = currentPage();
+    pushPage();
+    pageStack = [...pageStack.slice(0, -1), { ...page, document }];
+    showPage({ ...page, section: "settings" });
   }
   /** The account page in the settings, where the next tier is unlocked. */
   async function openAccount(tab: "account" | "audit" = "account") {
@@ -719,8 +739,7 @@
       ].includes(field)
         ? "invoice"
         : "company";
-      pushPage();
-      section = "settings";
+      showSettings();
     } else {
       section = "invoices";
     }
@@ -2082,6 +2101,8 @@
           template={data.draft}
           startNew={quoteStartNew}
           onstartnew={() => (quoteStartNew = false)}
+          continueOpen={quoteContinue}
+          oncontinued={() => (quoteContinue = false)}
           tiles={invoiceTiles}
           {busy}
           {error}
@@ -2448,6 +2469,13 @@
         </section>
       {:else}<SettingsPage
           bind:activeTab={settingsTab}
+          back={localBackPage?.document === "invoice"
+            ? "Zurück zur Rechnung"
+            : localBackPage?.document === "quote"
+              ? "Zurück zum Angebot"
+              : ""}
+          onback={goBack}
+          backDisabled={navigationLocked || navigationPending}
           bind:company={data.company}
           bind:settings={data.settings}
           {shopConnected}
