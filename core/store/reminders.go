@@ -387,6 +387,8 @@ func evaluateReminderBasis(b PaymentBalance, plan InstallmentPlan, kind, issueDa
 	switch {
 	case kind == "credit-note":
 		r.Reason = "Für Gutschriften werden keine Zahlungserinnerungen erstellt."
+	case err == nil && !remaining.IsPositive() && b.State == StateWrittenOff:
+		r.Reason = "Die Forderung ist ausgebucht."
 	case err == nil && !remaining.IsPositive() && b.State == "verrechnet":
 		r.Reason = "Die Rechnung ist durch eine Gutschrift ausgeglichen."
 	case err != nil || !remaining.IsPositive():

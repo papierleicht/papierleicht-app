@@ -144,6 +144,9 @@ type backupDocument struct {
 	// Version 16 is written when an advance invoice says when its supply was
 	// made (model.InvoiceDraft.SuppliedOn). Older programs would count its tax
 	// with the payment again, so they refuse the backup.
+	// Version 17 is written when the payment ledger holds a Skonto or a
+	// write-off (model.PaymentDiscount, model.PaymentWriteOff). Older programs
+	// would take the entry for a payment, count it as income and as cash.
 }
 
 // Open opens or creates the database at path. extensions are the modules of
@@ -692,7 +695,7 @@ func (s *Store) SetPaid(id string, paid bool) error {
 		if b, err = settledBalance(tx, b, payments); err != nil {
 			return err
 		}
-		if b.State != "bezahlt" && b.State != "verrechnet" {
+		if b.State != "bezahlt" && b.State != "verrechnet" && b.State != StateWrittenOff {
 			// The quick way records what the invoice says about how it is paid.
 			means, err := invoiceMeans(tx, "outgoing", id)
 			if err != nil {
@@ -702,7 +705,7 @@ func (s *Store) SetPaid(id string, paid bool) error {
 		}
 	} else {
 		for i, p := range payments {
-			if p.InvoiceID == id && p.Direction == "outgoing" && p.RevokedAt == "" {
+			if p.InvoiceID == id && p.Direction == "outgoing" && p.RevokedAt == "" && !IsAdjustment(p) {
 				payments[i].RevokedAt = now()
 				payments[i].RevocationReason = "Zahlungsstatus manuell zurückgesetzt"
 			}
@@ -860,11 +863,14 @@ func readDocument(q sqlRunner, c *blobCollector) (backupDocument, error) {
 	if err != nil {
 		return doc, err
 	}
+	adjusted := false
 	for _, p := range payments {
 		switch p.Method {
 		case "":
 		case model.PaymentOffset:
-			doc.Version = 13
+			doc.Version = max(doc.Version, 13)
+		case model.PaymentDiscount, model.PaymentWriteOff:
+			adjusted = true
 		default:
 			doc.Version = max(doc.Version, 12)
 		}
@@ -898,7 +904,10 @@ func readDocument(q sqlRunner, c *blobCollector) (backupDocument, error) {
 		}
 	}
 	if advanceSupplied(doc) {
-		doc.Version = 16
+		doc.Version = max(doc.Version, 16)
+	}
+	if adjusted {
+		doc.Version = 17
 	}
 	return doc, nil
 }
@@ -1018,7 +1027,7 @@ func (s *Store) restore(data []byte, open BlobOpener, event BackupEvent) error {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return fmt.Errorf("Die Datensicherung konnte nicht gelesen werden: %w", err)
 	}
-	if doc.Format != "e-rechnung-studio-backup" || doc.Version < 1 || doc.Version > 16 {
+	if doc.Format != "e-rechnung-studio-backup" || doc.Version < 1 || doc.Version > 17 {
 		return errors.New("Das Format oder die Version der Datensicherung wird nicht unterstützt.")
 	}
 	if doc.Version < 11 {
