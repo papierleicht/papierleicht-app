@@ -19,9 +19,30 @@ export function treatmentKinds(freelance: boolean): [string, string][] {
 
 /** What the choice does to the figures, in one line. */
 export function treatmentEffect(kind: string): string {
-  return kind === "vat"
-    ? "Zählt in Ergebnis und EÜR."
-    : "Zählt nicht als Einnahme oder Ausgabe. Du kannst die Einordnung jederzeit aufheben.";
+  if (kind === "vat") return "Zählt in Ergebnis und EÜR.";
+  if (kind === "tax")
+    return "Zählt nicht als Einnahme oder Ausgabe, mindert aber die Rücklage für das gewählte Jahr.";
+  return "Zählt nicht als Einnahme oder Ausgabe. Du kannst die Einordnung jederzeit aufheben.";
+}
+
+/** Payments of these kinds are for a tax year, which need not be the year they were booked. */
+export const hasTaxYear = (kind: string) => kind === "tax" || kind === "tradetax";
+
+/**
+ * The year a tax payment is probably for: a year its purpose names right after
+ * the tax ("ESt 2025"), else the only year in it, else the year it was booked.
+ * Like the backend's guess for payments without a chosen year. The user decides.
+ */
+export function suggestTaxYear(text: string, bookingDate: string): number {
+  const booked = Number(bookingDate.slice(0, 4));
+  const plausible = (year: number) => year >= booked - 6 && year <= booked + 1;
+  const named =
+    /(?:est|steuer|solz|soli|kist|gewst|vz|vorausz\w*|abschlussz\w*|bescheid)\W{0,3}(?:\d\.\s?(?:vj|quartal|q)\W{0,3})?(20\d\d)\b/i.exec(
+      text,
+    );
+  if (named && plausible(Number(named[1]))) return Number(named[1]);
+  const years = [...new Set((text.match(/\b20\d\d\b/g) ?? []).map(Number))];
+  return years.length === 1 && plausible(years[0]) ? years[0] : booked;
 }
 
 /** What a booking with a tax office looks like, or "". The user decides. */

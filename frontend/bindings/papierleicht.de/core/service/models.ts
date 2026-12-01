@@ -622,6 +622,12 @@ export interface FinanceReport {
     "pendingTax": FinanceFigure;
 
     /**
+     * TaxYears is the reserve year by year, as of today and independent of
+     * the chosen period.
+     */
+    "taxYears": TaxYearReserve[] | null;
+
+    /**
      * NotCovered lists what the report deliberately leaves out.
      */
     "notCovered": string[] | null;
@@ -1173,11 +1179,23 @@ export interface TaxSummary {
     "tradeTaxPaid": FinanceFigure;
 
     /**
-     * VATOpen is the Umsatzsteuer still owed as of today, IncomeTaxReserve the
-     * user's own rate on the year's result less what was paid.
+     * VATOpen is the Umsatzsteuer still owed as of today, IncomeTaxReserve
+     * what is set aside for the Einkommensteuer of the year.
      */
     "vatOpen": FinanceFigure;
     "incomeTaxReserve": FinanceFigure;
+
+    /**
+     * Reserve is the year in the reserve; nil for a year so far back that it
+     * counts as settled.
+     */
+    "reserve"?: TaxYearReserve | null;
+
+    /**
+     * Years lists every year still in the reserve, so earlier ones stay in
+     * sight while the running year is shown.
+     */
+    "years": TaxYearReserve[] | null;
 
     /**
      * Profit is the EÜR profit of the year, the starting point of the
@@ -1191,6 +1209,37 @@ export interface TaxSummary {
      */
     "incomeTaxNext": string;
     "tradeTaxNext": string;
+}
+
+/**
+ * TaxYearReserve is the reserve of one calendar year.
+ */
+export interface TaxYearReserve {
+    "year": number;
+
+    /**
+     * Running marks the year that is not over; it cannot be settled yet.
+     */
+    "running": boolean;
+
+    /**
+     * Profit is the profit of the prepared Anlage EÜR, in the running year
+     * with the depreciation up to the running month.
+     */
+    "profit": string;
+
+    /**
+     * IncomeTax is the amount the reserve aims at, IncomeTaxPaid what was
+     * paid for the year and IncomeTaxReserve what is still set aside.
+     */
+    "incomeTax": string;
+    "incomeTaxPaid": string;
+    "incomeTaxReserve": string;
+
+    /**
+     * IncomeTaxSettled: the user marked the tax of the year as paid.
+     */
+    "incomeTaxSettled": boolean;
 }
 
 /**

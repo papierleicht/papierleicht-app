@@ -121,6 +121,12 @@ export interface BookingTreatment {
     "bookingId": string;
     "kind": string;
     "note": string;
+
+    /**
+     * TaxYear is the year a payment of Einkommen- or Gewerbesteuer is for,
+     * when the user said so; 0 leaves it to the purpose and the booking date.
+     */
+    "taxYear"?: number;
     "at": string;
 }
 
@@ -321,6 +327,12 @@ export interface FinanceSettings {
      * Gewerbesteuer). Empty means not chosen yet; the user decides.
      */
     "activity"?: string;
+
+    /**
+     * IncomeTaxSettled lists the past years whose Einkommensteuer the user
+     * marked as assessed and paid; they leave the reserve.
+     */
+    "incomeTaxSettled"?: number[] | null;
     "updatedAt": string;
 }
 

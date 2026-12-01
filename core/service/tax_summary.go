@@ -18,10 +18,16 @@ type TaxSummary struct {
 	VATPaid       FinanceFigure `json:"vatPaid"`
 	IncomeTaxPaid FinanceFigure `json:"incomeTaxPaid"`
 	TradeTaxPaid  FinanceFigure `json:"tradeTaxPaid"`
-	// VATOpen is the Umsatzsteuer still owed as of today, IncomeTaxReserve the
-	// user's own rate on the year's result less what was paid.
+	// VATOpen is the Umsatzsteuer still owed as of today, IncomeTaxReserve
+	// what is set aside for the Einkommensteuer of the year.
 	VATOpen          FinanceFigure `json:"vatOpen"`
 	IncomeTaxReserve FinanceFigure `json:"incomeTaxReserve"`
+	// Reserve is the year in the reserve; nil for a year so far back that it
+	// counts as settled.
+	Reserve *TaxYearReserve `json:"reserve,omitempty"`
+	// Years lists every year still in the reserve, so earlier ones stay in
+	// sight while the running year is shown.
+	Years []TaxYearReserve `json:"years"`
 	// Profit is the EÜR profit of the year, the starting point of the
 	// Gewerbeertrag.
 	Profit string `json:"profit"`
@@ -53,8 +59,8 @@ func nextDate(dates [][2]int, today string) string {
 	return ""
 }
 
-// paidAs adds up the bank bookings of the period classified as kind. A
-// payment counts positive, a refund negative.
+// paidAs adds up the bank bookings of the period classified as kind, by the
+// date they were booked. A payment counts positive, a refund negative.
 func paidAs(in financeInput, kind, label, explanation string) FinanceFigure {
 	var entries []FinanceEntry
 	for _, b := range in.Bookings {
@@ -74,15 +80,29 @@ func paidAs(in financeInput, kind, label, explanation string) FinanceFigure {
 // taxSummary reads year out of in, which must cover the whole year.
 func taxSummary(in financeInput, year int, profit string) TaxSummary {
 	in.From, in.To = fmt.Sprintf("%d-01-01", year), fmt.Sprintf("%d-12-31", year)
+	in.PeriodOnly = true
 	report := buildFinanceReport(in)
-	return TaxSummary{
+	reserve := taxReserve(in)
+	_, incomeTaxPaid := taxPaidFor(in, "tax", year)
+	s := TaxSummary{
 		VATPaid:          paidAs(in, "vat", "Umsatzsteuer gezahlt", "Bankumsätze, die du als „Umsatzsteuer an oder vom Finanzamt“ eingeordnet hast, nach Buchungsdatum. Erstattungen sind abgezogen."),
-		IncomeTaxPaid:    paidAs(in, "tax", "Einkommensteuer gezahlt", "Bankumsätze, die du als „Private Steuer“ eingeordnet hast, nach Buchungsdatum: Vorauszahlungen und Nachzahlungen, Erstattungen abgezogen."),
+		IncomeTaxPaid:    figure("Einkommensteuer gezahlt", areaLiquidity, fmt.Sprintf("Bankumsätze, die du als „Private Steuer“ eingeordnet hast und die für %d sind: Vorauszahlungen und Nachzahlungen, Erstattungen abgezogen. Für welches Jahr eine Zahlung ist, legst du beim Einordnen fest.", year), incomeTaxPaid),
 		TradeTaxPaid:     paidAs(in, "tradetax", "Gewerbesteuer gezahlt", "Bankumsätze, die du als „Gewerbesteuer“ eingeordnet hast, nach Buchungsdatum. Erstattungen sind abgezogen."),
 		VATOpen:          report.VATReserve,
-		IncomeTaxReserve: report.IncomeTaxReserve,
+		IncomeTaxReserve: reserve.IncomeTax,
+		Years:            reserve.Years,
 		Profit:           profit,
 		IncomeTaxNext:    nextDate(incomeTaxDates, in.Today),
 		TradeTaxNext:     nextDate(tradeTaxDates, in.Today),
 	}
+	if f, ok := reserve.byYear[year]; ok {
+		s.IncomeTaxReserve = f
+		if y, ok := reserve.year(year); ok {
+			s.Reserve = &y
+		}
+	} else if reserve.Configured {
+		// Too far back to be in the reserve.
+		s.IncomeTaxReserve = FinanceFigure{Label: fmt.Sprintf("Rücklage Einkommensteuer %d", year), Area: areaLiquidity, Amount: "0.00", Entries: []FinanceEntry{}}
+	}
+	return s
 }

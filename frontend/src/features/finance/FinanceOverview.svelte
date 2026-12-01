@@ -370,16 +370,17 @@
           <fieldset>
             <legend>Rücklage Einkommensteuer</legend>
             <label class="percent">
-              Anteil vom Ergebnis in %<input
+              Anteil vom Gewinn in %<input
                 bind:value={reservePercent}
                 inputmode="decimal"
                 placeholder="z. B. 30"
               />
             </label>
             <p class="hint">
-              Ein fester Satz, den du selbst festlegst. papierleicht berechnet keine
-              Einkommensteuer, weil dafür ein geprüftes Modell und deine persönlichen Angaben
-              fehlen.
+              Ein fester Satz auf den Gewinn jedes Jahres, den du selbst festlegst. Die Rücklage für
+              ein Jahr bleibt über den Jahreswechsel, bis du unter „Steuern“ seine Einkommensteuer
+              als bezahlt markierst. papierleicht berechnet keine Einkommensteuer, weil dafür ein
+              geprüftes Modell und deine persönlichen Angaben fehlen.
             </p>
           </fieldset>
           <button class="primary" disabled={saving}>Speichern</button>

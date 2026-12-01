@@ -1,8 +1,10 @@
 <script lang="ts">
+  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     FinanceFigure,
     TaxOverview,
   } from "../../../bindings/papierleicht.de/core/service/models";
+  import { serviceErrorMessage } from "../../lib/errors";
   import ChevronRightIcon from "@lucide/svelte/icons/chevron-right";
   import EntriesDialog from "./EntriesDialog.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
@@ -17,6 +19,7 @@
     current,
     nextVAT,
     onopen,
+    onchanged,
   }: {
     overview: TaxOverview;
     year: number;
@@ -26,6 +29,8 @@
     /** The next Voranmeldung still to file, if any. */
     nextVAT: TaxTask | null;
     onopen: (taskId: string) => void;
+    /** Runs after a year was marked as paid or the mark taken back. */
+    onchanged: () => Promise<void>;
   } = $props();
 
   // The Freibetrag of § 11 Abs. 1 Satz 3 Nr. 1 GewStG; above it a
@@ -40,13 +45,42 @@
   const paid = $derived(
     value(taxes.vatPaid) + value(taxes.incomeTaxPaid) + (trade ? value(taxes.tradeTaxPaid) : 0),
   );
-  const open = $derived(
+  // The reserve of the shown year, and earlier years that are still set aside:
+  // their tax is usually assessed long after the year has ended.
+  const reserve = $derived(taxes.reserve ?? null);
+  const earlier = $derived(
     current
-      ? Math.max(value(taxes.vatOpen), 0) +
-          (taxes.incomeTaxReserve.available ? value(taxes.incomeTaxReserve) : 0)
+      ? (taxes.years ?? []).filter(
+          (y) => !y.running && !y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0,
+        )
+      : [],
+  );
+  const reserved = $derived(
+    taxes.incomeTaxReserve.available && reserve && !reserve.incomeTaxSettled
+      ? value(taxes.incomeTaxReserve)
       : 0,
   );
+  const open = $derived(
+    (current ? Math.max(value(taxes.vatOpen), 0) : 0) +
+      reserved +
+      earlier.reduce((sum, y) => sum + Number(y.incomeTaxReserve), 0),
+  );
   let shown = $state<FinanceFigure | null>(null);
+
+  let busy = $state(false);
+  let error = $state("");
+  async function settle(taxYear: number, settled: boolean) {
+    busy = true;
+    error = "";
+    try {
+      await API.SetTaxYearSettled("income", taxYear, settled);
+      await onchanged();
+    } catch (cause) {
+      error = serviceErrorMessage(cause, "Das Jahr konnte nicht markiert werden.");
+    } finally {
+      busy = false;
+    }
+  }
 </script>
 
 <section class="tax-year" aria-labelledby="tax-year-title">
@@ -57,19 +91,22 @@
     </select>
   </header>
   <p class="headline">
-    {current ? "Bisher gezahlt" : "Gezahlt"} <strong>{amountLabel(paid)}</strong>{#if current}{" "}·
-      offen und zurückgelegt <strong>{amountLabel(open)}</strong>{/if}
+    {current ? "Bisher gezahlt" : "Gezahlt"}
+    <strong>{amountLabel(paid)}</strong>{#if current || open > 0}{" "}·
+      {current ? "offen und zurückgelegt" : "noch zurückgelegt"}
+      <strong>{amountLabel(open)}</strong>{/if}
   </p>
   <p class="hint">
     Nach den Bankumsätzen, die du als Steuer eingeordnet hast, und deinem Rücklagensatz. Die App
     berechnet keine {trade ? "Einkommen- oder Gewerbesteuer" : "Einkommensteuer"}.
   </p>
+  {#if error}<p class="hint missing" role="alert">{error}</p>{/if}
 
   <div class="tax-rows" role="table" aria-label="Steuern {year} nach Art">
     <div class="tax-row tax-row-head" role="row">
       <span role="columnheader">Steuer</span>
       <span role="columnheader" class="num">Gezahlt</span>
-      <span role="columnheader" class="num">{current ? "Offen / Rücklage" : ""}</span>
+      <span role="columnheader" class="num">{current ? "Offen / Rücklage" : "Rücklage"}</span>
       <span role="columnheader">Als Nächstes</span>
     </div>
 
@@ -114,15 +151,28 @@
         </button><small class="narrow-label">gezahlt</small>
       </span>
       <span class="num" role="cell">
-        {#if current}{#if taxes.incomeTaxReserve.available}<button
-              type="button"
-              class="amount"
-              onclick={() => (shown = taxes.incomeTaxReserve)}
-            >
-              {amountLabel(taxes.incomeTaxReserve.amount)}
-            </button><small>Rücklage</small>{:else}<small class="missing">
+        {#if !taxes.incomeTaxReserve.available}
+          {#if current}<small class="missing">
               Rücklagensatz fehlt, unter „Konto & Finanzen“
-            </small>{/if}{/if}
+            </small>{/if}
+        {:else if reserve?.incomeTaxSettled}
+          <small>als bezahlt markiert</small>
+          <button type="button" class="mark" disabled={busy} onclick={() => settle(year, false)}>
+            Zurücknehmen
+          </button>
+        {:else if reserve}
+          <button type="button" class="amount" onclick={() => (shown = taxes.incomeTaxReserve)}>
+            {amountLabel(taxes.incomeTaxReserve.amount)}
+          </button><small>Rücklage</small>
+          {#if !reserve.running}<button
+              type="button"
+              class="mark"
+              disabled={busy}
+              onclick={() => settle(year, true)}
+            >
+              Als bezahlt markieren
+            </button>{/if}
+        {/if}
       </span>
       <span class="next" role="cell">
         {#if current && taxes.incomeTaxNext}<small>
@@ -174,6 +224,36 @@
       </div>
     {/if}
   </div>
+
+  {#if earlier.length}
+    <div class="earlier">
+      <h3>Aus früheren Jahren noch zurückgelegt</h3>
+      <p class="hint">
+        Die Rücklage für ein Jahr bleibt, bis seine Steuer bezahlt ist: Der Bescheid kommt oft erst
+        ein Jahr später, manchmal zusammen mit Vorauszahlungen für das laufende Jahr.
+      </p>
+      <ul>
+        {#each earlier as y (y.year)}
+          <li>
+            <span class="what">
+              <strong>Einkommensteuer {y.year}</strong><small>
+                Rücklage {amountLabel(y.incomeTax)}, davon gezahlt {amountLabel(y.incomeTaxPaid)}
+              </small>
+            </span>
+            <span class="earlier-amount">{amountLabel(y.incomeTaxReserve)}</span>
+            <button
+              type="button"
+              class="secondary"
+              disabled={busy}
+              onclick={() => settle(y.year, true)}
+            >
+              Als bezahlt markieren
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </div>
+  {/if}
 </section>
 
 {#if shown}
@@ -293,6 +373,55 @@
   }
   .amount:hover {
     color: var(--theme-accent);
+  }
+  .mark {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--theme-accent);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .mark:hover {
+    text-decoration: underline;
+  }
+  .earlier {
+    margin-top: 16px;
+  }
+  .earlier h3 {
+    margin: 0 0 2px;
+    font-size: var(--ui-subsection-title-size);
+    color: var(--theme-text);
+  }
+  .earlier .hint {
+    margin-bottom: 8px;
+  }
+  .earlier ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--theme-border);
+    border-radius: 10px;
+  }
+  .earlier li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--theme-border);
+    font-size: 13px;
+  }
+  .earlier li:first-child {
+    border-top: 0;
+  }
+  .earlier .what {
+    flex: 1 1 14rem;
+  }
+  .earlier-amount {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   .next-task {
     display: flex;

@@ -18,6 +18,8 @@
   import { dateLabel, plainDecimal } from "../../lib/format";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import {
+    hasTaxYear,
+    suggestTaxYear,
     suggestTreatment,
     treatmentEffect,
     treatmentKinds,
@@ -132,6 +134,26 @@
   );
   let amount = $state(untrack(() => firstAmount(chosen)));
   let note = $state("");
+  // A tax payment is for a tax year: suggested from its purpose, decided here.
+  const bookedYear = $derived(Number(booking.data.booking_date.slice(0, 4)));
+  let taxYear = $state(
+    untrack(() => suggestTaxYear(booking.data.description ?? "", booking.data.booking_date)),
+  );
+  const taxYears = $derived(
+    [
+      ...new Set([
+        bookedYear + 1,
+        bookedYear,
+        bookedYear - 1,
+        bookedYear - 2,
+        bookedYear - 3,
+        taxYear,
+      ]),
+    ].sort((a, b) => b - a),
+  );
+  const chosenKind = $derived(
+    chosen?.key.startsWith("treatment:") ? chosen.key.slice("treatment:".length) : "",
+  );
   let query = $state("");
   let open = $state<"" | "invoices" | "treatments">("");
 
@@ -196,8 +218,13 @@
       );
     } else if (chosen.key.startsWith("treatment:"))
       onassign(
-        () => API.SetBookingTreatment(booking.id, id, note),
-        `Eingeordnet: ${treatmentLabels[id]}.`,
+        async () => {
+          await API.SetBookingTreatment(booking.id, id, note);
+          if (hasTaxYear(id)) await API.SetBookingTaxYear(booking.id, taxYear);
+        },
+        hasTaxYear(id)
+          ? `Eingeordnet: ${treatmentLabels[id]}, für ${taxYear}.`
+          : `Eingeordnet: ${treatmentLabels[id]}.`,
       );
     else if (chosen.key.startsWith("expense:"))
       onassign(
@@ -285,6 +312,19 @@
                   Vom Umsatz bleiben {cents(rest)}. Den Rest ordnest du danach zu.
                 </p>{/if}
             </div>
+          </div>
+        {:else if hasTaxYear(chosenKind)}
+          <div class="row">
+            <label class="note">
+              Für welches Steuerjahr?
+              <select bind:value={taxYear} data-first disabled={busy}>
+                {#each taxYears as y (y)}<option value={y}>{y}</option>{/each}
+              </select>
+              <small>
+                Vorauszahlungen sind für das laufende Jahr, eine Zahlung nach dem Bescheid meist für
+                ein früheres.
+              </small>
+            </label>
           </div>
         {:else if chosen.key === "treatment:other"}
           <div class="row">
@@ -474,6 +514,12 @@
   }
   .note input {
     width: 100%;
+  }
+  .note small {
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    color: var(--theme-muted);
   }
   .row-choice.open::after {
     transform: rotate(45deg);

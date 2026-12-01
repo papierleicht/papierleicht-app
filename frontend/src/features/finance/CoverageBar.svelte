@@ -10,8 +10,8 @@
   // period: what the business has and will receive on the left, what still goes
   // out on the right. Paid expenses are already part of the balance and do not
   // appear again. When the left side is longer than the right, the money
-  // covers everything that is still to pay. The report runs from January 1 to
-  // today, because the income tax reserve follows the result of the year so far.
+  // covers everything that is still to pay. The tax reserve in the report is
+  // valued today whatever its period: every year whose tax is not paid yet.
   let {
     report,
     failed = false,
@@ -30,6 +30,16 @@
   };
   let shown = $state<Part | null>(null);
   const num = (value: string | undefined) => Math.abs(Number(value ?? 0)) || 0;
+  const yearList = new Intl.ListFormat("de", { type: "conjunction" });
+  // Names the years in the reserve once an earlier one is among them.
+  function reserveLabel(r: FinanceReport) {
+    const years = (r.taxYears ?? []).filter(
+      (y) => !y.incomeTaxSettled && Number(y.incomeTaxReserve) > 0,
+    );
+    return years.some((y) => !y.running)
+      ? `Rücklage Einkommensteuer ${yearList.format(years.map((y) => String(y.year)))}`
+      : "Rücklage Einkommensteuer";
+  }
 
   const view = $derived.by(() => {
     if (!report) return null;
@@ -89,7 +99,7 @@
       label: "Steuer-Topf",
       amount: taxes,
       hint: report.incomeTaxReserve.available
-        ? "Offene Umsatzsteuer und Rücklage Einkommensteuer"
+        ? `Offene Umsatzsteuer und ${reserveLabel(report)}`
         : "Offene Umsatzsteuer, ohne Rücklage Einkommensteuer",
       tone: "out-open",
       entries: [...(report.vatReserve.entries ?? []), ...(report.incomeTaxReserve.entries ?? [])],

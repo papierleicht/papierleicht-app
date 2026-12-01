@@ -88,6 +88,9 @@ type FinanceReport struct {
 	Available        FinanceFigure `json:"available"`
 	// PendingTax is what the open invoices add to the tax pot once paid.
 	PendingTax FinanceFigure `json:"pendingTax"`
+	// TaxYears is the reserve year by year, as of today and independent of
+	// the chosen period.
+	TaxYears []TaxYearReserve `json:"taxYears"`
 
 	// NotCovered lists what the report deliberately leaves out.
 	NotCovered []string       `json:"notCovered"`
@@ -217,6 +220,9 @@ type financeInput struct {
 	Incomes []store.Income
 	// Locks are the periods closed by hand.
 	Locks []store.PeriodLock
+	// PeriodOnly leaves out what is valued today regardless of the period:
+	// the tax reserve. The months of the year view set it.
+	PeriodOnly bool
 }
 
 // bankBalance is a booked balance as reported by the bank via FinTS.
@@ -1123,33 +1129,15 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	// so payments already made are not set aside a second time.
 	r.VATReserve = figure("Offene Umsatzsteuer", areaLiquidity, "Umsatzsteuer, die noch ans Finanzamt geht: laufende und noch nicht fällige Zeiträume sowie fällige ohne Übermittlungsvermerk. Stand heute, unabhängig vom gewählten Zeitraum.", openVAT(in))
 	vatReserve := amountOf(r.VATReserve)
-	r.IncomeTaxReserve = FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}
-	if in.Settings.ReservePercent == "" {
-		r.IncomeTaxReserve.Explanation = "Lege einen Prozentsatz fest, den du vom Ergebnis zurücklegen möchtest."
-		issue("missing_reserve_rate", areaLiquidity, "Für die Einkommensteuer-Rücklage ist noch kein Prozentsatz festgelegt.", FinanceEntry{})
-	} else {
-		pct, _ := decimal.NewFromString(in.Settings.ReservePercent)
-		reserve := decimal.Max(result, decimal.Zero).Mul(pct).Div(decimal.NewFromInt(100)).Round(2)
-		paid := decimal.Zero
-		for _, e := range taxPayments {
-			amount, _ := decimal.NewFromString(e.Amount)
-			paid = paid.Sub(amount) // payments are negative
-		}
-		paid = decimal.Min(decimal.Max(paid, decimal.Zero), reserve)
-		r.IncomeTaxReserve.Available = true
-		r.IncomeTaxReserve.Amount = money(reserve.Sub(paid))
-		r.IncomeTaxReserve.Explanation = "Dein selbst gewählter Satz von " + pct.String() + " % auf ein positives Ergebnis im Zeitraum, abzüglich bereits gezahlter Einkommensteuer (als „Private Steuer“ eingeordnet). Das ist keine Steuerberechnung."
-		r.IncomeTaxReserve.Entries = []FinanceEntry{{Kind: "figure", ID: "result", Label: pct.String() + " % vom Ergebnis", Amount: money(reserve), Note: "Ergebnis " + r.Result.Amount + " €"}}
-		if paid.IsPositive() {
-			r.IncomeTaxReserve.Entries = append(r.IncomeTaxReserve.Entries, FinanceEntry{Kind: "figure", ID: "taxPaid", Label: "Bereits gezahlte Einkommensteuer", Amount: money(paid.Neg())})
+	// The reserve is valued today, year by year, whatever period is shown.
+	reserve := taxReserves{IncomeTax: FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}, Years: []TaxYearReserve{}}
+	if !in.PeriodOnly {
+		if reserve = taxReserve(in); !reserve.Configured {
+			issue("missing_reserve_rate", areaLiquidity, "Für die Einkommensteuer-Rücklage ist noch kein Prozentsatz festgelegt.", FinanceEntry{})
 		}
 	}
-	taxPaid := decimal.Zero
-	for _, e := range taxPayments {
-		amount, _ := decimal.NewFromString(e.Amount)
-		taxPaid = taxPaid.Sub(amount) // payments are negative
-	}
-	r.PendingTax = pendingTax(in, issued, receivables, payables, result, taxPaid)
+	r.IncomeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.Years
+	r.PendingTax = pendingTax(in, issued, receivables, payables, reserve)
 	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich anstehender Zahlungen, offener Umsatzsteuer und Rücklage. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
 	if r.BankBalance.Available {
 		available := amountOf(r.BankBalance).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve))

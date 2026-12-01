@@ -53,7 +53,7 @@ func buildFinanceYear(in financeInput, year int) FinanceYear {
 			out.Months = append(out.Months, month)
 			continue
 		}
-		in.From, in.To = month.From, month.To
+		in.From, in.To, in.PeriodOnly = month.From, month.To, true
 		r := buildFinanceReport(in)
 		vat := decimal.Zero
 		for _, e := range r.Expenses.Entries {

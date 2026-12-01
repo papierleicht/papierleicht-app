@@ -848,6 +848,15 @@ export function SaveSettings(v: model$0.AppSettings, company: model$0.Company | 
     return $Call.ByID(74293678, v, company);
 }
 
+/**
+ * SetBookingTaxYear says which year a payment classified as Einkommen- or
+ * Gewerbesteuer is for. Without it the app goes by the purpose of the
+ * payment and then by the booking date.
+ */
+export function SetBookingTaxYear(bookingID: string, year: number): $CancellablePromise<void> {
+    return $Call.ByID(2945456679, bookingID, year);
+}
+
 export function SetBookingTreatment(id: string, kind: string, note: string): $CancellablePromise<void> {
     return $Call.ByID(2043095467, id, kind, note);
 }
@@ -888,6 +897,14 @@ export function SetQuoteStatus(id: string, status: string): $CancellablePromise<
  */
 export function SetRecurringPaused(id: string, paused: boolean): $CancellablePromise<model$0.RecurringInvoice> {
     return $Call.ByID(3907592231, id, paused);
+}
+
+/**
+ * SetTaxYearSettled marks the tax of a past year as assessed and paid, or
+ * takes the mark back. A settled year leaves the reserve.
+ */
+export function SetTaxYearSettled(tax: string, year: number, settled: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1176134691, tax, year, settled);
 }
 
 /**
