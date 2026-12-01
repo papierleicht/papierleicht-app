@@ -417,23 +417,13 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   return `<html lang="de"><head><meta charset="utf-8"><style>${invoiceCSS}</style></head><body data-page-count="${pageCount}">${footer}${html}</body></html>`;
 }
 
-/** Same families as the desktop renderer, resolved to fonts installed locally. */
+/** Same family as the desktop renderer, resolved to one installed locally. */
 export const previewFonts = [
   ["sans", 400, "'Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans"],
   [
     "sans",
     700,
     "'Helvetica Neue Bold'), local('Helvetica Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold",
-  ],
-  [
-    "serif",
-    400,
-    "'Crimson Pro'), local('Georgia'), local('Times New Roman'), local('Liberation Serif",
-  ],
-  [
-    "serif",
-    700,
-    "'Crimson Pro Bold'), local('Georgia Bold'), local('Georgia-Bold'), local('Times New Roman Bold'), local('Liberation Serif Bold",
   ],
 ]
   .map(

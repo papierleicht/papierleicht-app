@@ -8,8 +8,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/boxesandglue/htmlbag/fonts/crimsonprobold"
-	"github.com/boxesandglue/htmlbag/fonts/crimsonproregular"
 	"github.com/boxesandglue/htmlbag/fonts/texgyreherosbold"
 	"github.com/boxesandglue/htmlbag/fonts/texgyreherosregular"
 	"papierleicht.de/core/model"
@@ -79,7 +77,6 @@ func PreviewFonts() string {
 		data   []byte
 	}{
 		{"sans", 400, texgyreherosregular.TTF}, {"sans", 700, texgyreherosbold.TTF},
-		{"serif", 400, crimsonproregular.TTF}, {"serif", 700, crimsonprobold.TTF},
 	} {
 		fmt.Fprintf(&css, "@font-face{font-family:'%s';font-weight:%d;src:url(data:font/otf;base64,%s)}\n", font.family, font.weight, base64.StdEncoding.EncodeToString(font.data))
 	}

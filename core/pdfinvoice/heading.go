@@ -2,7 +2,7 @@ package pdfinvoice
 
 import "strings"
 
-// headingRunes is about what fits on one line of the 24pt seller heading.
+// headingRunes is about what fits on one line of the 20pt seller heading.
 const headingRunes = 32
 
 // sellerHeading is the seller name as set at the top of a document.

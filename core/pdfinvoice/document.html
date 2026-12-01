@@ -3,7 +3,7 @@
 {{range .Footer}}<td>{{range $i, $line := .}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</td>{{end}}
 </tr></table></footer>
 <table class="invoice-head"><colgroup><col data-width="72*"/><col data-width="28*"/></colgroup><tr><td>
-<p class="eyebrow">{{eyebrow .Title}}</p>
+<p class="eyebrow">{{.Title}}</p>
 {{with .Heading}}<h1{{if .Compact}} class="seller-compact"{{end}}>{{.Title}}</h1>{{if .Subtitle}}<p class="seller-subtitle">{{.Subtitle}}</p>{{end}}{{end}}<p class="sender">{{range $i, $line := .Sender}}{{if $i}}<br/>{{end}}{{$line}}{{end}}</p>
 </td><td class="identity">{{if .Logo}}<div class="invoice-logo"><p><img {{.Logo}}/></p></div>{{if .Number}}<p>{{.Number}}</p>{{end}}{{else}}{{.Number}}{{end}}</td></tr></table>
 {{if .RecipientName}}<div class="recipient"><p class="return-address">{{.Return}}</p>

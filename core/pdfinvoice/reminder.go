@@ -24,18 +24,7 @@ var reminderHTML string
 const reminderCSS = `.letter { margin: 0 0 4mm; } .letter .paragraph { line-height: 1.55; }`
 
 // The reminder shares the invoice's template functions and stylesheet.
-var reminderTemplate = template.Must(template.Must(invoiceTemplate.Clone()).Funcs(template.FuncMap{"eyebrow": eyebrowText}).New("pdf-reminder").Parse(reminderHTML))
-
-// eyebrowText keeps the word gaps of a letter-spaced title such as
-// „2. Mahnung“ as wide as before: htmlbag now widens a space by the
-// letter-spacing, as CSS does; pdfCSS resets it on the gap.
-func eyebrowText(title string) template.HTML {
-	words := strings.Split(title, " ")
-	for i, word := range words {
-		words[i] = template.HTMLEscapeString(word)
-	}
-	return template.HTML(strings.Join(words, `<span class="eyebrow-gap"> </span>`))
-}
+var reminderTemplate = template.Must(template.Must(invoiceTemplate.Clone()).New("pdf-reminder").Parse(reminderHTML))
 
 // ReminderLetter is the already resolved content of a payment reminder.
 // Amounts come from the payment ledger; the invoice XML supplies parties and
