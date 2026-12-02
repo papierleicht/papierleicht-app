@@ -112,7 +112,7 @@ func bookingUnallocated(b PaymentBooking, payments []store.Payment, incomes []st
 func suggestionsFor(b PaymentBooking, left decimal.Decimal, invoices []store.PaymentBalance) []PaymentSuggestion {
 	out := []PaymentSuggestion{}
 	for _, inv := range invoices {
-		if inv.Currency != b.Data.Currency || inv.State == "bezahlt" || inv.State == "verrechnet" || inv.PlanNeedsReview {
+		if inv.Currency != b.Data.Currency || inv.State == "bezahlt" || inv.State == "verrechnet" || inv.State == store.StateWrittenOff || inv.PlanNeedsReview {
 			continue
 		}
 		signed := left.Mul(store.MoneySign(inv.Direction, inv.Credit))

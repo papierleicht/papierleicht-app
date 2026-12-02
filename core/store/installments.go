@@ -192,7 +192,7 @@ func applyPlanAt(b PaymentBalance, p InstallmentPlan, today string) PaymentBalan
 		}
 	}
 	b.OverdueAmount = due.StringFixed(scale)
-	if b.State != "bezahlt" && b.State != "verrechnet" && b.State != StateAwaitingCredit {
+	if b.State != "bezahlt" && b.State != "verrechnet" && b.State != StateAwaitingCredit && b.State != StateWrittenOff {
 		b.State = "offen"
 		if paid.IsPositive() {
 			b.State = "teilbezahlt"

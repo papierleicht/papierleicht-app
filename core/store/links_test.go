@@ -160,7 +160,7 @@ func TestInvoicesLinkingToARecord(t *testing.T) {
 		t.Fatalf("restored %+v", again)
 	}
 	verifyClean(t, b)
-	if err = b.RestoreBackup(strings.Replace(backup, `"version": 14`, `"version": 17`, 1)); err == nil {
+	if err = b.RestoreBackup(strings.Replace(backup, `"version": 14`, `"version": 18`, 1)); err == nil {
 		t.Fatal("restored a backup of a newer format")
 	}
 }

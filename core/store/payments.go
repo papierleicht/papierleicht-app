@@ -59,6 +59,10 @@ type PaymentBalance struct {
 	Credit bool `json:"credit"`
 	// Credited is the part settled between an invoice and its credit notes.
 	Credited string `json:"credited,omitempty"`
+	// Adjusted is the part settled without money: a Skonto or a write-off.
+	// WrittenOff is the part of it given up as uncollectable.
+	Adjusted   string `json:"adjusted,omitempty"`
+	WrittenOff string `json:"writtenOff,omitempty"`
 	// AwaitingCredit is the refunded part of Remaining that no credit note covers yet.
 	AwaitingCredit string `json:"awaitingCredit,omitempty"`
 	// MeansCode is the payment means the invoice names (BT-81), if known.
@@ -68,6 +72,15 @@ type PaymentBalance struct {
 
 // StateAwaitingCredit is an invoice whose whole rest was refunded as a reduction.
 const StateAwaitingCredit = "gutschrift-offen"
+
+// StateWrittenOff is an invoice whose rest was given up as uncollectable.
+const StateWrittenOff = "ausgebucht"
+
+// IsAdjustment tells a ledger entry that settles an invoice without money: a
+// Skonto or a write-off. Such entries stay out of every list of payments.
+func IsAdjustment(p Payment) bool {
+	return p.Method == model.PaymentDiscount || p.Method == model.PaymentWriteOff
+}
 
 // Collectable is what the customer still owes: refunds waiting for a credit
 // note are not asked for again.
@@ -144,6 +157,9 @@ func (s *Store) PaymentCredit(direction, id string) (bool, error) {
 type PaymentOverview struct {
 	Invoices []PaymentBalance `json:"invoices"`
 	Payments []Payment        `json:"payments"`
+	// Adjustments are the Skonto and write-off entries, kept apart because
+	// they are no money received.
+	Adjustments []Payment `json:"adjustments"`
 	// Methods says for each payment ID whether it was cash (PaymentCash).
 	Methods map[string]PaymentMethod `json:"methods"`
 }
@@ -168,7 +184,7 @@ func PaymentCash(p Payment, meansCode string) (cash, derived bool) {
 	switch p.Method {
 	case model.PaymentCash:
 		return true, false
-	case model.PaymentNonCash, model.PaymentOffset:
+	case model.PaymentNonCash, model.PaymentOffset, model.PaymentDiscount, model.PaymentWriteOff:
 		return false, false
 	}
 	return p.Source == "manual" && meansCode == model.MeansCash, true
@@ -255,6 +271,12 @@ func paymentMethods(q rowQuerier, payments []Payment) (map[string]PaymentMethod,
 const paymentKey = "payment-ledger-v1"
 
 func paymentLabel(p Payment) string {
+	switch p.Method {
+	case model.PaymentDiscount:
+		return fmt.Sprintf("Skonto %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
+	case model.PaymentWriteOff:
+		return fmt.Sprintf("Ausbuchung %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
+	}
 	return fmt.Sprintf("Zahlung %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
 }
 
@@ -407,8 +429,17 @@ func balance(b PaymentBalance, payments []Payment) PaymentBalance {
 	scale, _ := model.CurrencyScale(b.Currency)
 	gross, _ := decimal.NewFromString(b.Gross)
 	paid, reduced := decimal.Zero, decimal.Zero
+	adjusted, writtenOff := decimal.Zero, decimal.Zero
 	for _, p := range payments {
 		if p.InvoiceID == b.ID && p.Direction == b.Direction && p.RevokedAt == "" {
+			if IsAdjustment(p) {
+				amount, _ := decimal.NewFromString(p.Amount)
+				adjusted = adjusted.Add(amount)
+				if p.Method == model.PaymentWriteOff {
+					writtenOff = writtenOff.Add(amount)
+				}
+				continue
+			}
 			v := settling(p, b.Credit)
 			paid = paid.Add(v)
 			if p.Reduction {
@@ -417,8 +448,15 @@ func balance(b PaymentBalance, payments []Payment) PaymentBalance {
 		}
 	}
 	credited, _ := decimal.NewFromString(b.Credited)
-	remaining := gross.Sub(paid).Sub(credited)
+	remaining := gross.Sub(paid).Sub(credited).Sub(adjusted)
 	b.Paid = paid.StringFixed(scale)
+	b.Adjusted, b.WrittenOff = "", ""
+	if adjusted.IsPositive() {
+		b.Adjusted = adjusted.StringFixed(scale)
+	}
+	if writtenOff.IsPositive() {
+		b.WrittenOff = writtenOff.StringFixed(scale)
+	}
 	b.Remaining = decimal.Max(remaining, decimal.Zero).StringFixed(scale)
 	b.Overpaid = decimal.Max(remaining.Neg(), decimal.Zero).StringFixed(scale)
 	b.AwaitingCredit = ""
@@ -432,6 +470,9 @@ func balance(b PaymentBalance, payments []Payment) PaymentBalance {
 		b.State = "bezahlt"
 		if credited.IsPositive() {
 			b.State = "verrechnet"
+		}
+		if writtenOff.IsPositive() {
+			b.State = StateWrittenOff
 		}
 	} else if !collectable.IsPositive() {
 		b.State = StateAwaitingCredit
@@ -569,15 +610,20 @@ func (s *Store) PaymentOverview() (PaymentOverview, error) {
 			o.Invoices = append(o.Invoices, b)
 		}
 	}
-	if scope := s.scope.Load(); scope != nil {
-		kept := []Payment{}
-		for _, p := range o.Payments {
-			if scope.covers(p.Date) {
-				kept = append(kept, p)
-			}
+	scope := s.scope.Load()
+	kept := []Payment{}
+	o.Adjustments = []Payment{}
+	for _, p := range o.Payments {
+		switch {
+		case scope != nil && !scope.covers(p.Date):
+		case IsAdjustment(p):
+			o.Adjustments = append(o.Adjustments, p)
+			delete(o.Methods, p.ID)
+		default:
+			kept = append(kept, p)
 		}
-		o.Payments = kept
 	}
+	o.Payments = kept
 	return o, nil
 }
 func (s *Store) AddPayment(p Payment) (Payment, error) {
@@ -619,8 +665,12 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 		return p, errors.New("Die Zahlungsquelle ist ungültig.")
 	}
 	switch {
-	case p.Method != "" && p.Method != model.PaymentCash && p.Method != model.PaymentNonCash && p.Method != model.PaymentOffset:
+	case p.Method != "" && p.Method != model.PaymentCash && p.Method != model.PaymentNonCash && p.Method != model.PaymentOffset && !IsAdjustment(p):
 		return p, errors.New("Wähle, ob die Zahlung bar, nicht bar oder verrechnet war.")
+	case IsAdjustment(p) && (p.Source != "manual" || p.Direction != "outgoing" || p.BookingID != "" || len(p.Booking) > 0 || p.Reduction):
+		return p, errors.New("Ein Skonto oder eine Ausbuchung gibt es nur für eigene Rechnungen und ohne Bankumsatz.")
+	case IsAdjustment(p) && !amount.IsPositive():
+		return p, errors.New("Gib einen Betrag über null ein.")
 	case p.Source != "manual" && p.Method == model.PaymentCash:
 		return p, errors.New("Ein Bankumsatz ist keine Barzahlung.")
 	case p.Source != "manual" && p.Method == model.PaymentOffset:
@@ -639,6 +689,18 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	payments, err := readPayments(tx)
 	if err != nil {
 		return p, err
+	}
+	if IsAdjustment(p) {
+		if target.Credit {
+			return p, errors.New("Für eine Gutschrift gibt es kein Skonto und keine Ausbuchung.")
+		}
+		open, err := settledBalance(tx, target, payments)
+		if err != nil {
+			return p, err
+		}
+		if left := open.Collectable(); !amount.IsPositive() || amount.GreaterThan(left) {
+			return p, errors.New("Der Betrag ist höher als der noch offene Betrag der Rechnung.")
+		}
 	}
 	if p.BookingID != "" {
 		if err = bookingFree(tx, p.BookingID); err != nil {

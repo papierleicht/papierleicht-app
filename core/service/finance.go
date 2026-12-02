@@ -305,6 +305,7 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 	if in.Overview, err = s.store.PaymentOverview(); err != nil {
 		return in, err
 	}
+	in.Issued = append(in.Issued, adjustmentCorrections(in)...)
 	if in.Locks, err = s.store.PeriodLocks(); err != nil {
 		return in, err
 	}
@@ -816,6 +817,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		return amount
 	}
 	if !in.SmallBusiness {
+		for _, e := range adjustmentsWithoutCorrection(in) {
+			issue("adjustment_zm", areaVAT, adjustmentZMMessage, e)
+		}
 		if r.TaxBasis == "soll" {
 			for _, v := range in.Issued {
 				if !inPeriod(v.TaxDate, in.From, in.To) {
@@ -1174,7 +1178,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "adjustment_zm", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true

@@ -82,6 +82,8 @@ const db = structuredClone({
   received: seed.received,
   bookings: seed.bookings,
   payments: seed.payments,
+  /** Skonto and write-offs: no money, so they stay out of the payments. */
+  adjustments: [] as Payment[],
   treatments: seed.treatments,
   incomes: [] as Income[],
   reminders: seed.reminders,
@@ -499,8 +501,16 @@ function balanceOf(direction: string, id: string): PaymentBalance {
   const paid = db.payments
     .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
     .reduce((sum, p) => sum + cents(p.amount), 0);
-  const remaining = cents(party.gross) - paid;
+  const adjusted = db.adjustments
+    .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
+    .reduce((sum, p) => sum + cents(p.amount), 0);
+  const writtenOff = db.adjustments
+    .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
+    .filter((p) => p.method === "writeoff")
+    .reduce((sum, p) => sum + cents(p.amount), 0);
+  const remaining = cents(party.gross) - paid - adjusted;
   let state = remaining <= 0 ? "bezahlt" : paid > 0 ? "teilbezahlt" : "offen";
+  if (remaining <= 0 && writtenOff > 0) state = "ausgebucht";
   if (remaining > 0 && party.dueDate && party.dueDate < day()) state = "überfällig";
   const plan = db.plans.find((p) => p.invoiceId === id && p.active);
   const next = plan?.rates?.find((rate) => rate.date >= day());
@@ -513,6 +523,8 @@ function balanceOf(direction: string, id: string): PaymentBalance {
     credit: false,
     ...party,
     paid: fixed(paid),
+    adjusted: adjusted ? fixed(adjusted) : undefined,
+    writtenOff: writtenOff ? fixed(writtenOff) : undefined,
     remaining: fixed(Math.max(remaining, 0)),
     overpaid: fixed(Math.max(-remaining, 0)),
     state,
@@ -533,7 +545,7 @@ function overview() {
     ...db.received.filter((r) => r.status !== "misimport").map((r) => balanceOf("incoming", r.id)),
   ];
   const methods = Object.fromEntries(db.payments.map((p) => [p.id, methodOf(p)]));
-  return { invoices, payments: clone(db.payments), methods };
+  return { invoices, payments: clone(db.payments), adjustments: clone(db.adjustments), methods };
 }
 
 function paymentBooking(b: Booking): PaymentBooking {
@@ -547,7 +559,7 @@ function paymentBooking(b: Booking): PaymentBooking {
 }
 
 function reconcile() {
-  const open = overview().invoices.filter((b) => b.state !== "bezahlt");
+  const open = overview().invoices.filter((b) => b.state !== "bezahlt" && b.state !== "ausgebucht");
   const used = new Set(
     db.payments.filter((p) => !p.revokedAt && p.bookingId).map((p) => p.bookingId),
   );
@@ -778,6 +790,41 @@ function recordPayment(p: Payment): Payment {
   return clone(stored);
 }
 
+/** Like InvoiceService.RecordAdjustment: a Skonto or a write-off settles the open rest without money. */
+function recordAdjustment(
+  kind: string,
+  invoiceID: string,
+  amountText: string,
+  date: string,
+  reason: string,
+): Payment {
+  if (kind !== "discount" && kind !== "writeoff") throw new Error("Wähle Skonto oder Ausbuchung.");
+  const balance = balanceOf("outgoing", invoiceID);
+  const open = cents(balance.remaining);
+  const amount = amountText.trim() ? Math.round(parseAmount(amountText) * 100) : open;
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error("Gib einen Betrag über null ein.");
+  if (amount > open)
+    throw new Error("Der Betrag ist höher als der noch offene Betrag der Rechnung.");
+  if (!reason.trim()) throw new Error("Gib einen Buchungsgrund an.");
+  const stored: Payment = {
+    id: newID("pay"),
+    invoiceId: invoiceID,
+    direction: "outgoing",
+    amount: fixed(amount),
+    currency: balance.currency || "EUR",
+    date: date || day(),
+    source: "manual",
+    method: kind,
+    bookingId: "",
+    reason: reason.trim(),
+    createdAt: now(),
+    revokedAt: "",
+    revocationReason: "",
+  };
+  db.adjustments.push(stored);
+  return clone(stored);
+}
+
 // ---- Reminders ------------------------------------------------------------
 
 function fillTemplate(text: string, values: Record<string, string>) {
@@ -970,7 +1017,7 @@ function quarter() {
 }
 
 function dashboard() {
-  const all = overview().invoices.filter((b) => b.state !== "bezahlt");
+  const all = overview().invoices.filter((b) => b.state !== "bezahlt" && b.state !== "ausgebucht");
   const receivable = all.filter((b) => b.direction === "outgoing");
   const payable = all.filter((b) => b.direction === "incoming");
   const q = quarter();
@@ -1065,7 +1112,7 @@ function financeReport(from: string, to: string): FinanceReport {
       amount: fixed(b.data.amount),
       note: "Umsatzsteuer (Finanzamt)",
     }));
-  const open = overview().invoices.filter((b) => b.state !== "bezahlt");
+  const open = overview().invoices.filter((b) => b.state !== "bezahlt" && b.state !== "ausgebucht");
   const receivables = open
     .filter((b) => b.direction === "outgoing")
     .map((b) => ({
@@ -2319,6 +2366,7 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.ReconcilePayments": reconcile,
   "InvoiceService.PaymentBookings": () => db.bookings.map(paymentBooking),
   "InvoiceService.RecordPayment": recordPayment,
+  "InvoiceService.RecordAdjustment": recordAdjustment,
   "InvoiceService.CashLimit": (direction: string, id: string) => cashLimit(direction, id),
   "InvoiceService.CashLimitPreview": (p: Payment) =>
     p.method === "cash" && p.date && Number(p.amount)
@@ -2331,7 +2379,7 @@ const handlers: Record<string, Handler> = {
         })
       : null,
   "InvoiceService.RevokePayment": (id: string, reason: string) => {
-    const p = find(db.payments, id, "Zahlung");
+    const p = db.adjustments.find((x) => x.id === id) ?? find(db.payments, id, "Zahlung");
     p.revokedAt = now();
     p.revocationReason = reason;
   },

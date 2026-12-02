@@ -16,6 +16,7 @@
   import Notice from "../../components/Notice.svelte";
   import Icon from "../../components/Icon.svelte";
   import {
+    collectable,
     defaultPaymentWay,
     offsetTotal,
     type PaymentWay,
@@ -33,6 +34,8 @@
   import Undo2Icon from "@lucide/svelte/icons/undo-2";
   import CalendarClockIcon from "@lucide/svelte/icons/calendar-clock";
   import CalendarXIcon from "@lucide/svelte/icons/calendar-x";
+  import PercentIcon from "@lucide/svelte/icons/percent";
+  import BanIcon from "@lucide/svelte/icons/ban";
   let {
     invoiceID,
     direction = "outgoing",
@@ -48,11 +51,12 @@
   } = $props();
   let balance = $state<PaymentBalance | null>(null),
     history = $state<Payment[]>([]),
+    adjustments = $state<Payment[]>([]),
     methods = $state<Record<string, PaymentMethod | undefined>>({}),
     cashLimit = $state<CashNotice | null>(null),
     cashPreview = $state<CashNotice | null>(null),
     plan = $state<InstallmentPlan | null>(null);
-  let mode = $state<"" | "payment" | "refund" | "plan" | "cancel">("");
+  let mode = $state<"" | "payment" | "refund" | "plan" | "cancel" | "discount" | "writeoff">("");
   let amount = $state(""),
     date = $state(""),
     note = $state(""),
@@ -85,6 +89,8 @@
       if (disposed || v !== version) return;
       balance = o.invoices?.find((b) => b.id === id && b.direction === direction) ?? null;
       history = o.payments?.filter((p) => p.invoiceId === id && p.direction === direction) ?? [];
+      adjustments =
+        o.adjustments?.filter((p) => p.invoiceId === id && p.direction === direction) ?? [];
       methods = o.methods ?? {};
       plan = p;
       cashLimit = limit;
@@ -110,6 +116,7 @@
     notice = "";
     balance = null;
     history = [];
+    adjustments = [];
     void load(id);
   });
   onDestroy(() => {
@@ -193,7 +200,16 @@
     overdue: balance?.state === "überfällig" || balance?.planNeedsReview,
     paid: balance?.state === "bezahlt" || balance?.state === "verrechnet",
   });
+  // Skonto and write-offs sit in the list with the payments, oldest first.
+  const entries = $derived(
+    [...history, ...adjustments].sort(
+      (a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt),
+    ),
+  );
+  const defaultSkontoReason = "Skonto abgezogen";
+  const isAdjustment = (p: Payment) => p.method === "discount" || p.method === "writeoff";
   const recording = $derived(mode === "payment" || mode === "refund");
+  const adjusting = $derived(mode === "discount" || mode === "writeoff");
   const formNotice = $derived(cashPreview ?? cashLimit);
   // Payments settled by offset count as paid; the status says how much.
   const offset = $derived(offsetTotal(history, methods));
@@ -207,7 +223,25 @@
     wayOpen = false;
     if (next === "refund")
       amount = Number(balance?.overpaid) > 0 ? decimalInput(balance?.overpaid ?? "") : "";
-    else amount = decimalInput(balance?.remaining ?? "");
+    else if (next === "discount" || next === "writeoff") {
+      amount = decimalInput(String(balance ? collectable(balance) : ""));
+      date = localToday();
+    } else amount = decimalInput(balance?.remaining ?? "");
+  }
+  async function saveAdjustment() {
+    if (!balance) return;
+    const kind = mode;
+    await perform(async () => {
+      await API.RecordAdjustment(
+        kind,
+        invoiceID,
+        plainDecimal(amount),
+        date,
+        note.trim() || (kind === "discount" ? defaultSkontoReason : ""),
+      );
+      mode = "";
+      notice = kind === "discount" ? "Skonto gespeichert." : "Forderung ausgebucht.";
+    });
   }
   async function savePayment() {
     if (!balance || (askRefundKind && !refundKind)) return;
@@ -230,7 +264,16 @@
       notice = "Zahlung gespeichert.";
     });
   }
-  const open = $derived(!!balance && balance.state !== "bezahlt" && balance.state !== "verrechnet");
+  const open = $derived(
+    !!balance &&
+      balance.state !== "bezahlt" &&
+      balance.state !== "verrechnet" &&
+      balance.state !== "ausgebucht",
+  );
+  // Skonto and write-offs exist for what the customer still owes on an invoice.
+  const adjustable = $derived(
+    direction === "outgoing" && open && !!balance && !balance.credit && collectable(balance) > 0,
+  );
   // Recording a payment is the common case; the rest sits in the "Mehr" menu.
   const moreItems = $derived.by((): MoreMenuItem[] => [
     {
@@ -251,6 +294,25 @@
             label: plan?.active ? "Ratenvereinbarung ändern" : "Ratenzahlung vereinbaren",
             hint: "Verteilt den Restbetrag auf monatliche Raten. Die Rechnung bleibt gleich.",
             onclick: () => start("plan"),
+          },
+        ]
+      : []),
+    ...(adjustable
+      ? [
+          {
+            id: "discount",
+            icon: PercentIcon,
+            label: "Skonto abziehen",
+            hint: "Der Kunde hat weniger gezahlt, weil er Skonto abgezogen hat. Den Rest schließt die App ohne Zahlung ab.",
+            onclick: () => start("discount"),
+          },
+          {
+            id: "writeoff",
+            icon: BanIcon,
+            danger: true,
+            label: "Als uneinbringlich ausbuchen",
+            hint: "Du rechnest nicht mehr damit, dass der Kunde zahlt. Die App mahnt den Rest nicht mehr an.",
+            onclick: () => start("writeoff"),
           },
         ]
       : []),
@@ -293,12 +355,14 @@
     {#if parts.total}<AmountBar
         {parts}
         label="Bezahlter Teil der Rechnung"
-        left={`${money((parts.done + parts.now + parts.over) / 100, balance.currency)} von ${money(parts.total / 100, balance.currency)}${offset ? `, davon ${money(offset, balance.currency)} verrechnet` : ""}`}
+        left={`${money((parts.done + parts.now + parts.over) / 100, balance.currency)} von ${money(parts.total / 100, balance.currency)}${offset ? `, davon ${money(offset, balance.currency)} verrechnet` : ""}${balance.adjusted ? `, davon ${money(balance.adjusted, balance.currency)} ohne Zahlung ausgeglichen` : ""}`}
         right={parts.over
           ? `${money(parts.over / 100, balance.currency)} zu viel`
           : parts.open
             ? `${money(parts.open / 100, balance.currency)} offen`
-            : "vollständig bezahlt"}
+            : balance.state === "ausgebucht"
+              ? "ausgebucht"
+              : "vollständig bezahlt"}
       />{/if}
     {#if cashLimit && !recording}<Notice
         tone={cashLimit.rule === "ban" ? "error" : "warning"}
@@ -405,6 +469,64 @@
           <button class="primary" disabled={busy || (askRefundKind && !refundKind)}>
             Speichern
           </button>
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+            Abbrechen
+          </button>
+        </div>
+      </form>{/if}
+    {#if adjusting}<form
+        use:reveal
+        onsubmit={(e) => {
+          e.preventDefault();
+          void saveAdjustment();
+        }}
+      >
+        <h4>{mode === "discount" ? "Skonto abziehen" : "Als uneinbringlich ausbuchen"}</h4>
+        {#if mode === "discount"}<p class="hint">
+            Der Betrag ist der Teil der Rechnung, den der Kunde abgezogen hat, brutto. Die App
+            schließt ihn ab, ohne eine Zahlung zu erfassen. Hast du Soll-Versteuerung, korrigiert
+            sie die Umsatzsteuer im Voranmeldungszeitraum des Datums. Bei Ist-Versteuerung und als
+            Kleinunternehmer ändert sich in der Steuer nichts.
+          </p>{:else}<p class="hint">
+            Uneinbringlich ist eine Forderung nicht schon bei verspäteter Zahlung, sondern wenn du
+            nicht mehr mit Geld rechnest, etwa bei Insolvenz, erfolgloser Vollstreckung oder wenn
+            der Kunde endgültig nicht zahlt. Das entscheidest du. Hast du Soll-Versteuerung,
+            korrigiert die App die Umsatzsteuer im Voranmeldungszeitraum des Datums. Zahlt der Kunde
+            später doch, hebe die Ausbuchung auf und erfasse die Zahlung.
+          </p>{/if}
+        <div class="fields">
+          <label>
+            Betrag in {balance.currency}<input
+              bind:value={amount}
+              inputmode="decimal"
+              required
+              disabled={busy}
+            />
+          </label><label>
+            Datum<DateField
+              bind:value={date}
+              required
+              disabled={busy}
+              shortcuts={[
+                { label: "Heute", value: localToday() },
+                { label: "Gestern", value: shiftDate(localToday(), -1) },
+              ]}
+            />
+          </label>
+        </div>
+        <label>
+          {mode === "discount" ? "Notiz (optional)" : "Grund der Ausbuchung"}<input
+            bind:value={note}
+            required={mode === "writeoff"}
+            maxlength="2000"
+            disabled={busy}
+            placeholder={mode === "discount"
+              ? "2 % Skonto laut Vereinbarung"
+              : "Zum Beispiel: Insolvenzverfahren eröffnet"}
+          />
+        </label>
+        <div class="form-actions">
+          <button class="primary" disabled={busy}>Speichern</button>
           <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
             Abbrechen
           </button>
@@ -519,32 +641,38 @@
           </button>
         </div>
       </form>{/if}
-    {#if history.length}<ul class="payment-history" aria-label="Erfasste Zahlungen">
-        {#each history as p}<li>
+    {#if entries.length}<ul class="payment-history" aria-label="Erfasste Zahlungen">
+        {#each entries as p}<li>
             <span class="payment-entry">
               <strong>{money(p.amount, p.currency)}</strong> · {dateLabel(p.date)}<small>
-                {p.source === "bank"
-                  ? "Bankabgleich"
-                  : p.source === "csv"
-                    ? "Kontoimport"
-                    : p.source === "shop"
-                      ? "Shop"
-                      : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
-                  ? ` · ${paymentWayLabel(methods[p.id])}`
-                  : ""} · {p.reason}
+                {#if isAdjustment(p)}{p.method === "discount"
+                    ? "Skonto"
+                    : "Ausgebucht, keine Zahlung"}{p.reason === defaultSkontoReason
+                    ? ""
+                    : ` · ${p.reason}`}{:else}{p.source === "bank"
+                    ? "Bankabgleich"
+                    : p.source === "csv"
+                      ? "Kontoimport"
+                      : p.source === "shop"
+                        ? "Shop"
+                        : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
+                    ? ` · ${paymentWayLabel(methods[p.id])}`
+                    : ""} · {p.reason}{/if}
               </small>{#if p.revokedAt}<small>
                   Aufgehoben: {p.revocationReason} · {dateLabel(p.revokedAt.slice(0, 10))}
                 </small>{/if}
             </span>{#if !p.revokedAt}<button
                 class="secondary"
-                title="Zuordnung dieser Zahlung korrigieren"
+                title={isAdjustment(p)
+                  ? "Diesen Eintrag aufheben"
+                  : "Zuordnung dieser Zahlung korrigieren"}
                 disabled={busy}
                 onclick={() => {
                   revokeID = p.id;
                   revokeReason = "";
                 }}
               >
-                Korrigieren
+                {isAdjustment(p) ? "Aufheben" : "Korrigieren"}
               </button>{/if}
           </li>{/each}
       </ul>{:else}<p class="hint">

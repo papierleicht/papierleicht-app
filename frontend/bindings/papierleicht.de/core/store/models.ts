@@ -574,6 +574,13 @@ export interface PaymentBalance {
     "credited"?: string;
 
     /**
+     * Adjusted is the part settled without money: a Skonto or a write-off.
+     * WrittenOff is the part of it given up as uncollectable.
+     */
+    "adjusted"?: string;
+    "writtenOff"?: string;
+
+    /**
      * AwaitingCredit is the refunded part of Remaining that no credit note covers yet.
      */
     "awaitingCredit"?: string;
@@ -605,6 +612,12 @@ export interface PaymentMethod {
 export interface PaymentOverview {
     "invoices": PaymentBalance[] | null;
     "payments": Payment[] | null;
+
+    /**
+     * Adjustments are the Skonto and write-off entries, kept apart because
+     * they are no money received.
+     */
+    "adjustments": Payment[] | null;
 
     /**
      * Methods says for each payment ID whether it was cash (PaymentCash).

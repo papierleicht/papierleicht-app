@@ -704,6 +704,16 @@ export function ReconcilePayments(): $CancellablePromise<$models.Reconciliation>
     return $Call.ByID(1131833377);
 }
 
+/**
+ * RecordAdjustment settles the rest of an issued invoice without money. kind
+ * is model.PaymentDiscount (the customer took a Skonto) or
+ * model.PaymentWriteOff (the claim is given up as uncollectable). amount is a
+ * gross amount; an empty amount settles everything that is still open.
+ */
+export function RecordAdjustment(kind: string, invoiceID: string, amount: string, date: string, reason: string): $CancellablePromise<store$0.Payment> {
+    return $Call.ByID(802100688, kind, invoiceID, amount, date, reason);
+}
+
 export function RecordPayment(p: store$0.Payment): $CancellablePromise<store$0.Payment> {
     return $Call.ByID(3454533207, p);
 }
