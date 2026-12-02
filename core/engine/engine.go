@@ -147,6 +147,11 @@ func (e *Engine) Build(d model.InvoiceDraft, c model.Company) (*einvoice.Invoice
 			inv.ShipTo.PostalAddress.City, inv.ShipTo.PostalAddress.PostcodeCode = a.City, a.Postcode
 		}
 	}
+	// Without a date of supply the delivery group of the CII schema would stay
+	// empty (PEPPOL-EN16931-R008). It then names who received the supply.
+	if inv.SchemaType == einvoice.CII && delivery.IsZero() && inv.ShipTo == nil && model.SupplyDateOptional(d) {
+		inv.ShipTo = &einvoice.Party{Name: d.Customer.Name}
+	}
 	inv.Seller.FCTaxRegistration = strings.TrimSpace(c.TaxNumber)
 	// Category O excludes VAT IDs in the XML. Keep the company master data intact.
 	if model.HasTaxCategory(d, "O") {

@@ -35,7 +35,7 @@
   import ListHeader from "../../components/ListHeader.svelte";
   import InvoiceDocument from "../invoices/InvoiceDocument.svelte";
   import InvoiceSettingsDialog from "../invoices/InvoiceSettingsDialog.svelte";
-  import { chooseTaxTreatment } from "../../lib/tax";
+  import { chooseTaxTreatment, supplyDateOptional } from "../../lib/tax";
   import PositionEditor from "../invoices/PositionEditor.svelte";
   import CustomerChooser from "../customers/CustomerChooser.svelte";
   import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
@@ -369,7 +369,9 @@
     const reopened = await run(() => API.OpenQuote(id));
     if (reopened) accept(reopened);
     await refreshList();
-    notify("Rechnungsentwurf erstellt. Prüfe noch Leistungsdatum und Zahlungsziel.");
+    notify(
+      `Rechnungsentwurf erstellt. Prüfe noch ${supplyDateOptional(invoice.draft) ? "das" : "Leistungsdatum und"} Zahlungsziel.`,
+    );
     onopeninvoice(invoice.draft.id);
   }
   async function remove() {

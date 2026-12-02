@@ -1,9 +1,11 @@
 package service
 
 import (
+	"strings"
 	"testing"
 
 	"papierleicht.de/core/model"
+	"papierleicht.de/core/profile"
 )
 
 func fieldOf(view model.InvoiceView, field string) *model.ValidationIssue {
@@ -71,6 +73,76 @@ func TestInvoiceNeedsTheTimeOfSupplyAndACompleteAddress(t *testing.T) {
 			t.Fatalf("%v %+v", err, view.Validation)
 		}
 	})
+}
+
+// § 34a UStDV does not ask small businesses for the date of supply; an XRechnung
+// should name it all the same (BR-DE-TMP-32).
+func TestSmallBusinessMayLeaveOutTheDateOfSupply(t *testing.T) {
+	s := receivedService(t)
+	c := testCompany()
+	c.Phone, c.Endpoint, c.EndpointScheme = "+49 30 1234567", c.Email, "EM"
+	c.VATID, c.TaxNumber, c.SmallBusiness = "", "12/345/67890", true
+	if _, err := s.SaveCompany(c); err != nil {
+		t.Fatal(err)
+	}
+	small := func(id string) model.InvoiceDraft {
+		f, err := profile.Get(id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := testDraft()
+		d.Profile, d.Syntax, d.TaxTreatment, d.DeliveryDate = id, f.Syntax, "small-business", ""
+		d.Number, d.BuyerReference = "", "04011000-12345-03"
+		d.Customer.Endpoint, d.Customer.EndpointScheme = d.Customer.Email, "EM"
+		return d
+	}
+	for _, id := range []string{"facturx-en16931", "facturx-basic", "facturx-extended"} {
+		for _, kind := range []string{"invoice", "credit-note"} {
+			d := small(id)
+			d.Kind = kind
+			if kind == "credit-note" {
+				d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "RE-1", "2026-09-01"
+			}
+			v, err := s.ValidateInvoice(d)
+			if err != nil || v.Validation.State != "valid" || strings.Contains(v.XML, "OccurrenceDateTime") {
+				t.Fatalf("%s %s: %v %+v", id, kind, err, v.Validation)
+			}
+			if strings.Contains(v.PreviewHTML, "Leistungsdatum") {
+				t.Fatalf("%s %s prints a date of supply", id, kind)
+			}
+			writeFormatFixture(t, id+"-"+kind+"-small-business-no-date", []byte(v.XML), v.Validation)
+		}
+	}
+	issued, err := s.IssueInvoice(small("facturx-en16931"))
+	if err != nil || issued.Draft.DeliveryDate != "" {
+		t.Fatalf("issued: %v %+v", err, issued.Draft)
+	}
+	if _, err := s.invoicePDF(issued.Draft.ID); err != nil {
+		t.Fatal(err)
+	}
+	// Given, the date stands on the invoice as before.
+	d := small("facturx-en16931")
+	d.DeliveryDate = "2026-09-09"
+	if v, err := s.ValidateInvoice(d); err != nil || v.Validation.State != "valid" || !strings.Contains(v.XML, "20260909") || !strings.Contains(v.PreviewHTML, "Leistungsdatum") {
+		t.Fatalf("with a date: %v %+v", err, v.Validation)
+	}
+	for _, id := range []string{"xrechnung-cii", "xrechnung-ubl"} {
+		if v, err := s.ValidateInvoice(small(id)); err != nil || v.Validation.State != "invalid" || fieldOf(v, "deliveryDate") == nil {
+			t.Fatalf("%s: %v %+v", id, err, v.Validation)
+		}
+	}
+	// One taxed position brings the duty back, also per position.
+	d = small("facturx-en16931")
+	d.TaxTreatment = "mixed"
+	d.Lines = append(d.Lines, d.Lines[0])
+	d.Lines[0].TaxTreatment, d.Lines[1].TaxTreatment = "small-business", "small-business"
+	if v, err := s.ValidateInvoice(d); err != nil || fieldOf(v, "deliveryDate") != nil {
+		t.Fatalf("all § 19: %v %+v", err, v.Validation)
+	}
+	d.Lines[1].TaxTreatment = "standard"
+	if v, err := s.ValidateInvoice(d); err != nil || fieldOf(v, "deliveryDate") == nil {
+		t.Fatalf("one taxed position: %v %+v", err, v.Validation)
+	}
 }
 
 func TestQuotesAreNotHeldToTheInvoicePflichtangaben(t *testing.T) {

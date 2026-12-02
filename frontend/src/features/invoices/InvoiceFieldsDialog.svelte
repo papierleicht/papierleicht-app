@@ -2,10 +2,11 @@
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import DateField from "../../components/DateField.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
-  import { onDestroy, onMount, untrack } from "svelte";
+  import { onDestroy, onMount, tick, untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import PaymentQRControls from "./PaymentQRControls.svelte";
   import { clone, dueAfter, paymentDaysBetween } from "../../lib/invoiceDraft";
+  import { supplyDateOptional } from "../../lib/tax";
   import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft,
@@ -70,6 +71,22 @@
     kind === "invoice" && !company.smallBusiness && working.kind !== "credit-note",
   );
   const advance = $derived(canMarkAdvance && !!working.advancePayment);
+  // § 19 invoices need no date of supply; what is there already stays visible.
+  let supplyDates = $state(
+    untrack(
+      () =>
+        kind === "quote" ||
+        focusField === "deliveryDate" ||
+        !supplyDateOptional(draft) ||
+        !!(draft.deliveryDate || draft.periodStart || draft.periodEnd),
+    ),
+  );
+  let dates: HTMLElement | undefined = $state();
+  async function addSupplyDates() {
+    supplyDates = true;
+    await tick();
+    dates?.querySelector<HTMLElement>("input, button")?.focus();
+  }
   $effect(() => ondirtychange(JSON.stringify([working, workingValidUntil]) !== initial));
   onDestroy(() => ondirtychange(false));
 </script>
@@ -183,22 +200,34 @@
               Soll-Versteuerung rechnet sie die Umsatzsteuer dann dem Zahlungseingang zu, nur für
               den bezahlten Anteil. Bei Ist-Versteuerung ändert sich an der Steuer nichts.
             </p>{/if}
-          <label>
-            {advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
-              data-field="deliveryDate"
-              bind:value={working.deliveryDate}
-              shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
-            />
-          </label>
-          <label>
-            Leistung von<DateField data-field="periodStart" bind:value={working.periodStart} />
-          </label><label>
-            Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} />
-          </label>
+          {#if supplyDates}
+            <label bind:this={dates}>
+              {advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
+                data-field="deliveryDate"
+                bind:value={working.deliveryDate}
+                shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
+              />
+            </label>
+            <label>
+              Leistung von<DateField data-field="periodStart" bind:value={working.periodStart} />
+            </label><label>
+              Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} />
+            </label>
+          {/if}
           {#if kind === "invoice"}<p class="form-help wide-setting">
-              Das Leistungsdatum ist eine Pflichtangabe, auch wenn es dem Rechnungsdatum entspricht,
-              und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an und zusätzlich
-              den Zeitraum.
+              {#if !supplyDateOptional(working)}
+                Das Leistungsdatum ist eine Pflichtangabe, auch wenn es dem Rechnungsdatum
+                entspricht, und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an
+                und zusätzlich den Zeitraum.
+              {:else if supplyDates}
+                Als Kleinunternehmer kannst du das Leistungsdatum weglassen (§ 34a UStDV). Was du
+                einträgst, steht auf der Rechnung.
+              {:else}
+                Ein Leistungsdatum brauchst du als Kleinunternehmer nicht (§ 34a UStDV).
+                <button type="button" class="text" onclick={addSupplyDates}>
+                  Leistungsdatum angeben
+                </button>
+              {/if}
             </p>
             <label>
               Fällig am<DateField
@@ -292,6 +321,10 @@
 </dialog>
 
 <style>
+  .form-help button.text {
+    padding: 0;
+    font-size: inherit;
+  }
   .advance-toggle {
     display: flex;
     align-items: center;

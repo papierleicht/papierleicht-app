@@ -39,6 +39,21 @@ export function taxGroups(draft: InvoiceDraft) {
   return [...groups.values()];
 }
 
+/**
+ * Whether the invoice may leave out the date of supply: when everything on it
+ * is free of VAT under § 19 UStG (§ 34a UStDV). Same rule as in the Go core.
+ */
+export function supplyDateOptional(draft: InvoiceDraft): boolean {
+  if (draft.profile?.startsWith("xrechnung")) return false;
+  if (draft.taxTreatment !== "mixed") return draft.taxTreatment === "small-business";
+  const small = taxChoices.find((choice) => choice.id === "small-business")?.category;
+  return (
+    !!draft.lines?.length &&
+    draft.lines.every((line) => line.taxTreatment === "small-business") &&
+    (draft.adjustments ?? []).every((item) => item.taxCategory === small)
+  );
+}
+
 /** Why an invoice is corrected; decides the Voranmeldungszeitraum (§ 17 Abs. 1 UStG). */
 export const correctionReasons = [
   {

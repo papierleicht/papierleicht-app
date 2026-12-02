@@ -6,6 +6,7 @@ import type {
   Product,
 } from "../../bindings/papierleicht.de/core/model/models";
 import { withoutModuleLinks } from "./links.ts";
+import { supplyDateOptional } from "./tax.ts";
 
 export const DEFAULT_PAYMENT_DAYS = 14;
 export const invoiceUnits = [
@@ -130,7 +131,7 @@ export function invoiceFromTemplate(
   draft.kind = "invoice";
   draft.status = "draft";
   draft.issueDate = today;
-  draft.deliveryDate = today;
+  draft.deliveryDate = supplyDateOptional(draft) ? "" : today;
   draft.periodStart = "";
   draft.periodEnd = "";
   draft.dueDate = source.dueDate

@@ -106,6 +106,30 @@ func NormalizeCorrectionReason(d InvoiceDraft) string {
 	return ""
 }
 
+// SupplyDateOptional tells whether an invoice may leave out the date of supply:
+// when everything on it is free of VAT under § 19 UStG (§ 34a UStDV does not ask
+// for the date). An XRechnung should still name it (BR-DE-TMP-32).
+func SupplyDateOptional(d InvoiceDraft) bool {
+	if strings.HasPrefix(d.Profile, "xrechnung") {
+		return false
+	}
+	if d.TaxTreatment != "mixed" {
+		return d.TaxTreatment == "small-business"
+	}
+	for _, line := range d.Lines {
+		if line.TaxTreatment != "small-business" {
+			return false
+		}
+	}
+	small, _ := catalog.Tax("small-business")
+	for _, a := range d.Adjustments {
+		if a.TaxCategory != small.Category {
+			return false
+		}
+	}
+	return len(d.Lines) > 0
+}
+
 func HasTaxCategory(d InvoiceDraft, category string) bool {
 	for _, line := range d.Lines {
 		if tax, err := LineTax(d, line); err == nil && tax.Category == category {

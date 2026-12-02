@@ -22,10 +22,12 @@ func InvoiceIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIssu
 	add := func(field, message string) {
 		issues = append(issues, model.ValidationIssue{Stage: "input", RuleID: "INPUT", Severity: "error", Field: field, Message: message})
 	}
-	// The date of supply (BT-72) is always required, even next to a period of
-	// supply: the CII schema needs its delivery group, and an empty one violates
+	// The date of supply (BT-72) is required even next to a period of supply: the
+	// CII schema needs its delivery group, and an empty one violates
 	// PEPPOL-EN16931-R008, which the check reports as a warning that blocks issuing.
-	if strings.TrimSpace(d.DeliveryDate) == "" {
+	if missing := strings.TrimSpace(d.DeliveryDate) == ""; missing && d.TaxTreatment == "small-business" && !model.SupplyDateOptional(d) {
+		add("deliveryDate", "Das Leistungsdatum fehlt noch. Eine XRechnung soll es nennen, auch wenn du Kleinunternehmer bist. Gib den Tag der Leistung an, bei mehreren Tagen den letzten.")
+	} else if missing && !model.SupplyDateOptional(d) {
 		add("deliveryDate", "Das Leistungsdatum fehlt noch. Gib den Tag der Leistung an, bei mehreren Tagen den letzten. Einen Leistungszeitraum kannst du zusätzlich angeben. Der Zeitpunkt der Leistung ist eine Pflichtangabe auf Rechnungen.")
 	}
 	address := func(prefix, owner string, a model.Address) {
