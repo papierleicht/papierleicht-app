@@ -54,8 +54,10 @@
     aria-controls={menuId}
     {disabled}
     onkeydown={keydown}
-    onclick={toggle}><Icon name="down" size={16} /></button
+    onclick={toggle}
   >
+    <Icon name="down" size={16} />
+  </button>
   {#if open}<div
       id={menuId}
       class="issue-export-menu"
@@ -71,11 +73,12 @@
           close();
           onxml();
         }}
-        ><Icon name="download" size={18} /><span
-          ><strong>Zusätzlich XML speichern</strong><span
-            >Stelle die Rechnung aus und speichere die XML-Datei zusätzlich an einem anderen Ort.</span
-          ></span
-        ></button
       >
+        <Icon name="download" size={18} /><span>
+          <strong>Zusätzlich XML speichern</strong><span>
+            Stelle die Rechnung aus und speichere die XML-Datei zusätzlich an einem anderen Ort.
+          </span>
+        </span>
+      </button>
     </div>{/if}
 </div>

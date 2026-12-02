@@ -118,10 +118,11 @@
     {disabled}
     onkeydown={keydown}
     onclick={toggle}
-    ><EllipsisIcon {...iconProps} />{label}<span class="chevron" class:open
-      ><ChevronDownIcon {...iconProps} size={14} /></span
-    ></button
   >
+    <EllipsisIcon {...iconProps} />{label}<span class="chevron" class:open>
+      <ChevronDownIcon {...iconProps} size={14} />
+    </span>
+  </button>
   {#if open}<div
       id={menuId}
       class="more-list"
@@ -141,10 +142,11 @@
             close(true);
             item.onclick();
           }}
-          ><span class="item-icon"><item.icon {...iconProps} /></span><span class="item-text"
-            ><strong>{item.label}</strong>{#if item.hint}<small>{item.hint}</small>{/if}</span
-          ></button
-        >{/each}
+        >
+          <span class="item-icon"><item.icon {...iconProps} /></span><span class="item-text">
+            <strong>{item.label}</strong>{#if item.hint}<small>{item.hint}</small>{/if}
+          </span>
+        </button>{/each}
     </div>{/if}
 </div>
 

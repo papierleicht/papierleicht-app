@@ -126,25 +126,25 @@
   </p>
   {#if settings}
     <div class="form-grid cols-4">
-      <label class="span-2"
-        >Format<input
+      <label class="span-2">
+        Format<input
           bind:value={series}
           maxlength="40"
           spellcheck="false"
           autocomplete="off"
           aria-invalid={previewError ? "true" : undefined}
           oninput={() => schedulePreview(true)}
-        /></label
-      >
-      <label class="span-1"
-        >Nächste Nummer<input
+        />
+      </label>
+      <label class="span-1">
+        Nächste Nummer<input
           type="number"
           min={settings.minValue}
           step="1"
           bind:value={next}
           oninput={() => schedulePreview(false)}
-        /></label
-      >
+        />
+      </label>
       <div class="span-1 number-preview" aria-live="polite">
         <span>Nächste Rechnung</span>
         <strong>{preview || "—"}</strong>
@@ -169,8 +169,10 @@
               type="button"
               class="text"
               disabled={disabled || busy}
-              onclick={() => removeCustomer(customer.customerId)}>Standard verwenden</button
+              onclick={() => removeCustomer(customer.customerId)}
             >
+              Standard verwenden
+            </button>
           </li>
         {/each}
       </ul>
@@ -186,8 +188,10 @@
         type="button"
         class="primary"
         disabled={disabled || busy || !dirty || Boolean(previewError)}
-        onclick={save}>{busy ? "Wird gespeichert …" : "Rechnungsnummern speichern"}</button
+        onclick={save}
       >
+        {busy ? "Wird gespeichert …" : "Rechnungsnummern speichern"}
+      </button>
     </div>
   {/if}
   {#if error}<p class="export-error" role="alert">{error}</p>{/if}

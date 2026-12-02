@@ -119,14 +119,18 @@
                   class="secondary"
                   role="radio"
                   aria-checked={answers[q.id] === "yes"}
-                  onclick={() => answer(q.id, "yes")}>Ja</button
+                  onclick={() => answer(q.id, "yes")}
                 >
+                  Ja
+                </button>
                 <button
                   class="secondary"
                   role="radio"
                   aria-checked={answers[q.id] === "no"}
-                  onclick={() => answer(q.id, "no")}>Nein</button
+                  onclick={() => answer(q.id, "no")}
                 >
+                  Nein
+                </button>
               </span>
               {#if answers[q.id] === "yes"}<p class="answer">{q.answer}</p>{/if}
             </li>
@@ -141,14 +145,14 @@
         <div class="tax-result">
           <span>Gewinn {year} laut EÜR</span>
           <strong>{amountLabel(eur.eur.profit)}</strong>
-          <small
-            >Einnahmen {amountLabel(eur.eur.incomeTotal)} · Ausgaben {amountLabel(
+          <small>
+            Einnahmen {amountLabel(eur.eur.incomeTotal)} · Ausgaben {amountLabel(
               eur.eur.expenseTotal,
             )}
             · {eur.small
               ? "als Kleinunternehmer mit Bruttobeträgen"
-              : "Beträge netto, Steuern in eigenen Zeilen"}</small
-          >
+              : "Beträge netto, Steuern in eigenen Zeilen"}
+          </small>
         </div>
       </div>
     </div>
@@ -162,19 +166,22 @@
             und die Antworten auf die Fragen oben.
           </p>
           <div class="tax-actions">
-            <button class="secondary" onclick={() => (datevOpen = true)}>DATEV-Export {year}</button
-            >
+            <button class="secondary" onclick={() => (datevOpen = true)}>
+              DATEV-Export {year}
+            </button>
           </div>
         {:else}
           <h3>In Mein ELSTER übertragen</h3>
         {/if}
         <div class="detail-list">
           <details open={!advisor}>
-            <summary
-              ><span class="detail-title">Anlage EÜR: Werte Zeile für Zeile</span><span
-                class="detail-state">Zum Übertragen in ELSTER</span
-              ></summary
-            >
+            <summary>
+              <span class="detail-title">Anlage EÜR: Werte Zeile für Zeile</span><span
+                class="detail-state"
+              >
+                Zum Übertragen in ELSTER
+              </span>
+            </summary>
             <h4>Betriebseinnahmen</h4>
             <TaxFieldTable
               fields={eur.eur.income}
@@ -190,23 +197,23 @@
             {#if eur.eur.assets?.length}
               <h4>Anschaffungen (für die Anlage AVEÜR)</h4>
               <table class="tax-fields">
-                <thead
-                  ><tr
-                    ><th>Gekauft</th><th>Was</th><th class="num">Kosten</th><th class="num"
-                      >Abschreibung {year}</th
-                    ><th class="num">Restwert</th></tr
-                  ></thead
-                >
+                <thead>
+                  <tr>
+                    <th>Gekauft</th><th>Was</th><th class="num">Kosten</th><th class="num">
+                      Abschreibung {year}
+                    </th><th class="num">Restwert</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {#each eur.eur.assets as a (a.entry.id)}<tr>
                       <td>{dateLabel(a.acquired)}</td>
-                      <td
-                        >{a.entry.label}<small class="tax-muted"
-                          >{a.gwg
+                      <td>
+                        {a.entry.label}<small class="tax-muted">
+                          {a.gwg
                             ? " · geringwertig, sofort abgesetzt"
-                            : ` · ${yearsLabel(a.years)} Nutzung`}</small
-                        ></td
-                      >
+                            : ` · ${yearsLabel(a.years)} Nutzung`}
+                        </small>
+                      </td>
                       <td class="num">{amountLabel(a.cost)}</td>
                       <td class="num">{amountLabel(a.depreciation)}</td>
                       <td class="num">{amountLabel(a.bookValue)}</td>
@@ -238,10 +245,11 @@
           </ol>
           {#if vatYear && !setup.smallBusiness}<div class="detail-list annual-vat">
               <details>
-                <summary
-                  ><span class="detail-title">Jahreswerte für die Umsatzsteuer-Jahreserklärung</span
-                  ><span class="detail-state">Kennzahlen</span></summary
-                >
+                <summary>
+                  <span class="detail-title">
+                    Jahreswerte für die Umsatzsteuer-Jahreserklärung
+                  </span><span class="detail-state">Kennzahlen</span>
+                </summary>
                 <p>
                   Rechnerisch nach den Zahlen in der App, mit den Kennzahlen der Voranmeldung. Das
                   Formular der Jahreserklärung hat eigene Zeilen. Summe des Jahres:

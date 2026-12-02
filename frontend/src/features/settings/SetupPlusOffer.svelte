@@ -61,8 +61,10 @@
       <button
         type="button"
         class={booked === tier.id || (!booked && tier.id === "plus") ? "primary" : "secondary"}
-        onclick={() => book(tier.id)}>{tier.name} buchen</button
+        onclick={() => book(tier.id)}
       >
+        {tier.name} buchen
+      </button>
     </article>
   {/each}
 </div>

@@ -14,17 +14,17 @@
   {onclose}
 >
   <div class="inspection-grid">
-    <span>Nummer<strong>{inspection.invoiceNumber || "—"}</strong></span><span
-      >Datum<strong>{inspection.issueDate ? dateLabel(inspection.issueDate) : "—"}</strong></span
-    ><span>Verkäufer<strong>{inspection.sellerName || "—"}</strong></span><span
-      >Käufer<strong>{inspection.buyerName || "—"}</strong></span
-    ><span>Syntax<strong>{inspection.syntax || "Unbekannt"}</strong></span><span
-      >Gesamt<strong
-        >{inspection.totals.gross
+    <span>Nummer<strong>{inspection.invoiceNumber || "—"}</strong></span><span>
+      Datum<strong>{inspection.issueDate ? dateLabel(inspection.issueDate) : "—"}</strong>
+    </span><span>Verkäufer<strong>{inspection.sellerName || "—"}</strong></span><span>
+      Käufer<strong>{inspection.buyerName || "—"}</strong>
+    </span><span>Syntax<strong>{inspection.syntax || "Unbekannt"}</strong></span><span>
+      Gesamt<strong>
+        {inspection.totals.gross
           ? paymentMoney(inspection.totals.gross, inspection.currency || "EUR")
-          : "—"}</strong
-      ></span
-    >
+          : "—"}
+      </strong>
+    </span>
   </div>
   <ValidationReport result={inspection.validation} received />
   <InputTaxNotice status={inspection.inputTax} />
@@ -34,8 +34,9 @@
   </p>
   <small class="profile-id">{inspection.profile}</small>
 
-  {#snippet footer()}<button type="button" class="primary" onclick={onclose}>Schließen</button
-    >{/snippet}
+  {#snippet footer()}<button type="button" class="primary" onclick={onclose}>
+      Schließen
+    </button>{/snippet}
 </FormDialog>
 
 <style>

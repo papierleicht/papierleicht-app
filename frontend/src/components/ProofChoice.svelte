@@ -54,12 +54,13 @@
       data-first
       {disabled}
       onclick={() => input?.click()}
-      ><span class="row-text"
-        ><strong>Datei auswählen</strong><small
-          >PDF, Foto oder E-Mail. Was die App darin lesen kann, trägt sie ein.</small
-        ></span
-      ></button
     >
+      <span class="row-text">
+        <strong>Datei auswählen</strong><small>
+          PDF, Foto oder E-Mail. Was die App darin lesen kann, trägt sie ein.
+        </small>
+      </span>
+    </button>
     {#if archive}<button
         type="button"
         class="row row-choice"
@@ -67,27 +68,28 @@
         aria-expanded={open}
         {disabled}
         onclick={() => (open = !open)}
-        ><span class="row-text"
-          ><strong>Aus dem Altbestand</strong><small>Beleg aus einem anderen Programm</small></span
-        ></button
       >
+        <span class="row-text">
+          <strong>Aus dem Altbestand</strong><small>Beleg aus einem anderen Programm</small>
+        </span>
+      </button>
       {#if open}<div class="row">
           <div class="row-body picker">
             <LegacyPicker side={archive} {bookingId} bind:picked {disabled} onpick={onarchive} />
           </div>
         </div>{/if}{/if}
-    <button type="button" class="row row-choice" {disabled} onclick={onlater}
-      ><span class="row-text"
-        ><strong>Ohne Datei</strong><small>Angaben eintippen, Beleg später ergänzen</small></span
-      ></button
-    >
-    <button type="button" class="row row-choice" {disabled} onclick={onself}
-      ><span class="row-text"
-        ><strong>Kein Beleg vorhanden</strong><small
-          >Die Buchung selbst gilt dann als Eigenbeleg</small
-        ></span
-      ></button
-    >
+    <button type="button" class="row row-choice" {disabled} onclick={onlater}>
+      <span class="row-text">
+        <strong>Ohne Datei</strong><small>Angaben eintippen, Beleg später ergänzen</small>
+      </span>
+    </button>
+    <button type="button" class="row row-choice" {disabled} onclick={onself}>
+      <span class="row-text">
+        <strong>Kein Beleg vorhanden</strong><small>
+          Die Buchung selbst gilt dann als Eigenbeleg
+        </small>
+      </span>
+    </button>
   </div>
 </section>
 

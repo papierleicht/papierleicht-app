@@ -45,8 +45,8 @@
     />
     <span>Umsatzsteuer je Position festlegen</span>
   </label>
-  <label class:tax-muted={preset === "mixed"}
-    >Wie sollen neue Rechnungen vorbereitet werden?
+  <label class:tax-muted={preset === "mixed"}>
+    Wie sollen neue Rechnungen vorbereitet werden?
     <select
       disabled={preset === "mixed"}
       value={preset === "mixed" ? uniformPreset : preset}
@@ -82,8 +82,8 @@
         Leistungen geklärt ist.
       </p>{/if}
     {#if !["standard", "zero-rated"].includes(preset)}
-      <label
-        >Steuerlicher Hinweis für neue Rechnungen
+      <label>
+        Steuerlicher Hinweis für neue Rechnungen
         <input
           data-field="company.exemptionReason"
           bind:value={company.exemptionReason}

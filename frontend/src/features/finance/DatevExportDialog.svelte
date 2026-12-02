@@ -139,18 +139,18 @@
     <section class="datev-checklist" aria-label="Prüfliste">
       {#each [...blocking, ...listed] as issue (issue.code)}
         {#if issue.entries?.length}<details class="check-item {issue.severity}">
-            <summary
-              ><span class="tag">{severityLabels[issue.severity] ?? issue.severity}</span>
-              {issue.message}<span class="count">{issue.entries.length}</span></summary
-            >
+            <summary>
+              <span class="tag">{severityLabels[issue.severity] ?? issue.severity}</span>
+              {issue.message}<span class="count">{issue.entries.length}</span>
+            </summary>
             <ul>
               {#each issue.entries as entry (entry.kind + entry.id)}
                 <li>
                   <span>{entry.date ? dateLabel(entry.date) : ""}</span>
-                  <span
-                    >{entry.label}{#if entry.note}
-                      · {entry.note}{/if}</span
-                  >
+                  <span>
+                    {entry.label}{#if entry.note}
+                      · {entry.note}{/if}
+                  </span>
                   <span>{entry.amount ? amountLabel(entry.amount) : ""}</span>
                 </li>
               {/each}
@@ -175,77 +175,71 @@
           Deine Steuerkanzlei prüft die Kontierung; papierleicht ersetzt keine Steuerberatung.
         </p>
         <div class="form-grid cols-2">
-          <label
-            >Beraternummer<input
+          <label>
+            Beraternummer<input
               bind:value={settings.consultantNumber}
               inputmode="numeric"
               maxlength="7"
-            /></label
-          >
-          <label
-            >Mandantennummer<input
+            />
+          </label>
+          <label>
+            Mandantennummer<input
               bind:value={settings.clientNumber}
               inputmode="numeric"
               maxlength="5"
-            /></label
-          >
-          <label
-            >Wirtschaftsjahr beginnt im<select bind:value={settings.fiscalYearStartMonth}>
+            />
+          </label>
+          <label>
+            Wirtschaftsjahr beginnt im<select bind:value={settings.fiscalYearStartMonth}>
               {#each months as name, i}<option value={i + 1}>{name}</option>{/each}
-            </select></label
-          >
-          <label
-            >Sachkontenlänge<select bind:value={settings.accountLength}>
+            </select>
+          </label>
+          <label>
+            Sachkontenlänge<select bind:value={settings.accountLength}>
               {#each [4, 5, 6, 7, 8] as n}<option value={n}>{n} Stellen</option>{/each}
-            </select></label
-          >
-          <label
-            >Kontenrahmen<select bind:value={settings.chart}>
+            </select>
+          </label>
+          <label>
+            Kontenrahmen<select bind:value={settings.chart}>
               <option value="SKR03">SKR03</option><option value="SKR04">SKR04</option>
-            </select></label
-          >
-          <label
-            >Personenkonten<select bind:value={settings.personAccounts}>
+            </select>
+          </label>
+          <label>
+            Personenkonten<select bind:value={settings.personAccounts}>
               <option value="collective">Sammelkonten</option>
               <option value="individual">Fortlaufend je Kunde/Lieferant</option>
-            </select></label
-          >
-          <label
-            >{settings.personAccounts === "individual"
+            </select>
+          </label>
+          <label>
+            {settings.personAccounts === "individual"
               ? "Erstes Debitorenkonto"
-              : "Debitorenkonto"}<input
-              bind:value={settings.accounts.debtor}
-              inputmode="numeric"
-            /></label
-          >
-          <label
-            >{settings.personAccounts === "individual"
+              : "Debitorenkonto"}<input bind:value={settings.accounts.debtor} inputmode="numeric" />
+          </label>
+          <label>
+            {settings.personAccounts === "individual"
               ? "Erstes Kreditorenkonto"
               : "Kreditorenkonto"}<input
               bind:value={settings.accounts.creditor}
               inputmode="numeric"
-            /></label
-          >
+            />
+          </label>
           {#each revenueFields as field (field.key)}
-            <label
-              >{field.label}<input
+            <label>
+              {field.label}<input
                 bind:value={settings.accounts.revenue[field.key]}
                 inputmode="numeric"
-              /></label
-            >
+              />
+            </label>
           {/each}
-          <label
-            >Aufwandskonto ohne Kategorie<input
+          <label>
+            Aufwandskonto ohne Kategorie<input
               bind:value={settings.accounts.expense}
               inputmode="numeric"
-            /></label
-          >
-          <label
-            >Bankkonto für Zahlungen<input
-              bind:value={settings.accounts.bank}
-              inputmode="numeric"
-            /></label
-          >
+            />
+          </label>
+          <label>
+            Bankkonto für Zahlungen<input bind:value={settings.accounts.bank} inputmode="numeric" />
+          </label>
         </div>
         <div class="datev-cash">
           <p class="datev-hint">
@@ -257,20 +251,20 @@
             bezahlte Ausgaben bucht der Export nie. papierleicht führt kein Kassenbuch.
           </p>
           <div class="form-grid cols-2">
-            <label
-              >Gegenkonto für bar erhaltene Zahlungen<input
+            <label>
+              Gegenkonto für bar erhaltene Zahlungen<input
                 bind:value={settings.accounts.cashReceived}
                 placeholder="leer: ohne Buchung"
                 inputmode="numeric"
-              /></label
-            >
-            <label
-              >Gegenkonto für bar geleistete Zahlungen<input
+              />
+            </label>
+            <label>
+              Gegenkonto für bar geleistete Zahlungen<input
                 bind:value={settings.accounts.cashPaid}
                 placeholder="leer: ohne Buchung"
                 inputmode="numeric"
-              /></label
-            >
+              />
+            </label>
           </div>
           <p class="datev-hint datev-offset">
             <strong>Verrechnete Zahlungen:</strong> Hier ist kein Geld geflossen, der Betrag wurde mit
@@ -279,13 +273,13 @@
             mit der Kanzlei ab.
           </p>
           <div class="form-grid cols-2">
-            <label
-              >Gegenkonto für verrechnete Zahlungen<input
+            <label>
+              Gegenkonto für verrechnete Zahlungen<input
                 bind:value={settings.accounts.offset}
                 placeholder="leer: ohne Buchung"
                 inputmode="numeric"
-              /></label
-            >
+              />
+            </label>
           </div>
         </div>
         {#if categories.length}<SettingSection
@@ -294,37 +288,37 @@
           >
             <div class="form-grid cols-2">
               {#each categories as category (category.id)}
-                <label
-                  >{category.label}<input
+                <label>
+                  {category.label}<input
                     value={settings.accounts.categories?.[category.id] ?? ""}
                     oninput={(e) => setCategoryAccount(category.id, e.currentTarget.value)}
                     placeholder="Standardkonto"
                     inputmode="numeric"
-                  /></label
-                >
+                  />
+                </label>
               {/each}
             </div>
           </SettingSection>{/if}
-        <label
-          ><input type="checkbox" bind:checked={settings.includePayments} /> Zahlungen als Buchungen exportieren
-          (nur wenn die Kanzlei die Kontoauszüge nicht selbst bucht)</label
-        >
+        <label>
+          <input type="checkbox" bind:checked={settings.includePayments} /> Zahlungen als Buchungen exportieren
+          (nur wenn die Kanzlei die Kontoauszüge nicht selbst bucht)
+        </label>
         {#if settings.includePayments}<PlusHint
             id="datev-bank-sync"
             topic="fints"
             text="Mit Plus rufst du die Bankumsätze per FinTS ab – ohne CSV-Import vor dem Export."
           />{/if}
-        <label
-          ><input type="checkbox" bind:checked={settings.includeDocuments} /> Original-PDF/XML als ZIP
-          beilegen</label
-        >
+        <label>
+          <input type="checkbox" bind:checked={settings.includeDocuments} /> Original-PDF/XML als ZIP
+          beilegen
+        </label>
         <div class="datev-actions">
-          <button type="button" class="secondary" onclick={applyDefaults}
-            >Standardkonten für {settings.chart} einsetzen</button
-          >
-          <button type="button" class="secondary" onclick={saveSettings}
-            >Einstellungen speichern</button
-          >
+          <button type="button" class="secondary" onclick={applyDefaults}>
+            Standardkonten für {settings.chart} einsetzen
+          </button>
+          <button type="button" class="secondary" onclick={saveSettings}>
+            Einstellungen speichern
+          </button>
         </div>
       </div>
     </SettingSection>
@@ -332,12 +326,12 @@
     {#if preview.notCovered?.length}
       <div class="detail-list datev-not-covered">
         <details>
-          <summary
-            ><span class="detail-title">Nicht enthalten</span><span class="detail-state"
-              >{preview.notCovered.length}
-              {preview.notCovered.length === 1 ? "Punkt" : "Punkte"}</span
-            ></summary
-          >
+          <summary>
+            <span class="detail-title">Nicht enthalten</span><span class="detail-state">
+              {preview.notCovered.length}
+              {preview.notCovered.length === 1 ? "Punkt" : "Punkte"}
+            </span>
+          </summary>
           <ul>
             {#each preview.notCovered as item}<li>{item}</li>{/each}
           </ul>
@@ -351,10 +345,12 @@
       type="button"
       class="secondary"
       disabled={busy}
-      onclick={onclose}>{result ? "Schließen" : "Abbrechen"}</button
-    >{#if !result}<button class="primary" disabled={busy || !preview?.ready}
-        >{busy ? "Wird exportiert …" : "Exportieren"}</button
-      >{/if}
+      onclick={onclose}
+    >
+      {result ? "Schließen" : "Abbrechen"}
+    </button>{#if !result}<button class="primary" disabled={busy || !preview?.ready}>
+        {busy ? "Wird exportiert …" : "Exportieren"}
+      </button>{/if}
   {/snippet}
 </FormDialog>
 

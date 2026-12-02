@@ -34,8 +34,10 @@
           event.preventDefault();
           step(event.key === "ArrowLeft" ? -1 : 1);
         }
-      }}>{tab.label}</button
+      }}
     >
+      {tab.label}
+    </button>
   {/each}
 </div>
 

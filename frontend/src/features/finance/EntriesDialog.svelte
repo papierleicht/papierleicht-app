@@ -24,10 +24,9 @@
       {#each entries as entry, i (entry.kind + entry.id + i)}
         <li>
           <span class="when">{entry.date ? dateLabel(entry.date) : ""}</span>
-          <span class="what"
-            ><span class="label">{entry.label}</span>{#if entry.note}<small>{entry.note}</small
-              >{/if}</span
-          >
+          <span class="what">
+            <span class="label">{entry.label}</span>{#if entry.note}<small>{entry.note}</small>{/if}
+          </span>
           <span class="value">{entry.amount ? amountLabel(entry.amount) : ""}</span>
         </li>
       {/each}
@@ -36,9 +35,9 @@
     <p class="empty">Keine Einträge.</p>
   {/if}
   {#snippet footer()}
-    <span class="footer-spacer"></span><button type="button" class="secondary" onclick={onclose}
-      >Schließen</button
-    >
+    <span class="footer-spacer"></span><button type="button" class="secondary" onclick={onclose}>
+      Schließen
+    </button>
   {/snippet}
 </FormDialog>
 

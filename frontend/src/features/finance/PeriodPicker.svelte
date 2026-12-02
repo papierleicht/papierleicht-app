@@ -33,8 +33,10 @@
         type="button"
         class:chosen={kind === value}
         aria-pressed={kind === value}
-        onclick={() => changeKind(value as PeriodKind)}>{label}</button
+        onclick={() => changeKind(value as PeriodKind)}
       >
+        {label}
+      </button>
     {/each}
   </div>
   {#if kind === "month"}

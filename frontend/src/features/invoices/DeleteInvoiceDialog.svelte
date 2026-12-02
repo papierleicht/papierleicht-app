@@ -95,8 +95,10 @@
         class="dialog-close"
         title="Schließen (Esc)"
         disabled={busy}
-        onclick={oncancel}><Icon name="close" /></button
+        onclick={oncancel}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       {#if !check && !error}<p role="status" class="form-help">Wird geprüft …</p>{/if}
@@ -135,50 +137,52 @@
         <fieldset class="deletion-reasons">
           <legend>Warum löschst du die Rechnung?</legend>
           {#each deletionReasons as option}
-            <label
-              ><input type="radio" name="deletion-reason" value={option} bind:group={reason} />
-              {option}</label
-            >
+            <label>
+              <input type="radio" name="deletion-reason" value={option} bind:group={reason} />
+              {option}
+            </label>
           {/each}
-          <label class="deletion-details"
-            >{reason === "Anderer Grund" ? "Grund" : "Details (optional)"}<input
+          <label class="deletion-details">
+            {reason === "Anderer Grund" ? "Grund" : "Details (optional)"}<input
               bind:value={details}
               maxlength="300"
               required={reason === "Anderer Grund"}
               placeholder={reason === "Anderer Grund"
                 ? "z. B. Auftrag storniert, bevor die Rechnung rausging"
                 : "z. B. falscher Betrag in Position 2"}
-            /></label
-          >
+            />
+          </label>
         </fieldset>
-        <label class="deletion-confirm"
-          ><input type="checkbox" bind:checked={confirmed} />
-          <span
-            >Ich habe die Rechnung niemandem geschickt oder übergeben, weder per E-Mail, Post oder
-            Portal noch an meine Steuerkanzlei.</span
-          ></label
-        >
+        <label class="deletion-confirm">
+          <input type="checkbox" bind:checked={confirmed} />
+          <span>
+            Ich habe die Rechnung niemandem geschickt oder übergeben, weder per E-Mail, Post oder
+            Portal noch an meine Steuerkanzlei.
+          </span>
+        </label>
       {/if}
       {#if error}<p class="export-error" role="alert">{error}</p>{/if}
     </div>
     <footer>
-      <button type="button" class="secondary" disabled={busy} onclick={oncancel}
-        >{check && !check.allowed ? "Schließen" : "Abbrechen"}</button
-      >
+      <button type="button" class="secondary" disabled={busy} onclick={oncancel}>
+        {check && !check.allowed ? "Schließen" : "Abbrechen"}
+      </button>
       {#if check && !check.allowed}
-        {#if kind === "invoice"}<button type="button" class="primary" onclick={oncorrection}
-            >Stornorechnung erstellen</button
-          >{/if}
+        {#if kind === "invoice"}<button type="button" class="primary" onclick={oncorrection}>
+            Stornorechnung erstellen
+          </button>{/if}
       {:else if check}
-        <button class="danger-text" disabled={busy || !text || !confirmed}
-          ><Icon name="trash" size={16} /> Löschen</button
-        >
+        <button class="danger-text" disabled={busy || !text || !confirmed}>
+          <Icon name="trash" size={16} /> Löschen
+        </button>
         <button
           type="button"
           class="primary"
           disabled={busy || !text || !confirmed}
-          onclick={() => remove(true)}>Löschen und neu bearbeiten</button
+          onclick={() => remove(true)}
         >
+          Löschen und neu bearbeiten
+        </button>
       {/if}
     </footer>
   </form>

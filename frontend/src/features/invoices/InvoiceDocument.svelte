@@ -140,23 +140,24 @@
 {/if}
 <div class="document-stage">
   <p class="form-help tax-line">
-    <span
-      >Steuerbehandlung: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
+    <span>
+      Steuerbehandlung: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
         ? "Aus Rechnungsvorgaben"
         : draft.taxSource === "customer"
           ? "Aus Kundenvorgaben"
           : kind === "invoice"
             ? "Nur für diese Rechnung"
-            : "Nur für dieses Angebot"}</span
-    >
-    {#if canEdit}<button type="button" class="text" {disabled} onclick={onedittax}>Ändern</button
-      >{/if}
+            : "Nur für dieses Angebot"}
+    </span>
+    {#if canEdit}<button type="button" class="text" {disabled} onclick={onedittax}>
+        Ändern
+      </button>{/if}
   </p>
   {#if canEdit && kind === "invoice" && draft.disablePaymentQR}
     <div class="qr-settings-action no-print">
-      <button type="button" class="text" {disabled} onclick={() => edit("qr")}
-        >QR-Code-Einstellungen</button
-      >
+      <button type="button" class="text" {disabled} onclick={() => edit("qr")}>
+        QR-Code-Einstellungen
+      </button>
     </div>
   {/if}
   {#if draft.recurringName && draft.status === "draft"}<p class="recurring-draft-note no-print">

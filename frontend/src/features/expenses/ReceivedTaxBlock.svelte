@@ -103,12 +103,12 @@
         status={item.inspection.inputTax}
       />{/if}
     {#if structured}
-      <label
-        >Wofür war die Ausgabe?<select bind:value={category} onchange={saveCategory}>
+      <label>
+        Wofür war die Ausgabe?<select bind:value={category} onchange={saveCategory}>
           <option value="" disabled>Auswählen …</option>
           {#each categories as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
-        </select></label
-      >
+        </select>
+      </label>
       {#if hint}<p class="form-help">{hint}</p>{/if}
       {#if category === "asset"}{#key item.id}<UsefulLifeField
             bind:years

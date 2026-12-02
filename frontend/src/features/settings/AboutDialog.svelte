@@ -38,17 +38,17 @@
       Lizenztexte und Hinweise zu Bibliotheken, Schriften und Validierungsdaten. Die
       Entwicklungswerkzeuge sind separat aufgeführt. Alle Texte funktionieren auch offline.
     </p>
-    <label class="license-search"
-      >Komponente suchen
+    <label class="license-search">
+      Komponente suchen
       <input type="search" bind:value={query} placeholder="Zum Beispiel Wails, Lucide oder PDF" />
     </label>
     <div class="detail-list">
       <details>
-        <summary
-          ><span class="detail-title"
-            >Ergänzende Hinweise zu eingebundenen Daten und Komponenten</span
-          ></summary
-        >
+        <summary>
+          <span class="detail-title">
+            Ergänzende Hinweise zu eingebundenen Daten und Komponenten
+          </span>
+        </summary>
         <pre>{notices}</pre>
       </details>
     </div>
@@ -56,11 +56,11 @@
     {#if filtered.length}<div class="detail-list license-list">
         {#each filtered as entry}
           <details>
-            <summary
-              ><span class="detail-title">{entry.name}</span><span class="detail-state"
-                >{entry.version} · {entry.group}</span
-              ></summary
-            >
+            <summary>
+              <span class="detail-title">{entry.name}</span><span class="detail-state">
+                {entry.version} · {entry.group}
+              </span>
+            </summary>
             <pre>{entry.text}</pre>
           </details>
         {/each}
@@ -76,9 +76,9 @@
     <Slot name="about.notice" />
     <div class="about-actions">
       <button type="button" class="secondary" onclick={showReleaseNotes}>Versionshinweise</button>
-      <button type="button" class="secondary" onclick={() => (licenses = true)}
-        >Lizenzen & Drittanbieterhinweise</button
-      >
+      <button type="button" class="secondary" onclick={() => (licenses = true)}>
+        Lizenzen & Drittanbieterhinweise
+      </button>
     </div>
   {/if}
   {#snippet footer()}
@@ -86,8 +86,10 @@
         type="button"
         class="secondary"
         data-back
-        onclick={() => (licenses = false)}>Zurück</button
-      >{/if}
+        onclick={() => (licenses = false)}
+      >
+        Zurück
+      </button>{/if}
     <button type="button" class="secondary" onclick={onclose}>Schließen</button>
   {/snippet}
 </FormDialog>

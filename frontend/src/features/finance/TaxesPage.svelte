@@ -20,8 +20,9 @@
     class="secondary"
     title="Für die Steuerkanzlei: alle Buchungen des gewählten Jahres als DATEV-Datei"
     onclick={() => (datevOpen = true)}
-    ><FileOutputIcon size={16} aria-hidden="true" /> DATEV-Export</button
   >
+    <FileOutputIcon size={16} aria-hidden="true" /> DATEV-Export
+  </button>
 </header>
 {#if datevOpen}
   <DatevExportDialog

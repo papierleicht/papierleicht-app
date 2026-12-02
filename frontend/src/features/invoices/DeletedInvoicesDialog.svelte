@@ -61,8 +61,10 @@
         aria-label="Schließen"
         class="dialog-close"
         title="Schließen (Esc)"
-        onclick={onclose}><Icon name="close" /></button
+        onclick={onclose}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       {#if selected}
@@ -108,12 +110,12 @@
             {#each entries as entry (entry.id)}
               <li>
                 <button type="button" class="deleted-entry" onclick={() => (selected = entry)}>
-                  <span class="deleted-title"
-                    ><strong>{entry.number}</strong>
-                    <small
-                      >{entry.customerName || "Ohne Kunde"} · {dateLabel(entry.issueDate)}</small
-                    ></span
-                  >
+                  <span class="deleted-title">
+                    <strong>{entry.number}</strong>
+                    <small>
+                      {entry.customerName || "Ohne Kunde"} · {dateLabel(entry.issueDate)}
+                    </small>
+                  </span>
                   <span class="deleted-reason" title={entry.reason}>{entry.reason}</span>
                   <span class="deleted-amount">{amountLabel(entry.gross)}</span>
                   <Icon name="next" size={16} />
@@ -127,12 +129,12 @@
     </div>
     <footer>
       {#if selected}
-        <button type="button" class="secondary" data-back onclick={() => (selected = null)}
-          ><Icon name="back" size={16} /> Zur Liste</button
-        >
-        <button type="button" class="primary" disabled={busy} onclick={() => ondraft(selected!.id)}
-          >Als neuen Entwurf übernehmen</button
-        >
+        <button type="button" class="secondary" data-back onclick={() => (selected = null)}>
+          <Icon name="back" size={16} /> Zur Liste
+        </button>
+        <button type="button" class="primary" disabled={busy} onclick={() => ondraft(selected!.id)}>
+          Als neuen Entwurf übernehmen
+        </button>
       {:else}
         <button type="button" class="secondary" onclick={onclose}>Schließen</button>
       {/if}

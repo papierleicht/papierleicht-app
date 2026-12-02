@@ -256,17 +256,17 @@
       {/if}
     {/if}
     <div class="audit-actions">
-      <button type="button" class="secondary" disabled={busy} onclick={verify}
-        >{busy && !report ? "Wird geprüft …" : "Jetzt prüfen"}</button
-      >
+      <button type="button" class="secondary" disabled={busy} onclick={verify}>
+        {busy && !report ? "Wird geprüft …" : "Jetzt prüfen"}
+      </button>
     </div>
     {#if report}
-      {#if report.ok}<Notice tone="success"
-          ><p>
+      {#if report.ok}<Notice tone="success">
+          <p>
             Alles in Ordnung: {report.entries} Einträge, {report.objects} Datensätze und {report.files}
             Dateien passen zusammen.
-          </p></Notice
-        >
+          </p>
+        </Notice>
         {#if report.replaced > 0}<p class="settings-help">
             {report.replaced === 1
               ? "1 älterer Nachweis trägt"
@@ -296,11 +296,11 @@
             </Notice>
           {/each}
           <div class="audit-actions">
-            {#if mild}<button type="button" class="secondary" onclick={onupdate}
-                >Nach Updates suchen</button
-              >{:else}<button type="button" class="secondary" onclick={exportBackup}
-                >Sicherung exportieren</button
-              >{/if}
+            {#if mild}<button type="button" class="secondary" onclick={onupdate}>
+                Nach Updates suchen
+              </button>{:else}<button type="button" class="secondary" onclick={exportBackup}>
+                Sicherung exportieren
+              </button>{/if}
             <button type="button" class="secondary" onclick={mailSupport}>Support schreiben</button>
           </div>
           <p class="settings-help">
@@ -316,9 +316,9 @@
       summary={status ? `${status.entries} Einträge, durchsuchbar` : ""}
       onopen={() => void loadLog()}
     >
-      <label class="audit-search"
-        >Suchen<input bind:value={logQuery} type="search" oninput={loadLog} /></label
-      >
+      <label class="audit-search">
+        Suchen<input bind:value={logQuery} type="search" oninput={loadLog} />
+      </label>
       <ul class="audit-log">
         {#each entries as e (e.seq)}
           <li>
@@ -345,16 +345,18 @@
       </ul>{/if}
     <div class="audit-row">
       <label>Festschreiben bis<DateField max={today} bind:value={lockTo} /></label>
-      <label class="audit-check"
-        ><input type="checkbox" bind:checked={lockConfirmed} /> Mir ist klar, dass sich das nicht zurücknehmen
-        lässt.</label
-      >
+      <label class="audit-check">
+        <input type="checkbox" bind:checked={lockConfirmed} /> Mir ist klar, dass sich das nicht zurücknehmen
+        lässt.
+      </label>
       <button
         type="button"
         class="secondary"
         disabled={busy || !lockTo || !lockConfirmed || viewOpen}
-        onclick={lock}>Festschreiben</button
+        onclick={lock}
       >
+        Festschreiben
+      </button>
     </div>
   </section>
 
@@ -370,18 +372,18 @@
       <label>bis<DateField bind:value={to} /></label>
     </div>
     <div class="audit-actions">
-      <button type="button" class="secondary" disabled={busy} onclick={check}
-        >Vollständigkeit prüfen</button
-      >
-      <button type="button" class="primary" disabled={busy || viewOpen} onclick={exportPackage}
-        >Prüfer-Export erstellen</button
-      >
-      <button type="button" class="secondary" onclick={() => (showData = !showData)}
-        >{showData ? "Datenansicht schließen" : "Daten ansehen und auswerten"}</button
-      >
-      <button type="button" class="secondary" disabled={busy || viewOpen} onclick={openView}
-        >Nur-Lese-Ansicht öffnen</button
-      >
+      <button type="button" class="secondary" disabled={busy} onclick={check}>
+        Vollständigkeit prüfen
+      </button>
+      <button type="button" class="primary" disabled={busy || viewOpen} onclick={exportPackage}>
+        Prüfer-Export erstellen
+      </button>
+      <button type="button" class="secondary" onclick={() => (showData = !showData)}>
+        {showData ? "Datenansicht schließen" : "Daten ansehen und auswerten"}
+      </button>
+      <button type="button" class="secondary" disabled={busy || viewOpen} onclick={openView}>
+        Nur-Lese-Ansicht öffnen
+      </button>
     </div>
     {#if findings}
       {#if findings.length === 0}<p class="audit-message" role="status">
@@ -442,36 +444,36 @@
         void saveProfile();
       }}
     >
-      <label class="wide"
-        >Wer erfasst und prüft die Belege?<input
+      <label class="wide">
+        Wer erfasst und prüft die Belege?<input
           bind:value={profile.responsible}
           required
           placeholder="z. B. Erika Beispiel, Inhaberin"
-        /></label
-      >
-      <label class="wide"
-        >Wie gehst du mit Papierbelegen um?<select bind:value={profile.paperReceipts} required>
+        />
+      </label>
+      <label class="wide">
+        Wie gehst du mit Papierbelegen um?<select bind:value={profile.paperReceipts} required>
           <option value="" disabled>Auswählen …</option>
           {#each paperChoices as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
-        </select></label
-      >
+        </select>
+      </label>
       <label>Steuerkanzlei (falls vorhanden)<input bind:value={profile.advisor} /></label>
       <label>Rechner mit der App<input bind:value={profile.devices} /></label>
-      <label class="wide"
-        >Weitere Systeme mit steuerlichen Daten<input
+      <label class="wide">
+        Weitere Systeme mit steuerlichen Daten<input
           bind:value={profile.otherSystems}
           placeholder="z. B. Onlineshop, Kassensystem"
-        /></label
-      >
-      <label class="wide"
-        >Wie sicherst du deine Daten?<input
+        />
+      </label>
+      <label class="wide">
+        Wie sicherst du deine Daten?<input
           bind:value={profile.backupRoutine}
           placeholder="z. B. verschlüsselte Sicherung der App, zusätzlich jährlich auf einer Festplatte"
-        /></label
-      >
-      <label class="audit-check wide"
-        ><input type="checkbox" bind:checked={profile.cash} /> Ich habe Bareinnahmen</label
-      >
+        />
+      </label>
+      <label class="audit-check wide">
+        <input type="checkbox" bind:checked={profile.cash} /> Ich habe Bareinnahmen
+      </label>
       <div class="audit-actions wide">
         <button class="primary" disabled={busy || viewOpen}>Neue Version erstellen</button>
       </div>
@@ -479,9 +481,9 @@
     {#if status?.procedure?.length}<ul class="audit-versions">
         {#each status.procedure as v (v.version)}<li>
             <span>Version {v.version} vom {stamp(v.at)}</span>
-            <button type="button" class="text" onclick={() => saveProcedure(v.version)}
-              >Als PDF speichern</button
-            >
+            <button type="button" class="text" onclick={() => saveProcedure(v.version)}>
+              Als PDF speichern
+            </button>
           </li>{/each}
       </ul>{/if}
   </section>

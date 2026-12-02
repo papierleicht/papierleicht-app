@@ -97,9 +97,9 @@
       {/if}
     </div>
     <footer>
-      <button type="button" class="picker-manual" onclick={() => onselect("")}
-        >Andere Bank manuell einrichten</button
-      >
+      <button type="button" class="picker-manual" onclick={() => onselect("")}>
+        Andere Bank manuell einrichten
+      </button>
     </footer>
   </div>
 </dialog>

@@ -183,8 +183,10 @@
               kind = value;
               mine = false;
               page = 1;
-            }}>{label}</button
+            }}
           >
+            {label}
+          </button>
         {/each}
         {#if !demo}
           <button
@@ -195,56 +197,59 @@
             onclick={() => {
               mine = !mine;
               page = 1;
-            }}>Meine</button
+            }}
           >
+            Meine
+          </button>
         {/if}
       </div>
-      <label class="market-select"
-        ><span>Branche</span><select
+      <label class="market-select">
+        <span>Branche</span><select
           bind:value={category}
           disabled={demo || mine}
           onchange={() => (page = 1)}
         >
           <option value="">Alle Branchen</option>
           {#each marketCategories as c}<option value={c.id}>{c.label}</option>{/each}
-        </select></label
-      >
-      <label class="market-select"
-        ><span>Umkreis</span><select
+        </select>
+      </label>
+      <label class="market-select">
+        <span>Umkreis</span><select
           bind:value={area}
           disabled={demo || mine}
           onchange={() => (page = 1)}
         >
           {#each areas as option}<option value={option.value}>{option.label}</option>{/each}
-        </select></label
-      >
+        </select>
+      </label>
     </div>
     <button
       type="button"
       class="primary market-create"
       onclick={() => (demo ? onlocked() : oncreate())}
-      >{#if demo}<LockIcon size={16} aria-hidden="true" />{:else}<PlusIcon
+    >
+      {#if demo}<LockIcon size={16} aria-hidden="true" />{:else}<PlusIcon
           size={16}
           aria-hidden="true"
-        />{/if}<span>Eintrag veröffentlichen</span></button
-    >
+        />{/if}<span>Eintrag veröffentlichen</span>
+    </button>
   </div>
 
   {#if demo}
     <button type="button" class="market-teaser" onclick={onlocked}>
       <LockIcon size={18} aria-hidden="true" />
-      <span class="market-teaser-text"
-        ><strong
-          >{realCount > 0
+      <span class="market-teaser-text">
+        <strong>
+          {realCount > 0
             ? `${realCount} echte ${realCount === 1 ? "Eintrag wartet" : "Einträge warten"}`
-            : "Sei unter den Ersten"}</strong
-        ><small
-          >{#if preview?.categories?.length}Gerade gefragt: {preview.categories
+            : "Sei unter den Ersten"}
+        </strong><small>
+          {#if preview?.categories?.length}Gerade gefragt: {preview.categories
               .map((c) => categoryLabel(c.category))
               .join(" · ")}{:else}Exklusiv für Mitglieder mit Community Support oder Plus. Die
-            Karten unten sind Beispiele.{/if}</small
-        ></span
-      >
+            Karten unten sind Beispiele.{/if}
+        </small>
+      </span>
       <span class="market-teaser-cta">Freischalten</span>
     </button>
   {/if}
@@ -260,11 +265,11 @@
           <article class="listing" class:request={listing.kind === "request"} class:sample={demo}>
             <header>
               <span class="listing-kind">{listing.kind === "offer" ? "Angebot" : "Gesuch"}</span>
-              <span class="listing-category"
-                ><CategoryIcon category={listing.category} size={14} /><span
-                  >{categoryLabel(listing.category)}</span
-                ></span
-              >
+              <span class="listing-category">
+                <CategoryIcon category={listing.category} size={14} /><span>
+                  {categoryLabel(listing.category)}
+                </span>
+              </span>
               {#if demo}<span class="sample-tag">Beispiel</span>{/if}
             </header>
             <h3 title={listing.title}>{listing.title}</h3>
@@ -275,15 +280,17 @@
                   type="button"
                   class="text listing-more"
                   onclick={() => (expanded = { ...expanded, [listing.id]: true })}
-                  >Mehr lesen</button
                 >
+                  Mehr lesen
+                </button>
               {/if}
             {/if}
             <ul class="listing-meta">
               <li>
-                <MapPinIcon size={13} aria-hidden="true" /><span
-                  >{listing.postalCode} {listing.city}</span
-                >
+                <MapPinIcon size={13} aria-hidden="true" /><span>
+                  {listing.postalCode}
+                  {listing.city}
+                </span>
               </li>
               {#if near}<li class="near">
                   {#if listing.remote && near === "auch online"}<GlobeIcon
@@ -299,41 +306,44 @@
             </ul>
             <footer>
               <span class="listing-author">
-                <span class="avatar tone-{avatarTone(listing.author)}" aria-hidden="true"
-                  >{initials(listing.author)}</span
-                >
-                <span class="listing-author-name"
-                  >{listing.mine ? "Du" : listing.author}{#if listing.role === "team"}
-                    · Team{/if}</span
-                >
+                <span class="avatar tone-{avatarTone(listing.author)}" aria-hidden="true">
+                  {initials(listing.author)}
+                </span>
+                <span class="listing-author-name">
+                  {listing.mine ? "Du" : listing.author}{#if listing.role === "team"}
+                    · Team{/if}
+                </span>
               </span>
-              <span class="listing-days"
-                ><ClockIcon size={12} aria-hidden="true" />{daysLeftLabel(listing.expiresAt)}</span
-              >
+              <span class="listing-days">
+                <ClockIcon size={12} aria-hidden="true" />{daysLeftLabel(listing.expiresAt)}
+              </span>
             </footer>
             <div class="listing-actions">
               {#if listing.mine}
-                <button type="button" class="secondary" onclick={() => renew(listing)}
-                  >Verlängern</button
-                >
-                <button type="button" class="text danger-text" onclick={() => end(listing)}
-                  >Beenden</button
-                >
+                <button type="button" class="secondary" onclick={() => renew(listing)}>
+                  Verlängern
+                </button>
+                <button type="button" class="text danger-text" onclick={() => end(listing)}>
+                  Beenden
+                </button>
               {:else}
                 <button
                   type="button"
                   class="secondary"
                   onclick={() => (demo ? onlocked() : (contacting = listing))}
-                  ><MailIcon size={14} aria-hidden="true" /> Anfrage senden</button
                 >
+                  <MailIcon size={14} aria-hidden="true" /> Anfrage senden
+                </button>
                 {#if !demo}
                   <button
                     type="button"
                     class="icon-button listing-report"
                     title="Eintrag melden"
                     aria-label="Eintrag melden"
-                    onclick={() => (reporting = listing)}><FlagIcon size={14} /></button
+                    onclick={() => (reporting = listing)}
                   >
+                    <FlagIcon size={14} />
+                  </button>
                 {/if}
               {/if}
             </div>
@@ -351,8 +361,10 @@
             aria-label="Vorherige Seite"
             title="Vorherige Seite"
             disabled={page <= 1 || loading}
-            onclick={() => goTo(page - 1)}><ChevronLeftIcon size={16} aria-hidden="true" /></button
+            onclick={() => goTo(page - 1)}
           >
+            <ChevronLeftIcon size={16} aria-hidden="true" />
+          </button>
           {#each pageButtons(page, pages) as n, i (`${n}-${i}`)}
             {#if n === "…"}
               <span class="market-gap" aria-hidden="true">…</span>
@@ -364,8 +376,10 @@
                 aria-current={n === page ? "page" : undefined}
                 aria-label="Seite {n}"
                 disabled={loading}
-                onclick={() => goTo(n)}>{n}</button
+                onclick={() => goTo(n)}
               >
+                {n}
+              </button>
             {/if}
           {/each}
           <button
@@ -374,8 +388,10 @@
             aria-label="Nächste Seite"
             title="Nächste Seite"
             disabled={page >= pages || loading}
-            onclick={() => goTo(page + 1)}><ChevronRightIcon size={16} aria-hidden="true" /></button
+            onclick={() => goTo(page + 1)}
           >
+            <ChevronRightIcon size={16} aria-hidden="true" />
+          </button>
         </div>
       </nav>
     {/if}

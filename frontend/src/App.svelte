@@ -1926,8 +1926,10 @@
       aria-expanded={sidebarOpen}
       aria-controls="app-sidebar"
       title="Seitenleiste ein-/ausblenden"
-      onclick={toggleSidebar}><Icon name="sidebar" size={21} /></button
+      onclick={toggleSidebar}
     >
+      <Icon name="sidebar" size={21} />
+    </button>
     <aside
       id="app-sidebar"
       class="sidebar no-print"
@@ -1943,7 +1945,8 @@
             onpointerenter={() => prefetch(item.id)}
             onfocus={() => prefetch(item.id)}
             onclick={() => (item.id === "invoices" ? showInvoiceList() : navigate(item.id))}
-            >{#if item.id === "taxes"}<LandmarkIcon
+          >
+            {#if item.id === "taxes"}<LandmarkIcon
                 size={18}
                 stroke-width="1.65"
                 aria-hidden="true"
@@ -1967,13 +1970,15 @@
                 size={18}
                 stroke-width="1.65"
                 aria-hidden="true"
-              />{:else}<Icon name={item.id} />{/if}<span>{item.label}</span
-            >{#if item.id === "community" && $chatUnread > 0 && section !== "community"}<span
+              />{:else}<Icon name={item.id} />{/if}<span>
+              {item.label}
+            </span>{#if item.id === "community" && $chatUnread > 0 && section !== "community"}<span
                 class="nav-badge"
                 aria-label={`${$chatUnread} neue Nachrichten`}
-                >{$chatUnread > 98 ? "99+" : $chatUnread}</span
-              >{/if}</button
-          >{/each}
+              >
+                {$chatUnread > 98 ? "99+" : $chatUnread}
+              </span>{/if}
+          </button>{/each}
       </nav>
       <div class="app-version">
         <AuditAlert onselect={() => openAccount("audit")} />
@@ -1985,8 +1990,10 @@
             class="version-logo-badge"
             aria-label="papierleicht-Website im Browser öffnen"
             title="papierleicht.de öffnen"
-            onclick={openPapierleichtWebsite}><PapierleichtLogo /></button
+            onclick={openPapierleichtWebsite}
           >
+            <PapierleichtLogo />
+          </button>
           <span class="version-number">Version {updateStatus.currentVersion}</span>
         </div>
         {#if updateStatus.updateAvailable && !updateStatus.skipped}
@@ -2008,10 +2015,10 @@
         (invoiceStep === "document" || openQuote?.step === "document")}
     >
       {#if $auditView.open}<div class="audit-view-banner no-print" role="status">
-          <span
-            ><strong>Nur-Lese-Ansicht</strong> für die Betriebsprüfung: {dateLabel($auditView.from)} bis
-            {dateLabel($auditView.to)}. Änderungen sind gesperrt.</span
-          >
+          <span>
+            <strong>Nur-Lese-Ansicht</strong> für die Betriebsprüfung: {dateLabel($auditView.from)} bis
+            {dateLabel($auditView.to)}. Änderungen sind gesperrt.
+          </span>
           <button type="button" class="secondary" onclick={closeAuditView}>Beenden</button>
         </div>{/if}
       {#if !data}<div class="loading">papierleicht wird geladen …</div>
@@ -2157,11 +2164,12 @@
               {#if draft && invoiceStep === "overview" && (draft.customer.name || unfinishedInvoice) && !draftListed()}<button
                   class="resume-invoice"
                   onclick={resumeDraft}
-                  ><Icon name="invoices" />
+                >
+                  <Icon name="invoices" />
                   {draft.customer.name
                     ? `${draft.status === "draft" ? "Entwurf fortsetzen" : "Geöffnete Rechnung anzeigen"} · ${draft.customer.name}`
-                    : "Neue Rechnung fortsetzen · Kunde auswählen"}</button
-                >{/if}
+                    : "Neue Rechnung fortsetzen · Kunde auswählen"}
+                </button>{/if}
               {#if visibleInvoices().length}<InvoiceList
                   invoices={visibleInvoices()}
                   balances={paymentOverview?.invoices ?? []}
@@ -2182,8 +2190,9 @@
                   class="text deleted-log-link"
                   disabled={busy}
                   onclick={() => (deletedLogOpen = true)}
-                  >Gelöschte Rechnungen ({deletedCount})</button
-                >{/if}
+                >
+                  Gelöschte Rechnungen ({deletedCount})
+                </button>{/if}
               {#if deletedLogOpen}<DeletedInvoicesDialog
                   company={data.company}
                   {busy}
@@ -2225,12 +2234,12 @@
             disabled={navigationLocked || navigationPending}
           >
             {#snippet actions()}
-              {#if draft?.status === "draft"}<span class="save-state" role="status"
-                  >{unsaved ? "Ungespeichert" : "Gespeichert"}</span
-                ><button class="primary" disabled={busy || !unsaved} onclick={saveDraft}
-                  ><Icon name="save" size={16} />
-                  {busy ? "Wird gespeichert …" : "Speichern"}</button
-                >{:else if draft?.id && draft.kind !== "credit-note"}<ReminderButton
+              {#if draft?.status === "draft"}<span class="save-state" role="status">
+                  {unsaved ? "Ungespeichert" : "Gespeichert"}
+                </span><button class="primary" disabled={busy || !unsaved} onclick={saveDraft}>
+                  <Icon name="save" size={16} />
+                  {busy ? "Wird gespeichert …" : "Speichern"}
+                </button>{:else if draft?.id && draft.kind !== "credit-note"}<ReminderButton
                   invoiceID={draft.id}
                   revision={[view, reminderSeen, reminderSent]}
                   busy={busy || paymentsBusy}
@@ -2334,12 +2343,16 @@
                   error = "";
                   editingCustomer = clone(selectedCustomer!);
                 }}
-                disabled={busy}>Kundendaten bearbeiten</button
-              ><button
+                disabled={busy}
+              >
+                Kundendaten bearbeiten
+              </button><button
                 class="primary"
                 onclick={() => startCustomerInvoice(selectedCustomer!)}
-                disabled={busy}><Icon name="plus" size={16} /> Neue Rechnung</button
+                disabled={busy}
               >
+                <Icon name="plus" size={16} /> Neue Rechnung
+              </button>
             {/snippet}
           </PageHeader>
           <section class="customer-summary">
@@ -2585,35 +2598,37 @@
   <FormDialog title={confirmation.title} onclose={() => answerConfirmation("Abbrechen")}>
     <p>{confirmation.message}</p>
     {#snippet footer()}
-      <button type="button" class="secondary" onclick={() => answerConfirmation("Abbrechen")}
-        >Abbrechen</button
-      >
+      <button type="button" class="secondary" onclick={() => answerConfirmation("Abbrechen")}>
+        Abbrechen
+      </button>
       {#each confirmation?.actions ?? [] as action}
         <button
           type="button"
           class={/verwerfen|löschen|wiederherstellen/i.test(action)
             ? "secondary danger-text"
             : "primary"}
-          onclick={() => answerConfirmation(action)}>{action}</button
+          onclick={() => answerConfirmation(action)}
         >
+          {action}
+        </button>
       {/each}
     {/snippet}
   </FormDialog>
 {/if}
 {#if showBusy || cancelFileDialog}<div class="busy" role="status">
     {cancelFileDialog ? "Dateiauswahl geöffnet …" : "Wird verarbeitet …"}
-    {#if cancelFileDialog}<button type="button" class="secondary" onclick={cancelFileDialog}
-        >Dateiauswahl abbrechen</button
-      >{/if}
+    {#if cancelFileDialog}<button type="button" class="secondary" onclick={cancelFileDialog}>
+        Dateiauswahl abbrechen
+      </button>{/if}
   </div>{/if}{#if message}<div
     class="toast"
     role="status"
     transition:fly={{ y: 8, duration: nativeWindows ? 120 : 180 }}
   >
     <Icon name="check" size={17} /><span>{message}</span>
-    <button aria-label="Hinweis schließen" onclick={() => (message = "")}
-      ><Icon name="close" size={17} /></button
-    >
+    <button aria-label="Hinweis schließen" onclick={() => (message = "")}>
+      <Icon name="close" size={17} />
+    </button>
   </div>{/if}{#if error && !editingCustomer && !editingProduct && !pageSettingsOpen}<aside
     class="error-notice no-print"
     role="alert"
@@ -2624,7 +2639,7 @@
           <pre>{errorDetails}</pre>
         </details>{/if}
     </div>
-    <button aria-label="Fehlermeldung schließen" onclick={() => (error = "")}
-      ><Icon name="close" size={18} /></button
-    >
+    <button aria-label="Fehlermeldung schließen" onclick={() => (error = "")}>
+      <Icon name="close" size={18} />
+    </button>
   </aside>{/if}

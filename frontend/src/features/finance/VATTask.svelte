@@ -74,11 +74,11 @@
       <div>
         <h3>Ergebnis</h3>
         <div class="tax-result">
-          <strong
-            >{payable < 0
+          <strong>
+            {payable < 0
               ? `Rechnerisch bekommst du ${amountLabel(String(-payable))} zurück`
-              : `Rechnerisch zahlst du ${amountLabel(vat.return.payable)}`}</strong
-          >
+              : `Rechnerisch zahlst du ${amountLabel(vat.return.payable)}`}
+          </strong>
           <small>Kennzahl 83, gerechnet wie ELSTER mit Bemessungsgrundlagen in vollen Euro.</small>
         </div>
       </div>
@@ -93,17 +93,17 @@
             DATEV-Export und markiere den Zeitraum, sobald sie ihn übermittelt hat.
           </p>
           <div class="tax-actions">
-            <button class="secondary" onclick={() => (datevOpen = true)}
-              >DATEV-Export erstellen</button
-            >
+            <button class="secondary" onclick={() => (datevOpen = true)}>
+              DATEV-Export erstellen
+            </button>
           </div>
           <div class="detail-list">
             <details>
-              <summary
-                ><span class="detail-title">Werte zur Kontrolle</span><span class="detail-state"
-                  >Alle Kennzahlen mit Belegen</span
-                ></summary
-              >
+              <summary>
+                <span class="detail-title">Werte zur Kontrolle</span><span class="detail-state">
+                  Alle Kennzahlen mit Belegen
+                </span>
+              </summary>
               <TaxFieldTable
                 fields={vat.return.fields}
                 caption="Kennzahlen der Umsatzsteuer-Voranmeldung"

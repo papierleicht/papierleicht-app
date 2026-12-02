@@ -494,20 +494,20 @@
       }}
     />{:else if step === "reading"}<p class="form-help" role="status">Datei wird gelesen …</p>
   {:else}<div class="dialog-stack">
-      {#if cancelled}<Notice tone="info"
-          ><p>
+      {#if cancelled}<Notice tone="info">
+          <p>
             Storniert: {start.cancelReason}. Der Beleg zählt nicht mehr und bleibt zur
             Nachvollziehbarkeit erhalten.
-          </p></Notice
-        >
-      {:else if locked}<Notice tone="info"
-          ><p>
+          </p>
+        </Notice>
+      {:else if locked}<Notice tone="info">
+          <p>
             Festgeschrieben: {start.locked}
             {start.fileSum
               ? "Du kannst den Beleg nur noch stornieren."
               : "Du kannst den Beleg nur noch stornieren oder den fehlenden Beleg ergänzen."}
-          </p></Notice
-        >{/if}
+          </p>
+        </Notice>{/if}
       {#if !start.receivedId && !(cancelled && !start.attachmentName)}<ProofRows
           accept={attachmentAccept}
           formats="PDF, Foto oder E-Mail. Was darin steht, schlägt die App vor."
@@ -537,92 +537,89 @@
                 Die Vorsteuer zählt zum Datum auf dem Beleg. Hast du sie schon mit dem anderen
                 Programm angemeldet, wähle „Keine Umsatzsteuer ausgewiesen“.
               </p>{/if}{/snippet}
-          {#snippet selfAction()}{#if locked && !start.note}<label class="proof-purpose"
-                >Wofür war das?<input
-                  bind:value={note}
-                  maxlength="2000"
-                  required
-                  disabled={busy}
-                /></label
-              >{/if}{/snippet}
+          {#snippet selfAction()}{#if locked && !start.note}<label class="proof-purpose">
+                Wofür war das?<input bind:value={note} maxlength="2000" required disabled={busy} />
+              </label>{/if}{/snippet}
         </ProofRows>{:else if readNote}<Notice><p>{readNote}</p></Notice>{/if}
       <fieldset bind:this={form} class="dialog-fields-2" disabled={frozen}>
-        <label
-          >Bei wem hast du eingekauft?<input
+        <label>
+          Bei wem hast du eingekauft?<input
             bind:value={supplier}
             required
             maxlength="200"
             placeholder="z. B. Bürohandel Müller"
-          /></label
-        >
-        <label
-          >Datum auf dem Beleg<DateField
+          />
+        </label>
+        <label>
+          Datum auf dem Beleg<DateField
             bind:value={date}
             required
             shortcuts={[
               { label: "Heute", value: today },
               { label: "wie „Bezahlt am“", value: paid === "open" ? "" : paidDate },
             ]}
-          /></label
-        >
-        <label class="wide"
-          >Wofür war die Ausgabe?<select bind:value={category} required>
+          />
+        </label>
+        <label class="wide">
+          Wofür war die Ausgabe?<select bind:value={category} required>
             <option value="" disabled>Auswählen …</option>
             {#each categories as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
-          </select></label
-        >
+          </select>
+        </label>
         {#if chosen}<p class="form-help wide">{chosen.hint}</p>{/if}
         <div class="field">
-          <label
-            >{foreign ? "Betrag in Euro (brutto)" : "Betrag laut Beleg (brutto)"}<input
+          <label>
+            {foreign ? "Betrag in Euro (brutto)" : "Betrag laut Beleg (brutto)"}<input
               inputmode="decimal"
               bind:value={gross}
               required
               readonly={linked}
               placeholder="0,00"
-            /></label
-          >
+            />
+          </label>
           {#if !frozen}<button
               type="button"
               class="text"
               onclick={() => {
                 foreign = !foreign;
                 if (!foreign) currency = originalGross = "";
-              }}>{foreign ? "Beleg ist in Euro" : "Andere Währung"}</button
-            >{/if}
+              }}
+            >
+              {foreign ? "Beleg ist in Euro" : "Andere Währung"}
+            </button>{/if}
         </div>
-        <label
-          >Umsatzsteuer auf dem Beleg<select
+        <label>
+          Umsatzsteuer auf dem Beleg<select
             bind:value={taxRate}
             onchange={() => (taxChosen = true)}
           >
             {#each taxRates as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
-          </select></label
-        >
-        {#if foreign}<label
-            >Währung auf dem Beleg<input
+          </select>
+        </label>
+        {#if foreign}<label>
+            Währung auf dem Beleg<input
               bind:value={currency}
               maxlength="3"
               required
               placeholder="z. B. USD"
               autocapitalize="characters"
-            /></label
-          ><label
-            >Betrag in dieser Währung<input
+            />
+          </label><label>
+            Betrag in dieser Währung<input
               inputmode="decimal"
               bind:value={originalGross}
               required
               placeholder="0,00"
-            /></label
-          >{/if}
-        {#if taxRate === "mixed"}<label
-            >Davon mit 7 % (brutto)<input
+            />
+          </label>{/if}
+        {#if taxRate === "mixed"}<label>
+            Davon mit 7 % (brutto)<input
               inputmode="decimal"
               bind:value={reducedGross}
               required
               placeholder="z. B. Speisen"
-            /></label
-          >
+            />
+          </label>
           <p class="form-help beside">Der Rest des Betrags wird mit 19 % gerechnet.</p>{/if}
         {#if split && isReverseCharge(taxRate)}<p class="form-help wide">
             {reverseChargeHint(split.net, smallBusiness)}
@@ -634,8 +631,8 @@
           </p>{/if}
 
         {#if noInvoice}<div class="wide">
-            <Notice tone="warning"
-              ><p>
+            <Notice tone="warning">
+              <p>
                 {selfProof
                   ? "Mit einem Eigenbeleg gibt es in der Regel keine Vorsteuer."
                   : "Ohne Rechnung gibt es in der Regel keine Vorsteuer. Ergänze sie, sobald du sie hast."}
@@ -647,9 +644,11 @@
                   onclick={() => {
                     taxRate = "none";
                     taxChosen = true;
-                  }}>Ohne Vorsteuer rechnen</button
-                >{/snippet}</Notice
-            >
+                  }}
+                >
+                  Ohne Vorsteuer rechnen
+                </button>{/snippet}
+            </Notice>
           </div>{/if}
         {#if category === "asset"}
           <UsefulLifeField bind:years />
@@ -660,12 +659,13 @@
 
         <fieldset class="wide choice-line" disabled={linked}>
           <legend>Wie hast du bezahlt?</legend>
-          {#each paidOptions as o (o.id)}<label
-              ><input type="radio" bind:group={paid} value={o.id} /> {o.label}</label
-            >{/each}
+          {#each paidOptions as o (o.id)}<label>
+              <input type="radio" bind:group={paid} value={o.id} />
+              {o.label}
+            </label>{/each}
         </fieldset>
-        {#if paid !== "open"}<label
-            >{paid === "offset" ? "Verrechnet am" : "Bezahlt am"}<DateField
+        {#if paid !== "open"}<label>
+            {paid === "offset" ? "Verrechnet am" : "Bezahlt am"}<DateField
               bind:value={paidDate}
               required
               shortcuts={linked
@@ -674,19 +674,16 @@
                     { label: "Heute", value: today },
                     { label: "wie „Datum auf dem Beleg“", value: date },
                   ]}
-            /></label
-          >{/if}
-        <label
-          >Nummer auf dem Beleg (optional)<input
-            bind:value={documentNumber}
-            maxlength="100"
-          /></label
-        >
+            />
+          </label>{/if}
+        <label>
+          Nummer auf dem Beleg (optional)<input bind:value={documentNumber} maxlength="100" />
+        </label>
         {#if cashLimit}<div class="wide">
-            <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}
-              ><p>{cashLimit.message}</p>
-              {#if canSave}<p>Du kannst die Ausgabe trotzdem speichern.</p>{/if}</Notice
-            >
+            <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}>
+              <p>{cashLimit.message}</p>
+              {#if canSave}<p>Du kannst die Ausgabe trotzdem speichern.</p>{/if}
+            </Notice>
           </div>{/if}
         {#if paid === "offset"}<p class="form-help wide">
             Mit einer Gegenforderung oder Gegenleistung ausgeglichen, ohne Geldfluss. Die Ausgabe
@@ -702,38 +699,40 @@
               {#each bookings as b (b.id)}<div class="row">
                   <div class="row-text">
                     <strong>{b.data.counterparty_name || "Bankumsatz"}</strong>
-                    <small
-                      >{dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}{b.data
+                    <small>
+                      {dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}{b.data
                         .description
                         ? ` · ${b.data.description}`
-                        : ""}. Das Zahlungsdatum übernimmt die App aus dem Umsatz.</small
-                    >
+                        : ""}. Das Zahlungsdatum übernimmt die App aus dem Umsatz.
+                    </small>
                   </div>
                   <button
                     type="button"
                     class="secondary"
                     disabled={busy}
-                    onclick={() => void assignBooking(b.id)}>Zuordnen</button
+                    onclick={() => void assignBooking(b.id)}
                   >
+                    Zuordnen
+                  </button>
                 </div>{:else}<p class="row row-note">
                   Noch kein offener Bankumsatz über {amountLabel(start.gross ?? "")}. Sobald er da
                   ist, ordnest du ihn hier oder unter „Zuordnen“ zu.
                 </p>{/each}
             </div>
           </section>{/if}
-        {#if taxed}<label class="wide choice-block"
-            ><input type="checkbox" bind:checked={advance} /> Anzahlung: Die Leistung folgt noch</label
-          >
+        {#if taxed}<label class="wide choice-block">
+            <input type="checkbox" bind:checked={advance} /> Anzahlung: Die Leistung folgt noch
+          </label>
           {#if advance}<p class="form-help wide">
               Die Steuer zählt in der Regel erst mit der Zahlung. Die App rechnet sie deshalb zum
               Zahlungsdatum ein.
             </p>{/if}{/if}
-        {#if !locked || start.note}<label class="wide"
-            >{selfProof ? "Wofür war das?" : "Notiz (optional)"}<textarea
+        {#if !locked || start.note}<label class="wide">
+            {selfProof ? "Wofür war das?" : "Notiz (optional)"}<textarea
               rows="2"
               bind:value={note}
-              required={selfProof}></textarea></label
-          >{/if}
+              required={selfProof}></textarea>
+          </label>{/if}
       </fieldset>
       {#if tooMuch}<Notice tone="warning"><p>{tooMuch}</p></Notice>{/if}
       <Slot
@@ -752,7 +751,8 @@
           role="alert"
           title="Diesen Beleg gibt es wahrscheinlich schon"
           bind:element={similarNote}
-          ><ul>
+        >
+          <ul>
             {#each similar as x (x.id)}<li>
                 {x.number} · {x.supplier} · {dateLabel(x.date)} · {amountLabel(
                   x.gross,
@@ -763,8 +763,8 @@
           <p>
             Doppelt erfasst zählt die Ausgabe zweimal. War es wirklich ein zweiter Kauf, speichere
             trotzdem.
-          </p></Notice
-        >{/if}
+          </p>
+        </Notice>{/if}
     </div>{/if}
   {#snippet footer()}
     {#if onlater && file === given}<button
@@ -772,23 +772,25 @@
         class="secondary"
         disabled={busy}
         title="Speichert nur die Datei. Die Beträge erfasst du später."
-        onclick={onlater}>Später ausfüllen</button
-      >{/if}
-    {#if ondelete}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}
-        ><Icon name="trash" size={16} /> Stornieren</button
-      >{/if}
-    {#if onopenfile}<button type="button" class="secondary" disabled={busy} onclick={onopenfile}
-        >{start.selfProof && !start.fileSum && !start.legacyId
+        onclick={onlater}
+      >
+        Später ausfüllen
+      </button>{/if}
+    {#if ondelete}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}>
+        <Icon name="trash" size={16} /> Stornieren
+      </button>{/if}
+    {#if onopenfile}<button type="button" class="secondary" disabled={busy} onclick={onopenfile}>
+        {start.selfProof && !start.fileSum && !start.legacyId
           ? "Eigenbeleg öffnen"
-          : "Datei öffnen"}</button
-      >{/if}
+          : "Datei öffnen"}
+      </button>{/if}
     <span class="footer-spacer"></span>
-    <button type="button" class="secondary" disabled={busy} onclick={onclose}
-      >{canSave ? "Abbrechen" : "Schließen"}</button
-    >
-    {#if canSave && step === "form"}<button class="primary" disabled={busy}
-        >{busy ? "Wird gespeichert …" : warned ? "Trotzdem speichern" : "Speichern"}</button
-      >{/if}
+    <button type="button" class="secondary" disabled={busy} onclick={onclose}>
+      {canSave ? "Abbrechen" : "Schließen"}
+    </button>
+    {#if canSave && step === "form"}<button class="primary" disabled={busy}>
+        {busy ? "Wird gespeichert …" : warned ? "Trotzdem speichern" : "Speichern"}
+      </button>{/if}
   {/snippet}
 </FormDialog>
 

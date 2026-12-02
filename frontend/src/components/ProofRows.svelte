@@ -133,9 +133,9 @@
   {#if chosen || onback}
     <div class="row-list">
       <div class="row">
-        <span class="chosen-mark" class:missing={!chosen}
-          >{#if chosen}<Icon name="check" size={14} />{/if}</span
-        >
+        <span class="chosen-mark" class:missing={!chosen}>
+          {#if chosen}<Icon name="check" size={14} />{/if}
+        </span>
         <div class="row-text">
           <strong>{row.title}</strong>
           <small>{row.help}</small>
@@ -144,18 +144,21 @@
             type="button"
             class="secondary"
             aria-expanded={viewing}
-            onclick={() => (viewing = !viewing)}>{viewing ? "Schließen" : "Ansehen"}</button
-          >{/if}
+            onclick={() => (viewing = !viewing)}
+          >
+            {viewing ? "Schließen" : "Ansehen"}
+          </button>{/if}
         {#if takesFile || (filename && !onclear)}<button
             type="button"
             class="secondary"
             {disabled}
             onclick={() => input?.click()}
-            >{filename || replaces ? "Ersetzen" : "Datei ergänzen"}</button
-          >{/if}
-        {#if clearable}<button type="button" class="secondary" {disabled} onclick={clear}
-            >Ändern</button
-          >{/if}
+          >
+            {filename || replaces ? "Ersetzen" : "Datei ergänzen"}
+          </button>{/if}
+        {#if clearable}<button type="button" class="secondary" {disabled} onclick={clear}>
+            Ändern
+          </button>{/if}
         {#if viewing && pdf}<div class="row-body"><ReceivedPDFPreview encoded={pdf} /></div>{/if}
         {#if picked && (!picked.document.direction || archiveHelp)}<div class="row-body row-help">
             {#if !picked.document.direction}<p>
@@ -179,15 +182,18 @@
           class="secondary"
           {disabled}
           onclick={() => input?.click()}
-          ><FileUpIcon size={16} aria-hidden="true" /> Datei auswählen</button
-        >{/if}
+        >
+          <FileUpIcon size={16} aria-hidden="true" /> Datei auswählen
+        </button>{/if}
       {#if archive}<button
           type="button"
           class="secondary"
           {disabled}
           aria-expanded={archiveOpen}
-          onclick={() => (archiveOpen = !archiveOpen)}>Aus dem Altbestand</button
-        >{/if}
+          onclick={() => (archiveOpen = !archiveOpen)}
+        >
+          Aus dem Altbestand
+        </button>{/if}
       {#if allowSelf}<button
           type="button"
           class="secondary"
@@ -196,8 +202,10 @@
           onclick={() => {
             archiveOpen = false;
             selfProof = true;
-          }}>Kein Beleg vorhanden</button
-        >{/if}
+          }}
+        >
+          Kein Beleg vorhanden
+        </button>{/if}
     </div>
     {#if archive && archiveOpen}<div class="row-list picker">
         <div class="row">

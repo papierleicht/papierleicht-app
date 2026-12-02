@@ -75,15 +75,15 @@
 >
   {#if !status || status.state === "failed"}
     {#if status?.state === "failed"}<p class="api-failed" role="alert">{status.message}</p>{/if}
-    <label class="api-key"
-      ><span>Schlüssel (API-Key oder Token)</span><input
+    <label class="api-key">
+      <span>Schlüssel (API-Key oder Token)</span><input
         type="password"
         autocomplete="off"
         spellcheck="false"
         required
         bind:value={key}
-      /></label
-    >
+      />
+    </label>
     <ul class="api-notes">
       <li>Wo du den Schlüssel erstellst, steht in der Anleitung unter „In {source.name}“.</li>
       <li>
@@ -145,9 +145,9 @@
       {/if}
     {:else}
       <button type="button" class="secondary" onclick={onclose}>Abbrechen</button>
-      <button type="submit" class="primary" disabled={key.trim().length < 8}
-        >Verbinden und abrufen</button
-      >
+      <button type="submit" class="primary" disabled={key.trim().length < 8}>
+        Verbinden und abrufen
+      </button>
     {/if}
   {/snippet}
 </FormDialog>

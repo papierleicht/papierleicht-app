@@ -47,23 +47,23 @@
   onsubmit={send}
 >
   <div class="form-grid">
-    <label
-      >Grund<select bind:value={reason}>
+    <label>
+      Grund<select bind:value={reason}>
         {#each reasons as r}<option value={r}>{r}</option>{/each}
-      </select></label
-    >
-    <label
-      >Ergänzung (freiwillig)<textarea
+      </select>
+    </label>
+    <label>
+      Ergänzung (freiwillig)<textarea
         rows="3"
         maxlength="300"
         bind:value={note}
-        placeholder="Was ist dir aufgefallen?"></textarea></label
-    >
+        placeholder="Was ist dir aufgefallen?"></textarea>
+    </label>
   </div>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy}
-      >{busy ? "Wird gemeldet …" : "Melden"}</button
-    >
+    <button type="submit" class="primary" disabled={busy}>
+      {busy ? "Wird gemeldet …" : "Melden"}
+    </button>
   {/snippet}
 </FormDialog>

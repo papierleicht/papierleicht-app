@@ -219,18 +219,18 @@
             void requestCode();
           }}
         >
-          <label
-            >E-Mail<input
+          <label>
+            E-Mail<input
               type="email"
               autocomplete="email"
               bind:value={email}
               required
               disabled={working}
-            /></label
-          >
-          <button class="primary" type="submit" disabled={working || !email.trim()}
-            >Code anfordern</button
-          >
+            />
+          </label>
+          <button class="primary" type="submit" disabled={working || !email.trim()}>
+            Code anfordern
+          </button>
         </form>
       {:else}
         <p class="settings-help">
@@ -243,19 +243,19 @@
             void signIn();
           }}
         >
-          <label
-            >Code aus der E-Mail<input
+          <label>
+            Code aus der E-Mail<input
               inputmode="numeric"
               autocomplete="one-time-code"
               bind:value={code}
               required
               disabled={working}
-            /></label
-          >
+            />
+          </label>
           <button class="primary" type="submit" disabled={working || !code.trim()}>Anmelden</button>
-          <button class="secondary" type="button" disabled={working} onclick={cancelCode}
-            >Andere E-Mail</button
-          >
+          <button class="secondary" type="button" disabled={working} onclick={cancelCode}>
+            Andere E-Mail
+          </button>
         </form>
       {/if}
     </section>
@@ -277,8 +277,9 @@
               type="button"
               class="text account-mail"
               onclick={() => void Browser.OpenURL(`mailto:${CONTACT_EMAIL}`)}
-              >{CONTACT_EMAIL}</button
             >
+              {CONTACT_EMAIL}
+            </button>
             <small>Software-Support per E-Mail, in deinem Abo enthalten</small>
           </dd>
         {/if}
@@ -299,12 +300,12 @@
         </p>
       {/if}
       <div class="actions">
-        <button class="secondary" type="button" disabled={working} onclick={refresh}
-          >Abo jetzt prüfen</button
-        >
-        <button class="secondary" type="button" disabled={working} onclick={signOut}
-          >Abmelden</button
-        >
+        <button class="secondary" type="button" disabled={working} onclick={refresh}>
+          Abo jetzt prüfen
+        </button>
+        <button class="secondary" type="button" disabled={working} onclick={signOut}>
+          Abmelden
+        </button>
       </div>
     </section>
 
@@ -324,17 +325,19 @@
         <ul class="account-devices">
           {#each devices as device (device.id)}
             <li>
-              <span
-                ><strong>{device.name || "Unbenanntes Gerät"}</strong>
+              <span>
+                <strong>{device.name || "Unbenanntes Gerät"}</strong>
                 {#if device.current}<em>dieses Gerät</em>{/if}
-                <small>{lastSeen(device.lastSeen)}</small></span
-              >
+                <small>{lastSeen(device.lastSeen)}</small>
+              </span>
               <button
                 class="text"
                 type="button"
                 disabled={working}
-                onclick={() => removeDevice(device.id)}>Entfernen</button
+                onclick={() => removeDevice(device.id)}
               >
+                Entfernen
+              </button>
             </li>
           {/each}
         </ul>
@@ -354,12 +357,12 @@
           deinen Geräten.
         </p>
         <div class="actions">
-          <button class="secondary" type="button" disabled={working} onclick={signOutEverywhere}
-            >Ja, überall abmelden</button
-          >
-          <button class="text" type="button" onclick={() => (confirmSignOutAll = false)}
-            >Abbrechen</button
-          >
+          <button class="secondary" type="button" disabled={working} onclick={signOutEverywhere}>
+            Ja, überall abmelden
+          </button>
+          <button class="text" type="button" onclick={() => (confirmSignOutAll = false)}>
+            Abbrechen
+          </button>
         </div>
       {:else}
         <div class="actions">
@@ -370,8 +373,10 @@
             onclick={() => {
               signOutAllError = "";
               confirmSignOutAll = true;
-            }}>Überall abmelden</button
+            }}
           >
+            Überall abmelden
+          </button>
         </div>
       {/if}
     </section>

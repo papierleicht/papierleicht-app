@@ -103,16 +103,20 @@
       class="secondary"
       aria-label="Vorherige Seite"
       disabled={loading || !!error || pageNumber <= 1}
-      onclick={() => pageNumber--}><Icon name="back" size={16} /></button
+      onclick={() => pageNumber--}
     >
+      <Icon name="back" size={16} />
+    </button>
     <span>Seite {pageNumber} von {pageCount || "…"}</span>
     <button
       type="button"
       class="secondary"
       aria-label="Nächste Seite"
       disabled={loading || !!error || pageNumber >= pageCount}
-      onclick={() => pageNumber++}><Icon name="next" size={16} /></button
+      onclick={() => pageNumber++}
     >
+      <Icon name="next" size={16} />
+    </button>
   </div>
   {#if loading}<p role="status">Belegansicht wird geladen …</p>{/if}
   {#if error}

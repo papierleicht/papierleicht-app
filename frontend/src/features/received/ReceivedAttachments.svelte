@@ -74,10 +74,10 @@
             <div class="what">
               <strong>{attachmentTitle(attachment)}</strong>
               <small>{attachmentSummary(attachment)}</small>
-              {#if attachment.kind === "file" && !attachment.openable}<small
-                  >Wird nicht geöffnet, weil der Typ nicht eindeutig ist. Du kannst die Datei
-                  speichern und selbst prüfen.</small
-                >{/if}
+              {#if attachment.kind === "file" && !attachment.openable}<small>
+                  Wird nicht geöffnet, weil der Typ nicht eindeutig ist. Du kannst die Datei
+                  speichern und selbst prüfen.
+                </small>{/if}
             </div>
             {#if attachment.kind === "file"}
               <div class="row-actions">
@@ -85,15 +85,18 @@
                     class="secondary"
                     disabled={working}
                     aria-label="{attachmentTitle(attachment)} öffnen"
-                    onclick={() => open(attachment)}><Icon name="open" size={16} /> Öffnen</button
-                  >{/if}
+                    onclick={() => open(attachment)}
+                  >
+                    <Icon name="open" size={16} /> Öffnen
+                  </button>{/if}
                 <button
                   class="secondary"
                   disabled={working}
                   aria-label="{attachmentTitle(attachment)} speichern"
                   onclick={() => save(attachment)}
-                  ><Icon name="download" size={16} /> Speichern</button
                 >
+                  <Icon name="download" size={16} /> Speichern
+                </button>
               </div>
             {/if}
           </li>

@@ -27,8 +27,8 @@
 </script>
 
 <div class="useful-life">
-  <label
-    >Wie lange nutzt du es?<select
+  <label>
+    Wie lange nutzt du es?<select
       value={other ? OTHER : years}
       onchange={(event) => choose(Number(event.currentTarget.value))}
       required
@@ -36,10 +36,10 @@
       <option value={0} disabled>Auswählen …</option>
       {#each usefulLives as l (l.years)}<option value={l.years}>{l.label}</option>{/each}
       <option value={OTHER}>Andere Dauer …</option>
-    </select></label
-  >
-  {#if other}<label
-      >Jahre<input
+    </select>
+  </label>
+  {#if other}<label>
+      Jahre<input
         type="number"
         min="1"
         max={MAX_USEFUL_LIFE}
@@ -53,8 +53,8 @@
           years = parseUsefulLife(typed);
         }}
         {onchange}
-      /></label
-    >{/if}
+      />
+    </label>{/if}
 </div>
 {#if other && !years}<p class="form-help wide">
     Für Altfälle oder wenn deine Nutzung von der AfA-Tabelle abweicht, zum Beispiel 10 Jahre für

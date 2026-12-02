@@ -546,11 +546,13 @@
           onclick={() =>
             perform(async () => {
               await API.OpenReceivedPDF(selected!.id);
-            })}><Icon name="open" size={16} /> PDF öffnen</button
-        >{/if}
-      <button class="secondary" disabled={busy} onclick={saveOriginal}
-        ><Icon name="download" size={16} /> Original speichern</button
-      >
+            })}
+        >
+          <Icon name="open" size={16} /> PDF öffnen
+        </button>{/if}
+      <button class="secondary" disabled={busy} onclick={saveOriginal}>
+        <Icon name="download" size={16} /> Original speichern
+      </button>
       <MoreMenu items={moreItems} disabled={busy} title="Weitere Aktionen für diesen Beleg" />
     {/snippet}
   </PageHeader>
@@ -595,9 +597,9 @@
             <dt>{documentKindLabel(selected.inspection) || "Bezug"} zu Rechnung</dt>
             <dd>
               {precedingLabel(selected.inspection)}
-              {#if original}<button class="text" disabled={busy} onclick={() => open(original)}
-                  >Rechnung öffnen</button
-                >{/if}
+              {#if original}<button class="text" disabled={busy} onclick={() => open(original)}>
+                  Rechnung öffnen
+                </button>{/if}
             </dd>
           </div>
         {/if}
@@ -664,16 +666,17 @@
       />{/if}
     <div class="detail-list">
       <details>
-        <summary
-          ><span class="detail-title">Rechnungsprüfung</span><span
+        <summary>
+          <span class="detail-title">Rechnungsprüfung</span><span
             class="detail-state"
             class:good={selected.inspection.validation.state === "valid"}
             class:bad={selected.inspection.validation.state !== "valid"}
-            >{selected.inspection.validation.state === "valid"
+          >
+            {selected.inspection.validation.state === "valid"
               ? "Bestanden"
-              : inspectionLabel(selected.inspection)}</span
-          ></summary
-        ><ValidationReport
+              : inspectionLabel(selected.inspection)}
+          </span>
+        </summary><ValidationReport
           result={selected.inspection.validation}
           received
           harmless={selected.inspection.inputTax?.allowed}
@@ -685,23 +688,23 @@
         </p>
       </details>
       {#if selected.inspection.profile}<details>
-          <summary
-            ><span class="detail-title">Technisches Format</span><span class="detail-state"
-              >{selected.inspection.syntax.toUpperCase()}</span
-            ></summary
-          >
+          <summary>
+            <span class="detail-title">Technisches Format</span><span class="detail-state">
+              {selected.inspection.syntax.toUpperCase()}
+            </span>
+          </summary>
           <p class="received-profile">
             {selected.inspection.syntax.toUpperCase()} · {selected.inspection.profile}
           </p>
         </details>{/if}
 
       {#if selected.history?.length}<details>
-          <summary
-            ><span class="detail-title">Verlauf</span><span class="detail-state"
-              >{selected.history.length}
-              {selected.history.length === 1 ? "Eintrag" : "Einträge"}</span
-            ></summary
-          >
+          <summary>
+            <span class="detail-title">Verlauf</span><span class="detail-state">
+              {selected.history.length}
+              {selected.history.length === 1 ? "Eintrag" : "Einträge"}
+            </span>
+          </summary>
           <ul class="received-history">
             {#each selected.history as event}<li>
                 <strong>{statusLabels[event.action] || event.action}</strong> · {new Date(
@@ -743,9 +746,9 @@
           : ""}
       onclearfilter={() => (focus = "")}
     />
-    {#if cancelledCount}<label class="cancelled-toggle"
-        ><input type="checkbox" bind:checked={showCancelled} /> Stornierte anzeigen ({cancelledCount})</label
-      >{/if}
+    {#if cancelledCount}<label class="cancelled-toggle">
+        <input type="checkbox" bind:checked={showCancelled} /> Stornierte anzeigen ({cancelledCount})
+      </label>{/if}
     {#if filtered.length}<div class="invoice-rows">
         {#each filtered as { id, date, item, expense } (id)}
           {#if item}

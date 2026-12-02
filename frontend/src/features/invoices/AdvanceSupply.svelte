@@ -61,29 +61,24 @@
           void save(day);
         }}
       >
-        <label
-          >Tag der Leistung<DateField
-            bind:value={day}
-            required
-            max={localToday()}
-            disabled={busy}
-          /></label
-        >
+        <label>
+          Tag der Leistung<DateField bind:value={day} required max={localToday()} disabled={busy} />
+        </label>
         <div class="advance-supply-actions">
           <button class="secondary" disabled={busy}>Speichern</button>
-          <button class="text" type="button" disabled={busy} onclick={() => (editing = false)}
-            >Abbrechen</button
-          >
+          <button class="text" type="button" disabled={busy} onclick={() => (editing = false)}>
+            Abbrechen
+          </button>
         </div>
       </form>
     {:else}
       <div class="advance-supply-actions">
-        <button class="secondary" disabled={busy} onclick={edit}
-          >{draft.suppliedOn ? "Ändern" : "Tag eintragen"}</button
-        >
-        {#if draft.suppliedOn}<button class="text" disabled={busy} onclick={() => save("")}
-            >Zurücknehmen</button
-          >{/if}
+        <button class="secondary" disabled={busy} onclick={edit}>
+          {draft.suppliedOn ? "Ändern" : "Tag eintragen"}
+        </button>
+        {#if draft.suppliedOn}<button class="text" disabled={busy} onclick={() => save("")}>
+            Zurücknehmen
+          </button>{/if}
       </div>
     {/if}
   </section>

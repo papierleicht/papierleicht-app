@@ -40,17 +40,18 @@
   aria-busy={pending}
 >
   <header>
-    <strong role="status"
-      >{pending
+    <strong role="status">
+      {pending
         ? "Deine Änderungen werden geprüft …"
         : (received && harmless && result?.state === "invalid" && "Die Prüfung meldet Hinweise") ||
           (received && receivedTitles[result?.state || ""]) ||
           titles[result?.state || ""] ||
-          "Die Rechnung wurde noch nicht geprüft"}</strong
-    >
-    {#if !pending && result?.issues?.length}<span
-        >{result.issues.length} {result.issues.length === 1 ? "Hinweis" : "Hinweise"}</span
-      >{/if}
+          "Die Rechnung wurde noch nicht geprüft"}
+    </strong>
+    {#if !pending && result?.issues?.length}<span>
+        {result.issues.length}
+        {result.issues.length === 1 ? "Hinweis" : "Hinweise"}
+      </span>{/if}
   </header>
   {#if result?.state === "valid" && !pending}<p>
       Die unterstützten Format- und Rechenregeln sind erfüllt. Kontrolliere trotzdem Empfänger,
@@ -62,9 +63,9 @@
         <li>
           <div class="guidance-text">
             <p>
-              {#if received && issue.class && issueClassLabels[issue.class]}<strong
-                  >{issueClassLabels[issue.class]}:</strong
-                >{" "}{/if}{issue.message}
+              {#if received && issue.class && issueClassLabels[issue.class]}<strong>
+                  {issueClassLabels[issue.class]}:
+                </strong>{" "}{/if}{issue.message}
             </p>
             {#if issue.details || issue.location}
               <details class="chevron-toggle">
@@ -78,9 +79,10 @@
           {#if onresolve && issue.field}<button
               class="text"
               onclick={() => onresolve?.(issue.field!)}
-              >{issue.field.startsWith("company.") ? "Unternehmensdaten öffnen" : "Zur Angabe"}
-              <Icon name="next" size={16} /></button
-            >{/if}
+            >
+              {issue.field.startsWith("company.") ? "Unternehmensdaten öffnen" : "Zur Angabe"}
+              <Icon name="next" size={16} />
+            </button>{/if}
         </li>
       {/each}
     </ul>

@@ -58,15 +58,16 @@
         {@const step = action(issue)}
         {@const entries = issue.entries ?? []}
         <li>
-          <span class="message"
-            >{issue.message}{#if entries.length}<span class="count-badge">{entries.length}</span
-              >{/if}</span
-          >
+          <span class="message">
+            {issue.message}{#if entries.length}<span class="count-badge">
+                {entries.length}
+              </span>{/if}
+          </span>
           <span class="task-actions">
             {#if entries.length}
-              <button type="button" class="secondary" onclick={() => (shown = issue)}
-                >Ansehen</button
-              >
+              <button type="button" class="secondary" onclick={() => (shown = issue)}>
+                Ansehen
+              </button>
             {/if}
             {#if step}
               <button type="button" class="primary" onclick={step.run}>{step.label}</button>

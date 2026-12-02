@@ -92,8 +92,10 @@
       onclick={() => {
         editing = !editing;
         saved = false;
-      }}>{editing ? "Schließen" : "Ändern"}</button
+      }}
     >
+      {editing ? "Schließen" : "Ändern"}
+    </button>
   </div>
   {#if saved}<p class="form-help" role="status">
       Gespeichert. Deine Zahlen sind aktualisiert.
@@ -107,28 +109,24 @@
       <fieldset disabled={busy || !!item.locked}>
         <legend>Was soll in deine Zahlen eingehen?</legend>
         <label><input type="radio" bind:group={mode} value={SUGGESTION} /> {suggestion}</label>
-        {#if inEuro}<label
-            ><input type="radio" bind:group={mode} value="full" />
+        {#if inEuro}<label>
+            <input type="radio" bind:group={mode} value="full" />
             {status?.onPayment
               ? "Die ganze Steuer zum Rechnungsdatum"
-              : "Die ganze Steuer der Rechnung"}: {amountLabel(item.inspection.totals.tax)}</label
-          >
-          {#if !status?.onPayment || mode === "payment"}<label
-              ><input type="radio" bind:group={mode} value="payment" /> Erst mit der Zahlung, jeweils
-              der bezahlte Anteil</label
-            >{/if}{/if}
+              : "Die ganze Steuer der Rechnung"}: {amountLabel(item.inspection.totals.tax)}
+          </label>
+          {#if !status?.onPayment || mode === "payment"}<label>
+              <input type="radio" bind:group={mode} value="payment" /> Erst mit der Zahlung, jeweils der
+              bezahlte Anteil
+            </label>{/if}{/if}
         <label><input type="radio" bind:group={mode} value="amount" /> Ein eigener Betrag</label>
-        {#if mode === "amount"}<label class="field"
-            >Vorsteuer in Euro<input
-              inputmode="decimal"
-              placeholder="0,00"
-              bind:value={amount}
-            /></label
-          >{/if}
+        {#if mode === "amount"}<label class="field">
+            Vorsteuer in Euro<input inputmode="decimal" placeholder="0,00" bind:value={amount} />
+          </label>{/if}
         <label><input type="radio" bind:group={mode} value="none" /> Nichts einrechnen</label>
-        {#if mode !== SUGGESTION}<label class="field"
-            >Deine Begründung (freiwillig)<input maxlength="500" bind:value={note} /></label
-          >{/if}
+        {#if mode !== SUGGESTION}<label class="field">
+            Deine Begründung (freiwillig)<input maxlength="500" bind:value={note} />
+          </label>{/if}
         <button class="secondary" onclick={save}>Entscheidung speichern</button>
       </fieldset>
       {#if error}<p class="input-tax-error" role="alert">{error}</p>{/if}

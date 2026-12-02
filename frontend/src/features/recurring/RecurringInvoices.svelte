@@ -91,20 +91,22 @@
       >
         <span class="invoice-entry-title">
           <strong class="plan-name" title={plan.name}>{plan.name}</strong>
-          <small
-            >{#if plan.template.customer.name}<span
+          <small>
+            {#if plan.template.customer.name}<span
                 class="entry-customer"
-                title={plan.template.customer.name}>{plan.template.customer.name}</span
-              >{#if details}{" · "}{/if}{/if}{details}</small
-          >
+                title={plan.template.customer.name}
+              >
+                {plan.template.customer.name}
+              </span>{#if details}{" · "}{/if}{/if}{details}
+          </small>
         </span>
-        <span class="invoice-entry-date" title="Nächste Rechnung"
-          >{plan.status === "ended" ? "" : dateLabel(plan.nextDate)}</span
-        >
+        <span class="invoice-entry-date" title="Nächste Rechnung">
+          {plan.status === "ended" ? "" : dateLabel(plan.nextDate)}
+        </span>
         <strong class="invoice-entry-amount">{amountLabel(plan.gross)}</strong>
-        <span class="badge {recurringBadgeClass(plan.status)}"
-          >{recurringStatusLabel(plan.status)}</span
-        >
+        <span class="badge {recurringBadgeClass(plan.status)}">
+          {recurringStatusLabel(plan.status)}
+        </span>
         <Icon name="next" size={16} />
       </button>
     {/each}

@@ -114,8 +114,10 @@
           class="dialog-close"
           title="Schließen (Esc)"
           disabled={busy}
-          onclick={cancel}><Icon name="close" /></button
-        >{/if}
+          onclick={cancel}
+        >
+          <Icon name="close" />
+        </button>{/if}
     </header>
     <div class="page-settings-body">
       {#if done}
@@ -138,23 +140,22 @@
           danach startest:
         </p>
         <fieldset class="reset-mode" disabled={busy} aria-label="Umfang des Zurücksetzens">
-          <label
-            ><input type="radio" name="reset-mode" value={true} bind:group={keepSetup} />
-            <span
-              ><strong>Daten löschen, Einrichtung behalten</strong>
-              <small
-                >Wie eine frische Installation, aber ohne die Einrichtung noch einmal zu
-                durchlaufen.</small
-              ></span
-            ></label
-          >
-          <label
-            ><input type="radio" name="reset-mode" value={false} bind:group={keepSetup} />
-            <span
-              ><strong>Alles löschen</strong>
-              <small>Wie nach der Installation, die Einrichtung beginnt von vorn.</small></span
-            ></label
-          >
+          <label>
+            <input type="radio" name="reset-mode" value={true} bind:group={keepSetup} />
+            <span>
+              <strong>Daten löschen, Einrichtung behalten</strong>
+              <small>
+                Wie eine frische Installation, aber ohne die Einrichtung noch einmal zu durchlaufen.
+              </small>
+            </span>
+          </label>
+          <label>
+            <input type="radio" name="reset-mode" value={false} bind:group={keepSetup} />
+            <span>
+              <strong>Alles löschen</strong>
+              <small>Wie nach der Installation, die Einrichtung beginnt von vorn.</small>
+            </span>
+          </label>
         </fieldset>
         <p>Gelöscht wird:</p>
         <ul>
@@ -201,21 +202,21 @@
               beginnen die Rechnungsnummern wieder von vorn; jede Nummer darf aber nur einmal
               vorkommen.
             </p>
-            <button type="button" class="secondary" disabled={busy} onclick={exportBackup}
-              >Sicherung exportieren</button
-            >
+            <button type="button" class="secondary" disabled={busy} onclick={exportBackup}>
+              Sicherung exportieren
+            </button>
           </div>
         {/if}
-        <label class="reset-confirm"
-          ><span>Gib zur Bestätigung <strong>{confirmation}</strong> ein</span>
+        <label class="reset-confirm">
+          <span>Gib zur Bestätigung <strong>{confirmation}</strong> ein</span>
           <input
             bind:value={typed}
             autocomplete="off"
             autocapitalize="characters"
             spellcheck="false"
             disabled={busy}
-          /></label
-        >
+          />
+        </label>
       {/if}
       {#if error}<p class="export-error" role="alert">{error}</p>{/if}
     </div>
@@ -224,10 +225,10 @@
         <button class="primary" disabled={busy}>App beenden</button>
       {:else}
         <button type="button" class="secondary" disabled={busy} onclick={cancel}>Abbrechen</button>
-        <button class="danger-text" disabled={busy || !matches || !overview}
-          ><Icon name="trash" size={16} />
-          {busy ? "Wird zurückgesetzt …" : keepSetup ? "Daten löschen" : "Alles löschen"}</button
-        >
+        <button class="danger-text" disabled={busy || !matches || !overview}>
+          <Icon name="trash" size={16} />
+          {busy ? "Wird zurückgesetzt …" : keepSetup ? "Daten löschen" : "Alles löschen"}
+        </button>
       {/if}
     </footer>
   </form>

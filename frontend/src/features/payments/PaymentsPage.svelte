@@ -431,23 +431,23 @@
           der App, das Änderungsprotokoll hält ihn mit Grund fest. Bleibt das Original gespeichert,
           erkennt die Vorschau ihn bei einem späteren Import wieder als doppelt.
         </p>
-        <label
-          >Grund<input
+        <label>
+          Grund<input
             bind:value={removeReason}
             maxlength="2000"
             required
             placeholder="z. B. doppelt importiert"
             disabled={busy}
-          /></label
-        >
+          />
+        </label>
       </div>
       {#snippet footer()}
-        <button class="secondary" type="button" disabled={busy} onclick={closeReview}
-          >Abbrechen</button
-        >
-        <button class="primary" type="submit" disabled={busy || !removeReason.trim()}
-          >Umsatz entfernen</button
-        >
+        <button class="secondary" type="button" disabled={busy} onclick={closeReview}>
+          Abbrechen
+        </button>
+        <button class="primary" type="submit" disabled={busy || !removeReason.trim()}>
+          Umsatz entfernen
+        </button>
       {/snippet}
     </FormDialog>{/if}
   {#if restoring}<FormDialog
@@ -481,8 +481,10 @@
           onclick={() => {
             restoringId = "";
             closeReview();
-          }}>Abbrechen</button
+          }}
         >
+          Abbrechen
+        </button>
         <button class="primary" type="submit" disabled={busy}>Einordnung aufheben</button>
       {/snippet}
     </FormDialog>{/if}
@@ -507,22 +509,23 @@
           topic="fints"
           text="Mit Plus rufst du Umsätze per FinTS ab – ohne CSV-Export."
         />
-        <label
-          >Kontokennung (IBAN)<input
+        <label>
+          Kontokennung (IBAN)<input
             bind:value={account}
             list="bank-csv-accounts"
             required
             disabled={busy}
-          /></label
-        >
-        <datalist id="bank-csv-accounts"
-          >{#each csvAccounts as id}<option value={id}></option>{/each}</datalist
-        >
+          />
+        </label>
+        <datalist id="bank-csv-accounts">
+          {#each csvAccounts as id}<option value={id}></option>{/each}
+        </datalist>
         <label
           id="bank-csv-dialog-drop"
           class="csv-field"
           data-file-drop-target={busy ? undefined : ""}
-          >CSV-Datei<FilePicker
+        >
+          CSV-Datei<FilePicker
             accept=".csv,.txt,text/csv"
             disabled={busy}
             filename={csvFilename}
@@ -534,16 +537,16 @@
               }
               takeCSV(f.name, await f.arrayBuffer());
             }}
-          /></label
-        >
-        <label
-          >CSV-Inhalt<textarea
+          />
+        </label>
+        <label>
+          CSV-Inhalt<textarea
             bind:value={csv}
             rows="5"
             disabled={busy}
             spellcheck="false"
-            placeholder={csvExample}></textarea></label
-        >
+            placeholder={csvExample}></textarea>
+        </label>
         <p class="form-help">
           Nötig sind eine Spalte für das Datum (Buchungstag, Buchungsdatum oder Datum) und eine für
           den Betrag (Betrag oder Umsatz, auch Soll und Haben). Getrennt wird mit Semikolon, Komma,
@@ -553,8 +556,10 @@
           class="secondary start"
           type="button"
           disabled={busy || !csv || !account}
-          onclick={() => void checkCSV()}>Vorschau & Duplikatprüfung</button
+          onclick={() => void checkCSV()}
         >
+          Vorschau & Duplikatprüfung
+        </button>
         {#if preview}{@const fresh = preview.filter((b) => !b.duplicate && !b.similar).length}
           <p>
             {fresh}
@@ -569,39 +574,42 @@
             </p>{/if}
           <div class="table-wrap">
             <table>
-              <thead
-                ><tr><th>Datum</th><th>Betrag</th><th>Partner / Zweck</th><th>Prüfung</th></tr
-                ></thead
-              ><tbody
-                >{#each preview as b}<tr
-                    ><td class="nowrap">{dateLabel(b.data.booking_date)}</td><td class="nowrap"
-                      >{bookingMoney(b)}</td
-                    ><td class="purpose">{b.data.counterparty_name} · {b.data.description}</td><td
-                      >{#if b.duplicate}Bereits vorhanden{:else if b.similar}Wahrscheinlich doppelt<label
+              <thead>
+                <tr><th>Datum</th><th>Betrag</th><th>Partner / Zweck</th><th>Prüfung</th></tr>
+              </thead><tbody>
+                {#each preview as b}<tr>
+                    <td class="nowrap">{dateLabel(b.data.booking_date)}</td><td class="nowrap">
+                      {bookingMoney(b)}
+                    </td><td class="purpose">
+                      {b.data.counterparty_name} · {b.data.description}
+                    </td><td>
+                      {#if b.duplicate}Bereits vorhanden{:else if b.similar}Wahrscheinlich doppelt<label
                           class="similar-choice"
-                          ><input
+                        >
+                          <input
                             type="checkbox"
                             bind:group={includeSimilar}
                             value={b.id}
                             disabled={busy}
-                          /> Trotzdem importieren</label
-                        >{:else}Neu{/if}</td
-                    ></tr
-                  >{/each}</tbody
-              >
+                          /> Trotzdem importieren
+                        </label>{:else}Neu{/if}
+                    </td>
+                  </tr>{/each}
+              </tbody>
             </table>
           </div>{/if}
       </div>
       {#snippet footer()}
-        <button class="secondary" type="button" disabled={busy} onclick={() => (csvOpen = false)}
-          >Abbrechen</button
-        >
+        <button class="secondary" type="button" disabled={busy} onclick={() => (csvOpen = false)}>
+          Abbrechen
+        </button>
         <button
           class="primary"
           type="submit"
           disabled={busy || !preview || csv !== previewCSV || account !== previewAccount}
-          >Import bestätigen</button
         >
+          Import bestätigen
+        </button>
       {/snippet}
     </FormDialog>{/if}
 </section>

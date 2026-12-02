@@ -48,14 +48,14 @@
 >
   <div class="dialog-stack">
     <UsedByNotice kind="expense" id={expense.id} />
-    <label
-      >Warum stornierst du den Beleg?<input
+    <label>
+      Warum stornierst du den Beleg?<input
         bind:value={reason}
         required
         maxlength="500"
         placeholder="z. B. doppelt erfasst"
-      /></label
-    >
+      />
+    </label>
   </div>
   {#snippet footer()}
     <span class="footer-spacer"></span>

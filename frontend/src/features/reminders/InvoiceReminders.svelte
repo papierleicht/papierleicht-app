@@ -135,28 +135,28 @@
   <section class="sheet-card invoice-reminders" aria-labelledby="reminders-title">
     <div class="heading">
       <h3 id="reminders-title">Zahlungserinnerung</h3>
-      {#if proposal.eligible}<span class="state" class:due={proposal.due}
-          >{reminderTiming(proposal)}</span
-        >{/if}
+      {#if proposal.eligible}<span class="state" class:due={proposal.due}>
+          {reminderTiming(proposal)}
+        </span>{/if}
     </div>
     {#if error}<p role="alert" class="error">{error}</p>{/if}
     {#if notice}<p role="status">{notice}</p>{/if}
     {#if proposal.eligible}
       <p>{reminderBasisLine(proposal)}</p>
-      {#if unsent}<Notice tone="warning" role="note"
-          ><p>
+      {#if unsent}<Notice tone="warning" role="note">
+          <p>
             Die Rechnung ist nicht als verschickt vermerkt. Per E-Mail geht sie mit der Erinnerung
             raus.
-          </p></Notice
-        >{/if}
+          </p>
+        </Notice>{/if}
       <div class="create">
-        <label
-          >Stufe<select bind:value={level} disabled={busy}>
+        <label>
+          Stufe<select bind:value={level} disabled={busy}>
             <option value={1}>Zahlungserinnerung</option>
             <option value={2}>1. Mahnung</option>
             <option value={3}>2. Mahnung</option>
-          </select></label
-        >
+          </select>
+        </label>
         <DocumentMailButton
           documentType="reminder"
           documentId={invoiceID}
@@ -196,8 +196,10 @@
             <span>{reminderHistoryLine(reminder)}</span><button
               class="text"
               disabled={busy}
-              onclick={() => exportAgain(reminder.id, reminder.fileName)}>Erneut speichern</button
+              onclick={() => exportAgain(reminder.id, reminder.fileName)}
             >
+              Erneut speichern
+            </button>
           </li>
         {/each}
       </ul>

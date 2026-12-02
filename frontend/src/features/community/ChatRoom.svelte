@@ -256,9 +256,9 @@
     aria-busy={loading}
   >
     {#if hasOlder && !demo}
-      <button type="button" class="text chat-older" disabled={loadingOlder} onclick={loadOlder}
-        >{loadingOlder ? "Wird geladen …" : "Ältere Nachrichten laden"}</button
-      >
+      <button type="button" class="text chat-older" disabled={loadingOlder} onclick={loadOlder}>
+        {loadingOlder ? "Wird geladen …" : "Ältere Nachrichten laden"}
+      </button>
     {/if}
     {#if loading}
       <p class="chat-empty">Nachrichten werden geladen …</p>
@@ -275,9 +275,9 @@
         class:team={message.role === "team"}
         class:mentioned={!message.mine && mentions(message.body, me)}
       >
-        <span class="chat-avatar tone-{avatarTone(message.author)}" aria-hidden="true"
-          >{initials(message.author)}</span
-        >
+        <span class="chat-avatar tone-{avatarTone(message.author)}" aria-hidden="true">
+          {initials(message.author)}
+        </span>
         <div class="chat-bubble">
           <header>
             <strong>{message.mine ? "Du" : message.author}</strong>
@@ -293,8 +293,10 @@
                   class="chat-action"
                   title="Nachricht löschen"
                   aria-label="Nachricht löschen"
-                  onclick={() => remove(message)}><TrashIcon size={14} /></button
+                  onclick={() => remove(message)}
                 >
+                  <TrashIcon size={14} />
+                </button>
               {/if}
               {#if !message.mine}
                 <button
@@ -302,8 +304,10 @@
                   class="chat-action"
                   title="Nachricht melden"
                   aria-label="Nachricht melden"
-                  onclick={() => (reporting = message)}><FlagIcon size={14} /></button
+                  onclick={() => (reporting = message)}
                 >
+                  <FlagIcon size={14} />
+                </button>
               {/if}
             </div>
           {/if}
@@ -315,10 +319,10 @@
   {#if demo}
     <button type="button" class="chat-locked" onclick={() => onlocked?.()}>
       <LockIcon size={16} aria-hidden="true" />
-      <span
-        ><strong>Mitlesen und mitschreiben</strong> mit Community Support oder Plus. Echte Nachrichten
-        sehen nur Mitglieder.</span
-      >
+      <span>
+        <strong>Mitlesen und mitschreiben</strong> mit Community Support oder Plus. Echte Nachrichten
+        sehen nur Mitglieder.
+      </span>
       <span class="chat-locked-cta">Freischalten</span>
     </button>
   {:else if muted}
@@ -348,8 +352,10 @@
           type="submit"
           class="primary"
           disabled={sending || !draft.trim() || loading}
-          aria-label="Senden"><SendIcon size={16} aria-hidden="true" /> Senden</button
+          aria-label="Senden"
         >
+          <SendIcon size={16} aria-hidden="true" /> Senden
+        </button>
       </div>
     </form>
   {/if}

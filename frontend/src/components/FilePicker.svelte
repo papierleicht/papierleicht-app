@@ -27,9 +27,9 @@
 </script>
 
 <span class="file-picker">
-  <button type="button" class="secondary" {disabled} onclick={() => input.click()}
-    >Datei auswählen</button
-  >
+  <button type="button" class="secondary" {disabled} onclick={() => input.click()}>
+    Datei auswählen
+  </button>
   <span class="file-picker-name" class:empty={!filename}>{filename || empty}</span>
   <input bind:this={input} class="hidden-file" type="file" {accept} {disabled} onchange={changed} />
 </span>

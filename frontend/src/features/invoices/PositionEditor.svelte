@@ -285,21 +285,24 @@
         aria-label="Schließen"
         class="dialog-close"
         title="Schließen (Esc)"
-        onclick={oncancel}><Icon name="close" /></button
+        onclick={oncancel}
       >
+        <Icon name="close" />
+      </button>
     </header>
 
     <div class="position-editor-toolbar">
-      <button class="secondary" type="button" onclick={addFree}
-        ><Icon name="plus" size={16} /> Position hinzufügen</button
-      >
+      <button class="secondary" type="button" onclick={addFree}>
+        <Icon name="plus" size={16} /> Position hinzufügen
+      </button>
       {#if products.length}<button
           class="secondary"
           class:active={catalog}
           type="button"
           onclick={() => (catalog = !catalog)}
-          ><Icon name="products" size={16} /> Aus Artikeln wählen</button
-        >{/if}
+        >
+          <Icon name="products" size={16} /> Aus Artikeln wählen
+        </button>{/if}
       <span>{working.length} {working.length === 1 ? "Position" : "Positionen"}</span>
     </div>
 
@@ -312,13 +315,15 @@
         />
         <div class="catalog-results">
           {#each matches as product}
-            <button type="button" onclick={() => useProduct(product)}
-              ><span class="catalog-text"
-                ><strong title={product.name}>{product.name}</strong>{#if product.description}<small
-                    title={product.description}>{product.description}</small
-                  >{/if}</span
-              ><span class="catalog-price">{product.unitPrice.replace(".", ",")} €</span></button
-            >
+            <button type="button" onclick={() => useProduct(product)}>
+              <span class="catalog-text">
+                <strong title={product.name}>{product.name}</strong>{#if product.description}<small
+                    title={product.description}
+                  >
+                    {product.description}
+                  </small>{/if}
+              </span><span class="catalog-price">{product.unitPrice.replace(".", ",")} €</span>
+            </button>
           {/each}
           {#if !matches.length}<p>Keine passenden Artikel.</p>{/if}
         </div>
@@ -330,19 +335,19 @@
           Rechnungskorrektur: negative Mengen mindern den Betrag. Einzelpreise bleiben positiv.
         </p>{/if}
       <table class="position-edit-table" class:per-position-tax={mixedTax}>
-        <thead
-          ><tr
-            ><th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>{netLabel}</th><th
-              >{mixedTax ? "Steuerfall / USt." : "USt."}</th
-            ><th>Preis brutto</th><th aria-label="Aktion"></th></tr
-          ></thead
-        >
+        <thead>
+          <tr>
+            <th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>{netLabel}</th><th>
+              {mixedTax ? "Steuerfall / USt." : "USt."}
+            </th><th>Preis brutto</th><th aria-label="Aktion"></th>
+          </tr>
+        </thead>
         <tbody>
           {#each working as line, index (line.id)}
             <tr data-line-index={index}>
               <td class="position-number">{index + 1}</td>
-              <td class="position-description"
-                ><input
+              <td class="position-description">
+                <input
                   required
                   aria-label={`Bezeichnung Position ${index + 1}`}
                   bind:value={line.name}
@@ -356,9 +361,9 @@
                     {taxReasons[mixedTax ? line.taxTreatment! : taxTreatment]}
                   </p>
                   {#if !quote}<div class="position-tax-reason">
-                      <label
-                        >Einkaufspreis je Einheit (intern)<span class="input-suffix"
-                          ><input
+                      <label>
+                        Einkaufspreis je Einheit (intern)<span class="input-suffix">
+                          <input
                             data-field={`lines.${index}.purchasePrice`}
                             aria-label={`Einkaufspreis Position ${index + 1}`}
                             inputmode="decimal"
@@ -368,9 +373,9 @@
                               const rounded = roundPrice(typedPrice(line.purchasePrice ?? ""));
                               if (rounded) line.purchasePrice = rounded;
                             }}
-                          /><span>€</span></span
-                        ></label
-                      >
+                          /><span>€</span>
+                        </span>
+                      </label>
                       <PurchaseSourceField
                         source={line.purchaseLink}
                         quantity={line.quantity}
@@ -389,11 +394,9 @@
                 <div class="line-attributes" data-field={`lines.${index}.attributes`}>
                   {#if line.attributes?.length}
                     <p class="line-attributes-title">
-                      Merkmale <span
-                        >erscheinen unter der Position auf {quote
-                          ? "dem Angebot"
-                          : "der Rechnung"}</span
-                      >
+                      Merkmale <span>
+                        erscheinen unter der Position auf {quote ? "dem Angebot" : "der Rechnung"}
+                      </span>
                     </p>
                     {#each line.attributes as attribute, a}
                       <div class="line-attribute" data-attribute={a}>
@@ -414,14 +417,15 @@
                           aria-label={`Merkmal ${a + 1} von Position ${index + 1} entfernen`}
                           title="Merkmal entfernen"
                           onclick={() => removeAttribute(line, a)}
-                          ><Icon name="trash" size={16} /></button
                         >
+                          <Icon name="trash" size={16} />
+                        </button>
                       </div>
                     {/each}
                   {/if}
-                  <button class="text" type="button" onclick={() => addAttribute(line, index)}
-                    ><Icon name="plus" size={14} /> Merkmal hinzufügen</button
-                  >
+                  <button class="text" type="button" onclick={() => addAttribute(line, index)}>
+                    <Icon name="plus" size={14} /> Merkmal hinzufügen
+                  </button>
                 </div>
                 {#if line.links?.length}
                   <ul class="line-links" aria-label={`Verknüpfungen von Position ${index + 1}`}>
@@ -439,51 +443,54 @@
                   />{/if}
                 {#if mixedTax && line.taxTreatment && !["standard", "zero-rated", "margin-goods", "margin-art", "margin-collectibles"].includes(line.taxTreatment)}
                   <div class="position-tax-reason">
-                    <label
-                      >Befreiungsgrund<input
+                    <label>
+                      Befreiungsgrund<input
                         data-field={`lines.${index}.exemptionReason`}
                         required={line.taxTreatment === "exempt" && !line.exemptionCode}
                         bind:value={line.exemptionReason}
                         placeholder="Standardhinweis automatisch verwenden"
-                      /></label
-                    >
-                    {#if line.taxTreatment === "exempt"}<label
-                        >VATEX-Code (optional)<input
+                      />
+                    </label>
+                    {#if line.taxTreatment === "exempt"}<label>
+                        VATEX-Code (optional)<input
                           data-field={`lines.${index}.exemptionCode`}
                           bind:value={line.exemptionCode}
                           placeholder="z. B. VATEX-EU-132"
-                        /></label
-                      >{/if}
+                        />
+                      </label>{/if}
                   </div>
-                {/if}</td
-              >
-              <td
-                ><input
+                {/if}
+              </td>
+              <td>
+                <input
                   required
                   aria-label={`Menge Position ${index + 1}`}
                   inputmode="decimal"
                   bind:value={line.quantity}
-                /></td
-              >
-              <td
-                ><select aria-label={`Einheit Position ${index + 1}`} bind:value={line.unit}
-                  >{#each invoiceUnits as unit}<option value={unit[0]}>{unit[1]}</option
-                    >{/each}{#if !invoiceUnits.some((unit) => unit[0] === line.unit)}<option
-                      value={line.unit}>{line.unit}</option
-                    >{/if}</select
-                ></td
-              >
-              <td data-label={netLabel}
-                ><span class="input-suffix"
-                  ><input
+                />
+              </td>
+              <td>
+                <select aria-label={`Einheit Position ${index + 1}`} bind:value={line.unit}>
+                  {#each invoiceUnits as unit}<option value={unit[0]}>
+                      {unit[1]}
+                    </option>{/each}{#if !invoiceUnits.some((unit) => unit[0] === line.unit)}<option
+                      value={line.unit}
+                    >
+                      {line.unit}
+                    </option>{/if}
+                </select>
+              </td>
+              <td data-label={netLabel}>
+                <span class="input-suffix">
+                  <input
                     required
                     aria-label={`Nettopreis Position ${index + 1}`}
                     inputmode="decimal"
                     bind:value={() => netPrice(line), (value) => setNetPrice(line, value)}
                     onblur={() => finishNetPrice(line)}
-                  /><span>€</span></span
-                ></td
-              >
+                  /><span>€</span>
+                </span>
+              </td>
               <td class="position-tax-cell">
                 {#if mixedTax}<select
                     class="position-tax-select"
@@ -499,35 +506,38 @@
                       line.exemptionCode = "";
                       line.exemptionReason = "";
                     }}
-                    >{#each taxChoices as choice}<option value={choice.id}>{choice.label}</option
-                      >{/each}</select
-                  >{/if}
+                  >
+                    {#each taxChoices as choice}<option value={choice.id}>
+                        {choice.label}
+                      </option>{/each}
+                  </select>{/if}
                 {#if standardTax || changeable || (mixedTax && (!line.taxTreatment || line.taxTreatment === "standard"))}<span
                     class="input-suffix"
-                    ><input
+                  >
+                    <input
                       required
                       aria-label={`Umsatzsteuer Position ${index + 1}`}
                       inputmode="decimal"
                       bind:value={() => shownRate(line), (value) => setRate(line, value)}
                       onkeydown={selectFilled}
                       onpaste={selectFilled}
-                    /><span>%</span></span
-                  >{#if changeable && !charges}<small class="rate-reason"
-                      >Kleinunternehmer (§ 19)</small
-                    >{/if}{:else}<span class="fixed-tax"
-                    >{taxTreatment.startsWith("margin-") ||
+                    /><span>%</span>
+                  </span>{#if changeable && !charges}<small class="rate-reason">
+                      Kleinunternehmer (§ 19)
+                    </small>{/if}{:else}<span class="fixed-tax">
+                    {taxTreatment.startsWith("margin-") ||
                     (mixedTax && line.taxTreatment?.startsWith("margin-"))
                       ? "—"
                       : (mixedTax ? line.taxTreatment : taxTreatment) === "zero-rated"
                         ? "0 %"
                         : (mixedTax ? line.taxTreatment : taxTreatment) === "small-business"
                           ? "0 % (§ 19)"
-                          : "Nicht ausgewiesen"}</span
-                  >{/if}</td
-              >
+                          : "Nicht ausgewiesen"}
+                  </span>{/if}
+              </td>
               <td class="position-amount">
-                <span class="input-suffix"
-                  ><input
+                <span class="input-suffix">
+                  <input
                     required
                     aria-label={`Bruttopreis Position ${index + 1}`}
                     inputmode="decimal"
@@ -535,19 +545,21 @@
                     title="Bruttopreis pro Einheit, z. B. 119,00"
                     bind:value={() => grossPrice(line), (value) => setGrossPrice(line, value)}
                     onblur={() => finishGrossPrice(line)}
-                  /><span>€</span></span
-                >
+                  /><span>€</span>
+                </span>
               </td>
-              <td
-                ><button
+              <td>
+                <button
                   class="remove-position"
                   type="button"
                   aria-label={`Position ${index + 1} entfernen`}
                   title="Position entfernen"
                   disabled={working.length <= 1}
-                  onclick={() => removeLine(index)}><Icon name="trash" size={16} /></button
-                ></td
-              >
+                  onclick={() => removeLine(index)}
+                >
+                  <Icon name="trash" size={16} />
+                </button>
+              </td>
             </tr>
           {/each}
         </tbody>
@@ -570,14 +582,16 @@
           {#snippet actions()}<button
               class="secondary"
               type="button"
-              onclick={() => (charges = false)}>Wieder 0 % (§ 19)</button
-            >{/snippet}
+              onclick={() => (charges = false)}
+            >
+              Wieder 0 % (§ 19)
+            </button>{/snippet}
         </Notice>
       </div>{/if}
     <footer>
-      <span class="footer-spacer"></span><button class="secondary" type="button" onclick={oncancel}
-        >Abbrechen</button
-      ><button class="primary">Positionen übernehmen</button>
+      <span class="footer-spacer"></span><button class="secondary" type="button" onclick={oncancel}>
+        Abbrechen
+      </button><button class="primary">Positionen übernehmen</button>
     </footer>
   </form>
 </dialog>

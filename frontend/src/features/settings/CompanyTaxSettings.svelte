@@ -32,8 +32,9 @@
         class="text"
         onclick={() =>
           chooseCompanyTaxStatus(company, company.smallBusiness ? "small-business" : "standard")}
-        >Aktuelle Auswahl bestätigen</button
       >
+        Aktuelle Auswahl bestätigen
+      </button>
     </p>{/if}
 </section>
 

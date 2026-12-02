@@ -47,11 +47,11 @@
   {#each choices as id}
     <label class:selected={payment === id}>
       <input type="radio" name="payment" checked={payment === id} onchange={() => choose(id)} />
-      <span
-        ><strong>{setupPaymentGuidance[id].title}</strong><small
-          >{setupPaymentGuidance[id].hint}</small
-        ></span
-      >
+      <span>
+        <strong>{setupPaymentGuidance[id].title}</strong><small>
+          {setupPaymentGuidance[id].hint}
+        </small>
+      </span>
     </label>
     {#if payment === id && transfer}
       <div class="payment-account">

@@ -27,17 +27,16 @@
 
 <table class="tax-fields">
   <caption class="tax-hidden-caption">{caption}</caption>
-  <thead
-    ><tr><th>Zeile</th><th>Kennzahl</th><th>Was es ist</th><th class="num">Wert</th><th></th></tr
-    ></thead
-  >
+  <thead>
+    <tr><th>Zeile</th><th>Kennzahl</th><th>Was es ist</th><th class="num">Wert</th><th></th></tr>
+  </thead>
   <tbody>
     {#each fields ?? [] as f (f.zeile + f.kz)}
       <tr class:info={f.info}>
         <td>{f.zeile}</td>
         <td><strong>{f.kz}</strong></td>
-        <td
-          >{f.label}{#if f.entries?.length}<details class="link-toggle">
+        <td>
+          {f.label}{#if f.entries?.length}<details class="link-toggle">
               <summary>{f.entries.length} {f.entries.length === 1 ? "Beleg" : "Belege"}</summary>
               <ul class="tax-entries">
                 {#each f.entries as e}<li>
@@ -46,16 +45,18 @@
                     )}{e.note ? ` (${e.note})` : ""}
                   </li>{/each}
               </ul>
-            </details>{/if}</td
-        >
+            </details>{/if}
+        </td>
         <td class="num">{elsterValue(f.amount, f.cents)}</td>
-        <td
-          >{#if copyable && !f.info}<button
+        <td>
+          {#if copyable && !f.info}<button
               class="text tax-copy"
               aria-label={`Wert für Kennzahl ${f.kz} kopieren`}
-              onclick={() => copy(f)}>{copied === f.zeile + f.kz ? "Kopiert" : "Kopieren"}</button
-            >{/if}</td
-        >
+              onclick={() => copy(f)}
+            >
+              {copied === f.zeile + f.kz ? "Kopiert" : "Kopieren"}
+            </button>{/if}
+        </td>
       </tr>
     {/each}
   </tbody>

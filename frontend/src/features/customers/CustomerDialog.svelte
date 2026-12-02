@@ -47,8 +47,8 @@
     <label>Postleitzahl<input bind:value={customer.address.postcode} /></label>
     <label>Ort<input bind:value={customer.address.city} /></label>
     <label>Land (Kürzel)<input maxlength="2" bind:value={customer.address.country} /></label>
-    <label
-      >Zahlungsziel in Tagen
+    <label>
+      Zahlungsziel in Tagen
       <input
         type="number"
         min="0"
@@ -72,8 +72,9 @@
       : "Leitweg-ID und elektronische Adresse, nur für Behörden nötig"}
   >
     <div class="electronic-settings">
-      <label>Käuferreferenz / Leitweg-ID<input bind:value={customer.buyerReference} /></label
-      ><ElectronicAddress
+      <label>
+        Käuferreferenz / Leitweg-ID<input bind:value={customer.buyerReference} />
+      </label><ElectronicAddress
         bind:endpoint={customer.endpoint}
         bind:scheme={customer.endpointScheme}
         email={customer.email}
@@ -82,16 +83,18 @@
   </SettingSection>
 
   {#snippet footer()}
-    {#if customer.id}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}
-        ><Icon name="trash" size={16} /> Kunde löschen</button
-      >{/if}
+    {#if customer.id}<button type="button" class="danger-text" disabled={busy} onclick={ondelete}>
+        <Icon name="trash" size={16} /> Kunde löschen
+      </button>{/if}
     <span class="footer-spacer"></span><button
       type="button"
       class="secondary"
       disabled={busy}
-      onclick={onclose}>Abbrechen</button
-    ><button class="primary" disabled={busy}
-      >{busy ? "Wird gespeichert …" : "Kunde speichern"}</button
+      onclick={onclose}
     >
+      Abbrechen
+    </button><button class="primary" disabled={busy}>
+      {busy ? "Wird gespeichert …" : "Kunde speichern"}
+    </button>
   {/snippet}
 </FormDialog>

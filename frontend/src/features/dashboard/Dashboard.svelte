@@ -173,8 +173,10 @@
     <div class="notice" role="alert">
       <span>Die Übersicht konnte nicht geladen werden.</span><button
         class="text-button"
-        onclick={refresh}>Erneut versuchen</button
+        onclick={refresh}
       >
+        Erneut versuchen
+      </button>
     </div>
   {/if}
 
@@ -264,9 +266,9 @@
     <section class="list" aria-label="Fällig als Nächstes">
       <ListHeader count="Fällig als Nächstes">
         {#snippet aside()}
-          <button class="text-button" onclick={() => onnavigate("invoices")} {disabled}
-            >Alle Kundenrechnungen →</button
-          >
+          <button class="text-button" onclick={() => onnavigate("invoices")} {disabled}>
+            Alle Kundenrechnungen →
+          </button>
         {/snippet}
       </ListHeader>
       <div class="invoice-rows">

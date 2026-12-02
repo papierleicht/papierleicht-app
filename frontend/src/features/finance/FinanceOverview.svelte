@@ -265,11 +265,11 @@
       />
       <div class="detail-list payments-detail">
         <details>
-          <summary
-            ><span class="detail-title">Zahlungen im Einzelnen</span><span class="detail-state"
-              >Zuflüsse, Abflüsse, Sonstiges</span
-            ></summary
-          >
+          <summary>
+            <span class="detail-title">Zahlungen im Einzelnen</span><span class="detail-state">
+              Zuflüsse, Abflüsse, Sonstiges
+            </span>
+          </summary>
           <div class="grid">
             <FigureCard figure={report.inflows} />
             <FigureCard figure={report.outflows} />
@@ -334,48 +334,48 @@
               />{/if}
             {#each balances as balance, i}
               <div class="balance-row">
-                <label
-                  >Konto<input
+                <label>
+                  Konto<input
                     bind:value={balance.accountId}
                     required
                     maxlength="100"
                     placeholder="IBAN oder Name"
-                  /></label
-                >
-                <label
-                  >Kontostand in €<input
+                  />
+                </label>
+                <label>
+                  Kontostand in €<input
                     bind:value={balance.amount}
                     required
                     inputmode="decimal"
                     placeholder="0,00"
-                  /></label
-                >
+                  />
+                </label>
                 <label>Stand vom<DateField bind:value={balance.date} required /></label>
-                <button type="button" class="text-button" onclick={() => removeBalance(i)}
-                  >Entfernen</button
-                >
+                <button type="button" class="text-button" onclick={() => removeBalance(i)}>
+                  Entfernen
+                </button>
               </div>
             {/each}
             <div class="balance-actions">
               {#each missingAccounts as account}
-                <button type="button" class="secondary" onclick={() => addBalance(account)}
-                  >Kontostand für {account}</button
-                >
+                <button type="button" class="secondary" onclick={() => addBalance(account)}>
+                  Kontostand für {account}
+                </button>
               {/each}
-              <button type="button" class="secondary" onclick={() => addBalance()}
-                >Weiteres Konto</button
-              >
+              <button type="button" class="secondary" onclick={() => addBalance()}>
+                Weiteres Konto
+              </button>
             </div>
           </fieldset>
           <fieldset>
             <legend>Rücklage Einkommensteuer</legend>
-            <label class="percent"
-              >Anteil vom Ergebnis in %<input
+            <label class="percent">
+              Anteil vom Ergebnis in %<input
                 bind:value={reservePercent}
                 inputmode="decimal"
                 placeholder="z. B. 30"
-              /></label
-            >
+              />
+            </label>
             <p class="hint">
               Ein fester Satz, den du selbst festlegst. papierleicht berechnet keine
               Einkommensteuer, weil dafür ein geprüftes Modell und deine persönlichen Angaben

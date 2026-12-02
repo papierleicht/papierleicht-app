@@ -223,8 +223,8 @@
   onsubmit={submit}
 >
   <div class="dialog-stack">
-    {#if review.twin}<Notice tone="warning" role="note" title="Wahrscheinlich doppelt importiert"
-        ><p>
+    {#if review.twin}<Notice tone="warning" role="note" title="Wahrscheinlich doppelt importiert">
+        <p>
           Am selben Tag gibt es diesen Betrag schon, {twinSource(review.twin)}: {review.twin.data
             .counterparty_name || "Bankumsatz"}. Ordne nur einen zu.
         </p>
@@ -232,9 +232,11 @@
               type="button"
               class="secondary"
               disabled={busy}
-              onclick={onremove}>Doppelten Umsatz entfernen</button
-            >{/if}{/snippet}</Notice
-      >{/if}
+              onclick={onremove}
+            >
+              Doppelten Umsatz entfernen
+            </button>{/if}{/snippet}
+      </Notice>{/if}
 
     {#if chosen}
       <div class="row-list">
@@ -244,28 +246,28 @@
             <strong>{chosen.title}</strong>
             <small>{chosen.detail}</small>
           </div>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (chosen = null)}
-            >Ändern</button
-          >
+          <button type="button" class="secondary" disabled={busy} onclick={() => (chosen = null)}>
+            Ändern
+          </button>
         </div>
         {#if parts && chosen.invoice}
           <div class="row">
             <label class="amount">
-              <span
-                >{chosen.invoice.credit
+              <span>
+                {chosen.invoice.credit
                   ? "Betrag für diese Gutschrift"
-                  : "Betrag für diese Rechnung"}</span
-              >
-              <span class="amount-field"
-                ><input
+                  : "Betrag für diese Rechnung"}
+              </span>
+              <span class="amount-field">
+                <input
                   bind:value={amount}
                   data-first
                   inputmode="decimal"
                   aria-invalid={!!problem}
                   required
                   disabled={busy}
-                /><span class="unit">{currency === "EUR" ? "€" : currency}</span></span
-              >
+                /><span class="unit">{currency === "EUR" ? "€" : currency}</span>
+              </span>
             </label>
             <div class="row-body">
               <AmountBar
@@ -286,13 +288,9 @@
           </div>
         {:else if chosen.key === "treatment:other"}
           <div class="row">
-            <label class="note"
-              >Wofür war das? (optional)<input
-                bind:value={note}
-                maxlength="2000"
-                disabled={busy}
-              /></label
-            >
+            <label class="note">
+              Wofür war das? (optional)<input bind:value={note} maxlength="2000" disabled={busy} />
+            </label>
           </div>
         {/if}
       </div>
@@ -306,20 +304,21 @@
                 data-first={i ? undefined : ""}
                 disabled={busy}
                 onclick={() => choose(x)}
-                ><span class="row-text"><strong>{x.title}</strong><small>{x.detail}</small></span
-                ></button
-              >{/each}
+              >
+                <span class="row-text"><strong>{x.title}</strong><small>{x.detail}</small></span>
+              </button>{/each}
             {#each legacyMatches as match (match.document.id)}<button
                 type="button"
                 class="row row-choice"
                 disabled={busy}
                 onclick={() => onincome(match)}
-                ><span class="row-text"
-                  ><strong
-                    >{match.document.number || "Ohne Nummer"} · {match.document.partner}</strong
-                  ><small>Aus dem Altbestand, passt: {match.reasons?.join(", ")}</small></span
-                ></button
-              >{/each}
+              >
+                <span class="row-text">
+                  <strong>
+                    {match.document.number || "Ohne Nummer"} · {match.document.partner}
+                  </strong><small>Aus dem Altbestand, passt: {match.reasons?.join(", ")}</small>
+                </span>
+              </button>{/each}
           </div>
         </section>{/if}
       <section aria-labelledby="assign-other">
@@ -335,15 +334,15 @@
               aria-expanded={open === "invoices"}
               disabled={busy}
               onclick={() => (open = open === "invoices" ? "" : "invoices")}
-              ><span class="row-text"
-                ><strong
-                  >{others.length < invoices.length
-                    ? "Andere offene Rechnung"
-                    : "Offene Rechnung"}</strong
-                ><small>{others.length === 1 ? "1 Rechnung" : `${others.length} Rechnungen`}</small
-                ></span
-              ></button
             >
+              <span class="row-text">
+                <strong>
+                  {others.length < invoices.length ? "Andere offene Rechnung" : "Offene Rechnung"}
+                </strong><small>
+                  {others.length === 1 ? "1 Rechnung" : `${others.length} Rechnungen`}
+                </small>
+              </span>
+            </button>
             {#if open === "invoices"}<div class="row picker" use:reveal>
                 {#if others.length > 4}<input
                     type="search"
@@ -363,9 +362,11 @@
                           `${money(invoice.remaining, invoice.currency)} offen`,
                         ),
                       )}
-                    ><span>{[invoice.number, invoice.partner].filter(Boolean).join(" · ")}</span
-                    ><span class="sum">{money(invoice.remaining, invoice.currency)}</span></button
-                  >{:else}<p class="empty">Keine passende Rechnung.</p>{/each}
+                  >
+                    <span>
+                      {[invoice.number, invoice.partner].filter(Boolean).join(" · ")}
+                    </span><span class="sum">{money(invoice.remaining, invoice.currency)}</span>
+                  </button>{:else}<p class="empty">Keine passende Rechnung.</p>{/each}
                 {#if found.length > 6}<p class="empty">
                     Noch {found.length - 6} weitere, grenze die Suche ein.
                   </p>{/if}
@@ -375,20 +376,22 @@
               class="row row-choice"
               disabled={busy}
               onclick={onexpense}
-              ><span class="row-text"
-                ><strong>Neue Ausgabe</strong><small>Mit oder ohne Beleg erfassen</small></span
-              ></button
-            >{:else if euro && !outgoing}<button
+            >
+              <span class="row-text">
+                <strong>Neue Ausgabe</strong><small>Mit oder ohne Beleg erfassen</small>
+              </span>
+            </button>{:else if euro && !outgoing}<button
               type="button"
               class="row row-choice"
               disabled={busy}
               onclick={() => onincome(null)}
-              ><span class="row-text"
-                ><strong>Neue Einnahme oder Erstattung</strong><small
-                  >Ohne Rechnung aus dieser App</small
-                ></span
-              ></button
-            >{/if}
+            >
+              <span class="row-text">
+                <strong>Neue Einnahme oder Erstattung</strong><small>
+                  Ohne Rechnung aus dieser App
+                </small>
+              </span>
+            </button>{/if}
           {#if untouched}<button
               type="button"
               class="row row-choice"
@@ -396,19 +399,22 @@
               aria-expanded={open === "treatments"}
               disabled={busy}
               onclick={() => (open = open === "treatments" ? "" : "treatments")}
-              ><span class="row-text"
-                ><strong>Etwas anderes</strong><small
-                  >Umsatzsteuer, Umbuchung, Privat, Darlehen …</small
-                ></span
-              ></button
-            >{/if}
+            >
+              <span class="row-text">
+                <strong>Etwas anderes</strong><small>
+                  Umsatzsteuer, Umbuchung, Privat, Darlehen …
+                </small>
+              </span>
+            </button>{/if}
           {#if untouched && open === "treatments"}<div class="row picker" use:reveal>
               {#each treatmentKinds(freelance) as [kind, label] (kind)}<button
                   type="button"
                   class="pick"
                   disabled={busy}
-                  onclick={() => choose(treatmentChoice(kind))}><span>{label}</span></button
-                >{/each}
+                  onclick={() => choose(treatmentChoice(kind))}
+                >
+                  <span>{label}</span>
+                </button>{/each}
             </div>{/if}
         </div>
       </section>
@@ -419,11 +425,14 @@
         class="danger-text"
         type="button"
         disabled={busy}
-        onclick={onremove}>Umsatz entfernen</button
-      >{/if}
+        onclick={onremove}
+      >
+        Umsatz entfernen
+      </button>{/if}
     <button class="secondary" type="button" disabled={busy} onclick={onclose}>Abbrechen</button>
-    {#if chosen}<button class="primary" type="submit" disabled={busy || !!problem}>Zuordnen</button
-      >{/if}
+    {#if chosen}<button class="primary" type="submit" disabled={busy || !!problem}>
+        Zuordnen
+      </button>{/if}
   {/snippet}
 </FormDialog>
 

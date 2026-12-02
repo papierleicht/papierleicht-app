@@ -74,8 +74,10 @@
         class="dialog-close"
         title="Schließen (Esc)"
         disabled={busy || moved}
-        onclick={close}><Icon name="close" /></button
+        onclick={close}
       >
+        <Icon name="close" />
+      </button>
     </header>
     <div class="page-settings-body">
       {#if moved}
@@ -103,9 +105,9 @@
     <footer>
       {#if !moved}
         <button type="button" class="secondary" disabled={busy} onclick={close}>Später</button>
-        {#if location.target}<button class="primary" disabled={busy || unsaved}
-            >{busy ? "Wird verschoben …" : "Verschieben und neu starten"}</button
-          >{/if}
+        {#if location.target}<button class="primary" disabled={busy || unsaved}>
+            {busy ? "Wird verschoben …" : "Verschieben und neu starten"}
+          </button>{/if}
       {/if}
     </footer>
   </form>

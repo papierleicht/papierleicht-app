@@ -133,13 +133,13 @@
       </div>{/if}
     <div class="group" role="group" aria-labelledby="{group}-head-title">
       <h3 id="{group}-head-title">Kopf</h3>
-      <label class="check"
-        ><input
+      <label class="check">
+        <input
           type="checkbox"
           checked={!company.design.hideSender}
           onchange={(event) => (company.design.hideSender = !event.currentTarget.checked)}
-        /> Firmenname und Anschrift zeigen</label
-      >
+        /> Firmenname und Anschrift zeigen
+      </label>
       {#if company.design.hideSender}<p class="form-help">
           Beides steht weiter in der Absenderzeile und in der Fußzeile.
         </p>{/if}
@@ -152,20 +152,19 @@
           class="secondary"
           disabled={disabled || preparing}
           onclick={() => input.click()}
-          ><Icon name={source ? "folder" : "plus"} size={16} />
-          {preparing
-            ? "Logo wird vorbereitet …"
-            : source
-              ? "Logo ersetzen …"
-              : "Logo auswählen …"}</button
         >
+          <Icon name={source ? "folder" : "plus"} size={16} />
+          {preparing ? "Logo wird vorbereitet …" : source ? "Logo ersetzen …" : "Logo auswählen …"}
+        </button>
         {#if source}
           <button
             type="button"
             class="text danger-text"
             disabled={disabled || preparing}
-            onclick={remove}><Icon name="trash" size={16} /> Entfernen</button
+            onclick={remove}
           >
+            <Icon name="trash" size={16} /> Entfernen
+          </button>
         {/if}
         <input
           bind:this={input}
@@ -194,9 +193,9 @@
           />
         </div>
         <label class="field">
-          <span
-            >Größe{#if size}<small>{size}</small>{/if}</span
-          >
+          <span>
+            Größe{#if size}<small>{size}</small>{/if}
+          </span>
           <input
             type="range"
             min={minLogoScale}

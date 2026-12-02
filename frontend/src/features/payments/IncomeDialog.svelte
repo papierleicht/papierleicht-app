@@ -366,15 +366,15 @@
   }
 </script>
 
-{#snippet amountField()}<label
-    >Betrag<input
+{#snippet amountField()}<label>
+    Betrag<input
       bind:this={amountInput}
       bind:value={gross}
       inputmode="decimal"
       required
       disabled={busy}
-    /></label
-  >{/snippet}
+    />
+  </label>{/snippet}
 
 <FormDialog
   title={supplier ? "Erstattung erfassen" : "Einnahme erfassen"}
@@ -400,19 +400,19 @@
                 changeKind();
                 void tick().then(() => (partner ? amountInput : partnerInput)?.focus());
               }}
-              ><span class="row-text"><strong>{k.label}</strong><small>{k.short}</small></span
-              ></button
-            >{/each}
+            >
+              <span class="row-text"><strong>{k.label}</strong><small>{k.short}</small></span>
+            </button>{/each}
         </div>
       </section>{/if}
 
     {#if kind}
       <div class="dialog-fields-2">
-        <label class="wide"
-          >Wofür kam das Geld?<select bind:value={kind} onchange={changeKind} disabled={busy}>
+        <label class="wide">
+          Wofür kam das Geld?<select bind:value={kind} onchange={changeKind} disabled={busy}>
             {#each incomeKinds as k (k.id)}<option value={k.id}>{k.label}</option>{/each}
-          </select></label
-        >
+          </select>
+        </label>
         <p class="form-help wide">{hint}</p>
       </div>
       {#key supplier}<ProofRows
@@ -434,17 +434,17 @@
           onarchive={pick}
         />{/key}
       <div class="dialog-fields-2">
-        <label
-          >{supplier ? "Lieferant" : "Von wem?"}<input
+        <label>
+          {supplier ? "Lieferant" : "Von wem?"}<input
             bind:this={partnerInput}
             bind:value={partner}
             maxlength="200"
             required
             disabled={busy}
-          /></label
-        >
-        {#if manual}<label
-            >Geld erhalten am<DateField
+          />
+        </label>
+        {#if manual}<label>
+            Geld erhalten am<DateField
               bind:value={received}
               required
               disabled={busy}
@@ -452,25 +452,26 @@
                 { label: "Heute", value: localToday() },
                 { label: "wie „Datum der Leistung“", value: asksDate ? taxDate : "" },
               ]}
-            /></label
-          >{:else}{@render amountField()}{/if}
-        {#if supplier}<label class="wide"
-            >Welche Ausgabe sinkt dadurch?<select bind:value={category} required disabled={busy}>
+            />
+          </label>{:else}{@render amountField()}{/if}
+        {#if supplier}<label class="wide">
+            Welche Ausgabe sinkt dadurch?<select bind:value={category} required disabled={busy}>
               <option value="" disabled>Auswählen …</option>
-              {#each categories.filter((c) => c.id !== "asset") as c (c.id)}<option value={c.id}
-                  >{c.label}</option
-                >{/each}
-            </select></label
-          >
+              {#each categories.filter((c) => c.id !== "asset") as c (c.id)}<option value={c.id}>
+                  {c.label}
+                </option>{/each}
+            </select>
+          </label>
           <p class="form-help wide">
             Geld zurück für eine Anschaffung, die du abschreibst, mindert deren Anschaffungskosten.
             Das erfasst die App hier nicht.
           </p>{/if}
         {#if manual}{#if kind !== "return"}<fieldset class="wide choice-line" disabled={busy}>
               <legend>Wie kam das Geld?</legend>
-              {#each incomeWays as o (o.id)}<label
-                  ><input type="radio" bind:group={way} value={o.id} /> {o.label}</label
-                >{/each}
+              {#each incomeWays as o (o.id)}<label>
+                  <input type="radio" bind:group={way} value={o.id} />
+                  {o.label}
+                </label>{/each}
             </fieldset>{/if}
           {#if way === "bank"}<p class="form-help wide">
               Ist der Bankumsatz schon da, erfasse ihn unter „Zuordnen“. Kommt er später, ordnest du
@@ -480,46 +481,46 @@
               Tag wie eine bezahlte.
             </p>{/if}
           {#if cashLimit}<div class="wide">
-              <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}
-                ><p>{cashLimit.message}</p>
-                <p>Du kannst die Einnahme trotzdem speichern.</p></Notice
-              >
+              <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}>
+                <p>{cashLimit.message}</p>
+                <p>Du kannst die Einnahme trotzdem speichern.</p>
+              </Notice>
             </div>{/if}
           {@render amountField()}{/if}
-        <label
-          >Enthaltene Umsatzsteuer<select bind:value={taxRate} required disabled={busy}>
+        <label>
+          Enthaltene Umsatzsteuer<select bind:value={taxRate} required disabled={busy}>
             <option value="" disabled>Auswählen …</option>
             {#each rates as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
-          </select></label
-        >
-        {#if taxRate === "mixed"}<label
-            >Davon mit 7 % (brutto)<input
+          </select>
+        </label>
+        {#if taxRate === "mixed"}<label>
+            Davon mit 7 % (brutto)<input
               inputmode="decimal"
               bind:value={reducedGross}
               required
               disabled={busy}
-            /></label
-          >
+            />
+          </label>
           <p class="form-help beside">Der Rest des Betrags wird mit 19 % gerechnet.</p>{/if}
-        {#if foreign}<label
-            >Land des Kunden<input
+        {#if foreign}<label>
+            Land des Kunden<input
               bind:value={country}
               maxlength="2"
               required
               placeholder={taxRate === "eu" ? "z. B. IE" : "z. B. US"}
               autocapitalize="characters"
               disabled={busy}
-            /></label
-          >
-          {#if taxRate === "eu"}<label
-              >USt-IdNr. des Kunden<input
+            />
+          </label>
+          {#if taxRate === "eu"}<label>
+              USt-IdNr. des Kunden<input
                 bind:value={vatId}
                 maxlength="20"
                 required
                 placeholder="z. B. IE6388047V"
                 disabled={busy}
-              /></label
-            >{/if}
+              />
+            </label>{/if}
           <p class="form-help wide">
             {taxRate === "eu"
               ? "Die Steuer schuldet der Kunde in seinem Land. Der Umsatz steht in deiner Voranmeldung und in der Zusammenfassenden Meldung."
@@ -534,22 +535,22 @@
         {#if kind === "legacy" && taxRate && taxRate !== "none" && !smallBusiness}
           <label class="wide choice-block">
             <input type="checkbox" bind:checked={declared} disabled={busy} />
-            <span
-              >Umsatzsteuer ist schon mit dem anderen Programm angemeldet<small
-                >{taxBasis === "ist"
+            <span>
+              Umsatzsteuer ist schon mit dem anderen Programm angemeldet<small>
+                {taxBasis === "ist"
                   ? "Bei Ist-Versteuerung entsteht die Umsatzsteuer mit der Zahlung. Setz das Häkchen nur, wenn du sie früher schon angemeldet hast."
-                  : "Bei Soll-Versteuerung gehört die Umsatzsteuer in den Zeitraum der Leistung, meist also in eine frühere Voranmeldung. Nimm das Häkchen weg, wenn sie noch nicht angemeldet ist."}</small
-              ></span
-            >
+                  : "Bei Soll-Versteuerung gehört die Umsatzsteuer in den Zeitraum der Leistung, meist also in eine frühere Voranmeldung. Nimm das Häkchen weg, wenn sie noch nicht angemeldet ist."}
+              </small>
+            </span>
           </label>{/if}
-        {#if asksDate}<label
-            >{kind === "refund" ? "Datum der Gutschrift" : "Datum der Leistung"}<DateField
+        {#if asksDate}<label>
+            {kind === "refund" ? "Datum der Gutschrift" : "Datum der Leistung"}<DateField
               bind:value={taxDate}
               required
               disabled={busy}
               shortcuts={[{ label: "wie Zahlungseingang", value: day }]}
-            /></label
-          >
+            />
+          </label>
           <p class="form-help wide">
             {kind === "refund"
               ? "In diesem Zeitraum sinkt die Vorsteuer."
@@ -557,21 +558,21 @@
                 ? "In diesem Zeitraum zählt die Umsatzsteuer."
                 : "In diesem Zeitraum steht der Umsatz in der Voranmeldung."}
           </p>{/if}
-        <label class="wide"
-          >Wofür war das?<input
+        <label class="wide">
+          Wofür war das?<input
             bind:value={note}
             maxlength="2000"
             required={selfProof}
             disabled={busy}
-          /></label
-        >
-        <label class="wide"
-          >{supplier ? "Nummer des Belegs" : "Rechnungs- oder Belegnummer"} (optional)<input
+          />
+        </label>
+        <label class="wide">
+          {supplier ? "Nummer des Belegs" : "Rechnungs- oder Belegnummer"} (optional)<input
             bind:value={documentNumber}
             maxlength="100"
             disabled={busy}
-          /></label
-        >
+          />
+        </label>
       </div>
       <p class="form-help">
         Die App prüft nicht, wie das Geld steuerlich zu behandeln ist. Änderungen gehen nur durch
@@ -583,22 +584,23 @@
         role="alert"
         title="Diese Einnahme gibt es wahrscheinlich schon"
         bind:element={similarNote}
-        ><ul>
+      >
+        <ul>
           {#each similar as x (x.id)}<li>
               {x.number} · {incomeKindLabel(x.kind)} · {x.partner} · {money(x.gross, "EUR")}
             </li>{/each}
         </ul>
-        <p>Doppelt erfasst zählt sie zweimal. Ist es eine andere, speichere trotzdem.</p></Notice
-      >{/if}
+        <p>Doppelt erfasst zählt sie zweimal. Ist es eine andere, speichere trotzdem.</p>
+      </Notice>{/if}
   </div>
   {#snippet footer()}
     <button class="secondary" type="button" disabled={busy} onclick={onclose}>Abbrechen</button>
-    {#if kind}<button class="primary" type="submit" disabled={busy}
-        >{similar.length && similarKey === `${received}|${normalizeAmount(gross)}`
+    {#if kind}<button class="primary" type="submit" disabled={busy}>
+        {similar.length && similarKey === `${received}|${normalizeAmount(gross)}`
           ? "Trotzdem speichern"
           : supplier
             ? "Erstattung speichern"
-            : "Einnahme speichern"}</button
-      >{/if}
+            : "Einnahme speichern"}
+      </button>{/if}
   {/snippet}
 </FormDialog>

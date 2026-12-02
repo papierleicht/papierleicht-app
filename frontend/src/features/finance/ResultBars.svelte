@@ -172,8 +172,9 @@
               class="value"
               x={centre(i)}
               y={bar.value < 0 ? y(bar.value) + 16 : y(bar.value) - 8}
-              >{valueLabel(bar.value, bar.id === "result" && bar.value > 0 ? "+" : "")}</text
             >
+              {valueLabel(bar.value, bar.id === "result" && bar.value > 0 ? "+" : "")}
+            </text>
             <text class="name" x={centre(i)} y={height - 10}>{bar.label}</text>
           </g>
         {/each}

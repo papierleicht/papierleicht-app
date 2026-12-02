@@ -171,8 +171,10 @@
           type="button"
           class="secondary"
           disabled={locked}
-          onclick={() => show("address")}>Ändern</button
-        >{/snippet}
+          onclick={() => show("address")}
+        >
+          Ändern
+        </button>{/snippet}
     </Notice>
   {:else if stage === "address"}
     <div class="mail-field">
@@ -187,9 +189,9 @@
           bind:value={address}
           disabled={locked}
           oninput={() => (error = "")}
-        /><button type="button" class="primary" disabled={locked} onclick={confirmAddress}
-          >{working || "Weiter"}</button
-        >
+        /><button type="button" class="primary" disabled={locked} onclick={confirmAddress}>
+          {working || "Weiter"}
+        </button>
       </div>
     </div>
   {:else if stage === "provider"}
@@ -216,16 +218,21 @@
         <strong>{address}</strong>
         <small>{providerName(preset)}</small>
       </div>
-      <button type="button" class="text" disabled={locked} onclick={() => show("address")}
-        >Andere Adresse</button
-      ><button type="button" class="text" disabled={locked} onclick={() => show("provider")}
-        >Anderer Anbieter</button
+      <button type="button" class="text" disabled={locked} onclick={() => show("address")}>
+        Andere Adresse
+      </button><button
+        type="button"
+        class="text"
+        disabled={locked}
+        onclick={() => show("provider")}
       >
+        Anderer Anbieter
+      </button>
     </div>
     {#if preset?.unsupported}
-      <Notice tone="warning" title="Mit dieser Adresse geht es leider nicht"
-        ><p>{preset.hint}</p></Notice
-      >
+      <Notice tone="warning" title="Mit dieser Adresse geht es leider nicht">
+        <p>{preset.hint}</p>
+      </Notice>
     {:else}
       {#if preset}<MailGuide {preset} />{:else}
         <p class="mail-text">
@@ -233,14 +240,14 @@
           einrichten“ oder „Postausgang (SMTP)“.
         </p>
         <div class="mail-grid">
-          <label
-            >Postausgangsserver<input
+          <label>
+            Postausgangsserver<input
               bind:value={settings.account.host}
               placeholder="smtp.dein-anbieter.de"
               disabled={locked}
-            /></label
-          ><label
-            >Verschlüsselung<select
+            />
+          </label><label>
+            Verschlüsselung<select
               value={settings.account.security}
               disabled={locked}
               onchange={(event) => {
@@ -250,31 +257,33 @@
                   settings!.account.port,
                 );
               }}
-              >{#each securityChoices as choice}<option value={choice.id}>{choice.label}</option
-                >{/each}</select
-            ></label
-          ><label
-            >Port<input
+            >
+              {#each securityChoices as choice}<option value={choice.id}>
+                  {choice.label}
+                </option>{/each}
+            </select>
+          </label><label>
+            Port<input
               type="number"
               min="1"
               max="65535"
               bind:value={settings.account.port}
               disabled={locked}
-            /></label
-          ><label
-            >Benutzername<input
+            />
+          </label><label>
+            Benutzername<input
               bind:value={username}
               placeholder={address}
               autocomplete="username"
               disabled={locked}
-            /></label
-          >
+            />
+          </label>
         </div>
       {/if}
       <div class="mail-field">
-        <label for="mail-setup-password"
-          >{preset?.passwordLabel || "Passwort deines Postfachs"}</label
-        >
+        <label for="mail-setup-password">
+          {preset?.passwordLabel || "Passwort deines Postfachs"}
+        </label>
         <div class="mail-row">
           <input
             id="mail-setup-password"
@@ -283,9 +292,9 @@
             bind:value={password}
             disabled={locked}
             placeholder={hasPassword ? "Schon gespeichert" : ""}
-          /><button type="button" class="primary" disabled={locked} onclick={connect}
-            >{working || "Verbinden und testen"}</button
-          >
+          /><button type="button" class="primary" disabled={locked} onclick={connect}>
+            {working || "Verbinden und testen"}
+          </button>
         </div>
         <p class="form-help">
           Wir schicken eine Testmail an dich selbst. Das Passwort bleibt auf diesem Gerät, im
@@ -301,8 +310,10 @@
             type="button"
             class="secondary"
             disabled={locked}
-            onclick={() => save()}>Trotzdem speichern</button
-          >{/if}{/snippet}
+            onclick={() => save()}
+          >
+            Trotzdem speichern
+          </button>{/if}{/snippet}
     </Notice>
   {/if}
 </div>

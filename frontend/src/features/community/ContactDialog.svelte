@@ -46,21 +46,21 @@
   onsubmit={send}
 >
   <div class="form-grid contact-fields">
-    <label
-      >Deine Nachricht<textarea
+    <label>
+      Deine Nachricht<textarea
         rows="7"
         required
         minlength="10"
         maxlength="2000"
         bind:value={message}
-        placeholder={`Was möchtest du zu diesem ${kind} wissen oder anbieten?`}></textarea></label
-    >
-    <label
-      ><input type="checkbox" bind:checked={share} /><span
-        >Meine E-Mail-Adresse {#if $plan.email}<strong>{$plan.email}</strong>{/if} darf an
-        {listing.author} gehen, damit die Antwort mich erreicht.</span
-      ></label
-    >
+        placeholder={`Was möchtest du zu diesem ${kind} wissen oder anbieten?`}></textarea>
+    </label>
+    <label>
+      <input type="checkbox" bind:checked={share} /><span>
+        Meine E-Mail-Adresse {#if $plan.email}<strong>{$plan.email}</strong>{/if} darf an
+        {listing.author} gehen, damit die Antwort mich erreicht.
+      </span>
+    </label>
     <p class="form-help">
       {listing.author} bekommt deine Nachricht per E-Mail und antwortet direkt an dich. Die Adresse von
       {listing.author} erfährst du mit der Antwort. Wir speichern den Text nicht.
@@ -68,9 +68,9 @@
   </div>
   {#snippet footer()}
     <button type="button" class="secondary" disabled={busy} onclick={onclose}>Abbrechen</button>
-    <button type="submit" class="primary" disabled={busy}
-      >{busy ? "Wird gesendet …" : "Anfrage senden"}</button
-    >
+    <button type="submit" class="primary" disabled={busy}>
+      {busy ? "Wird gesendet …" : "Anfrage senden"}
+    </button>
   {/snippet}
 </FormDialog>
 

@@ -283,8 +283,10 @@
           class="secondary"
           disabled={busy}
           aria-expanded={mode === "payment"}
-          onclick={() => start("payment")}><Icon name="plus" size={16} /> Zahlung erfassen</button
+          onclick={() => start("payment")}
         >
+          <Icon name="plus" size={16} /> Zahlung erfassen
+        </button>
         <MoreMenu items={moreItems} disabled={busy} title="Weitere Zahlungsaktionen" />
       </div>
     </div>
@@ -300,10 +302,12 @@
       />{/if}
     {#if cashLimit && !recording}<Notice
         tone={cashLimit.rule === "ban" ? "error" : "warning"}
-        title={cashLimit.title}><p>{cashLimit.message}</p></Notice
-      >{/if}
-    {#if balance.awaitingCredit}<Notice tone="warning" role="note"
-        ><p>
+        title={cashLimit.title}
+      >
+        <p>{cashLimit.message}</p>
+      </Notice>{/if}
+    {#if balance.awaitingCredit}<Notice tone="warning" role="note">
+        <p>
           {money(balance.awaitingCredit, balance.currency)} hast du als Minderung erstattet. Die App mahnt
           diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Korrekturgutschrift
           ein.
@@ -311,9 +315,11 @@
         {#snippet actions()}{#if oncorrection}<button
               class="secondary"
               disabled={busy}
-              onclick={oncorrection}>Korrekturgutschrift erstellen</button
-            >{/if}{/snippet}</Notice
-      >{/if}
+              onclick={oncorrection}
+            >
+              Korrekturgutschrift erstellen
+            </button>{/if}{/snippet}
+      </Notice>{/if}
     {#if recording}<form
         use:reveal
         onsubmit={(e) => {
@@ -324,34 +330,34 @@
         <h4>{mode === "refund" ? "Erstattung" : "Zahlung"} erfassen</h4>
         {#if askRefundKind}<fieldset class="refund-kind" disabled={busy}>
             <legend>Schuldet der Kunde den Betrag noch?</legend>
-            <label
-              ><input type="radio" bind:group={refundKind} value="repaid" required />
-              <span
-                >Ja, ich zahle nur Zuviel oder eine Fehlbuchung zurück<small
-                  >Der Rechnungsbetrag bleibt geschuldet. Was danach offen ist, kann die App
-                  anmahnen.</small
-                ></span
-              ></label
-            ><label
-              ><input type="radio" bind:group={refundKind} value="reduction" required />
-              <span
-                >Nein, der Preis sinkt, etwa durch Rückgabe oder Storno<small
-                  >Die App mahnt den Betrag nicht an. Eine solche Minderung berichtigst du in der
-                  Regel mit einer Korrekturgutschrift.</small
-                ></span
-              ></label
-            >
+            <label>
+              <input type="radio" bind:group={refundKind} value="repaid" required />
+              <span>
+                Ja, ich zahle nur Zuviel oder eine Fehlbuchung zurück<small>
+                  Der Rechnungsbetrag bleibt geschuldet. Was danach offen ist, kann die App
+                  anmahnen.
+                </small>
+              </span>
+            </label><label>
+              <input type="radio" bind:group={refundKind} value="reduction" required />
+              <span>
+                Nein, der Preis sinkt, etwa durch Rückgabe oder Storno<small>
+                  Die App mahnt den Betrag nicht an. Eine solche Minderung berichtigst du in der
+                  Regel mit einer Korrekturgutschrift.
+                </small>
+              </span>
+            </label>
           </fieldset>{/if}
         <div class="fields">
-          <label
-            >Betrag in {balance.currency}<input
+          <label>
+            Betrag in {balance.currency}<input
               bind:value={amount}
               inputmode="decimal"
               required
               disabled={busy}
-            /></label
-          ><label
-            >Datum<DateField
+            />
+          </label><label>
+            Datum<DateField
               bind:value={date}
               required
               disabled={busy}
@@ -359,8 +365,8 @@
                 { label: "Heute", value: localToday() },
                 { label: "Gestern", value: shiftDate(localToday(), -1) },
               ]}
-            /></label
-          >
+            />
+          </label>
         </div>
         <label>Notiz (optional)<input bind:value={note} maxlength="2000" disabled={busy} /></label>
         <SettingSection
@@ -369,18 +375,19 @@
           bind:open={wayOpen}
         >
           <fieldset class="payment-way" disabled={busy} aria-label="Zahlungsweg">
-            {#each paymentWays as option (option.id)}<label
-                ><input type="radio" bind:group={way} value={option.id} />
-                <span>{option.label}<small>{option.hint}</small></span></label
-              >{/each}
+            {#each paymentWays as option (option.id)}<label>
+                <input type="radio" bind:group={way} value={option.id} />
+                <span>{option.label}<small>{option.hint}</small></span>
+              </label>{/each}
           </fieldset>
         </SettingSection>
         {#if formNotice}<Notice
             tone={formNotice.rule === "ban" ? "error" : "warning"}
             title={`${cashPreview ? "Mit dieser Zahlung: " : ""}${formNotice.title}`}
-            ><p>{formNotice.message}</p>
-            {#if cashPreview}<p>Du kannst die Zahlung trotzdem speichern.</p>{/if}</Notice
-          >{/if}
+          >
+            <p>{formNotice.message}</p>
+            {#if cashPreview}<p>Du kannst die Zahlung trotzdem speichern.</p>{/if}
+          </Notice>{/if}
         <Slot
           name="payment.dialog.before-save"
           props={{
@@ -395,12 +402,12 @@
           }}
         />
         <div class="form-actions">
-          <button class="primary" disabled={busy || (askRefundKind && !refundKind)}
-            >Speichern</button
-          >
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
-            >Abbrechen</button
-          >
+          <button class="primary" disabled={busy || (askRefundKind && !refundKind)}>
+            Speichern
+          </button>
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+            Abbrechen
+          </button>
         </div>
       </form>{/if}
     {#if mode === "plan"}<form
@@ -417,37 +424,37 @@
           Raten verteilt. Die Rechnung selbst ändert sich nicht.
         </p>
         <div class="fields">
-          <label
-            >Monatliche Rate in {balance.currency}<input
+          <label>
+            Monatliche Rate in {balance.currency}<input
               bind:value={rate}
               oninput={() => (proposed = null)}
               inputmode="decimal"
               required
               disabled={busy}
-            /></label
-          ><label
-            >Erste Fälligkeit<DateField
+            />
+          </label><label>
+            Erste Fälligkeit<DateField
               bind:value={first}
               oninput={() => (proposed = null)}
               required
               disabled={busy}
-            /></label
-          >
+            />
+          </label>
         </div>
-        <label
-          >Notiz zur Vereinbarung (optional)<input
+        <label>
+          Notiz zur Vereinbarung (optional)<input
             bind:value={note}
             maxlength="2000"
             disabled={busy}
-          /></label
-        >
+          />
+        </label>
         <div class="form-actions">
-          <button class={proposed ? "secondary" : "primary"} disabled={busy}
-            >Ratenplan anzeigen</button
-          >
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
-            >Abbrechen</button
-          >
+          <button class={proposed ? "secondary" : "primary"} disabled={busy}>
+            Ratenplan anzeigen
+          </button>
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+            Abbrechen
+          </button>
         </div>
       </form>
       {#if proposed}<div class="plan">
@@ -459,16 +466,17 @@
             title="Raten einzeln anpassen"
             action="Anpassen"
             summary={`${proposed.rates?.length ?? 0} Raten, Termine und Beträge änderbar`}
-            >{#each proposed.rates ?? [] as r, i}<div class="fields">
-                <label
-                  >Fälligkeit Rate {i + 1}<DateField bind:value={r.date} disabled={busy} /></label
-                ><label
-                  >Betrag Rate {i + 1} in {balance.currency}<input
+          >
+            {#each proposed.rates ?? [] as r, i}<div class="fields">
+                <label>
+                  Fälligkeit Rate {i + 1}<DateField bind:value={r.date} disabled={busy} />
+                </label><label>
+                  Betrag Rate {i + 1} in {balance.currency}<input
                     bind:value={r.amount}
                     inputmode="decimal"
                     disabled={busy}
-                  /></label
-                >
+                  />
+                </label>
               </div>{/each}
           </SettingSection>
           <button
@@ -486,8 +494,10 @@
                 proposed = null;
                 notice =
                   "Ratenvereinbarung gespeichert. Die App berücksichtigt jetzt die vereinbarten Termine.";
-              })}>Vereinbarung speichern</button
+              })}
           >
+            Vereinbarung speichern
+          </button>
         </div>{/if}{/if}
     {#if mode === "cancel"}<form
         onsubmit={(e) => {
@@ -499,26 +509,21 @@
           });
         }}
       >
-        <label
-          >Grund der Aufhebung<input
-            bind:value={note}
-            required
-            maxlength="2000"
-            disabled={busy}
-          /></label
-        >
+        <label>
+          Grund der Aufhebung<input bind:value={note} required maxlength="2000" disabled={busy} />
+        </label>
         <div class="form-actions">
           <button class="primary" disabled={busy}>Vereinbarung aufheben</button>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}
-            >Abbrechen</button
-          >
+          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+            Abbrechen
+          </button>
         </div>
       </form>{/if}
     {#if history.length}<ul class="payment-history" aria-label="Erfasste Zahlungen">
         {#each history as p}<li>
-            <span class="payment-entry"
-              ><strong>{money(p.amount, p.currency)}</strong> · {dateLabel(p.date)}<small
-                >{p.source === "bank"
+            <span class="payment-entry">
+              <strong>{money(p.amount, p.currency)}</strong> · {dateLabel(p.date)}<small>
+                {p.source === "bank"
                   ? "Bankabgleich"
                   : p.source === "csv"
                     ? "Kontoimport"
@@ -526,19 +531,21 @@
                       ? "Shop"
                       : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
                   ? ` · ${paymentWayLabel(methods[p.id])}`
-                  : ""} · {p.reason}</small
-              >{#if p.revokedAt}<small
-                  >Aufgehoben: {p.revocationReason} · {dateLabel(p.revokedAt.slice(0, 10))}</small
-                >{/if}</span
-            >{#if !p.revokedAt}<button
+                  : ""} · {p.reason}
+              </small>{#if p.revokedAt}<small>
+                  Aufgehoben: {p.revocationReason} · {dateLabel(p.revokedAt.slice(0, 10))}
+                </small>{/if}
+            </span>{#if !p.revokedAt}<button
                 class="secondary"
                 title="Zuordnung dieser Zahlung korrigieren"
                 disabled={busy}
                 onclick={() => {
                   revokeID = p.id;
                   revokeReason = "";
-                }}>Korrigieren</button
-              >{/if}
+                }}
+              >
+                Korrigieren
+              </button>{/if}
           </li>{/each}
       </ul>{:else}<p class="hint">
         Noch keine Zahlung erfasst. Beim Abruf deines Bankkontos ordnet die App Zahlungen
@@ -558,19 +565,19 @@
           Stimmt nur der Zahlungsweg nicht, hebe die Zahlung auf und erfasse sie danach mit dem
           richtigen Zahlungsweg neu.
         </p>
-        <label
-          >Grund der Korrektur<input
+        <label>
+          Grund der Korrektur<input
             bind:value={revokeReason}
             required
             maxlength="2000"
             disabled={busy}
-          /></label
-        >
+          />
+        </label>
         <div class="form-actions">
           <button class="primary" disabled={busy}>Zuordnung aufheben</button>
-          <button class="secondary" type="button" disabled={busy} onclick={() => (revokeID = "")}
-            >Abbrechen</button
-          >
+          <button class="secondary" type="button" disabled={busy} onclick={() => (revokeID = "")}>
+            Abbrechen
+          </button>
         </div>
       </form>{/if}
     {#if plan?.active}<div class="plan">

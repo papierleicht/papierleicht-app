@@ -23,7 +23,7 @@ test("DATEV settings offer every revenue tax case once", () => {
 test("DATEV export is a free finance action with a checklist and advisor note", () => {
   const page = source("features/finance/TaxesPage.svelte");
   assert.match(page, /title="Für die Steuerkanzlei/);
-  assert.match(page, /DATEV-Export<\/button/);
+  assert.match(page, /DATEV-Export\s*<\/button/);
   assert.match(page, /onclick=\{\(\) => \(datevOpen = true\)\}/);
   const dialog = source("features/finance/DatevExportDialog.svelte");
   assert.match(dialog, /<FormDialog/);

@@ -59,21 +59,22 @@
 
 <div class="invoice-mail">
   <div class="invoice-mail-row">
-    <button class="secondary" onclick={open} disabled={busy || loading}
-      ><MailIcon size={16} aria-hidden="true" /> Per E-Mail senden …</button
-    >
-    {#if lastSent}<span class="badge mail-sent" role="status"
-        >Versendet {sentAtLabel(lastSent.sentAt)}</span
-      >{/if}
+    <button class="secondary" onclick={open} disabled={busy || loading}>
+      <MailIcon size={16} aria-hidden="true" /> Per E-Mail senden …
+    </button>
+    {#if lastSent}<span class="badge mail-sent" role="status">
+        Versendet {sentAtLabel(lastSent.sentAt)}
+      </span>{/if}
   </div>
   {#if error}<p class="export-error" role="alert">{error}</p>{/if}
   {#if log.length}
     <details class="invoice-mail-log detail-row">
-      <summary
-        ><span class="detail-title">Versandprotokoll</span><span class="detail-state"
-          >{log.length} {log.length === 1 ? "Eintrag" : "Einträge"}</span
-        ></summary
-      >
+      <summary>
+        <span class="detail-title">Versandprotokoll</span><span class="detail-state">
+          {log.length}
+          {log.length === 1 ? "Eintrag" : "Einträge"}
+        </span>
+      </summary>
       <ul>
         {#each log as entry (entry.id)}
           <li class:failed={entry.status !== "sent"}>
@@ -82,10 +83,10 @@
               ", ",
             )}{#if entry.cc?.length}, Kopie {entry.cc.join(", ")}{/if}
             <br /><span>{entry.subject}</span>
-            <br /><small
-              >Anhänge: {(entry.attachments ?? []).map((file) => file.filename).join(", ") ||
-                "keine"}</small
-            >
+            <br /><small>
+              Anhänge: {(entry.attachments ?? []).map((file) => file.filename).join(", ") ||
+                "keine"}
+            </small>
             {#if entry.error}<br /><small class="invoice-mail-error">{entry.error}</small>{/if}
           </li>
         {/each}

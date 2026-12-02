@@ -40,11 +40,11 @@
   </p>
   <div class="detail-list">
     <details>
-      <summary
-        ><span class="detail-title">Wie die App zählt</span><span class="detail-state"
-          >Zahlungseingänge, Grenzen, Ausnahmen</span
-        ></summary
-      >
+      <summary>
+        <span class="detail-title">Wie die App zählt</span><span class="detail-state">
+          Zahlungseingänge, Grenzen, Ausnahmen
+        </span>
+      </summary>
       <p class="tax-muted">
         Gezählt werden Zahlungseingänge für steuerbare Umsätze; Leistungen für Unternehmen im
         Ausland zählen nicht mit. Einnahmen ohne Rechnung in der App rechnest du selbst hinzu. Im

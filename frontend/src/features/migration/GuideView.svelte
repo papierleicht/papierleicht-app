@@ -6,8 +6,9 @@
   let done = $state<Record<string, boolean>>({});
 </script>
 
-{#snippet line(parts: Inline[])}{#each parts as part}{#if part.strong}<strong>{part.text}</strong
-      >{:else if part.code}<code>{part.text}</code>{:else}{part.text}{/if}{/each}{/snippet}
+{#snippet line(parts: Inline[])}{#each parts as part}{#if part.strong}<strong>
+        {part.text}
+      </strong>{:else if part.code}<code>{part.text}</code>{:else}{part.text}{/if}{/each}{/snippet}
 
 <div class="guide">
   {#each blocks as block, index}
@@ -28,13 +29,13 @@
         {#each block.items as item}
           {@const key = `${index}:${plain(item)}`}
           <li>
-            <label
-              ><input
+            <label>
+              <input
                 type="checkbox"
                 checked={!!done[key]}
                 onchange={(event) => (done = { ...done, [key]: event.currentTarget.checked })}
-              /><span>{@render line(item)}</span></label
-            >
+              /><span>{@render line(item)}</span>
+            </label>
           </li>
         {/each}
       </ul>
