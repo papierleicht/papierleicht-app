@@ -1260,13 +1260,13 @@ function financeReport(from: string, to: string): FinanceReport {
     pendingTax: figure(
       "Steuern auf offene Rechnungen",
       "liquiditaet",
-      "Was die offenen Rechnungen dem Steuer-Topf hinzufügen, sobald sie bezahlt sind. Eine Schätzung mit deinem Rücklagensatz, keine Steuerberechnung.",
+      "Was die offenen Rechnungen dem Steuer-Topf hinzufügen, sobald sie bezahlt sind. Eine Schätzung nach deiner Rücklage, keine Steuerberechnung.",
       pendingReserve
         ? [
             {
               kind: "figure",
               id: "pendingReserve",
-              label: `${percent} % Rücklage Einkommensteuer`,
+              label: `Rücklage Einkommensteuer: ${percent} % vom Gewinn`,
               amount: fixed(pendingReserve),
               note: "auf die offenen Rechnungen netto, offene Ausgaben abgezogen",
             },
@@ -1364,6 +1364,20 @@ function financeReport(from: string, to: string): FinanceReport {
       "Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
       "Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
     ],
+    // The demo knows the running year only.
+    taxYears: percent
+      ? [
+          {
+            year: Number(day().slice(0, 4)),
+            running: true,
+            profit: fixed(result),
+            incomeTax: fixed(incomeReserve),
+            incomeTaxPaid: "0.00",
+            incomeTaxReserve: fixed(incomeReserve),
+            incomeTaxSettled: false,
+          },
+        ]
+      : [],
     notes: [],
     issues,
   };
@@ -2285,6 +2299,14 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.SetBookingTreatment": (id: string, kind: string, note: string) => {
     db.treatments = db.treatments.filter((t) => t.bookingId !== id);
     if (kind) db.treatments.push({ bookingId: id, kind, note, at: now() });
+  },
+  "InvoiceService.SetBookingTaxYear": (id: string, year: number) => {
+    const t = db.treatments.find((x) => x.bookingId === id);
+    if (t) t.taxYear = year;
+  },
+  "InvoiceService.SetTaxYearSettled": (_tax: string, year: number, settled: boolean) => {
+    const years = (db.financeSettings.incomeTaxSettled ?? []).filter((y) => y !== year);
+    db.financeSettings.incomeTaxSettled = settled ? [...years, year].sort() : years;
   },
   "InvoiceService.PreviewPaymentCSV": () => {
     throw desktopOnly("der Import von Kontoauszügen als CSV-Datei");

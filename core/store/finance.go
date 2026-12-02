@@ -39,8 +39,11 @@ type FinanceSettings struct {
 	// Activity is what the business is for income tax: "trade" (Gewerbe,
 	// Anlage G, Gewerbesteuer) or "freelance" (freiberuflich, Anlage S, no
 	// Gewerbesteuer). Empty means not chosen yet; the user decides.
-	Activity  string `json:"activity,omitempty"`
-	UpdatedAt string `json:"updatedAt"`
+	Activity string `json:"activity,omitempty"`
+	// IncomeTaxSettled lists the past years whose Einkommensteuer the user
+	// marked as assessed and paid; they leave the reserve.
+	IncomeTaxSettled []int  `json:"incomeTaxSettled,omitempty"`
+	UpdatedAt        string `json:"updatedAt"`
 }
 
 const financeKey = "finance-settings-v1"
@@ -105,6 +108,11 @@ func (s *Store) SaveFinanceSettings(f FinanceSettings) (FinanceSettings, error) 
 	if !f.VATExtension || f.VATPeriod != "monthly" {
 		// The Sondervorauszahlung only applies to monthly filers with extension.
 		f.SpecialPrepayment = ""
+	}
+	for _, year := range f.IncomeTaxSettled {
+		if year < 2000 || year > 2100 {
+			return f, errors.New("Wähle ein gültiges Steuerjahr.")
+		}
 	}
 	seen := map[string]bool{}
 	balances := []AccountBalance{}

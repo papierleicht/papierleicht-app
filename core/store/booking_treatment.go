@@ -10,7 +10,10 @@ type BookingTreatment struct {
 	BookingID string `json:"bookingId"`
 	Kind      string `json:"kind"`
 	Note      string `json:"note"`
-	At        string `json:"at"`
+	// TaxYear is the year a payment of Einkommen- or Gewerbesteuer is for,
+	// when the user said so; 0 leaves it to the purpose and the booking date.
+	TaxYear int    `json:"taxYear,omitempty"`
+	At      string `json:"at"`
 }
 
 // BookingTreatments includes restored entries (empty Kind), so that restoring a
@@ -43,6 +46,9 @@ func (s *Store) SaveBookingTreatment(t BookingTreatment) error {
 	}
 	if len(t.Note) > 2000 || strings.TrimSpace(t.BookingID) == "" {
 		return errors.New("Gib den Umsatz und eine gültige Notiz an.")
+	}
+	if t.Kind != "tax" && t.Kind != "tradetax" {
+		t.TaxYear = 0
 	}
 	tx, err := s.db.Begin()
 	if err != nil {

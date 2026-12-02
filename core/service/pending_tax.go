@@ -8,20 +8,20 @@ import (
 // paid, for "Reicht das Geld?". Under Soll-Versteuerung their Umsatzsteuer is
 // already part of the open VAT, except for Anzahlungsrechnungen, whose tax
 // follows the payment until the supply is made; under Ist-Versteuerung it arises with the payment. The
-// income tax reserve follows the result, which counts payments only, so it
-// grows by the user's rate on the net of what is still to come in, less what
-// is still to pay. Without a reserve rate that part stays out, as above.
+// income tax reserve follows the profit, which counts payments only, so it
+// grows with the net of what is still to come in, less what is still to pay.
+// Without a configured reserve that part stays out, as above.
 //
 // The estimate never lowers the pot: open supplier invoices that exceed the
 // open customer invoices leave it at zero instead of releasing reserve.
-func pendingTax(in financeInput, issued map[string]issuedTax, receivables, payables []FinanceEntry, result, taxPaid decimal.Decimal) FinanceFigure {
+func pendingTax(in financeInput, issued map[string]issuedTax, receivables, payables []FinanceEntry, reserve taxReserves) FinanceFigure {
 	f := FinanceFigure{
 		Label:       "Steuern auf offene Rechnungen",
 		Area:        areaLiquidity,
 		Available:   true,
 		Amount:      "0.00",
 		Entries:     []FinanceEntry{},
-		Explanation: "Was die offenen Rechnungen dem Steuer-Topf hinzufügen, sobald sie bezahlt sind. Eine Schätzung mit deinem Rücklagensatz, keine Steuerberechnung.",
+		Explanation: "Was die offenen Rechnungen dem Steuer-Topf hinzufügen, sobald sie bezahlt sind. Eine Schätzung nach deiner Rücklage, keine Steuerberechnung.",
 	}
 	ist := in.Settings.TaxBasis == "ist"
 	var net, vat decimal.Decimal
@@ -48,24 +48,14 @@ func pendingTax(in financeInput, issued map[string]issuedTax, receivables, payab
 		}
 		f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingVAT", Label: "Umsatzsteuer auf offene Rechnungen", Amount: money(vat), Note: note})
 	}
-	if in.Settings.ReservePercent != "" && net.IsPositive() {
-		pct, _ := decimal.NewFromString(in.Settings.ReservePercent)
-		now := reserveAfter(result, pct, taxPaid)
-		later := reserveAfter(result.Add(net), pct, taxPaid)
-		if grow := later.Sub(now).Round(2); grow.IsPositive() {
+	if reserve.grow != nil && net.IsPositive() {
+		if grow := reserve.grow(net).Round(2); grow.IsPositive() {
 			total = total.Add(grow)
-			f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingReserve", Label: pct.String() + " % Rücklage Einkommensteuer", Amount: money(grow), Note: "auf " + money(net.Round(2)) + " € netto, offene Ausgaben abgezogen"})
+			f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingReserve", Label: "Rücklage Einkommensteuer: " + reserve.growLabel, Amount: money(grow), Note: "auf " + money(net.Round(2)) + " € netto, offene Ausgaben abgezogen"})
 		}
 	}
 	f.Amount = money(total)
 	return f
-}
-
-// reserveAfter is the income tax reserve for a result, as the report computes
-// it: the rate on a positive result, less income tax already paid.
-func reserveAfter(result, pct, paid decimal.Decimal) decimal.Decimal {
-	reserve := decimal.Max(result, decimal.Zero).Mul(pct).Div(decimal.NewFromInt(100)).Round(2)
-	return reserve.Sub(decimal.Min(decimal.Max(paid, decimal.Zero), reserve))
 }
 
 // openShares splits the open amount of one invoice into its net part and the

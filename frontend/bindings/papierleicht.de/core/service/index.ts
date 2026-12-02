@@ -80,6 +80,7 @@ export type {
     TaxRateLine,
     TaxSetup,
     TaxSummary,
+    TaxYearReserve,
     TextSuggestion,
     VATPeriodStatus,
     VATReturnView,

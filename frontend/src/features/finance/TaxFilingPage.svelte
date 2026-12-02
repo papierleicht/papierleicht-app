@@ -111,6 +111,7 @@
         {current}
         {nextVAT}
         onopen={(id) => (selected = id)}
+        onchanged={changed}
       />
       <Slot name="taxes.year.notes" props={{ year }} />
       <section class="tax-card" aria-labelledby="tax-tasks-title">
