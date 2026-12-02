@@ -814,11 +814,17 @@ func buildDatevExport(in datevInput) datevBuild {
 		if a.RevokedAt != "" || a.Date < in.From || a.Date > in.To {
 			continue
 		}
-		e := FinanceEntry{Kind: "payment", ID: a.ID, Date: a.Date, Amount: a.Amount, Label: "Skonto zu " + invoiceLabel(issued[a.InvoiceID].Number, issued[a.InvoiceID].Partner)}
-		if a.Method == "writeoff" {
-			e.Label = "Ausbuchung zu " + invoiceLabel(issued[a.InvoiceID].Number, issued[a.InvoiceID].Partner)
+		doc := issued[a.InvoiceID]
+		for _, r := range in.Received {
+			if a.Direction == "incoming" && r.ID == a.InvoiceID {
+				doc = r
+			}
 		}
-		issue("payment_adjustment", severityReview, "Ein Skonto oder eine Ausbuchung ist nicht gebucht. Die Erlösschmälerung oder der Forderungsverlust und die Korrektur der Umsatzsteuer gehören noch in die Buchführung. Das bucht deine Kanzlei.", e)
+		e := FinanceEntry{Kind: "payment", ID: a.ID, Date: a.Date, Amount: a.Amount, Label: "Skonto zu " + invoiceLabel(doc.Number, doc.Partner)}
+		if a.Method == "writeoff" {
+			e.Label = "Ausbuchung zu " + invoiceLabel(doc.Number, doc.Partner)
+		}
+		issue("payment_adjustment", severityReview, "Ein Skonto oder eine Ausbuchung ist nicht gebucht. Die Erlösschmälerung, der Forderungsverlust oder der Skontoertrag und die Korrektur der Steuer gehören noch in die Buchführung. Das bucht deine Kanzlei.", e)
 	}
 
 	// Received invoices by invoice date.

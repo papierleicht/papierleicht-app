@@ -233,6 +233,7 @@
     const kind = mode;
     await perform(async () => {
       await API.RecordAdjustment(
+        direction,
         kind,
         invoiceID,
         plainDecimal(amount),
@@ -271,9 +272,7 @@
       balance.state !== "ausgebucht",
   );
   // Skonto and write-offs exist for what the customer still owes on an invoice.
-  const adjustable = $derived(
-    direction === "outgoing" && open && !!balance && !balance.credit && collectable(balance) > 0,
-  );
+  const adjustable = $derived(open && !!balance && !balance.credit && collectable(balance) > 0);
   // Recording a payment is the common case; the rest sits in the "Mehr" menu.
   const moreItems = $derived.by((): MoreMenuItem[] => [
     {
@@ -303,17 +302,24 @@
             id: "discount",
             icon: PercentIcon,
             label: "Skonto abziehen",
-            hint: "Der Kunde hat weniger gezahlt, weil er Skonto abgezogen hat. Den Rest schließt die App ohne Zahlung ab.",
+            hint:
+              direction === "incoming"
+                ? "Du hast weniger gezahlt, weil du Skonto abgezogen hast. Den Rest schließt die App ohne Zahlung ab."
+                : "Der Kunde hat weniger gezahlt, weil er Skonto abgezogen hat. Den Rest schließt die App ohne Zahlung ab.",
             onclick: () => start("discount"),
           },
-          {
-            id: "writeoff",
-            icon: BanIcon,
-            danger: true,
-            label: "Als uneinbringlich ausbuchen",
-            hint: "Du rechnest nicht mehr damit, dass der Kunde zahlt. Die App mahnt den Rest nicht mehr an.",
-            onclick: () => start("writeoff"),
-          },
+          ...(direction === "outgoing"
+            ? [
+                {
+                  id: "writeoff",
+                  icon: BanIcon,
+                  danger: true,
+                  label: "Als uneinbringlich ausbuchen",
+                  hint: "Du rechnest nicht mehr damit, dass der Kunde zahlt. Die App mahnt den Rest nicht mehr an.",
+                  onclick: () => start("writeoff"),
+                },
+              ]
+            : []),
         ]
       : []),
     ...(plan?.active
@@ -482,7 +488,11 @@
         }}
       >
         <h4>{mode === "discount" ? "Skonto abziehen" : "Als uneinbringlich ausbuchen"}</h4>
-        {#if mode === "discount"}<p class="hint">
+        {#if mode === "discount" && direction === "incoming"}<p class="hint">
+            Der Betrag ist der Teil der Rechnung, den du abgezogen hast, brutto. Die App schließt
+            ihn ab, ohne eine Zahlung zu erfassen. Deine Vorsteuer kürzt sie im
+            Voranmeldungszeitraum des Datums um den Anteil des Skontos (§ 17 Abs. 1 Satz 2 UStG).
+          </p>{:else if mode === "discount"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den der Kunde abgezogen hat, brutto. Die App
             schließt ihn ab, ohne eine Zahlung zu erfassen. Hast du Soll-Versteuerung, korrigiert
             sie die Umsatzsteuer im Voranmeldungszeitraum des Datums. Bei Ist-Versteuerung und als

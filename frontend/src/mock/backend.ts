@@ -790,8 +790,9 @@ function recordPayment(p: Payment): Payment {
   return clone(stored);
 }
 
-/** Like InvoiceService.RecordAdjustment: a Skonto or a write-off settles the open rest without money. */
+/** Like InvoiceService.RecordAdjustment: a Skonto or a write-off settles the open rest without money; only an issued invoice is written off. */
 function recordAdjustment(
+  direction: string,
   kind: string,
   invoiceID: string,
   amountText: string,
@@ -799,7 +800,13 @@ function recordAdjustment(
   reason: string,
 ): Payment {
   if (kind !== "discount" && kind !== "writeoff") throw new Error("Wähle Skonto oder Ausbuchung.");
-  const balance = balanceOf("outgoing", invoiceID);
+  if (direction !== "outgoing" && direction !== "incoming")
+    throw new Error("Ungültige Rechnungsart.");
+  if (direction === "incoming" && kind === "writeoff")
+    throw new Error(
+      "Eine Verbindlichkeit lässt sich nicht ausbuchen. Erfasse ein Skonto, wenn du weniger gezahlt hast.",
+    );
+  const balance = balanceOf(direction, invoiceID);
   const open = cents(balance.remaining);
   const amount = amountText.trim() ? Math.round(parseAmount(amountText) * 100) : open;
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Gib einen Betrag über null ein.");
@@ -809,7 +816,7 @@ function recordAdjustment(
   const stored: Payment = {
     id: newID("pay"),
     invoiceId: invoiceID,
-    direction: "outgoing",
+    direction,
     amount: fixed(amount),
     currency: balance.currency || "EUR",
     date: date || day(),

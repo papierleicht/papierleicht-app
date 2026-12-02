@@ -667,8 +667,10 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	switch {
 	case p.Method != "" && p.Method != model.PaymentCash && p.Method != model.PaymentNonCash && p.Method != model.PaymentOffset && !IsAdjustment(p):
 		return p, errors.New("Wähle, ob die Zahlung bar, nicht bar oder verrechnet war.")
-	case IsAdjustment(p) && (p.Source != "manual" || p.Direction != "outgoing" || p.BookingID != "" || len(p.Booking) > 0 || p.Reduction):
-		return p, errors.New("Ein Skonto oder eine Ausbuchung gibt es nur für eigene Rechnungen und ohne Bankumsatz.")
+	case IsAdjustment(p) && (p.Source != "manual" || p.BookingID != "" || len(p.Booking) > 0 || p.Reduction):
+		return p, errors.New("Ein Skonto oder eine Ausbuchung gibt es nur ohne Bankumsatz.")
+	case IsAdjustment(p) && p.Direction == "incoming" && p.Method != model.PaymentDiscount:
+		return p, errors.New("Eine Verbindlichkeit lässt sich nicht ausbuchen. Erfasse ein Skonto, wenn du weniger gezahlt hast.")
 	case IsAdjustment(p) && !amount.IsPositive():
 		return p, errors.New("Gib einen Betrag über null ein.")
 	case p.Source != "manual" && p.Method == model.PaymentCash:

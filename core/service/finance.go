@@ -1028,6 +1028,19 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			inputEntries = append(inputEntries, e)
 		}
 	}
+	if !in.SmallBusiness {
+		skonto, skontoReview := receivedAdjustments(in)
+		for _, item := range skonto {
+			tax := decimal.Zero
+			for _, p := range item.Purchases {
+				tax = tax.Add(p.Tax)
+			}
+			inputEntries = append(inputEntries, FinanceEntry{Kind: item.Entry.Kind, ID: item.Entry.ID, Date: item.Entry.Date, Label: item.Entry.Label, Amount: money(tax), Note: item.Entry.Note})
+		}
+		for _, e := range skontoReview {
+			issue("received_skonto_review", areaVAT, receivedSkontoMessage, fromTaxEntry(e))
+		}
+	}
 	// Received invoices without any issue date cannot be placed in a period.
 	for _, v := range in.Received {
 		if !in.SmallBusiness && v.Status != "misimport" && !expenseOfReceived[v.ID] && v.Inspection.IssueDate == "" {
@@ -1178,7 +1191,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "adjustment_zm", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "adjustment_zm", "received_skonto_review", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true

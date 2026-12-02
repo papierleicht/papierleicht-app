@@ -3,6 +3,7 @@ package service
 import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
+	"papierleicht.de/core/taxforms"
 )
 
 // Skonto and write-offs settle the rest of an issued invoice without money
@@ -81,4 +82,76 @@ func adjustmentsWithoutCorrection(in financeInput) []FinanceEntry {
 		}
 	}
 	return out
+}
+
+const receivedSkontoMessage = "Du hast Skonto auf eine Eingangsrechnung abgezogen, deren Vorsteuer die App nicht einfach nach dem Rechnungsdatum einrechnet: eine Anzahlung, ein von dir festgelegter Betrag oder ein Beleg, der die Rechnung ersetzt. Die Vorsteuer ist um den Anteil des Skontos zu kürzen (§ 17 Abs. 1 Satz 2 UStG). Das rechnet die App hier nicht aus."
+
+// receivedSkonto is the correction of the Vorsteuer for a Skonto taken on a
+// received invoice: the tax groups the invoice counted, scaled to the Skonto and
+// reversed, dated like the Skonto (§ 17 Abs. 1 Satz 2 und 8 UStG). It counts
+// under Soll- and Ist-Versteuerung alike, because the Vorsteuer follows the
+// invoice, not the payment.
+type receivedSkonto struct {
+	Entry     taxforms.Entry
+	Purchases []taxforms.Purchase
+}
+
+// receivedAdjustments lists the Skonto entries of received invoices in the
+// period, and those it cannot correct, which are left to the user.
+func receivedAdjustments(in financeInput) ([]receivedSkonto, []taxforms.Entry) {
+	linked := map[string]bool{}
+	for _, x := range in.Expenses {
+		if x.ReceivedID != "" {
+			linked[x.ReceivedID] = true
+		}
+	}
+	received := map[string]model.ReceivedInvoice{}
+	for _, v := range in.Received {
+		received[v.ID] = v
+	}
+	var out []receivedSkonto
+	var review []taxforms.Entry
+	for _, a := range in.Overview.Adjustments {
+		v, ok := received[a.InvoiceID]
+		amount, err := decimal.NewFromString(a.Amount)
+		if a.Direction != "incoming" || a.Method != model.PaymentDiscount || a.RevokedAt != "" || !ok || err != nil || !inPeriod(a.Date, in.From, in.To) ||
+			v.Status == "misimport" || v.Inspection.IssueDate == "" {
+			continue
+		}
+		t, parsed := in.ReceivedTax[v.ID]
+		if t.Credit {
+			continue
+		}
+		e := taxforms.Entry{Kind: "payment", ID: a.ID, Date: a.Date, Amount: a.Amount, Note: "Skonto",
+			Label: "Skonto zu " + invoiceLabel(v.Inspection.InvoiceNumber, v.Inspection.SellerName)}
+		var choice *model.InputTaxChoice
+		if !in.SmallBusiness {
+			choice = choiceOf(in.InputTaxChoices, v.ID)
+		}
+		counted := inputTaxFor(v, choice)
+		if counted.Review != "" || counted.Excluded {
+			continue // nothing of the invoice was counted
+		}
+		if linked[v.ID] || counted.OnPayment || counted.Fixed || (choice != nil && parsed && !taxGroupsMatch(t, counted.Tax)) {
+			review = append(review, e)
+			continue
+		}
+		payable, _ := decimal.NewFromString(v.Inspection.Totals.Gross)
+		if counted.Remainder {
+			payable, _ = decimal.NewFromString(v.Inspection.Totals.Due)
+		}
+		if !payable.IsPositive() {
+			continue
+		}
+		share := decimal.Min(amount.Div(payable), decimal.NewFromInt(1))
+		item := receivedSkonto{Entry: e}
+		for _, p := range countedPurchases(v, t, parsed, counted, choice, in.SmallBusiness, e) {
+			p.Net, p.Tax = p.Net.Mul(share).Round(2).Neg(), p.Tax.Mul(share).Round(2).Neg()
+			item.Purchases = append(item.Purchases, p)
+		}
+		if len(item.Purchases) > 0 {
+			out = append(out, item)
+		}
+	}
+	return out, review
 }
