@@ -33,7 +33,7 @@ export interface SecurityState {
 const levels = [
   "Nur auf diesem Gerät",
   "Abweichung gefunden",
-  "Weniger Handarbeit, extern bestätigt",
+  "Weniger Handarbeit, täglich bestätigt",
   "Komplett: bestätigt und gesichert",
 ];
 
@@ -53,7 +53,11 @@ export function securityState(input: SecurityInput): SecurityState {
     level,
     title: level === 1 && !confirmed ? "Mit Support und Community" : levels[level],
     steps: [
-      { id: "confirmed", label: "Änderungsprotokoll täglich extern bestätigt", done: confirmed },
+      {
+        id: "confirmed",
+        label: "Stand des Änderungsprotokolls täglich bestätigt",
+        done: confirmed,
+      },
       { id: "watched", label: "Nachweise außer Haus, Protokoll täglich geprüft", done: watched },
       {
         id: "secured",
@@ -123,7 +127,7 @@ export function journey(input: SecurityInput & { bankConnected: boolean }): Stag
     {
       id: "plus",
       title: "Plus",
-      summary: "Spart dir Zeit und lässt dein Protokoll extern bestätigen",
+      summary: "Spart dir Zeit und bestätigt täglich den Stand deines Protokolls",
       reached: watched,
       items: [
         {
@@ -133,7 +137,7 @@ export function journey(input: SecurityInput & { bankConnected: boolean }): Stag
         },
         {
           kind: "safe",
-          label: "Änderungsprotokoll täglich extern bestätigt",
+          label: "Stand des Änderungsprotokolls täglich bestätigt",
           done: input.plusActive,
         },
         { kind: "safe", label: "Nachweise aufbewahrt, Protokoll täglich geprüft", done: watched },
@@ -211,7 +215,7 @@ function daysBetween(from: Date, to: Date): number {
   return Math.round((end - start) / DAY);
 }
 
-/** "Seit 412 Tagen extern bestätigt, zuletzt heute, keine Abweichung." */
+/** "Seit 412 Tagen bestätigt, zuletzt heute, keine Abweichung." */
 export function confirmationLine(status: ConfirmationLike, now: Date): string {
   if (!status.lastAnchor) {
     return status.plan ? "Wird bei der nächsten Verbindung erstellt" : "Gehört zu Plus";
@@ -219,8 +223,8 @@ export function confirmationLine(status: ConfirmationLike, now: Date): string {
   const since = daysBetween(new Date(status.firstAnchor), now);
   const start =
     since === 0
-      ? "Seit heute extern bestätigt"
-      : `Seit ${since.toLocaleString("de-DE")} ${since === 1 ? "Tag" : "Tagen"} extern bestätigt`;
+      ? "Seit heute bestätigt"
+      : `Seit ${since.toLocaleString("de-DE")} ${since === 1 ? "Tag" : "Tagen"} bestätigt`;
   const last = new Date(status.lastAnchor);
   const age = daysBetween(last, now);
   const latest =

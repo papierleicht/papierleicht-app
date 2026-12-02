@@ -71,7 +71,7 @@
     <PlusHint
       id="about-plus"
       topic="plus"
-      text="Mit Plus kannst du optional Konten per FinTS abrufen, dein Änderungsprotokoll extern bestätigen lassen und bekommst Software-Support per E-Mail."
+      text="Mit Plus kannst du optional Konten per FinTS abrufen, den Stand deines Änderungsprotokolls täglich bestätigen lassen und bekommst Software-Support per E-Mail."
     />
     <Slot name="about.notice" />
     <div class="about-actions">
