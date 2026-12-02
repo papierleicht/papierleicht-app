@@ -141,3 +141,12 @@ export function taxTasks(
     done: tasks.filter((t) => t.state === "done").sort((a, b) => byDue(b, a)),
   };
 }
+
+/**
+ * The next Voranmeldung still to file among the grouped tasks, for the row of
+ * the Umsatzsteuer. It also holds for a past year: the return for its last
+ * period is due in the year after.
+ */
+export function nextVATReturn(groups: TaxTaskGroups | null): TaxTask | null {
+  return [...(groups?.now ?? []), ...(groups?.soon ?? [])].find((t) => t.kind === "vat") ?? null;
+}

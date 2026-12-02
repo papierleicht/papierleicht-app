@@ -6,7 +6,7 @@
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
   import { dateLabel, localToday } from "../../lib/format";
-  import { stateLabels, taxTasks, type TaxTaskGroups } from "../../lib/taxTasks";
+  import { nextVATReturn, stateLabels, taxTasks, type TaxTaskGroups } from "../../lib/taxTasks";
   import AnnualTask from "./AnnualTask.svelte";
   import SmallBusinessCard from "./SmallBusinessCard.svelte";
   import TaxProfile from "./TaxProfile.svelte";
@@ -59,12 +59,8 @@
     const [kind, periodId] = selected.split(":");
     return { kind, periodId };
   });
-  // The next Voranmeldung to file, for the overview.
-  const nextVAT = $derived(
-    current
-      ? ([...(groups?.now ?? []), ...(groups?.soon ?? [])].find((t) => t.kind === "vat") ?? null)
-      : null,
-  );
+  // The next Voranmeldung to file in the shown year, for the overview.
+  const nextVAT = $derived(nextVATReturn(groups));
   const sections = [
     ["now", "Jetzt erledigen"],
     ["soon", "Demnächst"],
