@@ -331,16 +331,27 @@ func TestBackupStoresEveryDocumentOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	addDocuments(t, inv, "A")
-	if _, err := s.BackupNow(); err != nil {
-		t.Fatal(err)
-	}
-	first := cloud.objectUploads
-	// Nothing changed: a new version needs no document again.
-	if _, err := s.BackupNow(); err != nil {
-		t.Fatal(err)
-	}
-	if cloud.objectUploads != first || cloud.uploads() != 2 {
-		t.Fatalf("%d objects, %d versions", cloud.objectUploads, cloud.uploads())
+	// Nothing changed: a new version needs no document again. Each version
+	// names the second it was made in, so the comparison only counts when
+	// both versions fall into the same second.
+	var first int
+	for attempt := 0; ; attempt++ {
+		started := time.Now().Unix()
+		if _, err := s.BackupNow(); err != nil {
+			t.Fatal(err)
+		}
+		first = cloud.objectUploads
+		versions := cloud.uploads()
+		if _, err := s.BackupNow(); err != nil {
+			t.Fatal(err)
+		}
+		if time.Now().Unix() != started && attempt < 5 {
+			continue
+		}
+		if cloud.objectUploads != first || cloud.uploads() != versions+1 {
+			t.Fatalf("%d objects, %d versions", cloud.objectUploads, cloud.uploads())
+		}
+		break
 	}
 	// One new photo adds that photo and the small changed data, not everything.
 	addDocuments(t, inv, "B")
