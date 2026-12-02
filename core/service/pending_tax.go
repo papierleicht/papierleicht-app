@@ -49,9 +49,15 @@ func pendingTax(in financeInput, issued map[string]issuedTax, receivables, payab
 		f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingVAT", Label: "Umsatzsteuer auf offene Rechnungen", Amount: money(vat), Note: note})
 	}
 	if reserve.grow != nil && net.IsPositive() {
-		if grow := reserve.grow(net).Round(2); grow.IsPositive() {
+		incomeTax, tradeTax := reserve.grow(net)
+		note := "auf " + money(net.Round(2)) + " € netto, offene Ausgaben abgezogen"
+		if grow := incomeTax.Round(2); grow.IsPositive() {
 			total = total.Add(grow)
-			f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingReserve", Label: "Rücklage Einkommensteuer: " + reserve.growLabel, Amount: money(grow), Note: "auf " + money(net.Round(2)) + " € netto, offene Ausgaben abgezogen"})
+			f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingReserve", Label: "Rücklage Einkommensteuer: " + reserve.growLabel, Amount: money(grow), Note: note})
+		}
+		if grow := tradeTax.Round(2); grow.IsPositive() {
+			total = total.Add(grow)
+			f.Entries = append(f.Entries, FinanceEntry{Kind: "figure", ID: "pendingTradeTax", Label: "Rücklage Gewerbesteuer", Amount: money(grow), Note: note})
 		}
 	}
 	f.Amount = money(total)

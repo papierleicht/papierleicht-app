@@ -13,6 +13,7 @@ test("payments to the tax office are recognised by their purpose", () => {
   assert.equal(suggestTreatment("FINANZAMT LEIPZIG II", "Erstattung USt 2025"), "vat");
   assert.equal(suggestTreatment("Finanzkasse", "Einkommensteuer-Vorauszahlung"), "tax");
   assert.equal(suggestTreatment("Stadt Musterstadt", "Gewerbesteuer Q4"), "tradetax");
+  assert.equal(suggestTreatment("Stadtkasse", "GewSt 2025 Bescheid vom 03.11.2026"), "tradetax");
   assert.equal(suggestTreatment("Finanzamt Musterstadt", "Verspätungszuschlag"), "");
   assert.equal(suggestTreatment("Kunde", "Rechnung inkl. Umsatzsteuer"), "");
 });

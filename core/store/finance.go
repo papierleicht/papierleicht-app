@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -74,8 +75,13 @@ type FinanceSettings struct {
 	Activity string `json:"activity,omitempty"`
 	// IncomeTaxSettled lists the past years whose Einkommensteuer the user
 	// marked as assessed and paid; they leave the reserve.
-	IncomeTaxSettled []int  `json:"incomeTaxSettled,omitempty"`
-	UpdatedAt        string `json:"updatedAt"`
+	IncomeTaxSettled []int `json:"incomeTaxSettled,omitempty"`
+	// TradeTaxRate is the Hebesatz of the municipality in percent, for the
+	// Gewerbesteuer reserve of a trade; TradeTaxSettled lists the past years
+	// whose Gewerbesteuer is marked as paid.
+	TradeTaxRate    string `json:"tradeTaxRate,omitempty"`
+	TradeTaxSettled []int  `json:"tradeTaxSettled,omitempty"`
+	UpdatedAt       string `json:"updatedAt"`
 }
 
 const financeKey = "finance-settings-v1"
@@ -169,10 +175,19 @@ func (s *Store) SaveFinanceSettings(f FinanceSettings) (FinanceSettings, error) 
 		// The Sondervorauszahlung only applies to monthly filers with extension.
 		f.SpecialPrepayment = ""
 	}
-	for _, year := range f.IncomeTaxSettled {
+	for _, year := range slices.Concat(f.IncomeTaxSettled, f.TradeTaxSettled) {
 		if year < 2000 || year > 2100 {
 			return f, errors.New("Wähle ein gültiges Steuerjahr.")
 		}
+	}
+	f.TradeTaxRate = strings.TrimSpace(strings.ReplaceAll(strings.TrimSuffix(strings.TrimSpace(f.TradeTaxRate), "%"), ",", "."))
+	if f.TradeTaxRate != "" {
+		// Municipalities set at least 200 %, the highest are around 900 %.
+		p, err := decimal.NewFromString(f.TradeTaxRate)
+		if err != nil || p.LessThan(decimal.NewFromInt(200)) || p.GreaterThan(decimal.NewFromInt(1000)) || !p.Equal(p.Round(2)) {
+			return f, errors.New("Gib den Hebesatz deiner Gemeinde in Prozent an, zum Beispiel 400.")
+		}
+		f.TradeTaxRate = p.String()
 	}
 	seen := map[string]bool{}
 	balances := []AccountBalance{}

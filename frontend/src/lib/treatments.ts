@@ -48,7 +48,7 @@ export function suggestTaxYear(text: string, bookingDate: string): number {
 /** What a booking with a tax office looks like, or "". The user decides. */
 export function suggestTreatment(partner: string, text: string): "vat" | "tax" | "tradetax" | "" {
   const purpose = text.toLocaleLowerCase("de-DE");
-  if (/gewerbesteuer/.test(purpose)) return "tradetax";
+  if (/gewerbesteuer|\bgewst\b/.test(purpose)) return "tradetax";
   if (!/finanzamt|finanzkasse|bundeskasse|steuerkasse/i.test(partner)) return "";
   if (/einkommensteuer|\best\b|solidarit|kirchensteuer/.test(purpose)) return "tax";
   if (/umsatzsteuer|\bust\b|ust-?va|voranmeldung/.test(purpose)) return "vat";

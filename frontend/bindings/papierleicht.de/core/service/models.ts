@@ -614,6 +614,11 @@ export interface FinanceReport {
     "bankBalance": FinanceFigure;
     "vatReserve": FinanceFigure;
     "incomeTaxReserve": FinanceFigure;
+
+    /**
+     * TradeTaxReserve is available for a trade whose Hebesatz is known.
+     */
+    "tradeTaxReserve": FinanceFigure;
     "available": FinanceFigure;
 
     /**
@@ -1167,7 +1172,7 @@ export interface TaxSetup {
  * TaxSummary is the tax page's view of one year by kind of tax: what went to
  * the tax office or the municipality, what is still open or set aside, and
  * the next prepayment dates. All of it comes from the user's own records and
- * settings; the app does not compute Einkommen- or Gewerbesteuer.
+ * settings; what is set aside for Einkommen- and Gewerbesteuer is an estimate.
  */
 export interface TaxSummary {
     /**
@@ -1184,6 +1189,12 @@ export interface TaxSummary {
      */
     "vatOpen": FinanceFigure;
     "incomeTaxReserve": FinanceFigure;
+
+    /**
+     * TradeTaxReserve is what is set aside for the Gewerbesteuer of the
+     * year; not available without a trade or its Hebesatz.
+     */
+    "tradeTaxReserve": FinanceFigure;
 
     /**
      * Reserve is the year in the reserve; nil for a year so far back that it
@@ -1240,6 +1251,16 @@ export interface TaxYearReserve {
      * IncomeTaxSettled: the user marked the tax of the year as paid.
      */
     "incomeTaxSettled": boolean;
+
+    /**
+     * The same for the Gewerbesteuer of a trade whose Hebesatz is known;
+     * otherwise TradeTax is false and the amounts are zero.
+     */
+    "tradeTax": boolean;
+    "tradeTaxAmount": string;
+    "tradeTaxPaid": string;
+    "tradeTaxReserve": string;
+    "tradeTaxSettled": boolean;
 }
 
 /**

@@ -33,6 +33,8 @@
         return onsettings ? { label: "Kontostand eintragen", run: onsettings } : null;
       case "reserve_unconfirmed":
         return onsettings ? { label: "Angaben prüfen", run: onsettings } : null;
+      case "trade_tax_rate_missing":
+        return onsettings ? { label: "Hebesatz eintragen", run: onsettings } : null;
       default:
         return null;
     }

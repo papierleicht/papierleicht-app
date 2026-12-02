@@ -85,7 +85,9 @@ type FinanceReport struct {
 	BankBalance      FinanceFigure `json:"bankBalance"`
 	VATReserve       FinanceFigure `json:"vatReserve"`
 	IncomeTaxReserve FinanceFigure `json:"incomeTaxReserve"`
-	Available        FinanceFigure `json:"available"`
+	// TradeTaxReserve is available for a trade whose Hebesatz is known.
+	TradeTaxReserve FinanceFigure `json:"tradeTaxReserve"`
+	Available       FinanceFigure `json:"available"`
 	// PendingTax is what the open invoices add to the tax pot once paid.
 	PendingTax FinanceFigure `json:"pendingTax"`
 	// TaxYears is the reserve year by year, as of today and independent of
@@ -1130,17 +1132,23 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	r.VATReserve = figure("Offene Umsatzsteuer", areaLiquidity, "Umsatzsteuer, die noch ans Finanzamt geht: laufende und noch nicht fällige Zeiträume sowie fällige ohne Übermittlungsvermerk. Stand heute, unabhängig vom gewählten Zeitraum.", openVAT(in))
 	vatReserve := amountOf(r.VATReserve)
 	// The reserve is valued today, year by year, whatever period is shown.
-	reserve := taxReserves{IncomeTax: FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}, Years: []TaxYearReserve{}}
+	reserve := taxReserves{Years: []TaxYearReserve{},
+		IncomeTax: FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"},
+		TradeTax:  FinanceFigure{Label: "Rücklage Gewerbesteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}}
 	if !in.PeriodOnly {
-		if reserve = taxReserve(in); reserve.Assumed {
+		reserve = taxReserve(in)
+		if reserve.Assumed {
 			issue("reserve_unconfirmed", areaLiquidity, "Die Rücklage für die Einkommensteuer ist ohne deine Angaben geschätzt: einzeln veranlagt, ohne weitere Einkünfte, Abzüge und Kirchensteuer. Prüfe, ob das für dich passt.", FinanceEntry{})
 		}
+		if reserve.TradeRateMissing {
+			issue("trade_tax_rate_missing", areaLiquidity, "Dein Gewinn liegt über dem Freibetrag von 24.500 €, ab dem Gewerbesteuer anfällt. Trage den Hebesatz deiner Gemeinde ein, damit die Übersicht dafür zurücklegt.", FinanceEntry{})
+		}
 	}
-	r.IncomeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.Years
+	r.IncomeTaxReserve, r.TradeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.TradeTax, reserve.Years
 	r.PendingTax = pendingTax(in, issued, receivables, payables, reserve)
-	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich anstehender Zahlungen, offener Umsatzsteuer und Rücklage. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
+	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich anstehender Zahlungen, offener Umsatzsteuer und Steuer-Rücklagen. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
 	if r.BankBalance.Available {
-		available := amountOf(r.BankBalance).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve))
+		available := amountOf(r.BankBalance).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve)).Sub(amountOf(r.TradeTaxReserve))
 		r.Available.Available = true
 		r.Available.Amount = money(available)
 		r.Available.Entries = []FinanceEntry{
@@ -1149,15 +1157,19 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			{Kind: "figure", ID: "vatReserve", Label: "Offene Umsatzsteuer", Amount: money(vatReserve.Neg())},
 			{Kind: "figure", ID: "incomeTaxReserve", Label: "Rücklage Einkommensteuer", Amount: money(amountOf(r.IncomeTaxReserve).Neg())},
 		}
+		if r.TradeTaxReserve.Available {
+			r.Available.Entries = append(r.Available.Entries, FinanceEntry{Kind: "figure", ID: "tradeTaxReserve", Label: "Rücklage Gewerbesteuer", Amount: money(amountOf(r.TradeTaxReserve).Neg())})
+		}
 	}
 
 	r.NotCovered = []string{
 		"Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
 		"Die Rücklage für die Einkommensteuer ist eine Schätzung: Kinderfreibeträge, außergewöhnliche Belastungen, Lohnersatzleistungen und andere Besonderheiten kennt sie nicht",
+		"Die Rücklage für die Gewerbesteuer rechnet ohne Hinzurechnungen, Kürzungen und Verlustvorträge",
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true
@@ -1180,7 +1192,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	if incomplete[areaEUR] || incomplete[areaVAT] {
 		incomplete[areaLiquidity] = true
 	}
-	for _, f := range []*FinanceFigure{&r.Inflows, &r.Outflows, &r.Other, &r.Receivables, &r.Payables, &r.Income, &r.Expenses, &r.Result, &r.OutputTax, &r.InputTax, &r.VATPayable, &r.BankBalance, &r.VATReserve, &r.IncomeTaxReserve, &r.Available} {
+	for _, f := range []*FinanceFigure{&r.Inflows, &r.Outflows, &r.Other, &r.Receivables, &r.Payables, &r.Income, &r.Expenses, &r.Result, &r.OutputTax, &r.InputTax, &r.VATPayable, &r.BankBalance, &r.VATReserve, &r.IncomeTaxReserve, &r.TradeTaxReserve, &r.Available} {
 		f.Incomplete = incomplete[f.Area]
 	}
 	r.Complete = len(r.Issues) == 0
