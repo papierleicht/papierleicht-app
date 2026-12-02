@@ -739,7 +739,7 @@
       {:else if step === "plus"}
         <p class="wizard-lead">
           papierleicht ist kostenlos und bleibt es. Mit Plus nimmt dir die App zusätzlich Arbeit ab
-          und schützt dein Änderungsprotokoll von außen.
+          und bestätigt täglich den Stand deines Änderungsprotokolls.
         </p>
         <SetupPlusOffer bind:booked={plusBooked} />
       {:else if step === "news"}

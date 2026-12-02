@@ -100,7 +100,7 @@ export function designExample(company: Company, own: boolean, template: InvoiceD
       : [
           line(
             "papierleicht Plus",
-            "Jahresabo\nMehr Automatik und ein Änderungsprotokoll, das von außen geschützt ist",
+            "Jahresabo\nMehr Automatik und ein Änderungsprotokoll, dessen Stand täglich bestätigt wird",
             "1",
             "LS",
             "94.00",
