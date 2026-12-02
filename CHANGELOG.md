@@ -1,5 +1,51 @@
 # Changelog
 
+## [1.5.0](https://github.com/papierleicht/papierleicht-app/compare/v1.4.1...v1.5.0) (2026-12-02)
+
+
+### Features
+
+* **finance:** estimate the income tax reserve by the tariff ([#70](https://github.com/papierleicht/papierleicht-app/issues/70)) ([8614ca3](https://github.com/papierleicht/papierleicht-app/commit/8614ca372692670d771b5b53b7d1413cb8a48f4d))
+* **finance:** set aside for the trade tax of a trade ([#71](https://github.com/papierleicht/papierleicht-app/issues/71)) ([91502b2](https://github.com/papierleicht/papierleicht-app/commit/91502b27d045423db350677a0a6f0741c7c4abef))
+* **invoices:** bill recurring invoices weekly, every 2 or 4 weeks, every 2 months ([#61](https://github.com/papierleicht/papierleicht-app/issues/61)) ([4c5a279](https://github.com/papierleicht/papierleicht-app/commit/4c5a279467c1f119545c7a04edc7fb0dde5f17d1))
+* **invoices:** check the USt-IdNr. of a customer by country ([#60](https://github.com/papierleicht/papierleicht-app/issues/60)) ([ec26ec0](https://github.com/papierleicht/papierleicht-app/commit/ec26ec016e383fb2c9cd6ce48062b16367fb8a56))
+* **mail:** connect the mailbox step by step ([#63](https://github.com/papierleicht/papierleicht-app/issues/63)) ([b6da0c5](https://github.com/papierleicht/papierleicht-app/commit/b6da0c5ba1ab90865ae317b5f59a16c06d0ce557))
+* **payments:** settle the rest of an invoice with a Skonto or a write-off ([#77](https://github.com/papierleicht/papierleicht-app/issues/77)) ([804d81d](https://github.com/papierleicht/papierleicht-app/commit/804d81d742f5727deace7cd4542bee7ef2e657ea))
+* **payments:** take a Skonto on a received invoice ([#78](https://github.com/papierleicht/papierleicht-app/issues/78)) ([f01f955](https://github.com/papierleicht/papierleicht-app/commit/f01f955f9fe4c8f964e3e6732c3766ab2da9afe0))
+* **pdf:** offer three designs for invoices with a live preview ([#62](https://github.com/papierleicht/papierleicht-app/issues/62)) ([86893cb](https://github.com/papierleicht/papierleicht-app/commit/86893cbfa7c8eb1503eb26e2fa412782a65aa491))
+* **setup:** ask one question per page in everyday words ([#64](https://github.com/papierleicht/papierleicht-app/issues/64)) ([bae604c](https://github.com/papierleicht/papierleicht-app/commit/bae604c985db8e5f223c69625cd1853183094f8a))
+* **setup:** start the setup from an e-invoice written before ([#75](https://github.com/papierleicht/papierleicht-app/issues/75)) ([b0fb8d8](https://github.com/papierleicht/papierleicht-app/commit/b0fb8d87cf20cd12f95833585090b2604fc27fba))
+* **shops:** show whether an own shop sent the invoice to the customer ([#49](https://github.com/papierleicht/papierleicht-app/issues/49)) ([0fb7c07](https://github.com/papierleicht/papierleicht-app/commit/0fb7c070017e14df96433fc6c1721d6dc8dcb7b4))
+* **taxes:** count the daily flat rate for working at home ([#76](https://github.com/papierleicht/papierleicht-app/issues/76)) ([f333b6f](https://github.com/papierleicht/papierleicht-app/commit/f333b6f3daf1196b673d21bff6d3d862b869e4c2))
+
+
+### Bug Fixes
+
+* **community:** switch listing filters without flicker ([#72](https://github.com/papierleicht/papierleicht-app/issues/72)) ([1842c3e](https://github.com/papierleicht/papierleicht-app/commit/1842c3ea406c87597048f702216049e6c495e4ec))
+* **datev:** book small-business revenue on the account of the current chart ([#59](https://github.com/papierleicht/papierleicht-app/issues/59)) ([fb0f44e](https://github.com/papierleicht/papierleicht-app/commit/fb0f44e4efe29265f6eec7a18d2f25518763d9ac))
+* **finance:** count the depreciation of purchases in the result of the overview ([#57](https://github.com/papierleicht/papierleicht-app/issues/57)) ([3008f2b](https://github.com/papierleicht/papierleicht-app/commit/3008f2b038515f1383c493da634954c7cc54b6b5))
+* **finance:** keep the income tax reserve of earlier years until their tax is paid ([#69](https://github.com/papierleicht/papierleicht-app/issues/69)) ([89dfc64](https://github.com/papierleicht/papierleicht-app/commit/89dfc646eb2a28470606b12993d64e7fcdb856cc))
+* **invoices:** keep an invoice whose shop holds it ([#65](https://github.com/papierleicht/papierleicht-app/issues/65)) ([2d275ad](https://github.com/papierleicht/papierleicht-app/commit/2d275adbf52e144e9f253c0a2201b8adc304d9da))
+* **invoices:** name a written-off or offset invoice in its badge ([#79](https://github.com/papierleicht/papierleicht-app/issues/79)) ([9a6f114](https://github.com/papierleicht/papierleicht-app/commit/9a6f114a115e9765f37ddc9ea35d55061c986456))
+* **invoices:** stop asking small businesses for the date of supply ([#68](https://github.com/papierleicht/papierleicht-app/issues/68)) ([c66ac12](https://github.com/papierleicht/papierleicht-app/commit/c66ac1205480d363d76e3fb2f165e4b62bece7c6))
+* **pdf:** set invoices in one typeface with two weights ([#52](https://github.com/papierleicht/papierleicht-app/issues/52)) ([39bd52f](https://github.com/papierleicht/papierleicht-app/commit/39bd52fec596c72a79dde9ec257e0fef934aa3e8))
+* **settings:** lay the settings out like the other pages ([#74](https://github.com/papierleicht/papierleicht-app/issues/74)) ([5561f6f](https://github.com/papierleicht/papierleicht-app/commit/5561f6f8aa3aa0764b7b304aec33227253ead2d3))
+* **taxes:** name the open Voranmeldung of a past year ([#58](https://github.com/papierleicht/papierleicht-app/issues/58)) ([7d6b981](https://github.com/papierleicht/papierleicht-app/commit/7d6b981bec1626fc5a64779e35ef752f5d9135df))
+* **ui:** draw radio buttons round and in the accent colour ([#73](https://github.com/papierleicht/papierleicht-app/issues/73)) ([43bec3d](https://github.com/papierleicht/papierleicht-app/commit/43bec3d8757c1eda608a9cb26761696da796714b))
+* **ui:** explain what Plus confirms and what reaches the server ([#50](https://github.com/papierleicht/papierleicht-app/issues/50)) ([c71b477](https://github.com/papierleicht/papierleicht-app/commit/c71b47708ee95d58baf748f5047cee66250c5424))
+* **ui:** keep the window from scrolling next to its content ([#54](https://github.com/papierleicht/papierleicht-app/issues/54)) ([ad14b8a](https://github.com/papierleicht/papierleicht-app/commit/ad14b8ac0bb0b980c0216addd21c68dffc603466))
+* **ui:** lead from the settings back to the open invoice or quote ([#51](https://github.com/papierleicht/papierleicht-app/issues/51)) ([080be29](https://github.com/papierleicht/papierleicht-app/commit/080be29a7c55ecca7b36c7fa5598fb453da36a5c))
+* **ui:** open an invoice at its top ([#56](https://github.com/papierleicht/papierleicht-app/issues/56)) ([59cbff3](https://github.com/papierleicht/papierleicht-app/commit/59cbff36a3cbf936f6939ab78a0e006b7326819f))
+* **ui:** say in everyday words what SEPA and a tax number are ([#55](https://github.com/papierleicht/papierleicht-app/issues/55)) ([3768df1](https://github.com/papierleicht/papierleicht-app/commit/3768df1fb7282edff978a68d076e2121bc1a7e10))
+* **ui:** say the same about Plus in the setup and the example invoice ([#67](https://github.com/papierleicht/papierleicht-app/issues/67)) ([08c0abc](https://github.com/papierleicht/papierleicht-app/commit/08c0abcfad4d39540c1b67f03cc5cb53b00e4b3b))
+* **ui:** show issued invoices as the PDF they were issued as ([#53](https://github.com/papierleicht/papierleicht-app/issues/53)) ([392bc87](https://github.com/papierleicht/papierleicht-app/commit/392bc8760ee8fe9634bbba6eb8ddd209919963f5))
+
+
+### Dependencies
+
+* **go:** update the PDF libraries, SQLite and golang.org/x ([#47](https://github.com/papierleicht/papierleicht-app/issues/47)) ([9b31b39](https://github.com/papierleicht/papierleicht-app/commit/9b31b39a998a5b1579bff5182995e7129bebc9ab))
+* **ui:** update Svelte, Lucide and Prettier ([#48](https://github.com/papierleicht/papierleicht-app/issues/48)) ([e2b677f](https://github.com/papierleicht/papierleicht-app/commit/e2b677fdd62436a251b0618eff89ca074a8535fe))
+
 ## [1.4.1](https://github.com/papierleicht/papierleicht-app/compare/v1.4.0...v1.4.1) (2026-11-30)
 
 
