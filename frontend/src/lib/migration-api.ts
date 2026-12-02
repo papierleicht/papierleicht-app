@@ -6,6 +6,8 @@ import type {
   FilePreviewItem,
   ListImportResult as NativeListImportResult,
   ListPreview as NativeListPreview,
+  SetupInvoice,
+  SetupInvoiceChoice,
 } from "../../bindings/papierleicht.de/core/service/models";
 import type {
   LegacyDocument as NativeLegacyDocument,
@@ -29,7 +31,7 @@ export type FilePreview = Omit<NativeFilePreview, "items" | "skipped" | "tables"
   skipped: Skipped[];
   tables: ExportTable[];
 };
-export type { ExportTable };
+export type { ExportTable, SetupInvoice, SetupInvoiceChoice };
 export type FileImportResult = Omit<NativeFileImportResult, "failed"> & { failed: Skipped[] };
 export type ListPreview = Omit<
   NativeListPreview,
@@ -94,6 +96,9 @@ export const migration = {
     const result = await Native.ImportFiles(source, paths, side);
     return { ...result, failed: result.failed ?? [] };
   },
+  previewSetupInvoice: (path: string): Promise<SetupInvoice> => Native.PreviewSetupInvoice(path),
+  takeSetupInvoice: (path: string, choice: SetupInvoiceChoice): Promise<SetupInvoice> =>
+    Native.TakeSetupInvoice(path, choice),
   archive: async (filter: LegacyFilter): Promise<LegacyDocument[]> =>
     ((await Native.Archive(filter)) ?? []).map((doc) => ({ ...doc, files: doc.files ?? [] })),
   setSide: (ids: string[], side: string) => Native.SetArchiveSide(ids, side),

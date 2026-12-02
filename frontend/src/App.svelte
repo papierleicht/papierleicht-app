@@ -11,6 +11,7 @@
   import { createBackTrail } from "./lib/backTrail";
   import { watchMouseBack } from "./lib/mouseBack";
   import type { SetupTaxProfile } from "./lib/onboarding";
+  import type { TakenInvoice } from "./lib/setupInvoice";
   import PapierleichtLogo from "./components/PapierleichtLogo.svelte";
   import PlanLevel from "./components/PlanLevel.svelte";
   import AuditAlert from "./components/AuditAlert.svelte";
@@ -805,6 +806,7 @@
     migration: string;
     taxProfile: SetupTaxProfile;
     statistics: { improvement: boolean };
+    invoice: TakenInvoice | null;
   }) {
     if (!data) return;
     const saved = await run(() => API.CompleteSetup(clone(data!.company)));
@@ -814,8 +816,15 @@
       await run(async () =>
         API.SaveFinanceSettings({ ...(await API.FinanceSettings()), ...choices.taxProfile }),
       );
+      const invoice = await takeSetupInvoice(choices.invoice);
+      // Later steps clear it, but it has to be read.
+      const invoiceProblem = choices.invoice && !invoice ? error : "";
       // The shop answer of the setup decides whether the shop area shows.
-      const sections = setupSections(data.settings.sections, choices.shop, choices.migration);
+      const sections = setupSections(
+        data.settings.sections,
+        choices.shop,
+        choices.migration || (hasLegacy ? "andere" : ""),
+      );
       const settings = await run(() =>
         API.SaveAppSettings({
           ...clone(data!.settings),
@@ -827,6 +836,7 @@
       if (settings) data.settings = settings;
       rememberSettings();
       needsSetup = false;
+      if (invoiceProblem) error = `Deine Rechnung wurde nicht übernommen. ${invoiceProblem}`;
       if (choices.migration) {
         // Moving comes first: the old data decide what the first invoice looks like.
         migrationSource = choices.migration;
@@ -844,8 +854,20 @@
         return;
       }
       createInvoice(true);
-      message = "Dein Unternehmen ist eingerichtet. Wähle jetzt deinen ersten Kunden.";
+      message = invoice?.next
+        ? `Dein Unternehmen ist eingerichtet. Deine nächste Rechnung bekommt die Nummer ${invoice.next}.`
+        : "Dein Unternehmen ist eingerichtet. Wähle jetzt deinen ersten Kunden.";
     }
+  }
+  /** Archives the invoice the setup started from and continues from it. */
+  async function takeSetupInvoice(taken: TakenInvoice | null) {
+    if (!taken) return undefined;
+    const { path, customer, number } = taken;
+    const invoice = await run(() => migration.takeSetupInvoice(path, { customer, number }));
+    // Even a part of it shows in the lists.
+    await refreshApplicationLists().catch(() => undefined);
+    hasLegacy = (await migration.overview().catch(() => ({ total: 0 }))).total > 0;
+    return invoice;
   }
   function chooseInvoiceCustomer(customer: Customer) {
     if (!draft) return;
