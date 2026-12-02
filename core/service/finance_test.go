@@ -312,8 +312,8 @@ func TestSmallBusinessAndMissingSettings(t *testing.T) {
 	if r.OutputTax.Amount != "0.00" || r.InputTax.Amount != "0.00" || hasIssue(r, "received_needs_review") {
 		t.Fatalf("small business must not show VAT: %+v", r)
 	}
-	if r.BankBalance.Available || r.Available.Available || !hasIssue(r, "missing_balance") || !hasIssue(r, "missing_reserve_rate") {
-		t.Fatal("missing balance and reserve rate must be reported, not assumed")
+	if r.BankBalance.Available || r.Available.Available || !hasIssue(r, "missing_balance") || !hasIssue(r, "reserve_unconfirmed") {
+		t.Fatal("a missing balance and a reserve without the user's details must be reported")
 	}
 }
 

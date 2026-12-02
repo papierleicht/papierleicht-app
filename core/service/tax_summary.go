@@ -100,7 +100,7 @@ func taxSummary(in financeInput, year int, profit string) TaxSummary {
 		if y, ok := reserve.year(year); ok {
 			s.Reserve = &y
 		}
-	} else if reserve.Configured {
+	} else {
 		// Too far back to be in the reserve.
 		s.IncomeTaxReserve = FinanceFigure{Label: fmt.Sprintf("Rücklage Einkommensteuer %d", year), Area: areaLiquidity, Amount: "0.00", Entries: []FinanceEntry{}}
 	}

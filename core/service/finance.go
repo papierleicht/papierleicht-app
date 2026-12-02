@@ -1132,8 +1132,8 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	// The reserve is valued today, year by year, whatever period is shown.
 	reserve := taxReserves{IncomeTax: FinanceFigure{Label: "Rücklage Einkommensteuer", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00"}, Years: []TaxYearReserve{}}
 	if !in.PeriodOnly {
-		if reserve = taxReserve(in); !reserve.Configured {
-			issue("missing_reserve_rate", areaLiquidity, "Für die Einkommensteuer-Rücklage ist noch kein Prozentsatz festgelegt.", FinanceEntry{})
+		if reserve = taxReserve(in); reserve.Assumed {
+			issue("reserve_unconfirmed", areaLiquidity, "Die Rücklage für die Einkommensteuer ist ohne deine Angaben geschätzt: einzeln veranlagt, ohne weitere Einkünfte, Abzüge und Kirchensteuer. Prüfe, ob das für dich passt.", FinanceEntry{})
 		}
 	}
 	r.IncomeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.Years
@@ -1153,11 +1153,11 @@ func buildFinanceReport(in financeInput) FinanceReport {
 
 	r.NotCovered = []string{
 		"Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
-		"Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
+		"Die Rücklage für die Einkommensteuer ist eine Schätzung: Kinderfreibeträge, außergewöhnliche Belastungen, Lohnersatzleistungen und andere Besonderheiten kennt sie nicht",
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "missing_reserve_rate"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"strings"
 	"testing"
 
 	"papierleicht.de/core/store"
@@ -206,5 +207,94 @@ func TestSettleTaxYearAndChooseThePaymentYear(t *testing.T) {
 	}
 	if err = s.SetTaxYearSettled("lohn", 2025, true); err == nil {
 		t.Fatal("accepted an unknown tax")
+	}
+}
+
+// Without a flat share the reserve is an estimate by the tariff, so the tax
+// pot never holds the Umsatzsteuer alone.
+func TestReserveEstimatesByTariff(t *testing.T) {
+	in := yearInput("2026-12-31")
+	in.Settings.ReservePercent = ""
+	in.Incomes = []store.Income{{ID: "i26", Kind: store.IncomeOther, Date: "2026-06-30", Partner: "Kunde", Gross: "48000.00", Net: "48000.00", Tax: "0.00", TaxRate: "none"}}
+	r := buildFinanceReport(in)
+	// 48,000 € taxed alone: (173.10 · 3.0201 + 2397) · 3.0201 + 1034.87 = 9852.90.
+	if !r.IncomeTaxReserve.Available || r.IncomeTaxReserve.Amount != "9852.00" {
+		t.Fatalf("default estimate %+v", r.IncomeTaxReserve)
+	}
+	// The user has not confirmed anything yet, and is told so.
+	if !hasIssue(r, "reserve_unconfirmed") || !r.IncomeTaxReserve.Incomplete {
+		t.Fatalf("issues %+v", r.Issues)
+	}
+
+	// With the user's details: 8,000 € of deductions and 9 % Kirchensteuer.
+	in.Settings.ReserveMode, in.Settings.TaxDeductions, in.Settings.ChurchTax = store.ReserveByTariff, "8000.00", "9"
+	r = buildFinanceReport(in)
+	if r.IncomeTaxReserve.Amount != "7857.81" || hasIssue(r, "reserve_unconfirmed") {
+		t.Fatalf("with details %s %+v", r.IncomeTaxReserve.Amount, r.Issues)
+	}
+	e := r.IncomeTaxReserve.Entries[0]
+	if e.Label != "Einkommensteuer 2026: Schätzung nach Tarif" || !strings.Contains(e.Note, "zu versteuern 40.000,00 €") || !strings.Contains(e.Note, "Kirchensteuer 648,81 €") {
+		t.Fatalf("entry %+v", e)
+	}
+
+	// Beside a job the profit is taxed on top of the wages.
+	in.Settings.OtherIncome = "60000.00"
+	high := buildFinanceReport(in)
+	if d(high.IncomeTaxReserve.Amount).LessThanOrEqual(d(r.IncomeTaxReserve.Amount)) {
+		t.Fatalf("on top of wages %s, alone %s", high.IncomeTaxReserve.Amount, r.IncomeTaxReserve.Amount)
+	}
+	// Splitting lowers it again.
+	in.Settings.JointAssessment = true
+	if joint := buildFinanceReport(in); !d(joint.IncomeTaxReserve.Amount).LessThan(d(high.IncomeTaxReserve.Amount)) {
+		t.Fatalf("joint %s, single %s", joint.IncomeTaxReserve.Amount, high.IncomeTaxReserve.Amount)
+	}
+
+	// A flat share that was stored before the estimate existed keeps applying.
+	in.Settings = store.FinanceSettings{TaxBasis: "soll", ReservePercent: "30"}
+	if r = buildFinanceReport(in); r.IncomeTaxReserve.Amount != "14400.00" || hasIssue(r, "reserve_unconfirmed") {
+		t.Fatalf("flat share %s", r.IncomeTaxReserve.Amount)
+	}
+	// And the user can go back to it by choice.
+	in.Settings.ReserveMode = store.ReserveByTariff
+	if r = buildFinanceReport(in); r.IncomeTaxReserve.Amount != "9852.00" {
+		t.Fatalf("tariff chosen over a stored share %s", r.IncomeTaxReserve.Amount)
+	}
+}
+
+// The tariff is progressive: what open invoices add is taxed at the top.
+func TestPendingTaxByTariffIsMarginal(t *testing.T) {
+	in := yearInput("2026-12-31")
+	in.SmallBusiness = false
+	in.Settings = store.FinanceSettings{TaxBasis: "soll", ReserveMode: store.ReserveByTariff}
+	in.Incomes = []store.Income{{ID: "i26", Kind: store.IncomeOther, Date: "2026-06-30", Partner: "Kunde", Gross: "48000.00", Net: "48000.00", Tax: "0.00", TaxRate: "none"}}
+	in.Issued = []issuedTax{invoice19("a", "RE-1", "2026-12-10")}
+	in.Overview = store.PaymentOverview{Invoices: []store.PaymentBalance{{ID: "a", Direction: "outgoing", Number: "RE-1", Currency: "EUR", Remaining: "1190.00"}}}
+	r := buildFinanceReport(in)
+	// The tax on 49,000 € less the tax on 48,000 €: 10,198 − 9,852, which is
+	// more than the average rate of 20.5 % would give.
+	if r.PendingTax.Amount != "346.00" {
+		t.Fatalf("pending %+v", r.PendingTax)
+	}
+}
+
+func TestReserveSettingsValidation(t *testing.T) {
+	s := selfFilingService(t, "quarterly")
+	for _, bad := range []store.FinanceSettings{
+		{TaxBasis: "soll", ReserveMode: "guess"},
+		{TaxBasis: "soll", ReserveMode: store.ReserveByPercent},
+		{TaxBasis: "soll", OtherIncome: "-5"},
+		{TaxBasis: "soll", TaxDeductions: "viel"},
+		{TaxBasis: "soll", ChurchTax: "10"},
+	} {
+		if _, err := s.SaveFinanceSettings(bad); err == nil {
+			t.Errorf("accepted %+v", bad)
+		}
+	}
+	saved, err := s.SaveFinanceSettings(store.FinanceSettings{TaxBasis: "soll", ReserveMode: store.ReserveByTariff, OtherIncome: "60.000,5", TaxDeductions: "0", ChurchTax: "8", JointAssessment: true})
+	if err != nil || saved.OtherIncome != "60000.50" || saved.TaxDeductions != "" || saved.ReserveBy() != store.ReserveByTariff {
+		t.Fatalf("saved %+v %v", saved, err)
+	}
+	if (store.FinanceSettings{ReservePercent: "30"}).ReserveBy() != store.ReserveByPercent || (store.FinanceSettings{}).ReserveBy() != store.ReserveByTariff {
+		t.Fatal("default mode")
 	}
 }

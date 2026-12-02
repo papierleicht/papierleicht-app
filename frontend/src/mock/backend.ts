@@ -1185,7 +1185,13 @@ function financeReport(from: string, to: string): FinanceReport {
   );
   const vatReserve = Math.max(vatPayable, 0);
   const percent = parseAmount(db.financeSettings.reservePercent) || 0;
-  const incomeReserve = Math.max(0, Math.round((result * percent) / 100));
+  const byPercent =
+    (db.financeSettings.reserveMode || (percent ? "percent" : "tariff")) === "percent";
+  // What a profit in cents adds to the reserve, like the backend's two ways.
+  const reserveFor = (profit: number) =>
+    byPercent ? Math.max(0, Math.round((profit * percent) / 100)) : estimateIncomeTax(profit);
+  const reserveLabel = byPercent ? `${percent} % vom Gewinn` : "Schätzung nach Tarif";
+  const incomeReserve = reserveFor(result);
   const payablesFigure = figure(
     "Anstehende Zahlungen",
     "zahlungen",
@@ -1197,10 +1203,8 @@ function financeReport(from: string, to: string): FinanceReport {
   // open customer invoices less open supplier invoices, taken at 19 %.
   const openNet = (list: { amount: string }[]) =>
     list.reduce((sum, e) => sum + cents(e.amount), 0) / (db.company.smallBusiness ? 1 : 1.19);
-  const pendingReserve = Math.max(
-    0,
-    Math.round(((openNet(receivables) - openNet(payables)) * percent) / 100),
-  );
+  const pendingNet = Math.max(0, openNet(receivables) - openNet(payables));
+  const pendingReserve = Math.max(0, reserveFor(result + pendingNet) - incomeReserve);
   // As in the backend: bank bookings of the period without invoice or treatment.
   const used = new Set(db.payments.filter((p) => !p.revokedAt).map((p) => p.bookingId));
   const treated = new Set(db.treatments.filter((t) => t.kind).map((t) => t.bookingId));
@@ -1266,7 +1270,7 @@ function financeReport(from: string, to: string): FinanceReport {
             {
               kind: "figure",
               id: "pendingReserve",
-              label: `Rücklage Einkommensteuer: ${percent} % vom Gewinn`,
+              label: `Rücklage Einkommensteuer: ${reserveLabel}`,
               amount: fixed(pendingReserve),
               note: "auf die offenen Rechnungen netto, offene Ausgaben abgezogen",
             },
@@ -1320,17 +1324,15 @@ function financeReport(from: string, to: string): FinanceReport {
       "Rücklage Einkommensteuer",
       "liquiditaet",
       "",
-      percent
-        ? [
-            {
-              kind: "figure",
-              id: "result",
-              label: "Ergebnis",
-              amount: fixed(result),
-              note: `${percent} %`,
-            },
-          ]
-        : [],
+      [
+        {
+          kind: "figure",
+          id: "incomeTax",
+          label: `Einkommensteuer ${day().slice(0, 4)}: ${reserveLabel}`,
+          amount: fixed(incomeReserve),
+          note: `Gewinn ${fixed(result).replace(".", ",")} €`,
+        },
+      ],
       incomeReserve,
     ),
     available: figure(
@@ -1362,25 +1364,52 @@ function financeReport(from: string, to: string): FinanceReport {
     ),
     notCovered: [
       "Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
-      "Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
+      "Die Rücklage für die Einkommensteuer ist eine Schätzung: Kinderfreibeträge, außergewöhnliche Belastungen, Lohnersatzleistungen und andere Besonderheiten kennt sie nicht",
     ],
     // The demo knows the running year only.
-    taxYears: percent
-      ? [
-          {
-            year: Number(day().slice(0, 4)),
-            running: true,
-            profit: fixed(result),
-            incomeTax: fixed(incomeReserve),
-            incomeTaxPaid: "0.00",
-            incomeTaxReserve: fixed(incomeReserve),
-            incomeTaxSettled: false,
-          },
-        ]
-      : [],
+    taxYears: [
+      {
+        year: Number(day().slice(0, 4)),
+        running: true,
+        profit: fixed(result),
+        incomeTax: fixed(incomeReserve),
+        incomeTaxPaid: "0.00",
+        incomeTaxReserve: fixed(incomeReserve),
+        incomeTaxSettled: false,
+      },
+    ],
     notes: [],
     issues,
   };
+}
+
+// A stand-in for the backend's estimate with the tariff of 2026 (§ 32a EStG):
+// what a profit in cents adds to Einkommensteuer, Solidaritätszuschlag and
+// Kirchensteuer, with the details from the settings.
+function estimateIncomeTax(profitCents: number): number {
+  const f = db.financeSettings;
+  const joint = !!f.jointAssessment;
+  const tariff = (x: number) => {
+    if (x <= 12348) return 0;
+    if (x <= 17799) return Math.floor((914.51 * ((x - 12348) / 1e4) + 1400) * ((x - 12348) / 1e4));
+    if (x <= 69878)
+      return Math.floor((173.1 * ((x - 17799) / 1e4) + 2397) * ((x - 17799) / 1e4) + 1034.87);
+    return Math.floor(x <= 277825 ? 0.42 * x - 11135.63 : 0.45 * x - 19470.38);
+  };
+  const tax = (income: number) => {
+    const taxable = Math.max(0, Math.floor(income - (parseAmount(f.taxDeductions ?? "") || 0)));
+    return joint ? 2 * tariff(Math.floor(taxable / 2)) : tariff(taxable);
+  };
+  const soli = (t: number) => {
+    const free = joint ? 40700 : 20350;
+    return t <= free ? 0 : Math.min(t * 0.055, (t - free) * 0.119);
+  };
+  const other = parseAmount(f.otherIncome ?? "") || 0;
+  const withProfit = tax(other + profitCents / 100);
+  const without = tax(other);
+  if (withProfit <= without) return 0;
+  const church = ((withProfit - without) * (Number(f.churchTax) || 0)) / 100;
+  return Math.round((withProfit - without + soli(withProfit) - soli(without) + church) * 100);
 }
 
 // Like the backend: each month is the regular report for that month.

@@ -97,8 +97,9 @@
       <strong>{amountLabel(open)}</strong>{/if}
   </p>
   <p class="hint">
-    Nach den Bankumsätzen, die du als Steuer eingeordnet hast, und deinem Rücklagensatz. Die App
-    berechnet keine {trade ? "Einkommen- oder Gewerbesteuer" : "Einkommensteuer"}.
+    Gezahlt nach den Bankumsätzen, die du als Steuer eingeordnet hast. Die Rücklage für die
+    Einkommensteuer ist eine Schätzung, wie du sie unter „Konto & Finanzen“ eingestellt hast, kein
+    Steuerbescheid.{trade ? " Gewerbesteuer berechnet die App nicht." : ""}
   </p>
   {#if error}<p class="hint missing" role="alert">{error}</p>{/if}
 
@@ -151,11 +152,7 @@
         </button><small class="narrow-label">gezahlt</small>
       </span>
       <span class="num" role="cell">
-        {#if !taxes.incomeTaxReserve.available}
-          {#if current}<small class="missing">
-              Rücklagensatz fehlt, unter „Konto & Finanzen“
-            </small>{/if}
-        {:else if reserve?.incomeTaxSettled}
+        {#if reserve?.incomeTaxSettled}
           <small>als bezahlt markiert</small>
           <button type="button" class="mark" disabled={busy} onclick={() => settle(year, false)}>
             Zurücknehmen
