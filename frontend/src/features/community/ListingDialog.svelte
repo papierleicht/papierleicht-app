@@ -74,7 +74,7 @@
       </label>
     </div>
     <label class="full">
-      Branche<select required bind:value={draft.category}>
+      Branche<select required data-first bind:value={draft.category}>
         <option value="" disabled>Bitte wählen</option>
         {#each marketCategories as c}<option value={c.id}>{c.label}</option>{/each}
       </select>
@@ -145,7 +145,7 @@
   .listing-kind label {
     display: grid !important;
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 8px;
+    gap: 2px 10px;
     align-items: center;
     padding: 10px 12px;
     border: 1px solid var(--theme-border);
@@ -155,6 +155,9 @@
   .listing-kind label.chosen {
     border-color: var(--theme-accent);
     background: var(--theme-selected);
+  }
+  .listing-kind strong {
+    color: var(--theme-text);
   }
   .listing-kind input {
     grid-row: span 2;

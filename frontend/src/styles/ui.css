@@ -187,6 +187,23 @@
     accent-color: var(--theme-accent);
     box-shadow: none;
   }
+  /* Drawn here, not by the system: its radio ignores the accent in the desktop
+     window, and without a radius the focus ring around it is a square. */
+  :is(.workspace, .modal, .welcome-page) input[type="radio"] {
+    appearance: none;
+    box-sizing: border-box;
+    border: 1.5px solid var(--theme-muted);
+    border-radius: 50%;
+    background: var(--theme-input);
+    cursor: pointer;
+  }
+  :is(.workspace, .modal, .welcome-page) input[type="radio"]:checked {
+    border: 5px solid var(--theme-accent);
+  }
+  :is(.workspace, .modal, .welcome-page) input[type="radio"]:disabled {
+    border-color: var(--theme-input-border);
+    cursor: not-allowed;
+  }
   :is(.app-dialog, .invoice-settings-dialog, .position-dialog) {
     max-width: calc(100vw - 32px);
     max-height: calc(100dvh - 32px);
@@ -332,7 +349,11 @@
   :is(.workspace, .modal, .welcome-page) .input-suffix input {
     padding-right: 24px;
   }
-  :is(.workspace, .modal, .welcome-page) :is(input, select, textarea):not(.document-input):focus {
+  /* Choices show their ring for the keyboard only (:focus-visible above). */
+  :is(.workspace, .modal, .welcome-page)
+    :is(input, select, textarea):not(.document-input):not(
+      :where([type="checkbox"], [type="radio"])
+    ):focus {
     border-color: var(--theme-focus);
     box-shadow: none;
     outline: 2px solid var(--theme-focus);
