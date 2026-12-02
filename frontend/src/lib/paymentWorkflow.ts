@@ -2,7 +2,7 @@ import type {
   PaymentBalance,
   PaymentMethod,
 } from "../../bindings/papierleicht.de/core/store/models";
-import { dateLabel } from "./format.ts";
+import { dateLabel, statusLabel } from "./format.ts";
 
 export function paymentMoney(amount: string | number, currency = "EUR"): string {
   return new Intl.NumberFormat("de-DE", { style: "currency", currency }).format(Number(amount));
@@ -31,6 +31,15 @@ export function paymentTitle(balance: PaymentBalance): string {
     return balance.installments ? "Rate überfällig" : "Überfällig";
   if (balance.installments) return "Ratenzahlung";
   return balance.state === "teilbezahlt" ? "Teilweise bezahlt" : "Offen";
+}
+/** The badge of an invoice: its status, unless nothing is owed any more although it was not paid. */
+export function invoiceBadge(
+  status: string,
+  balance?: PaymentBalance,
+): { label: string; class: string } {
+  if (status === "issued" && (balance?.state === "ausgebucht" || balance?.state === "verrechnet"))
+    return { label: paymentTitle(balance), class: "settled" };
+  return { label: statusLabel(status), class: status };
 }
 export function paymentDescription(balance: PaymentBalance): string {
   if (balance.planNeedsReview)

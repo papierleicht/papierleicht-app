@@ -4,6 +4,7 @@ import { decimalInput, plainDecimal } from "./format.ts";
 import {
   collectable,
   defaultPaymentWay,
+  invoiceBadge,
   paymentTitle,
   paymentDescription,
   paymentWayLabel,
@@ -99,4 +100,15 @@ test("a written-off invoice says so, and a Skonto shows what was deducted", () =
   const skonto = { ...invoice, state: "bezahlt", remaining: "0.00", adjusted: "20.00" };
   assert.equal(paymentTitle(skonto), "Bezahlt");
   assert.match(paymentDescription(skonto), /20,00.*Skonto/);
+});
+
+test("the badge of an issued invoice names a write-off instead of calling it open", () => {
+  assert.deepEqual(invoiceBadge("issued", { ...invoice, state: "ausgebucht" }), {
+    label: "Ausgebucht",
+    class: "settled",
+  });
+  assert.equal(invoiceBadge("issued", invoice).label, "Offen");
+  assert.equal(invoiceBadge("issued").label, "Offen");
+  assert.equal(invoiceBadge("draft").label, "Entwurf");
+  assert.equal(invoiceBadge("paid", { ...invoice, state: "bezahlt" }).class, "paid");
 });
