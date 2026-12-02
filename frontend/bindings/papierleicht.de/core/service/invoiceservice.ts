@@ -242,6 +242,16 @@ export function DeletedInvoices(): $CancellablePromise<store$0.DeletedInvoice[] 
 }
 
 /**
+ * DesignExample renders an example invoice in the company's design with the
+ * typesetter of the real ones, so the design is chosen by what it yields. It
+ * comes from papierleicht or, with own, from the company itself. Nothing is
+ * saved, and its QR code starts no payment.
+ */
+export function DesignExample(company: model$0.Company, own: boolean): $CancellablePromise<string> {
+    return $Call.ByID(3190814822, company, own);
+}
+
+/**
  * DraftFromDeletedInvoice starts a new draft with the content of a deleted
  * invoice, dated today and with a new number from the same series.
  */

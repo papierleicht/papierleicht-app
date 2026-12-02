@@ -65,6 +65,7 @@ export const company: Company = {
     country: "DE",
   },
   logo: "",
+  design: {},
 };
 
 function customer(

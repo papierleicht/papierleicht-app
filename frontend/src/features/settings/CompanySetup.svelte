@@ -10,6 +10,8 @@
   import { Status as AccountStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import { serviceErrorMessage } from "../../lib/errors";
   import BankAccountsEditor from "../../components/BankAccountsEditor.svelte";
+  import DesignSettings from "./DesignSettings.svelte";
+  import { designSummary } from "../../lib/design";
   import MailSettings from "./MailSettings.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
   import SetupPlusOffer from "./SetupPlusOffer.svelte";
@@ -58,6 +60,7 @@
     "Steuern",
     "Steuerprofil",
     "Zahlung",
+    "Design",
     "E-Mail",
     "Shop",
     "Umzug",
@@ -68,11 +71,12 @@
   const taxStep = 2;
   const profileStep = 3;
   const paymentStep = 4;
-  const mailStep = 5;
-  const shopStep = 6;
-  const migrationStep = 7;
-  const plusStep = 8;
-  const newsStep = 9;
+  const designStep = 5;
+  const mailStep = 6;
+  const shopStep = 7;
+  const migrationStep = 8;
+  const plusStep = 9;
+  const newsStep = 10;
   const last = steps.length - 1;
   let mailSaved = $state(false);
   // "" while unanswered, "none" without a shop, otherwise the provider ID.
@@ -207,7 +211,7 @@
   }
 </script>
 
-<main class="welcome-page setup-wizard">
+<main class="welcome-page setup-wizard" class:wide={step === designStep}>
   <div class="welcome-brand"><PapierleichtLogo /></div>
   <nav aria-label="Einrichtungsschritte">
     <ol class="wizard-progress">
@@ -241,6 +245,7 @@
           "Wie rechnest du normalerweise ab?",
           "Wie meldest du deine Steuern?",
           "Wie sollen deine Kunden bezahlen?",
+          "Wie sollen deine Rechnungen aussehen?",
           "Wie verschickst du Rechnungen per E-Mail?",
           "Verkaufst du über einen Online-Shop?",
           "Ziehst du von einem anderen Programm um?",
@@ -555,6 +560,13 @@
           Das Zahlungsziel legst du beim Kunden oder auf der Rechnung fest. Neue Kunden starten
           derzeit mit 14 Tagen.
         </p>
+      {:else if step === designStep}
+        <p>
+          Wähle ein Design und lege fest, was oben auf der Rechnung steht. Das Beispiel zeigt jede
+          Änderung sofort und genau so, wie sie in der PDF steht. Du kannst alles später unter
+          Einstellungen → Design ändern.
+        </p>
+        <DesignSettings bind:company disabled={locked} />
       {:else if step === mailStep}
         <p>
           Optional: Verbinde dein E-Mail-Konto, um Rechnungen, Angebote und Erinnerungen direkt aus
@@ -778,6 +790,16 @@
           </section>
           <section>
             <h2>
+              Design <button type="button" class="text" onclick={() => go(designStep)}
+                >Ändern</button
+              >
+            </h2>
+            <p>
+              {designSummary(company.design)}<br />{company.logo ? "Mit Logo" : "Ohne Logo"}
+            </p>
+          </section>
+          <section>
+            <h2>
               E-Mail <button type="button" class="text" onclick={() => go(mailStep)}>Ändern</button>
             </h2>
             <p>{mailSaved ? "Konto eingerichtet" : "Noch nicht eingerichtet (optional)"}</p>
@@ -882,6 +904,9 @@
   }
   .setup-wizard {
     max-width: 820px;
+  }
+  .setup-wizard.wide {
+    max-width: 1080px;
   }
   .wizard-help {
     margin: 16px 0;

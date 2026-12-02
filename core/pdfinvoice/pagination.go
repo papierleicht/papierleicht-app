@@ -12,12 +12,19 @@ import (
 type pagePlan struct {
 	Pages   int
 	Anchors map[string]int
+	// Tops is the distance of every paragraph from the top of its page, in
+	// points.
+	Tops map[string]float64
 }
 
 // Every atomic table row and standalone block has a stable PDF destination.
 // Existing paragraph IDs are preserved; bare cells get a margin-free paragraph.
 // Both renderers consume this same instrumented template.
-func flowDocument(source string, plan *pagePlan) (string, error) {
+//
+// With a plan, every paragraph also states where the PDF sets it (data-top), so
+// the preview puts it in the same place. The pass that makes the plan marks
+// them: their ids count the paragraphs in order.
+func flowDocument(source string, plan *pagePlan, marks bool) (string, error) {
 	doc, err := html.Parse(strings.NewReader(source))
 	if err != nil {
 		return "", err
@@ -113,6 +120,39 @@ func flowDocument(source string, plan *pagePlan) (string, error) {
 		}
 	}
 
+	if marks || plan != nil {
+		number := 0
+		var mark func(*html.Node)
+		mark = func(n *html.Node) {
+			if n.Type == html.ElementNode && n.Data == "footer" {
+				return
+			}
+			if n.Type == html.ElementNode && (n.Data == "p" || n.Data == "h2") {
+				id := ""
+				for _, attr := range n.Attr {
+					if attr.Key == "id" {
+						id = attr.Val
+					}
+				}
+				if id == "" {
+					id = fmt.Sprintf("text-%d", number)
+					if marks {
+						n.Attr = append(n.Attr, html.Attribute{Key: "id", Val: id})
+					}
+				}
+				number++
+				if plan != nil {
+					if top, ok := plan.Tops[id]; ok {
+						n.Attr = append(n.Attr, html.Attribute{Key: "data-top", Val: strconv.FormatFloat(top, 'f', 2, 64)})
+					}
+				}
+			}
+			for c := n.FirstChild; c != nil; c = c.NextSibling {
+				mark(c)
+			}
+		}
+		mark(body)
+	}
 	if plan != nil {
 		body.Attr = append(body.Attr, html.Attribute{Key: "data-page-count", Val: strconv.Itoa(plan.Pages)})
 	}

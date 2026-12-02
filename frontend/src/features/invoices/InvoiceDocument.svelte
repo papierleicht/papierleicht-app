@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PaletteIcon from "@lucide/svelte/icons/palette";
   import IssuedInvoicePDF from "./IssuedInvoicePDF.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
   import InvoiceFieldsDialog from "./InvoiceFieldsDialog.svelte";
@@ -22,6 +23,7 @@
     onsettings,
     onedittax,
     oneditcompany,
+    oneditdesign,
     onchangecustomer,
     oneditline,
     oneditorstatechange,
@@ -42,6 +44,8 @@
     onsettings: () => void;
     onedittax: () => void;
     oneditcompany: () => void;
+    /** Opens the settings of the documents' look; without it, nothing offers them. */
+    oneditdesign?: () => void;
     onchangecustomer: () => void;
     oneditline: (index: number) => void;
     oneditorstatechange: (dirty: boolean) => void;
@@ -122,6 +126,10 @@
           <Icon name="edit" size={16} />
           Nr. {draft.number || "—"}
           <span class="number-mode">{draft.automaticNumber ? "automatisch" : "eigene"}</span>
+        </button>{/if}
+      {#if oneditdesign}<button class="text" {disabled} onclick={oneditdesign}>
+          <PaletteIcon size={16} aria-hidden="true" />
+          Design
         </button>{/if}
       <button class="text" {disabled} onclick={onsettings}>
         <Icon name="page-settings" size={16} />

@@ -40,6 +40,7 @@ import type {
 import type { Booking } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/banking/models";
 import * as seed from "./data";
 import { calculate, documentHTML, previewFonts, validate } from "./document";
+import { designExample } from "./designExample";
 import { awaitsInputTaxDecision, countsForInputTax } from "../lib/received";
 import { receivedAttachments } from "./attachments";
 import { desktopOnly } from "./hints";
@@ -1720,12 +1721,18 @@ const handlers: Record<string, Handler> = {
     if (company) db.company = company;
     return { settings: db.settings, company: db.company };
   },
-  "InvoiceService.PrepareCompanyLogo": (encoded: string) => ({
-    logo: encoded,
-    width: 600,
-    height: 240,
-    warning: "",
-  }),
+  "InvoiceService.PrepareCompanyLogo": async (encoded: string) => {
+    const image = new Image();
+    image.src = `data:image/*;base64,${encoded}`;
+    await image.decode();
+    const scale = Math.min(1, 900 / image.naturalWidth, 360 / image.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const logo = canvas.toDataURL("image/png").split(",")[1];
+    return { logo, width: canvas.width, height: canvas.height, warning: "" };
+  },
   "InvoiceService.SaveCustomer": (c: Customer) => {
     if (!c.name.trim()) throw new Error("Der Name des Kunden fehlt. Trag ihn ein.");
     const stored = { ...c, updatedAt: now() };
@@ -1770,6 +1777,8 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.InvoicePreviewFonts": () => previewFonts,
   // The demo typesets no PDF: an issued invoice shows as HTML.
   "InvoiceService.IssuedInvoicePDF": () => "",
+  "InvoiceService.DesignExample": (company: Company, own: boolean) =>
+    designExample(company, own, newDraft()),
   "InvoiceService.SaveInvoice": (d: InvoiceDraft) => invoiceView(storeDraft(withNumber(d))),
   "InvoiceService.IssueInvoice": issue,
   "InvoiceService.OpenInvoice": (id: string) => {

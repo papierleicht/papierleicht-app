@@ -33,7 +33,38 @@ type Company struct {
 	Address             Address       `json:"address"`
 	// Logo is a normalized base64 PNG (see invoicelogo), printed on invoices.
 	Logo string `json:"logo,omitempty"`
+	// Design is the look of the invoices, quotes and reminders.
+	Design DocumentDesign `json:"design"`
 }
+
+// DocumentDesign is how a company's documents look. The zero value is the
+// classic design; issued invoices keep the one of their snapshot.
+type DocumentDesign struct {
+	// Layout is DesignClassic, DesignModern or DesignPlain.
+	Layout string `json:"layout,omitempty"`
+	// Accent is the id of one of the accent colors (pdfinvoice.Accents), ""
+	// for the program's own. The plain design uses none.
+	Accent string `json:"accent,omitempty"`
+	// HideSender leaves the name and address out of the head. They remain in
+	// the return address and in the footer.
+	HideSender bool `json:"hideSender,omitempty"`
+	// LogoPosition is LogoLeft, LogoCenter or, when empty, the right.
+	LogoPosition string `json:"logoPosition,omitempty"`
+	// LogoScale is the size of the logo in percent of the largest one,
+	// MinLogoScale to 100; 0 stands for DefaultLogoScale.
+	LogoScale int `json:"logoScale,omitempty"`
+}
+
+// The values of a DocumentDesign.
+const (
+	DesignClassic    = ""
+	DesignModern     = "modern"
+	DesignPlain      = "plain"
+	LogoLeft         = "left"
+	LogoCenter       = "center"
+	MinLogoScale     = 30
+	DefaultLogoScale = 65
+)
 
 // BankAccount is an additional credit-transfer destination, never a payer account.
 type BankAccount struct {

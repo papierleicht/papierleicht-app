@@ -85,7 +85,7 @@ test("shared and specialized modal dialogs keep actions in a footer", () => {
   }
 });
 
-test("invoice layout is reserved for separate customization", () => {
+test("the look of invoices is the company's, not the single invoice's", () => {
   const dialog = source("features/invoices/InvoiceSettingsDialog.svelte");
   assert.doesNotMatch(dialog, /Seitenlayout|data-field="layout"|bind:value=\{working\.layout\}/);
 
@@ -93,10 +93,11 @@ test("invoice layout is reserved for separate customization", () => {
   assert.doesNotMatch(app, /draft\.layout|defaults\?\.layout/);
 
   const models = source("../bindings/papierleicht.de/core/model/models.ts");
-  assert.doesNotMatch(models, /"layout"/);
+  const draft = /export interface InvoiceDraft \{[\s\S]*?\n\}/.exec(models)[0];
+  assert.doesNotMatch(draft, /"layout"|"design"/);
 
   const preview = source("lib/htmlInvoice.ts");
-  assert.match(preview, /padding:12mm 14mm 32mm/);
+  assert.match(preview, /padding:12mm 20mm 32mm/);
   assert.doesNotMatch(preview, /data-layout/);
 
   const service = source("../bindings/papierleicht.de/core/service/invoiceservice.ts");

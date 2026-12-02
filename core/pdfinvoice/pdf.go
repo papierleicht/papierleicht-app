@@ -48,9 +48,8 @@ var invoiceCSS string
 // their characters as well.
 const pdfCSS = `
 body { -bag-leading-model: trailing; }
-.total-entry.grand { border-top: none; padding: 0; }
 @page { @bottom-center { vertical-align: top; } }
-.identity, .invoice-meta, .recipient, .payment, .payment-qr, .pagefooter, .attributes { hyphenate-character: ""; hyphenate-limit-chars: auto 3 3; }
+.letterhead, .invoice-meta, .recipient, .totals, .notes, .payment-qr, .pagefooter, .attributes { hyphenate-character: ""; hyphenate-limit-chars: auto 3 3; }
 `
 
 // isAdvance reports an Anzahlungsrechnung: type 386 or, in XRechnung, which has
@@ -68,9 +67,7 @@ func isAdvance(inv *einvoice.Invoice) bool {
 }
 
 var invoiceTemplate = template.Must(template.New("pdf-invoice").Funcs(template.FuncMap{
-	"advance":       isAdvance,
-	"sellerHeading": splitSellerName,
-	"iban":          displayIBAN,
+	"iban": displayIBAN,
 	"price": func(v decimal.Decimal) string {
 		return germanNumber(v, max(int32(2), -v.Exponent()))
 	},
@@ -88,7 +85,7 @@ var invoiceTemplate = template.Must(template.New("pdf-invoice").Funcs(template.F
 		}
 		return s
 	},
-}).Parse(invoiceHTML))
+}).Parse(openingSource + invoiceHTML))
 
 func Render(xml []byte) ([]byte, error) {
 	return RenderWithSnapshot(xml, nil, nil)
@@ -108,6 +105,8 @@ func RenderWithSnapshot(xml []byte, issuer *model.Company, buyer *model.Customer
 type PaymentQROptions struct {
 	Enabled     bool
 	HideDetails bool
+	// Example replaces the payment data of the QR code by a note.
+	Example bool
 }
 
 type invoiceTemplateData struct {
@@ -117,8 +116,8 @@ type invoiceTemplateData struct {
 	MarginScheme         bool
 	PaymentQR            template.HTMLAttr
 	HidePaymentQRDetails bool
-	Logo                 template.HTMLAttr
-	Quote                *QuoteDetails
+	Opening              opening
+	FooterCountry        template.HTML
 }
 
 // A plan-only pass uses the same typesetter and shipout as export, but skips
@@ -137,7 +136,7 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 	var html bytes.Buffer
 	var qrPath string
 	if paymentQR.Enabled {
-		qrPath, err = paymentQRImage(inv)
+		qrPath, err = paymentQRImage(inv, paymentQR.Example)
 		if err != nil {
 			return nil, err
 		}
@@ -157,14 +156,15 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 		defer os.Remove(logoPath)
 	}
 	marginScheme := isMarginSchemeInvoice(inv)
+	head := headOf(issuer, localImageSource(logoPath), logo)
 	if err = invoiceTemplate.Execute(&html, invoiceTemplateData{
 		Invoice: inv, Rows: layoutRows(inv.InvoiceLines, marginScheme), BottomGroups: bottomGroups(inv, marginScheme),
 		MarginScheme: marginScheme, PaymentQR: localImageSource(qrPath), HidePaymentQRDetails: paymentQR.HideDetails,
-		Logo: logoAttributes(localImageSource(logoPath), logo), Quote: quote,
+		Opening: openingOf(inv, head, quote), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
 	}); err != nil {
 		return nil, err
 	}
-	source, err := flowDocument(html.String(), nil)
+	source, err := flowDocument(html.String(), nil, plan != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +196,7 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 	if err != nil {
 		return nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS + pdfCSS)); err != nil {
+	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS, issuer)); err != nil {
 		return nil, err
 	}
 	if err = cb.InitPage(); err != nil {
@@ -215,10 +215,12 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 	if plan != nil {
 		plan.Pages = len(fe.Doc.Pages)
 		plan.Anchors = make(map[string]int)
+		plan.Tops = make(map[string]float64)
 		for name, anchor := range fe.Doc.PDFWriter.NameDestinations {
 			for i, page := range fe.Doc.Pages {
 				if page.Objectnumber == anchor.PageObjectnumber {
 					plan.Anchors[string(name)] = i + 1
+					plan.Tops[string(name)] = page.Height.ToPT() - anchor.Y
 					break
 				}
 			}
@@ -443,7 +445,7 @@ func isMarginSchemeInvoice(inv *einvoice.Invoice) bool {
 type pdfBottomRow struct {
 	Caption, Text, Label string
 	Amount               decimal.Decimal
-	HasAmount, Grand     bool
+	Grand                bool
 }
 
 func bottomGroups(inv *einvoice.Invoice, marginInvoice ...bool) [][]pdfBottomRow {
@@ -488,38 +490,30 @@ func bottomGroups(inv *einvoice.Invoice, marginInvoice ...bool) [][]pdfBottomRow
 	}
 	var totals []pdfBottomRow
 	if len(inv.SpecifiedTradeAllowanceCharge) > 0 {
-		totals = append(totals, pdfBottomRow{Label: "Positionssumme", Amount: inv.LineTotal, HasAmount: true})
+		totals = append(totals, pdfBottomRow{Label: "Positionssumme", Amount: inv.LineTotal})
 		if !inv.AllowanceTotal.IsZero() {
-			totals = append(totals, pdfBottomRow{Label: "Nachlässe", Amount: inv.AllowanceTotal.Neg(), HasAmount: true})
+			totals = append(totals, pdfBottomRow{Label: "Nachlässe", Amount: inv.AllowanceTotal.Neg()})
 		}
 		if !inv.ChargeTotal.IsZero() {
-			totals = append(totals, pdfBottomRow{Label: "Zuschläge", Amount: inv.ChargeTotal, HasAmount: true})
+			totals = append(totals, pdfBottomRow{Label: "Zuschläge", Amount: inv.ChargeTotal})
 		}
 	}
 	if !marginScheme {
-		totals = append(totals, pdfBottomRow{Label: "Netto", Amount: inv.TaxBasisTotal, HasAmount: true})
+		totals = append(totals, pdfBottomRow{Label: "Netto", Amount: inv.TaxBasisTotal})
 		for _, tax := range inv.TradeTaxes {
-			totals = append(totals, pdfBottomRow{Label: "Umsatzsteuer " + strings.ReplaceAll(tax.Percent.String(), ".", ",") + " %", Amount: tax.CalculatedAmount, HasAmount: true})
+			totals = append(totals, pdfBottomRow{Label: "Umsatzsteuer " + strings.ReplaceAll(tax.Percent.String(), ".", ",") + " %", Amount: tax.CalculatedAmount})
 		}
 	}
-	totals = append(totals, pdfBottomRow{Label: "Gesamt", Amount: inv.GrandTotal, HasAmount: true, Grand: true})
+	totals = append(totals, pdfBottomRow{Label: "Gesamt", Amount: inv.GrandTotal, Grand: true})
 	if inv.TotalPrepaid.IsPositive() {
-		totals = append(totals, pdfBottomRow{Label: "Bereits bezahlt", Amount: inv.TotalPrepaid.Neg(), HasAmount: true})
+		totals = append(totals, pdfBottomRow{Label: "Bereits bezahlt", Amount: inv.TotalPrepaid.Neg()})
 	}
 	if !inv.DuePayableAmount.Equal(inv.GrandTotal) {
-		totals = append(totals, pdfBottomRow{Label: "Zahlbetrag", Amount: inv.DuePayableAmount, HasAmount: true})
+		totals = append(totals, pdfBottomRow{Label: "Zahlbetrag", Amount: inv.DuePayableAmount})
 	}
-	first := make([]pdfBottomRow, len(totals))
-	for i, total := range totals {
-		first[i] = total
-		if i == 0 && len(notes) > 0 {
-			first[i].Caption = notes[0].Caption
-			first[i].Text = notes[0].Text
-		}
-	}
-	groups := [][]pdfBottomRow{first}
-	if len(notes) > 1 {
-		groups = append(groups, notes[1:])
+	groups := [][]pdfBottomRow{totals}
+	if len(notes) > 0 {
+		groups = append(groups, notes)
 	}
 	return groups
 }

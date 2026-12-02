@@ -48,11 +48,13 @@ type ReminderLetter struct {
 
 type reminderTemplateData struct {
 	*einvoice.Invoice
-	Letter      ReminderLetter
-	PaymentHint string
-	Reference   string
-	PaymentQR   template.HTMLAttr
-	Logo        template.HTMLAttr
+	Letter        ReminderLetter
+	PaymentHint   string
+	Reference     string
+	PaymentQR     template.HTMLAttr
+	Opening       opening
+	FooterCountry template.HTML
+	Totals        []pdfBottomRow
 }
 
 // RenderReminder creates the reminder PDF for an issued invoice. Pass the
@@ -85,7 +87,7 @@ func RenderReminder(xml []byte, issuer *model.Company, buyer *model.Customer, le
 		if letter.Currency != inv.InvoiceCurrencyCode {
 			qrInvoice.InvoiceCurrencyCode = ""
 		}
-		qrPath, err = paymentQRImage(&qrInvoice)
+		qrPath, err = paymentQRImage(&qrInvoice, false)
 		if err != nil {
 			return nil, err
 		}
@@ -104,10 +106,35 @@ func RenderReminder(xml []byte, issuer *model.Company, buyer *model.Customer, le
 	if logoPath != "" {
 		defer os.Remove(logoPath)
 	}
+	head := headOf(issuer, localImageSource(logoPath), logo)
+	start := invoiceOpening(inv, head)
+	start.Title, start.Number = letter.Title, ""
+	start.addDate("Datum", letter.Date)
+	if letter.Installment {
+		start.addDate("Rate fällig seit", letter.DueSince)
+	} else {
+		start.addDate("Fällig seit", letter.DueSince)
+	}
+	start.addDate("Zahlbar bis", letter.PaymentDue)
+	start.References = append(start.References, "Bezug: Rechnung "+inv.InvoiceNumber+" vom "+inv.InvoiceDate.Format("02.01.2006"))
+	if inv.BuyerReference != "" {
+		start.References = append(start.References, "Kundenreferenz: "+inv.BuyerReference)
+	}
+	totals := []pdfBottomRow{{Label: "Offener Betrag", Amount: letter.Amount}}
+	if letter.Installment {
+		totals[0].Label = "Fällige Raten"
+	}
+	if letter.Fee.IsPositive() {
+		totals = append(totals, pdfBottomRow{Label: "Mahngebühr", Amount: letter.Fee})
+	}
+	if letter.Interest.IsPositive() {
+		totals = append(totals, pdfBottomRow{Label: "Verzugszinsen", Amount: letter.Interest})
+	}
+	totals = append(totals, pdfBottomRow{Label: "Zu zahlen", Amount: letter.Total, Grand: true})
 	var html bytes.Buffer
 	if err = reminderTemplate.ExecuteTemplate(&html, "pdf-reminder", reminderTemplateData{
 		Invoice: inv, Letter: letter, PaymentHint: hint, Reference: reference,
-		PaymentQR: localImageSource(qrPath), Logo: logoAttributes(localImageSource(logoPath), logo),
+		PaymentQR: localImageSource(qrPath), Opening: start, FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID), Totals: totals,
 	}); err != nil {
 		return nil, err
 	}
@@ -133,7 +160,7 @@ func RenderReminder(xml []byte, issuer *model.Company, buyer *model.Customer, le
 	if err != nil {
 		return nil, err
 	}
-	if err = cb.AddCSS(invoiceCSS + pdfCSS + reminderCSS); err != nil {
+	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS+reminderCSS, issuer)); err != nil {
 		return nil, err
 	}
 	if err = cb.InitPage(); err != nil {

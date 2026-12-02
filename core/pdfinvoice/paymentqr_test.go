@@ -99,7 +99,7 @@ func TestPaymentQRIneligible(t *testing.T) {
 }
 
 func TestPaymentQRImageQuietZone(t *testing.T) {
-	path, err := paymentQRImage(qrInvoice())
+	path, err := paymentQRImage(qrInvoice(), false)
 	if err != nil {
 		t.Fatal(err)
 	}

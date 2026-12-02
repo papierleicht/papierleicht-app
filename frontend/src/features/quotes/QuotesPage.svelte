@@ -68,6 +68,7 @@
     onshowtab,
     onopeninvoice,
     oneditcompany,
+    oneditdesign,
     oncustomersaved,
     ondirtychange,
     onmailsettings = () => {},
@@ -93,6 +94,7 @@
     onshowtab: (tab: "invoices" | "recurring") => void;
     onopeninvoice: (id: string) => void;
     oneditcompany: () => void;
+    oneditdesign: () => void;
     /** A customer created while choosing the recipient joins the customer list. */
     oncustomersaved: (customer: Customer) => void;
     ondirtychange: (dirty: boolean) => void;
@@ -538,6 +540,7 @@
     onsettings={() => openSettings("")}
     onedittax={() => openSettings("taxTreatment")}
     {oneditcompany}
+    {oneditdesign}
     onchangecustomer={() => {
       step = "customer";
       void scrollTop();

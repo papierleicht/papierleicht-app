@@ -10,7 +10,7 @@
   import ElectronicAddress from "../../components/ElectronicAddress.svelte";
   import Icon from "../../components/Icon.svelte";
   import CompanyTaxSettings from "./CompanyTaxSettings.svelte";
-  import CompanyLogoSettings from "./CompanyLogoSettings.svelte";
+  import DesignSettings from "./DesignSettings.svelte";
   import InvoiceTaxDefaults from "./InvoiceTaxDefaults.svelte";
   import ReminderSettings from "./ReminderSettings.svelte";
   import InvoiceNumberSettings from "./InvoiceNumberSettings.svelte";
@@ -31,6 +31,7 @@
   const tabs = [
     { id: "general", label: "Allgemein" },
     { id: "company", label: "Unternehmen" },
+    { id: "design", label: "Design" },
     { id: "invoice", label: "Rechnung" },
     { id: "mail", label: "E-Mail" },
     { id: "audit", label: "Prüfung" },
@@ -62,7 +63,7 @@
   }: {
     company: Company;
     settings: AppSettings;
-    activeTab: "general" | "company" | "invoice" | "mail" | "audit" | "account";
+    activeTab: "general" | "company" | "design" | "invoice" | "mail" | "audit" | "account";
     /** Where the settings were opened from, e.g. "Zurück zur Rechnung". */
     back?: string;
     onback?: () => void;
@@ -317,9 +318,11 @@
       <h2>Unternehmen</h2>
       <p class="settings-help">
         Diese Angaben erscheinen auf deinen Rechnungen. Ergänze Anschrift, steuerliche Kennungen und
-        Bankverbindung und speichere anschließend deine Änderungen.
+        Bankverbindung und speichere anschließend deine Änderungen. Logo und Aussehen findest du
+        unter <button type="button" class="text" onclick={() => (activeTab = "design")}
+          >Design</button
+        >.
       </p>
-      <CompanyLogoSettings bind:company disabled={busy} />
       <section class="settings-group" aria-labelledby="company-contact-title">
         <h3 id="company-contact-title">Unternehmen und Kontakt</h3>
         <div class="form-grid cols-4">
@@ -428,6 +431,21 @@
           den Rechnungseinstellungen kannst du pro Rechnung eine andere Zahlungsart wählen.
         </p>
       </section>
+    </div>
+    <div
+      id="settings-panel-design"
+      role="tabpanel"
+      aria-labelledby="settings-tab-design"
+      tabindex="0"
+      hidden={activeTab !== "design"}
+    >
+      <h2>Rechnungsdesign</h2>
+      <p class="settings-help">
+        Die Vorschau zeigt jede Änderung sofort und genau so, wie sie in der PDF steht. Das Design
+        gilt für neue Rechnungen, Angebote und Mahnungen, sobald du es speicherst. Ausgestellte
+        Rechnungen ändern sich nicht.
+      </p>
+      {#if activeTab === "design"}<DesignSettings bind:company disabled={busy} />{/if}
     </div>
     <div
       id="settings-panel-invoice"
@@ -620,7 +638,7 @@
   }
   @media (max-width: 1050px) {
     .settings-tabs button {
-      padding-inline: 12px;
+      padding-inline: 10px;
     }
   }
   @media (max-width: 600px) {

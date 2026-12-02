@@ -159,7 +159,7 @@ func TestQuotePDFIsNoEInvoice(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"Angebot AN-2026-0001", "Angebotsdatum", "Gültig bis", "31.12.2099", "Treuerabatt", `class="invoice-logo"`} {
+	for _, want := range []string{"Angebot AN-2026-0001", "Angebotsdatum", "Gültig bis", "31.12.2099", "Treuerabatt", `class="logo"`} {
 		if !strings.Contains(html, want) {
 			t.Fatalf("quote HTML lacks %q", want)
 		}

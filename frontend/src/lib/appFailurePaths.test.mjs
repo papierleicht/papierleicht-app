@@ -448,7 +448,7 @@ test("HTML preview discards late responses after a newer invoice is selected", a
     Promise,
     revision: 1,
     loading: true,
-    fontsPromise: Promise.resolve("fonts"),
+    previewFonts: async () => "fonts",
     load: undefined,
     InvoiceDocumentHTML: () => new Promise((r) => (resolve = r)),
     prepareInvoice() {
@@ -471,7 +471,7 @@ test("HTML preview failure hides stale data and releases the loading state", asy
     loading: true,
     rendered: true,
     error: "",
-    fontsPromise: Promise.resolve("fonts"),
+    previewFonts: async () => "fonts",
     load: undefined,
     InvoiceDocumentHTML: async () => {
       throw Error("HTML unavailable");

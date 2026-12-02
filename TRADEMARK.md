@@ -14,7 +14,8 @@ Inhaber der Kennzeichen ist der Betreiber von papierleicht. Dazu gehören:
 - der frühere Produktname **E-Rechnung-Studio** (auch E-Rechnung Studio und E-Rechnungs-Studio),
 - das Papierfeder-Logo und das App-Symbol, insbesondere die Dateien
   `frontend/src/brand/logo-light.svg`, `logo-dark.svg`, `brand-icon.svg`,
-  `app-icon.svg` sowie `PapierleichtLogo.svelte` und `Icon.svelte`,
+  `app-icon.svg`, `PapierleichtLogo.svelte`, `Icon.svelte` sowie
+  `core/service/example/papierleicht.png`,
 - die Domain papierleicht.de und ihre Subdomains.
 
 Dass diese Dateien im Repository unter MPL-2.0 liegen, erlaubt das Kopieren
@@ -53,7 +54,7 @@ Anfragen an [kontakt@papierleicht.de](mailto:kontakt@papierleicht.de?subject=Mar
 Wer eine geänderte Version verbreitet, gibt ihr einen eigenen Namen und ein
 eigenes Logo. Dazu gehört:
 
-1. Die Dateien in `frontend/src/brand/` durch eigene ersetzen, ebenso die
+1. Die Dateien in `frontend/src/brand/` und `core/service/example/` durch eigene ersetzen, ebenso die
    Symbole und Namen in `build/` (App-Bundle, Installer, Fenstertitel).
 2. Den Namen in der App, in der Dokumentation und in Release-Paketen ersetzen.
    Der Hinweis „basiert auf papierleicht“ bleibt erlaubt und erwünscht.

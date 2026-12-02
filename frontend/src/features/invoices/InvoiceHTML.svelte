@@ -1,16 +1,27 @@
 <script module lang="ts">
+  import { InvoicePreviewFonts } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   let fontsPromise: Promise<string> | undefined;
+  /** The fonts of the PDF, loaded once for all previews. */
+  export function previewFonts(): Promise<string> {
+    fontsPromise ??= Promise.resolve(InvoicePreviewFonts()).catch((e) => {
+      fontsPromise = undefined;
+      throw e;
+    });
+    return fontsPromise;
+  }
 </script>
 
 <script lang="ts">
   import { forwardSideButtons } from "../../lib/mouseBack";
   import { onMount, onDestroy } from "svelte";
-  import {
-    InvoiceDocumentHTML,
-    InvoicePreviewFonts,
-  } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import { InvoiceDocumentHTML } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
-  import { prepareInvoice, paginateInvoice, enableInvoiceEditing } from "../../lib/htmlInvoice";
+  import {
+    prepareInvoice,
+    paginateInvoice,
+    fitInvoice,
+    enableInvoiceEditing,
+  } from "../../lib/htmlInvoice";
   let {
     draft,
     company,
@@ -57,9 +68,7 @@
   function fit() {
     const doc = frame?.contentDocument;
     if (!doc || !rendered) return;
-    const zoom = Math.min(1, frame.clientWidth / ((210 * 96) / 25.4));
-    doc.documentElement.style.zoom = String(zoom);
-    height = Math.ceil(doc.body.getBoundingClientRect().height);
+    height = fitInvoice(doc, frame.clientWidth);
   }
   onMount(() => {
     let width = -1;
@@ -95,17 +104,15 @@
   });
   async function render(snapshot: InvoiceDraft, current: number) {
     try {
-      fontsPromise ??= Promise.resolve(InvoicePreviewFonts()).catch((e) => {
-        fontsPromise = undefined;
-        throw e;
-      });
       const [html, fonts] = await Promise.all([
         (load ?? InvoiceDocumentHTML)(snapshot),
-        fontsPromise,
+        previewFonts(),
       ]);
       if (current !== revision) return;
       const doc = frame.contentDocument!;
       prepareInvoice(doc, html, fonts);
+      // The frame is as high as the document, so nothing scrolls inside it.
+      doc.documentElement.style.overflow = "hidden";
       // Trigger style/layout before waiting for the newly referenced font faces.
       void doc.body.offsetHeight;
       await doc.fonts.ready;

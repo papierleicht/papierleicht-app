@@ -26,6 +26,7 @@ func NormalizeCompany(c Company) Company {
 		c.AdditionalAccounts[i].BIC = strings.ToUpper(CompactIdentifier(c.AdditionalAccounts[i].BIC))
 		c.AdditionalAccounts[i].Name = strings.TrimSpace(c.AdditionalAccounts[i].Name)
 	}
+	c.Design = c.Design.normalized()
 	c.Address.Country = strings.ToUpper(strings.TrimSpace(c.Address.Country))
 	// The electronic sender address (BT-34) defaults to the contact e-mail unless
 	// another address type such as the VAT ID was chosen.
@@ -52,4 +53,17 @@ func DeliveryLocation(d InvoiceDraft) Address {
 		a.City, a.Postcode = d.Customer.Address.City, d.Customer.Address.Postcode
 	}
 	return a
+}
+
+func (d DocumentDesign) normalized() DocumentDesign {
+	if d.Layout != DesignModern && d.Layout != DesignPlain {
+		d.Layout = DesignClassic
+	}
+	if d.LogoPosition != LogoLeft && d.LogoPosition != LogoCenter {
+		d.LogoPosition = ""
+	}
+	if d.LogoScale != 0 {
+		d.LogoScale = min(max(d.LogoScale, MinLogoScale), 100)
+	}
+	return d
 }

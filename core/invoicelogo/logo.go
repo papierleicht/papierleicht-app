@@ -24,8 +24,10 @@ const (
 	// Stored pixels: about 500 dpi at the largest printed size, which keeps
 	// the base64 value small enough for settings, backups and issued snapshots.
 	maxWidth, maxHeight = 900, 360
-	// Printed bounding box in the invoice head (right column, above the number).
-	BoxWidthMM, BoxHeightMM = 45.0, 20.0
+	// The largest logo beside the sender's name and address.
+	BoxWidthMM, BoxHeightMM = 70.0, 24.0
+	// The largest logo in a head that holds nothing else.
+	LetterheadWidthMM, LetterheadHeightMM = 100.0, 30.0
 	// Below this resolution a logo printed at full box size looks blurred.
 	minPrintDPI = 150
 )
@@ -102,22 +104,33 @@ func Decode(encoded string) (*Logo, error) {
 // Encode returns the profile representation of a normalized logo.
 func (l Logo) Encode() string { return base64.StdEncoding.EncodeToString(l.PNG) }
 
-// PrintSize fits the logo into the invoice's logo box, preserving its aspect ratio.
-func (l Logo) PrintSize() (widthMM, heightMM float64) {
-	widthMM = BoxWidthMM
+// PrintSize fits the logo into the head of the documents, at percent of the
+// largest size it may have there. Beside the sender's name it has less room.
+func (l Logo) PrintSize(percent int, besideSender bool) (widthMM, heightMM float64) {
+	scale := float64(min(max(percent, 1), 100)) / 100
+	if besideSender {
+		return l.fit(BoxWidthMM*scale, BoxHeightMM*scale)
+	}
+	return l.fit(LetterheadWidthMM*scale, LetterheadHeightMM*scale)
+}
+
+func (l Logo) fit(boxWidth, boxHeight float64) (widthMM, heightMM float64) {
+	widthMM = boxWidth
 	heightMM = widthMM * float64(l.Height) / float64(l.Width)
-	if heightMM > BoxHeightMM {
-		heightMM = BoxHeightMM
+	if heightMM > boxHeight {
+		heightMM = boxHeight
 		widthMM = heightMM * float64(l.Width) / float64(l.Height)
 	}
 	return widthMM, heightMM
 }
 
-// Warning explains a technically valid logo that will not print sharply.
+// Warning explains a technically valid logo that will not print sharply at
+// its usual size.
 func (l Logo) Warning() string {
-	widthMM, _ := l.PrintSize()
+	const usual = 45.0
+	widthMM, _ := l.fit(usual, 20)
 	if dpi := float64(l.Width) / (widthMM / 25.4); dpi < minPrintDPI {
-		return fmt.Sprintf("Das Logo hat eine geringe Auflösung (%d × %d Pixel) und kann im Druck unscharf wirken. Empfohlen sind mindestens %d Pixel Breite.", l.Width, l.Height, int(math.Ceil(BoxWidthMM/25.4*minPrintDPI/10))*10)
+		return fmt.Sprintf("Das Logo hat eine geringe Auflösung (%d × %d Pixel) und kann im Druck unscharf wirken. Empfohlen sind mindestens %d Pixel Breite.", l.Width, l.Height, int(math.Ceil(usual/25.4*minPrintDPI/10))*10)
 	}
 	return ""
 }

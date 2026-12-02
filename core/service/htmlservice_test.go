@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -177,16 +178,18 @@ func TestLongPartyNamesKeepTheDocumentLayout(t *testing.T) {
 		return html
 	}
 
+	// The preview also states where the PDF sets each paragraph.
+	plain := func(html string) string { return regexp.MustCompile(` data-top="[^"]*"`).ReplaceAllString(html, "") }
 	// Normal names keep the single large heading.
-	html := render("", "")
-	if !strings.Contains(html, "<h1>Muster GmbH</h1><p class=\"sender\">") || strings.Contains(html, `class="seller-`) {
+	html := plain(render("", ""))
+	if !strings.Contains(html, `<p class="sender-name" id="edit-company">Muster GmbH</p><p class="sender">`) {
 		t.Fatal("short seller name no longer set as before")
 	}
 
 	branch := "Zweigniederlassung Nordrhein-Westfalen und Rheinland-Pfalz Donaudampfschifffahrtsgesellschaftskapitänsmütze"
 	buyer := "Café Morgenrot – " + branch
-	html = render("Atelier Lindner – "+branch, buyer)
-	if !strings.Contains(html, "<h1>Atelier Lindner</h1><p class=\"seller-subtitle\">"+branch+"</p>") {
+	html = plain(render("Atelier Lindner – "+branch, buyer))
+	if !strings.Contains(html, `>Atelier Lindner</p><p class="sender-subtitle">`+branch+"</p>") {
 		t.Fatal("long seller name not split into heading and subheading")
 	}
 	// The full legal name stays in the return address and the footer.
@@ -198,8 +201,8 @@ func TestLongPartyNamesKeepTheDocumentLayout(t *testing.T) {
 	}
 
 	long := "Muster GmbH Internationale Handelsgesellschaft mit beschränkter Haftung & Co. KG"
-	html = render(long, "")
-	if !strings.Contains(html, "<h1 class=\"seller-compact\">"+strings.ReplaceAll(long, "&", "&amp;")+"</h1>") {
+	html = plain(render(long, ""))
+	if !strings.Contains(html, `<p class="sender-name compact" id="edit-company">`+strings.ReplaceAll(long, "&", "&amp;")+"</p>") {
 		t.Fatal("long seller name without a break not set smaller")
 	}
 }

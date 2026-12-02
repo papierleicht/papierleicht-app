@@ -69,8 +69,8 @@ func TestCompanyLogoOnPreviewPDFAndIssuedSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 3:1 fits the 45×20 mm box at its full width.
-	if !strings.Contains(html, `class="invoice-logo"`) || !strings.Contains(html, `src="data:image/png;base64,`+upload.Logo+`"`) || !strings.Contains(html, "width:45.00mm;height:15.00mm") {
+	// 3:1 fits the width of its box, 65 % of 70 mm by default.
+	if !strings.Contains(html, `class="logo"`) || !strings.Contains(html, `src="data:image/png;base64,`+upload.Logo+`"`) || !strings.Contains(html, "width:45.50mm;height:15.17mm") {
 		t.Fatal("draft preview does not show the company logo")
 	}
 	if dir := os.Getenv("E_RECHNUNG_STUDIO_LOGO_TEST_OUTPUT"); dir != "" {
@@ -120,7 +120,7 @@ func TestCompanyLogoOnPreviewPDFAndIssuedSnapshot(t *testing.T) {
 	next := testDraft()
 	next.Number = "TEST-2026-002"
 	html, err = s.InvoiceDocumentHTML(next)
-	if err != nil || strings.Contains(html, `class="invoice-logo"`) {
+	if err != nil || strings.Contains(html, `class="logo"`) {
 		t.Fatalf("removed logo still shown on new draft: %v", err)
 	}
 

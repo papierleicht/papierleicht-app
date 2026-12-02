@@ -51,7 +51,7 @@ func TestNormalizeTrimsAndScalesIntoStoredBounds(t *testing.T) {
 	if r, g, b, a := img.At(450, 150).RGBA(); r>>8 != 57 || g>>8 != 126 || b>>8 != 107 || a>>8 != 255 {
 		t.Fatalf("colour changed by scaling: %d %d %d %d", r>>8, g>>8, b>>8, a>>8)
 	}
-	if w, h := logo.PrintSize(); w != BoxWidthMM || math.Abs(h-15) > 0.001 {
+	if w, h := logo.PrintSize(100, true); w != BoxWidthMM || math.Abs(h-BoxWidthMM/3) > 0.001 {
 		t.Fatalf("unexpected print size %.2f×%.2f", w, h)
 	}
 	if logo.Warning() != "" {
@@ -86,7 +86,7 @@ func TestNormalizeKeepsSmallLogosAndWarns(t *testing.T) {
 		t.Fatalf("small logo was rescaled or not trimmed: %d×%d", logo.Width, logo.Height)
 	}
 	// Square logos are limited by the box height.
-	if w, h := logo.PrintSize(); h != BoxHeightMM || math.Abs(w-BoxHeightMM*float64(logo.Width)/float64(logo.Height)) > 0.001 {
+	if w, h := logo.PrintSize(100, true); h != BoxHeightMM || math.Abs(w-BoxHeightMM*float64(logo.Width)/float64(logo.Height)) > 0.001 {
 		t.Fatalf("unexpected print size %.2f×%.2f", w, h)
 	}
 	if !strings.Contains(logo.Warning(), "geringe Auflösung") {
