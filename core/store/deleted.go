@@ -45,9 +45,11 @@ type DeletedInvoice struct {
 // InvoiceLinks are the traces an issued invoice left. Each one means the
 // invoice reached someone or entered the books and must stay.
 type InvoiceLinks struct {
-	Status       string   `json:"status"`
-	MailedAt     string   `json:"mailedAt"`
-	MarkedSentAt string   `json:"markedSentAt"`
+	Status       string `json:"status"`
+	MailedAt     string `json:"mailedAt"`
+	MarkedSentAt string `json:"markedSentAt"`
+	// ShopHeldAt is when the app sent the invoice to the shop of its order.
+	ShopHeldAt   string   `json:"shopHeldAt"`
 	SuppliedOn   string   `json:"suppliedOn"`
 	Payments     int      `json:"payments"`
 	Installments bool     `json:"installments"`
@@ -77,6 +79,9 @@ func invoiceLinks(q numberReader, id string) (InvoiceLinks, model.InvoiceDraft, 
 		if err := q.QueryRow("SELECT COALESCE(MAX(sent_at),'') FROM mail_log WHERE document_type='invoice' AND document_id=? AND status='sent'", id).Scan(&links.MailedAt); err != nil {
 			return links, d, err
 		}
+	}
+	if err := q.QueryRow(`SELECT COALESCE(MAX(json_extract(data,'$.upload.sentAt')),'') FROM shop_orders WHERE invoice_id=? AND json_extract(data,'$.upload.number')=?`, id, d.Number).Scan(&links.ShopHeldAt); err != nil {
+		return links, d, err
 	}
 	payments, err := readPayments(q)
 	if err != nil {

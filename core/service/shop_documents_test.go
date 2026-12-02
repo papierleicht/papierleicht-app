@@ -357,3 +357,41 @@ func TestIssuingOnlyAsksShopsThatTakeInvoicesBack(t *testing.T) {
 		t.Fatalf("shops asked in a regular round: %d", shop.calls)
 	}
 }
+
+func TestInvoiceTheShopHoldsCannotBeDeleted(t *testing.T) {
+	s, shop := customShopFixture(t)
+	shop.orders = []shops.Order{shopOrderFixture()}
+	c, err := s.Connect(customConnection(), customCredentials())
+	if err != nil {
+		t.Fatal(err)
+	}
+	overview, _ := s.Overview()
+	draft, err := s.invoices.store.Invoice(overview.Orders[0].InvoiceID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft.DeliveryDate = "2026-09-10"
+	issued, err := s.invoices.IssueInvoice(draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Nobody has it yet: a failed upload is no trace.
+	shop.uploadErr = &shops.UploadError{Status: 503}
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if check, err := s.invoices.InvoiceDeletionCheck(issued.Draft.ID); err != nil || !check.Allowed {
+		t.Fatalf("before the upload: %+v %v", check, err)
+	}
+	shop.uploadErr = nil
+	if _, err := s.Sync(c.ID); err != nil {
+		t.Fatal(err)
+	}
+	check, err := s.invoices.InvoiceDeletionCheck(issued.Draft.ID)
+	if err != nil || check.Allowed || len(check.Blockers) != 1 || !strings.Contains(check.Blockers[0], "in deinem Shop") {
+		t.Fatalf("after the upload: %+v %v", check, err)
+	}
+	if _, err := s.invoices.DeleteIssuedInvoice(issued.Draft.ID, "Versehen"); err == nil || !strings.Contains(err.Error(), "in deinem Shop") {
+		t.Fatalf("deleted: %v", err)
+	}
+}
