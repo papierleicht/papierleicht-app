@@ -782,6 +782,14 @@ export function SaveFinanceSettings(f: store$0.FinanceSettings): $CancellablePro
 }
 
 /**
+ * SaveHomeOfficeDays stores the days the user worked at home in a year. The
+ * Anlage EÜR then carries the daily flat rate in Zeile 66; zero removes it.
+ */
+export function SaveHomeOfficeDays(year: number, days: number): $CancellablePromise<void> {
+    return $Call.ByID(3906560427, year, days);
+}
+
+/**
  * SaveIncome records an income for a bank booking or by hand. Day and amount
  * of a booking are resolved locally, never trusted from the UI.
  */

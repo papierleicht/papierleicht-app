@@ -423,6 +423,11 @@ export interface EURView {
      */
     "filing"?: store$0.VATFiling | null;
     "changed"?: boolean;
+
+    /**
+     * HomeOfficeDays are the days the user entered for the daily flat rate.
+     */
+    "homeOfficeDays": number;
 }
 
 /**

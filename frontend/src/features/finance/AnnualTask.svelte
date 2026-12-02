@@ -26,6 +26,15 @@
   let datevOpen = $state(false);
   // Answers to the questions only steer which hints show; they stay on this device.
   let answers = $state<Record<string, "yes" | "no">>({});
+  // The days worked at home are the one answer the app counts with: they stay in the books.
+  let homeDays = $state("");
+  const homeRate = 6;
+  const homeMaxDays = 210;
+  const homeAmount = $derived(
+    Math.min(Math.max(Math.trunc(Number(homeDays)) || 0, 0), homeMaxDays) * homeRate,
+  );
+  const said = (id: string) =>
+    id === "home" && (eur?.homeOfficeDays ?? 0) > 0 ? "yes" : answers[id];
   const advisor = $derived(setup.filing === "advisor");
   const trade = $derived(setup.activity === "trade");
   // Gewerbe goes into the Anlage G, freelance work into the Anlage S.
@@ -45,7 +54,9 @@
       .filter(Boolean)
       .join(", "),
   );
-  const answered = $derived(Object.keys(answers).length);
+  const answered = $derived(
+    new Set([...Object.keys(answers), ...((eur?.homeOfficeDays ?? 0) > 0 ? ["home"] : [])]).size,
+  );
 
   const answersKey = (y: number) => `tax-eur-questions:${y}`;
   function readAnswers(y: number) {
@@ -55,7 +66,8 @@
       return {};
     }
   }
-  function answer(id: string, value: "yes" | "no") {
+  async function answer(id: string, value: "yes" | "no") {
+    if (id === "home" && value === "no" && (eur?.homeOfficeDays ?? 0) > 0) await saveHomeDays(0);
     answers = { ...answers, [id]: value };
     try {
       localStorage.setItem(answersKey(year), JSON.stringify(answers));
@@ -63,11 +75,31 @@
       // Without storage the answers last for this view.
     }
   }
+  async function saveHomeDays(days: number) {
+    error = "";
+    try {
+      await API.SaveHomeOfficeDays(year, days);
+      await load(year);
+      await onchanged();
+    } catch (cause) {
+      error = serviceErrorMessage(cause, "Die Tage konnten nicht gespeichert werden.");
+    }
+  }
+  function submitHomeDays(event: SubmitEvent) {
+    event.preventDefault();
+    const days = Math.trunc(Number(homeDays));
+    if (!Number.isFinite(days) || days < 0 || days > 366) {
+      error = "Gib die Zahl der Tage zwischen 0 und 366 ein.";
+      return;
+    }
+    void saveHomeDays(days);
+  }
   async function load(y: number) {
     error = "";
     answers = readAnswers(y);
     try {
       eur = await API.EUR(y);
+      homeDays = eur.homeOfficeDays ? String(eur.homeOfficeDays) : "";
       vatYear = setup.smallBusiness ? null : await API.VATYear(y);
     } catch (cause) {
       error = serviceErrorMessage(cause, "Die EÜR konnte nicht berechnet werden.");
@@ -118,7 +150,7 @@
                 <button
                   class="secondary"
                   role="radio"
-                  aria-checked={answers[q.id] === "yes"}
+                  aria-checked={said(q.id) === "yes"}
                   onclick={() => answer(q.id, "yes")}
                 >
                   Ja
@@ -126,13 +158,40 @@
                 <button
                   class="secondary"
                   role="radio"
-                  aria-checked={answers[q.id] === "no"}
+                  aria-checked={said(q.id) === "no"}
                   onclick={() => answer(q.id, "no")}
                 >
                   Nein
                 </button>
               </span>
-              {#if answers[q.id] === "yes"}<p class="answer">{q.answer}</p>{/if}
+              {#if said(q.id) === "yes"}<p class="answer">{q.answer}</p>{/if}
+              {#if q.id === "home" && said(q.id) === "yes"}
+                <form class="home-days" onsubmit={submitHomeDays}>
+                  <label>
+                    An wie vielen Tagen?
+                    <input
+                      type="number"
+                      inputmode="numeric"
+                      min="0"
+                      max="366"
+                      step="1"
+                      bind:value={homeDays}
+                    />
+                  </label>
+                  <button class="secondary" type="submit">Übernehmen</button>
+                  <small class="tax-muted">
+                    {#if homeDays && Number(homeDays) > homeMaxDays}
+                      Es zählen höchstens {homeMaxDays} Tage: {amountLabel(String(homeAmount))}
+                    {:else if homeDays && Number(homeDays) > 0}
+                      {Math.trunc(Number(homeDays))} Tage × {homeRate} € = {amountLabel(
+                        String(homeAmount),
+                      )}
+                    {:else}
+                      Die App trägt {homeRate} € je Tag in Zeile 66 ein.
+                    {/if}
+                  </small>
+                </form>
+              {/if}
             </li>
           {/each}
         </ul>
@@ -330,6 +389,21 @@
   .choice button[aria-checked="true"] {
     border-color: var(--theme-accent);
     box-shadow: 0 0 0 1px var(--theme-accent);
+  }
+  .home-days {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+  }
+  .home-days label {
+    display: grid;
+    gap: 4px;
+  }
+  .home-days input {
+    width: 8rem;
+    min-width: 0;
   }
   .answer {
     grid-column: 1 / -1;

@@ -1,7 +1,9 @@
 package taxforms
 
 import (
+	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -26,6 +28,45 @@ type Expense struct {
 	Entry    Entry
 	Category string
 	Net, Tax decimal.Decimal
+}
+
+// Flat is a deduction without a payment, entered as a number by the user, such
+// as the daily flat rate for working at home. It goes to the line it belongs to.
+type Flat struct {
+	Entry     Entry
+	Zeile, Kz string
+	Label     string
+	Amount    decimal.Decimal
+	Note      string
+}
+
+// Daily flat rate for working at home (§ 4 Abs. 5 Satz 1 Nr. 6c EStG): 6 € per
+// day on at most 210 days, so at most 1,260 € a year. It is Zeile 66 of the
+// Anlage EÜR 2024 and 2025.
+const (
+	HomeOfficeRate    = 6
+	HomeOfficeMaxDays = 210
+)
+
+// HomeOfficeFlat is the daily flat rate for the days the user worked at home
+// in a year. Days beyond the limit do not count. It reports false for no days.
+func HomeOfficeFlat(year, days int) (Flat, bool) {
+	if days <= 0 {
+		return Flat{}, false
+	}
+	counted, note := days, ""
+	if days > HomeOfficeMaxDays {
+		counted, note = HomeOfficeMaxDays, fmt.Sprintf("Du hast %d Tage angegeben; mehr als %d zählen nicht.", days, HomeOfficeMaxDays)
+	}
+	if year >= 2026 {
+		note = strings.TrimSpace(note + " Prüfe die Zeile im Formular 2026 in der Anleitung zur Anlage EÜR.")
+	}
+	amount := decimal.NewFromInt(int64(counted * HomeOfficeRate))
+	return Flat{
+		Entry: Entry{Kind: "flat", ID: fmt.Sprintf("home-office-%d", year), Date: fmt.Sprintf("%d-12-31", year),
+			Label: fmt.Sprintf("Homeoffice-Tagespauschale: %d Tage × %d €", counted, HomeOfficeRate)},
+		Zeile: "66", Kz: "163", Label: "Tagespauschale für die Tätigkeit in der häuslichen Wohnung", Amount: amount, Note: note,
+	}, true
 }
 
 // Asset is a purchase used for several years.
@@ -89,7 +130,7 @@ type eurLine struct {
 // Gewerbesteuer never reduces the profit (§ 4 Abs. 5b EStG): it goes into the
 // column "nicht abziehbar" of Zeile 67, as the Anleitung zur Anlage EÜR 2025
 // asks, and stays out of the totals.
-func BuildEUR(year int, smallBusiness bool, income []Income, vat []VATMovement, tradeTax []TradeTaxMovement, expenses []Expense, assets []Asset) EUR {
+func BuildEUR(year int, smallBusiness bool, income []Income, vat []VATMovement, tradeTax []TradeTaxMovement, expenses []Expense, assets []Asset, flats ...Flat) EUR {
 	lines := map[string]*eurLine{}
 	issues := issueList{}
 	var order []string
@@ -165,6 +206,10 @@ func BuildEUR(year int, smallBusiness bool, income []Income, vat []VATMovement, 
 		if !smallBusiness && !ex.Tax.IsZero() {
 			put("57", "185", "Gezahlte Vorsteuer", false, ex.Tax, ex.Entry, "")
 		}
+	}
+
+	for _, f := range flats {
+		put(f.Zeile, f.Kz, f.Label, false, f.Amount, f.Entry, f.Note)
 	}
 
 	yearEnd := time.Date(year, time.December, 31, 0, 0, 0, 0, time.UTC)

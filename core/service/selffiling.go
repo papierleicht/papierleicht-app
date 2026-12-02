@@ -617,6 +617,8 @@ type EURView struct {
 	// profit that differs from the transmitted one.
 	Filing  *store.VATFiling `json:"filing,omitempty"`
 	Changed bool             `json:"changed,omitempty"`
+	// HomeOfficeDays are the days the user entered for the daily flat rate.
+	HomeOfficeDays int `json:"homeOfficeDays"`
 }
 
 // EURQuestion is something the EÜR cannot know from the records. Answer says
@@ -640,7 +642,7 @@ func eurQuestions(year int, smallBusiness bool, activity string) []EURQuestion {
 	}
 	questions := []EURQuestion{
 		{ID: "cash", Question: "Hattest du Einnahmen ohne Rechnung in der App, etwa Barverkäufe oder Auszahlungen von Plattformen?", Answer: "Ergänze sie in " + income + "."},
-		{ID: "home", Question: "Hast du an manchen Tagen zu Hause gearbeitet?", Answer: "Tagespauschale: 6 € je Tag, höchstens 1.260 € im Jahr (Zeile 66). Ist ein Arbeitszimmer der Mittelpunkt deiner Arbeit, gilt stattdessen Zeile 65."},
+		{ID: "home", Question: "Hast du an manchen Tagen zu Hause gearbeitet?", Answer: "Tagespauschale: 6 € je Tag, höchstens 210 Tage und 1.260 € im Jahr. Gib die Tage unten ein, dann steht der Betrag in Zeile 66. Ist ein Arbeitszimmer der Mittelpunkt deiner Arbeit, gilt stattdessen Zeile 65."},
 		{ID: "travel", Question: "Warst du beruflich mehr als 8 Stunden unterwegs?", Answer: "Verpflegungspauschale: 14 € ab 8 Stunden Abwesenheit, 28 € für volle Tage (Zeile 64). Fahrten mit dem Privatauto: 0,30 € je gefahrenem Kilometer (Zeile 71)."},
 		{ID: "commute", Question: "Fährst du regelmäßig zu einem eigenen Büro, Laden oder einer Werkstatt?", Answer: "Fahrten zwischen Wohnung und Betriebsstätte: " + commute + " (Zeilen 72 und 73)."},
 		{ID: "car", Question: "Nutzt du ein Fahrzeug aus dem Betriebsvermögen auch privat?", Answer: "Trage die private Nutzung als Einnahme in Zeile 20 ein: 1 % des Bruttolistenpreises je Monat (für Elektroautos weniger) oder nach Fahrtenbuch."},
@@ -652,6 +654,20 @@ func eurQuestions(year int, smallBusiness bool, activity string) []EURQuestion {
 		return slices.DeleteFunc(questions, func(q EURQuestion) bool { return q.ID == "tradetax" })
 	}
 	return questions
+}
+
+// homeOfficeFlats is the daily flat rate of a year, when the user entered days.
+func homeOfficeFlats(in financeInput, year int) []taxforms.Flat {
+	if f, ok := taxforms.HomeOfficeFlat(year, in.HomeOfficeDays[strconv.Itoa(year)]); ok {
+		return []taxforms.Flat{f}
+	}
+	return nil
+}
+
+// SaveHomeOfficeDays stores the days the user worked at home in a year. The
+// Anlage EÜR then carries the daily flat rate in Zeile 66; zero removes it.
+func (s *InvoiceService) SaveHomeOfficeDays(year, days int) error {
+	return s.store.SaveHomeOfficeDays(year, days)
 }
 
 func (s *InvoiceService) EUR(year int) (EURView, error) {
@@ -669,9 +685,9 @@ func (s *InvoiceService) EUR(year int) (EURView, error) {
 	if err != nil {
 		return EURView{}, err
 	}
-	r := taxforms.BuildEUR(year, in.SmallBusiness, income, vat, tradeTaxRecords(in, year), expenses, assets)
+	r := taxforms.BuildEUR(year, in.SmallBusiness, income, vat, tradeTaxRecords(in, year), expenses, assets, homeOfficeFlats(in, year)...)
 	r.Issues = append(issues, r.Issues...)
-	view := EURView{EUR: r, Deadline: annualDeadline(year, taxSetup(in.Settings, in.SmallBusiness)), Small: in.SmallBusiness, Questions: eurQuestions(year, in.SmallBusiness, in.Settings.Activity)}
+	view := EURView{EUR: r, Deadline: annualDeadline(year, taxSetup(in.Settings, in.SmallBusiness)), Small: in.SmallBusiness, Questions: eurQuestions(year, in.SmallBusiness, in.Settings.Activity), HomeOfficeDays: in.HomeOfficeDays[strconv.Itoa(year)]}
 	if f, ok := in.AnnualFilings[strconv.Itoa(year)]; ok {
 		view.Filing = &f
 		view.Changed = payableChanged(f, r.Profit)
@@ -928,7 +944,7 @@ func (s *InvoiceService) taxOverview(year int, today string) (TaxOverview, error
 		if err != nil {
 			return o, err
 		}
-		a := AnnualStatus{Year: y, Due: annualDeadline(y, setup), Profit: taxforms.BuildEUR(y, in.SmallBusiness, income, vat, tradeTaxRecords(yearIn, y), expenses, assets).Profit}
+		a := AnnualStatus{Year: y, Due: annualDeadline(y, setup), Profit: taxforms.BuildEUR(y, in.SmallBusiness, income, vat, tradeTaxRecords(yearIn, y), expenses, assets, homeOfficeFlats(in, y)...).Profit}
 		if f, ok := in.AnnualFilings[strconv.Itoa(y)]; ok {
 			a.Filing, a.Changed = &f, payableChanged(f, a.Profit)
 		}

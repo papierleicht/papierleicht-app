@@ -96,6 +96,16 @@ func TestReserveSurvivesTheTurnOfTheYear(t *testing.T) {
 	}
 }
 
+// The reserve follows the profit of the EÜR, which the days worked at home lower.
+func TestReserveCountsTheHomeOfficeFlatRate(t *testing.T) {
+	in := yearInput("2026-12-31")
+	in.HomeOfficeDays = map[string]int{"2026": 100}
+	// 2025: 3,000; 2026: 30 % of 10,000 − 600.
+	if got := buildFinanceReport(in).IncomeTaxReserve.Amount; got != "5820.00" {
+		t.Fatalf("reserve with 100 days at home: %s", got)
+	}
+}
+
 // What the open invoices add is measured against the running year only.
 func TestPendingTaxFollowsTheRunningYear(t *testing.T) {
 	in := yearInput("2027-01-15")
