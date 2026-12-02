@@ -492,7 +492,7 @@
       tabindex="0"
       hidden={activeTab !== "mail"}
     >
-      <MailSettings {busy} />
+      <MailSettings {busy} email={company.email} name={company.name} />
     </div>
   </fieldset>
   <div

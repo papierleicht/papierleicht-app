@@ -3,9 +3,12 @@ import assert from "node:assert/strict";
 import {
   applyMailPreset,
   fileSizeLabel,
+  mailDomain,
   portForSecurity,
+  providerEntries,
   recipientList,
   unknownPlaceholders,
+  validMailAddress,
 } from "./mail.ts";
 
 const account = {
@@ -59,4 +62,19 @@ test("recipients and sizes are formatted for the preview", () => {
   assert.equal(fileSizeLabel(512), "512 B");
   assert.equal(fileSizeLabel(2048), "2 KB");
   assert.equal(fileSizeLabel(1572864), "1,5 MB");
+});
+
+test("the setup reads addresses and lists providers with a way out", () => {
+  assert.ok(validMailAddress(" info@muster.de "));
+  for (const value of ["", "info", "info@muster", "a b@muster.de"])
+    assert.equal(validMailAddress(value), false);
+  assert.equal(mailDomain(" info@muster.de "), "muster.de");
+  const entries = providerEntries([{ ...presets[0], label: "Strato / Webmail" }]);
+  assert.deepEqual(
+    entries.map(({ id, name, detail }) => [id, name, detail]),
+    [
+      ["strato", "Strato", "Webmail"],
+      ["", "Anderer Anbieter", "Serverdaten selbst eintragen"],
+    ],
+  );
 });

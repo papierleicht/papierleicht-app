@@ -19,7 +19,33 @@ export interface MailPreset {
   port: number;
   security: string;
   hint: string;
+  steps?: string[] | null;
+  passwordLabel?: string;
+  linkUrl?: string;
+  linkLabel?: string;
+  unsupported?: boolean;
 }
+
+/** The short name of a provider, "Gmail" of "Gmail / Google Workspace". */
+export const providerName = (preset: MailPreset | undefined) =>
+  preset ? preset.label.split(" / ")[0] : "Anderer Anbieter";
+
+/** The providers to choose from; "" stands for every other one. */
+export function providerEntries(presets: MailPreset[]) {
+  return [
+    ...presets.map((item) => ({
+      id: item.id,
+      name: providerName(item),
+      detail: item.label.split(" / ").slice(1).join(" / "),
+    })),
+    { id: "", name: "Anderer Anbieter", detail: "Serverdaten selbst eintragen" },
+  ];
+}
+
+export const validMailAddress = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+/** "muster.de" of "info@muster.de". */
+export const mailDomain = (value: string) => value.trim().split("@").pop() ?? "";
 
 export const securityChoices = [
   { id: "starttls", label: "STARTTLS (meist Port 587)" },

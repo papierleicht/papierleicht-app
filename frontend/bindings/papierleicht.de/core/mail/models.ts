@@ -48,7 +48,7 @@ export interface LogEntry {
 /**
  * Preset fills host, port and encryption for a common German or international
  * provider. Values are the providers' published SMTP submission settings
- * (checked 2026-10). Users can always change them.
+ * (checked 2026-11). Users can always change them.
  */
 export interface Preset {
     "id": string;
@@ -56,7 +56,33 @@ export interface Preset {
     "host": string;
     "port": number;
     "security": string;
+
+    /**
+     * Hint says in one sentence what is special about this provider.
+     */
     "hint": string;
+
+    /**
+     * Steps lead to the password this provider expects. Empty when it is the
+     * ordinary password of the mailbox.
+     */
+    "steps"?: string[] | null;
+
+    /**
+     * PasswordLabel names that password the way the provider does.
+     */
+    "passwordLabel"?: string;
+
+    /**
+     * LinkURL opens the page the steps talk about.
+     */
+    "linkUrl"?: string;
+    "linkLabel"?: string;
+
+    /**
+     * Unsupported marks providers that refuse every sign-in by password.
+     */
+    "unsupported"?: boolean;
 }
 
 /**

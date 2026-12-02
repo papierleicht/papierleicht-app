@@ -2366,15 +2366,24 @@ const handlers: Record<string, Handler> = {
       host: "smtp.gmail.com",
       port: 587,
       security: "starttls",
-      hint: "Du brauchst die Bestätigung in zwei Schritten und ein App-Passwort.",
+      hint: "Google lässt andere Programme nur mit einem eigenen App-Passwort zu. Dein normales Google-Passwort klappt hier nicht.",
+      steps: [
+        "Schalte in deinem Google-Konto die Bestätigung in zwei Schritten ein, falls sie noch aus ist.",
+        "Öffne bei Google die Seite „App-Passwörter“ und gib als Namen „papierleicht“ ein.",
+        "Kopiere das Passwort, das Google dir zeigt, in das Feld unten.",
+      ],
+      passwordLabel: "App-Passwort von Google",
+      linkUrl: "https://myaccount.google.com/apppasswords",
+      linkLabel: "App-Passwörter bei Google öffnen",
     },
     {
-      id: "microsoft365",
-      label: "Microsoft 365 / Exchange Online",
-      host: "smtp.office365.com",
+      id: "outlook",
+      label: "Outlook.com / Hotmail",
+      host: "smtp-mail.outlook.com",
       port: 587,
       security: "starttls",
-      hint: "Die Anmeldung per Passwort (SMTP AUTH) muss für dein Postfach freigeschaltet sein.",
+      hint: "Microsoft lässt bei privaten Outlook- und Hotmail-Adressen keine Anmeldung mit Passwort mehr zu. Nimm eine Adresse bei einem anderen Anbieter, oder verschicke deine Rechnungen selbst.",
+      unsupported: true,
     },
     {
       id: "ionos",
@@ -2382,7 +2391,8 @@ const handlers: Record<string, Handler> = {
       host: "smtp.ionos.de",
       port: 587,
       security: "starttls",
-      hint: "Benutzername ist die vollständige E-Mail-Adresse.",
+      hint: "Gemeint ist das Passwort deines Postfachs, nicht das deines IONOS-Kundenkontos.",
+      passwordLabel: "Passwort deines Postfachs",
     },
     {
       id: "strato",
@@ -2390,7 +2400,8 @@ const handlers: Record<string, Handler> = {
       host: "smtp.strato.de",
       port: 465,
       security: "tls",
-      hint: "Benutzername ist die vollständige E-Mail-Adresse.",
+      hint: "Gemeint ist das Passwort deines Postfachs, nicht das deines Strato-Kundenkontos.",
+      passwordLabel: "Passwort deines Postfachs",
     },
     {
       id: "gmx",
@@ -2398,17 +2409,21 @@ const handlers: Record<string, Handler> = {
       host: "mail.gmx.net",
       port: 587,
       security: "starttls",
-      hint: "Aktiviere in den GMX-Einstellungen den Zugriff über externe Programme.",
-    },
-    {
-      id: "webde",
-      label: "web.de",
-      host: "smtp.web.de",
-      port: 587,
-      security: "starttls",
-      hint: "Aktiviere in den WEB.DE-Einstellungen den Zugriff über externe Programme.",
+      hint: "Bei GMX musst du den Zugriff für andere Programme einmal einschalten.",
+      steps: [
+        "Melde dich im Browser bei GMX an und öffne in den E-Mail-Einstellungen „POP3/IMAP Abruf“.",
+        "Setze den Haken bei „POP3 und IMAP Zugriff erlauben“ und speichere.",
+        "Trage unten dein GMX-Passwort ein. Nutzt du bei GMX die Zwei-Faktor-Anmeldung, brauchst du ein anwendungsspezifisches Passwort.",
+      ],
+      passwordLabel: "GMX-Passwort",
+      linkUrl: "https://www.gmx.net",
+      linkLabel: "GMX öffnen",
     },
   ],
+  "MailService.DetectProvider": (address: string) =>
+    ({ "gmail.com": "gmail", "gmx.de": "gmx", "outlook.com": "outlook" })[
+      address.split("@").pop() ?? ""
+    ] ?? "",
   "MailService.Placeholders": (type: string) =>
     type === "quote"
       ? ["Angebotsnummer", "Betrag", "Gültig bis", "Kunde", "Firma"]

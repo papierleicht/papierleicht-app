@@ -12,7 +12,7 @@
   import BankAccountsEditor from "../../components/BankAccountsEditor.svelte";
   import DesignSettings from "./DesignSettings.svelte";
   import { designSummary } from "../../lib/design";
-  import MailSettings from "./MailSettings.svelte";
+  import MailSetup from "./MailSetup.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
   import SetupPlusOffer from "./SetupPlusOffer.svelte";
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
@@ -572,7 +572,12 @@
           Optional: Verbinde dein E-Mail-Konto, um Rechnungen, Angebote und Erinnerungen direkt aus
           der App zu verschicken. Das Passwort liegt nur im Schlüsselbund dieses Geräts.
         </p>
-        <MailSettings compact {busy} onsaved={() => (mailSaved = true)} />
+        <MailSetup
+          email={company.email}
+          name={company.name}
+          {busy}
+          onsaved={() => (mailSaved = true)}
+        />
         <p class="wizard-note">
           {mailSaved
             ? "E-Mail-Konto gespeichert."

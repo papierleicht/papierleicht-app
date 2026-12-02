@@ -65,7 +65,7 @@
       </button>
     {/each}
     {#if !filtered.length}
-      <p class="empty">Kein Anbieter gefunden. Wähle „Eigener Server“.</p>
+      <p class="empty">Kein Anbieter gefunden. Wähle „Anderer Anbieter“.</p>
     {/if}
   </div>
 </div>
@@ -90,7 +90,7 @@
     outline: 2px solid var(--theme-accent);
     outline-offset: 1px;
   }
-  .provider-search input {
+  .provider-search input[type="search"] {
     flex: 1;
     min-width: 0;
     min-height: 34px;
@@ -101,7 +101,7 @@
     font: inherit;
     font-size: 13px;
   }
-  .provider-search input:focus {
+  .provider-search input[type="search"]:focus {
     outline: none;
   }
   .visually-hidden {
