@@ -89,9 +89,22 @@ export const setupTaxGuidance: Record<
   },
 };
 
-export const setupPaymentGuidance: Record<string, string> = {
-  "58": "Deine Kunden überweisen per SEPA auf deine IBAN. Dafür hinterlegst du das Konto, auf dem das Geld eingehen soll.",
-  "30": "Für Überweisungen außerhalb des SEPA-Verfahrens. Stimme die nötigen Bankangaben mit deinem Kunden ab.",
-  "10": "Du bekommst das Geld bar. Eine Bankverbindung brauchst du dafür nicht.",
-  "97": "Du vereinbarst die Zahlungsweise individuell. Trage die konkreten Bedingungen auf der jeweiligen Rechnung ein.",
+/** The setup asks in everyday words; the code "58" is what an invoice calls SEPA. */
+export const setupPaymentGuidance: Record<string, { title: string; hint: string }> = {
+  "58": {
+    title: "Per Überweisung auf mein Konto",
+    hint: "Der Normalfall: Auf der Rechnung steht deine IBAN, und deine Kunden überweisen in Euro.",
+  },
+  "10": {
+    title: "Bar",
+    hint: "Du bekommst das Geld in die Hand. Ein Konto brauchst du dafür nicht.",
+  },
+  "97": {
+    title: "Das ist unterschiedlich",
+    hint: "Du vereinbarst es mit jedem Kunden und schreibst es auf die Rechnung.",
+  },
+  "30": {
+    title: "Per anderer Überweisung",
+    hint: "Für Konten ohne IBAN, etwa außerhalb Europas.",
+  },
 };

@@ -50,14 +50,9 @@ export const setupSupportOffer = {
   ],
 } as const;
 
-/** "" while unanswered, "none" without a shop, otherwise the provider ID. */
-export type SetupShop = string;
-
-/** The line of the review step for the shop answer. */
-export function setupShopSummary(shop: SetupShop, label: (id: string) => string | undefined) {
-  if (!shop) return "Übersprungen, Shop-Bestellungen ausgeblendet";
-  if (shop === "none") return "Kein Online-Shop, Shop-Bestellungen ausgeblendet";
-  return `${label(shop) ?? shop}, verbinden direkt nach dem Start`;
+/** The line of the review step for the shop answer; "" without a shop. */
+export function setupShopSummary(shop: string, label: (id: string) => string | undefined) {
+  return shop ? `${label(shop) ?? shop}, verbinden direkt nach dem Start` : "Kein Online-Shop";
 }
 
 /** The line of the review step for the plan answer. */
