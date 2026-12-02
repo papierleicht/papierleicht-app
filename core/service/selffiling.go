@@ -1130,19 +1130,29 @@ func tradeTaxRecords(in financeInput, year int) []taxforms.TradeTaxMovement {
 }
 
 func (s *InvoiceService) eurRecords(in financeInput, year int) ([]taxforms.Income, []taxforms.VATMovement, []taxforms.Expense, []taxforms.Asset, []taxforms.Issue, error) {
+	if in.Categories == nil {
+		cats, err := s.store.ReceivedCategories()
+		if err != nil {
+			return nil, nil, nil, nil, nil, err
+		}
+		in.Categories = cats
+	}
+	income, vat, expenses, assets, issues := eurRecordsOf(in, year)
+	return income, vat, expenses, assets, issues, nil
+}
+
+// eurRecordsOf reads the records of the Anlage EÜR for year out of in, whose
+// period must cover the year.
+func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATMovement, []taxforms.Expense, []taxforms.Asset, []taxforms.Issue) {
 	var issues issueSet
 	var income []taxforms.Income
 	var expenses []taxforms.Expense
-	var assets []taxforms.Asset
 	var vat []taxforms.VATMovement
 	issued := map[string]issuedTax{}
 	for _, v := range in.Issued {
 		issued[v.ID] = v
 	}
-	cats, err := s.store.ReceivedCategories()
-	if err != nil {
-		return nil, nil, nil, nil, nil, err
-	}
+	cats := in.Categories
 	received := map[string]int{}
 	for i, v := range in.Received {
 		received[v.ID] = i
@@ -1204,36 +1214,16 @@ func (s *InvoiceService) eurRecords(in financeInput, year int) ([]taxforms.Incom
 		}
 		expenses = append(expenses, taxforms.Expense{Entry: e, Category: c.Category, Net: net.Mul(share).Round(2), Tax: tax.Mul(share).Round(2)})
 	}
-	capturedDocs := map[string]bool{}
-	for _, x := range in.Expenses {
-		capturedDocs[x.ReceivedID] = x.ReceivedID != ""
-	}
-	for id, c := range cats {
-		i, ok := received[id]
-		if !ok || c.Category != taxforms.AssetCategory {
-			continue
-		}
-		v := in.Received[i]
-		// Neither a wrong import nor a document captured as a receipt counts.
-		if v.Status == "misimport" || capturedDocs[id] {
-			continue
-		}
-		e := taxforms.Entry{Kind: "received", ID: v.ID, Date: v.Inspection.IssueDate, Label: invoiceLabel(v.Inspection.InvoiceNumber, v.Inspection.SellerName)}
-		if in.ReceivedTax[id].Credit {
-			issues.add("asset_credit_note", "Gutschriften zu Anschaffungen mindern deren Anschaffungskosten. Passe die Abschreibung dafür selbst an.", e)
-			continue
-		}
-		net, _ := decimal.NewFromString(v.Inspection.Totals.Net)
-		tax, _ := decimal.NewFromString(v.Inspection.Totals.Tax)
-		assets = append(assets, taxforms.Asset{Entry: e, Acquired: v.Inspection.IssueDate, Years: c.Years, Net: net, Tax: tax})
+	assets, credited := assetsOf(in)
+	for _, e := range credited {
+		issues.add("asset_credit_note", "Gutschriften zu Anschaffungen mindern deren Anschaffungskosten. Passe die Abschreibung dafür selbst an.", e)
 	}
 	for _, x := range in.Expenses {
 		e := taxforms.Entry{Kind: "expense", ID: x.ID, Date: firstNonEmpty(x.PaidDate, x.Date), Label: x.Supplier, Note: x.Note}
 		net, _ := decimal.NewFromString(x.Net)
 		tax, _ := decimal.NewFromString(x.Tax)
 		if x.Category == taxforms.AssetCategory {
-			assets = append(assets, taxforms.Asset{Entry: e, Acquired: x.Date, Years: x.Years, Net: net, Tax: tax})
-			continue
+			continue // depreciated from the date of purchase
 		}
 		// Paid by bank, in cash, privately or settled by offset: the EÜR
 		// counts it in the year it was paid (§ 11 Abs. 2 EStG).
@@ -1320,7 +1310,42 @@ func (s *InvoiceService) eurRecords(in financeInput, year int) ([]taxforms.Incom
 				taxforms.Entry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Bankumsatz"), Note: taxforms.FormatGerman(left.StringFixed(2), true) + " €"})
 		}
 	}
-	return income, vat, expenses, assets, issues.list(), nil
+	return income, vat, expenses, assets, issues.list()
+}
+
+// assetsOf lists the purchases used for several years: received invoices in
+// the asset category and receipts captured as one. credited names credit
+// notes among them, which the depreciation leaves out.
+func assetsOf(in financeInput) (assets []taxforms.Asset, credited []taxforms.Entry) {
+	captured := map[string]bool{}
+	for _, x := range in.Expenses {
+		captured[x.ReceivedID] = x.ReceivedID != ""
+	}
+	for _, v := range in.Received {
+		c, ok := in.Categories[v.ID]
+		// Neither a wrong import nor a document captured as a receipt counts.
+		if !ok || c.Category != taxforms.AssetCategory || v.Status == "misimport" || captured[v.ID] {
+			continue
+		}
+		e := taxforms.Entry{Kind: "received", ID: v.ID, Date: v.Inspection.IssueDate, Label: invoiceLabel(v.Inspection.InvoiceNumber, v.Inspection.SellerName)}
+		if in.ReceivedTax[v.ID].Credit {
+			credited = append(credited, e)
+			continue
+		}
+		net, _ := decimal.NewFromString(v.Inspection.Totals.Net)
+		tax, _ := decimal.NewFromString(v.Inspection.Totals.Tax)
+		assets = append(assets, taxforms.Asset{Entry: e, Acquired: v.Inspection.IssueDate, Years: c.Years, Net: net, Tax: tax})
+	}
+	for _, x := range in.Expenses {
+		if x.Category != taxforms.AssetCategory {
+			continue
+		}
+		net, _ := decimal.NewFromString(x.Net)
+		tax, _ := decimal.NewFromString(x.Tax)
+		e := taxforms.Entry{Kind: "expense", ID: x.ID, Date: firstNonEmpty(x.PaidDate, x.Date), Label: x.Supplier, Note: x.Note}
+		assets = append(assets, taxforms.Asset{Entry: e, Acquired: x.Date, Years: x.Years, Net: net, Tax: tax})
+	}
+	return assets, credited
 }
 
 // TaxDeadline is an open filing shown on the overview.

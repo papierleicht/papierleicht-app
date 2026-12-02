@@ -1349,8 +1349,7 @@ function financeReport(from: string, to: string): FinanceReport {
       available,
     ),
     notCovered: [
-      "Abschreibungen auf Anlagegüter und andere Buchungen ohne Zahlung",
-      "Regelmäßig wiederkehrende Zahlungen um den Jahreswechsel (10-Tage-Regel)",
+      "Die 10-Tage-Regel und nur zum Teil abziehbare Ausgaben wie Bewirtung: Beides berücksichtigt die EÜR unter „Steuern“",
       "Einkommensteuer-Prognose: Dafür fehlen ein geprüftes Modell und deine persönlichen Angaben",
     ],
     notes: [],
