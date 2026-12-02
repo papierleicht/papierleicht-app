@@ -66,14 +66,17 @@
   // Members see their region first; everyone can widen the area.
   let area = $state(last?.area ?? untrack(() => areaOptions(postalCode)[1]?.value ?? ""));
   let mine = $state(last?.mine ?? false);
-  const first = last && cached<Kept>(keyOf(last));
-  let listings: MarketListing[] = $state(first?.items ?? []);
   // The server sends one page at a time; a filter starts again at page 1.
   let page = $state(last?.page ?? 1);
-  let total = $state(first?.total ?? 0);
-  let pageSize = $state(first?.pageSize ?? 24);
+  // What the board shows, with the filter it belongs to. It stays until the
+  // answer for the next filter is there and is then replaced in one step, so
+  // switching never passes through a half-empty board.
+  type View = Kept & { filter: Filter };
+  const first = last && cached<Kept>(keyOf(last));
+  let view: View | null = $state(last && first ? { ...first, filter: last } : null);
   let board: HTMLElement | undefined = $state();
   let loading = $state(untrack(() => !demo) && !first);
+  let request = 0;
   let error = $state("");
   let notice = $state("");
   let reporting: MarketListing | null = $state(null);
@@ -90,43 +93,54 @@
       expiresAt: new Date(Date.now() + 21 * 86_400_000).toISOString(),
     })) as MarketListing[],
   );
-  const shown = $derived(demo ? samples : listings);
+  const shown = $derived(demo ? samples : (view?.items ?? []));
   const realCount = $derived((preview?.offers ?? 0) + (preview?.requests ?? 0));
-  const pages = $derived(demo ? 1 : Math.max(1, Math.ceil(total / pageSize)));
+  const pages = $derived(demo || !view ? 1 : Math.max(1, Math.ceil(view.total / view.pageSize)));
 
   async function load() {
     if (demo) return;
     const filter: Filter = { kind, category, area, mine, page };
     remember("community:market", filter);
     const seen = cached<Kept>(keyOf(filter));
-    if (seen) ({ items: listings, total, pageSize } = seen);
+    if (seen) view = { ...seen, filter };
+    // Only the answer for the filter chosen last may change the board.
+    const current = ++request;
     loading = true;
     try {
       const result = await ChatAPI.Listings(filter);
-      listings = result.items ?? [];
-      // An older server sends everything without a total.
-      total = result.total || listings.length;
-      pageSize = result.pageSize || Math.max(listings.length, 1);
+      const items = result.items ?? [];
+      const next: Kept = {
+        items,
+        // An older server sends everything without a total.
+        total: result.total || items.length,
+        pageSize: result.pageSize || Math.max(items.length, 1),
+      };
       // A page past the end (e.g. after ending its last listing) comes back
       // as the last page.
-      if (result.page && result.page !== page) page = result.page;
-      else remember<Kept>(keyOf(filter), { items: $state.snapshot(listings), total, pageSize });
+      const at = { ...filter, page: result.page || filter.page };
+      remember<Kept>(keyOf(at), next);
+      if (current !== request) return;
+      view = { ...next, filter: at };
+      page = at.page;
       error = "";
     } catch (err) {
+      if (current !== request) return;
       error = errorDetail(err);
+      // The listings of another filter would look like this one's.
+      if (view && keyOf(view.filter) !== keyOf(filter)) view = null;
       if (/Community Support und papierleicht Plus|Community-Richtlinien zu/.test(error))
         onaccesslost?.();
     } finally {
-      loading = false;
+      if (current === request) loading = false;
     }
   }
 
-  function keepPage() {
-    remember<Kept>(keyOf({ kind, category, area, mine, page }), {
-      items: $state.snapshot(listings),
-      total,
-      pageSize,
-    });
+  /** Changes what the board shows, also for the next visit. */
+  function change(next: Partial<Kept>) {
+    if (!view) return;
+    view = { ...view, ...next };
+    const { items, total, pageSize, filter } = $state.snapshot(view);
+    remember<Kept>(keyOf(filter), { items, total, pageSize });
   }
 
   $effect(() => {
@@ -138,12 +152,15 @@
     if (confirmEnd && !(await confirmEnd())) return;
     try {
       await ChatAPI.DeleteListing(listing.id);
-      listings = listings.filter((l) => l.id !== listing.id);
       notice = "Dein Eintrag ist beendet.";
+      if (!view) return;
       // Fills the page up again from the next one.
-      if (total > pageSize) void load();
-      else total = Math.max(total - 1, 0);
-      keepPage();
+      const refill = view.total > view.pageSize;
+      change({
+        items: view.items.filter((l) => l.id !== listing.id),
+        total: Math.max(view.total - 1, 0),
+      });
+      if (refill) void load();
     } catch (err) {
       error = errorDetail(err);
     }
@@ -159,8 +176,7 @@
   async function renew(listing: MarketListing) {
     try {
       const next = await ChatAPI.RenewListing(listing.id);
-      listings = listings.map((l) => (l.id === next.id ? next : l));
-      keepPage();
+      change({ items: view?.items.map((l) => (l.id === next.id ? next : l)) });
       notice = "Dein Eintrag läuft wieder 30 Tage.";
     } catch (err) {
       error = errorDetail(err);
@@ -178,6 +194,7 @@
             role="radio"
             aria-checked={kind === value && !mine}
             class:active={kind === value && !mine}
+            data-label={label}
             disabled={demo}
             onclick={() => {
               kind = value;
@@ -194,6 +211,7 @@
             role="radio"
             aria-checked={mine}
             class:active={mine}
+            data-label="Meine"
             onclick={() => {
               mine = !mine;
               page = 1;
@@ -351,16 +369,16 @@
         </li>
       {/each}
     </ul>
-    {#if pages > 1}
+    {#if pages > 1 && view}
       <nav class="market-pager" aria-label="Seiten der Einträge">
-        <span class="market-range">{pageRange(page, pageSize, total)}</span>
+        <span class="market-range">{pageRange(view.filter.page, view.pageSize, view.total)}</span>
         <div class="market-pages">
           <button
             type="button"
             class="market-page"
             aria-label="Vorherige Seite"
             title="Vorherige Seite"
-            disabled={page <= 1 || loading}
+            disabled={page <= 1}
             onclick={() => goTo(page - 1)}
           >
             <ChevronLeftIcon size={16} aria-hidden="true" />
@@ -375,7 +393,6 @@
                 class:active={n === page}
                 aria-current={n === page ? "page" : undefined}
                 aria-label="Seite {n}"
-                disabled={loading}
                 onclick={() => goTo(n)}
               >
                 {n}
@@ -387,7 +404,7 @@
             class="market-page"
             aria-label="Nächste Seite"
             title="Nächste Seite"
-            disabled={page >= pages || loading}
+            disabled={page >= pages}
             onclick={() => goTo(page + 1)}
           >
             <ChevronRightIcon size={16} aria-hidden="true" />
@@ -395,12 +412,12 @@
         </div>
       </nav>
     {/if}
-  {:else if !demo && !loading && !error}
+  {:else if !demo && view && !error}
     <div class="market-empty">
       <p>
-        {mine
+        {view.filter.mine
           ? "Du hast gerade keine Einträge. Veröffentliche dein erstes Angebot oder Gesuch."
-          : area
+          : view.filter.area
             ? "In diesem Umkreis gibt es gerade nichts. Wähle „Ganz Deutschland“ oder veröffentliche selbst etwas."
             : "Noch keine Einträge. Mach den Anfang!"}
       </p>
@@ -479,6 +496,15 @@
     font-size: 13px;
     white-space: nowrap;
     cursor: pointer;
+  }
+  /* Keeps the room of the bold label, so choosing one moves nothing. */
+  .market-kind button::after {
+    content: attr(data-label);
+    display: block;
+    height: 0;
+    overflow: hidden;
+    font-weight: 600;
+    visibility: hidden;
   }
   .market-kind button.active {
     background: var(--theme-selected);
@@ -624,9 +650,6 @@
   .market-page:disabled {
     cursor: default;
     opacity: 0.5;
-  }
-  .market-page.active:disabled {
-    opacity: 1;
   }
   .market-gap {
     min-width: 20px;
