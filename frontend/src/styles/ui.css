@@ -442,19 +442,63 @@
   .app-shell .empty-state > button {
     margin-top: 16px;
   }
-  .app-shell .settings {
-    max-width: none;
+  /* Every section of the settings is a card, like the sections of the other
+     pages: the same gap between them and the same inner edge in each. */
+  .settings-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
   }
-  .settings .appearance-settings + .appearance-settings {
-    margin-top: var(--ui-section-gap);
-    padding-top: var(--ui-section-gap);
-    border-top: 1px solid var(--theme-border);
+  .settings .settings-cards > section,
+  .settings .edition-settings {
+    min-width: 0;
+    margin: 0;
+    padding: var(--ui-card-padding);
+    border: 1px solid var(--theme-border);
+    border-radius: 10px;
+    background: var(--theme-surface);
+  }
+  .settings .settings-cards > section > h2 {
+    margin: 0 0 12px;
+  }
+  .settings .settings-cards > section > h2:has(+ p) {
+    margin-bottom: 6px;
+  }
+  .settings .settings-cards > section > .settings-help {
+    margin: 0 0 16px;
+  }
+  .settings .settings-cards > section > :last-child {
+    margin-bottom: 0;
+  }
+  .settings .settings-cards > .settings-help {
+    margin: 0;
+  }
+  .settings .settings-cards :is(.settings-help, .form-help) {
+    max-width: 720px;
+  }
+  .settings .setting-head h3,
+  .settings .backup h2 {
+    margin: 0;
+  }
+  .settings .settings-cards > .setting-section > .setting-head h3 {
+    font-size: var(--ui-section-title-size);
   }
   .settings .appearance-settings h2 {
     margin: 0;
   }
+  .settings .appearance-settings p {
+    max-width: 640px;
+  }
   .settings .backup {
     flex-wrap: wrap;
+  }
+  .settings .backup > div:first-child {
+    flex: 1 1 20rem;
+    min-width: 0;
+  }
+  .settings .backup > div:first-child > :last-child {
+    margin-bottom: 0;
   }
   .settings .backup .actions {
     gap: 8px;

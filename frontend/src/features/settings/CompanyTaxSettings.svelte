@@ -5,7 +5,7 @@
 </script>
 
 <section class="company-tax-settings" aria-label="Umsatzsteuer im Unternehmensprofil">
-  <h3>Umsatzsteuer</h3>
+  <h2>Umsatzsteuer</h2>
   <label class="small-business-toggle">
     <input
       type="checkbox"

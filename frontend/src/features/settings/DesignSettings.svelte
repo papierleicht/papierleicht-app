@@ -235,6 +235,11 @@
     align-items: start;
     gap: 24px;
   }
+  /* On the wide settings page the sheet keeps a height that fits the window. */
+  :global(.settings) .design-settings {
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 540px);
+    gap: 32px;
+  }
   .controls {
     display: grid;
     gap: 20px;

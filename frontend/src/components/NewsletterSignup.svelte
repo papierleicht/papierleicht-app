@@ -199,6 +199,12 @@
     background: var(--theme-surface);
     box-shadow: inset 4px 0 0 var(--theme-accent);
   }
+  /* A card like the other sections of the settings. */
+  .newsletter.compact {
+    margin: 0;
+    padding: var(--ui-card-padding);
+    box-shadow: none;
+  }
   .newsletter-head {
     display: flex;
     align-items: center;

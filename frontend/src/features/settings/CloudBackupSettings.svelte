@@ -357,7 +357,7 @@
   aria-labelledby="cloud-backup-title"
   aria-busy={working}
 >
-  <h3 id="cloud-backup-title">Sicherung</h3>
+  <h2 id="cloud-backup-title">Sicherung</h2>
   <p class="settings-help">
     Deine Daten werden automatisch außer Haus gesichert. Nur du kannst sie lesen, auch wir nicht.
   </p>

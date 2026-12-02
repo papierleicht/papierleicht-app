@@ -17,7 +17,7 @@
   <div class="journey-head">
     <SecurityMeter level={$security.level} large />
     <div>
-      <h3>{$security.title}</h3>
+      <h2>{$security.title}</h2>
       <p class="settings-help">Stufe {$security.level} von {SECURITY_STEPS}</p>
     </div>
   </div>
@@ -76,6 +76,9 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .journey-head h2 {
+    margin: 0;
   }
   .journey {
     margin: 14px 0 0;
