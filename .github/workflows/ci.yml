@@ -132,3 +132,12 @@ jobs:
       - name: Build desktop executable
         if: env.BUILD == 'true'
         run: go build -tags production -o bin/papierleicht${{ runner.os == 'Windows' && '.exe' || '' }} .
+      - name: Build the macOS disk image
+        # Unsigned; the release signs and notarizes it. Catches a broken
+        # layout or tool install before a release depends on it.
+        if: env.BUILD == 'true' && runner.os == 'macOS'
+        run: |
+          mkdir -p bin/papierleicht.app/Contents/MacOS
+          cp bin/papierleicht bin/papierleicht.app/Contents/MacOS/
+          cp build/darwin/Info.plist bin/papierleicht.app/Contents/
+          build/darwin/make-dmg.sh bin/papierleicht.app bin/papierleicht-macos.dmg

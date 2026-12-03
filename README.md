@@ -168,11 +168,13 @@ auf dem [YouTube-Kanal @papierleicht](https://www.youtube.com/@papierleicht)):
 
 Veröffentlichte Desktop-Pakete stehen unter
 [Releases](https://github.com/papierleicht/papierleicht-app/releases). Die
-Release-Pipeline baut macOS (App-Bundle als ZIP), Windows (die ausführbare
-Datei, ohne Archiv) und Linux (AppImage), jeweils für Intel/AMD (`amd64`) und
-ARM (`arm64`). Die Lizenztexte der Drittanbieter stehen in der App unter „Über“
-und liegen jedem Release als `third-party-licenses.zip` bei. Ein vorhandener
-Quellstand oder ein CI-Build bedeutet noch keine freigegebene Version.
+Release-Pipeline baut macOS (ein Disk-Image `papierleicht-macos.dmg` für alle
+Macs, dazu das App-Bundle als ZIP je Architektur für die Updates in der App),
+Windows (die ausführbare Datei, ohne Archiv) und Linux (AppImage), jeweils für
+Intel/AMD (`amd64`) und ARM (`arm64`). Die Lizenztexte der Drittanbieter stehen
+in der App unter „Über“ und liegen jedem Release als `third-party-licenses.zip`
+bei. Ein vorhandener Quellstand oder ein CI-Build bedeutet noch keine
+freigegebene Version.
 
 Die macOS-Pakete laufen ab macOS 12 und sind mit Developer ID signiert und von
 Apple notarisiert. Windows 10 und 11 benötigen die
