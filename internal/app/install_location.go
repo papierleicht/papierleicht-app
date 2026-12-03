@@ -22,9 +22,17 @@ type InstallLocation struct {
 	CanUpdate bool `json:"canUpdate"`
 	// Problem names why: "translocated" (macOS runs a download from a hidden,
 	// read-only copy), "diskImage" (started from a mounted disk image),
-	// "temporary" (started from a temporary folder, e.g. inside a ZIP) or
-	// "readOnly" (the folder is not writable).
+	// "temporary" (started from a temporary folder, e.g. inside a ZIP),
+	// "readOnly" (the folder is not writable), or, with SuggestMove,
+	// "downloads" or "desktop".
 	Problem string `json:"problem,omitempty"`
+	// SuggestMove is true when updates work here but the app lies where it is
+	// easily lost: on Windows in the Downloads folder or on the desktop, as a
+	// downloaded .exe does.
+	SuggestMove bool `json:"suggestMove"`
+	// Shortcuts is true when the app can add a Start menu entry and a desktop
+	// shortcut for itself (Windows).
+	Shortcuts bool `json:"shortcuts"`
 	// Current is the app the updater would replace.
 	Current string `json:"current,omitempty"`
 	// Target is where MoveApp puts the app; empty when it cannot move itself.
@@ -41,8 +49,13 @@ func (s *UpdateService) Location() InstallLocation {
 		return InstallLocation{CanUpdate: true}
 	}
 	loc := inspectLocation(current, os.TempDir(), dirWritable)
+	loc.Shortcuts = shortcutsSupported
 	if loc.CanUpdate {
-		return loc
+		problem := looseLocation(current)
+		if problem == "" {
+			return loc
+		}
+		loc.Problem, loc.SuggestMove = problem, true
 	}
 	if target, ok := recommendedTarget(current); ok && !samePath(target, current) {
 		loc.Target = target
@@ -53,12 +66,13 @@ func (s *UpdateService) Location() InstallLocation {
 	return loc
 }
 
-// MoveApp copies the app to the recommended place, starts it from there once
-// this process has ended and quits. Data stay where they are: they live in the
-// user's configuration folder, not next to the app.
-func (s *UpdateService) MoveApp() error {
+// MoveApp copies the app to the recommended place, adds a Start menu entry
+// and, with desktopShortcut, a desktop shortcut where the system has them,
+// starts the copy once this process has ended and quits. Data stay where they
+// are: they live in the user's configuration folder, not next to the app.
+func (s *UpdateService) MoveApp(desktopShortcut bool) error {
 	loc := s.Location()
-	if loc.CanUpdate {
+	if loc.CanUpdate && !loc.SuggestMove {
 		return errors.New("Die App kann sich an ihrem jetzigen Ort schon aktualisieren.")
 	}
 	if loc.Target == "" {
@@ -67,6 +81,10 @@ func (s *UpdateService) MoveApp() error {
 	if err := installApp(loc.Current, loc.Target); err != nil {
 		log.Printf("move app: %v", err)
 		return fmt.Errorf("Die App ließ sich nicht nach %s kopieren. Verschiebe sie bitte von Hand.", filepath.Dir(loc.Target))
+	}
+	if err := createShortcuts(loc.Target, desktopShortcut); err != nil {
+		// The app runs without them; the settings offer them again.
+		log.Printf("move app: shortcuts: %v", err)
 	}
 	if err := relaunchAfterExit(loc.Target, os.Getpid()); err != nil {
 		log.Printf("move app: relaunch: %v", err)
@@ -78,6 +96,21 @@ func (s *UpdateService) MoveApp() error {
 			time.Sleep(300 * time.Millisecond)
 			s.app.Quit()
 		}()
+	}
+	return nil
+}
+
+// CreateShortcuts adds a Start menu entry and, with desktop, a desktop
+// shortcut for the app where it runs now, replacing older ones of the same
+// name.
+func (s *UpdateService) CreateShortcuts(desktop bool) error {
+	current, ok := runningApp()
+	if !ok || !shortcutsSupported {
+		return errors.New("Verknüpfungen gibt es nur unter Windows.")
+	}
+	if err := createShortcuts(current, desktop); err != nil {
+		log.Printf("shortcuts: %v", err)
+		return errors.New("Die Verknüpfungen ließen sich nicht anlegen.")
 	}
 	return nil
 }

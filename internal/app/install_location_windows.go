@@ -4,7 +4,6 @@ package app
 
 import (
 	"errors"
-	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +14,17 @@ import (
 
 	"github.com/go-ole/go-ole"
 	"github.com/go-ole/go-ole/oleutil"
+	"golang.org/x/sys/windows"
 )
+
+const shortcutsSupported = true
+
+// installedName is the program's name in the programs folder, whatever the
+// downloaded file was called.
+const installedName = "papierleicht.exe"
+
+// shortcutName names the Start menu entry and the desktop shortcut.
+const shortcutName = "papierleicht.lnk"
 
 // movedFromEnv carries the process ID of the copy that moved the app, so the
 // new copy waits until that one has ended before it opens the data.
@@ -32,24 +41,36 @@ func runningApp() (string, bool) {
 
 // recommendedTarget is the per-user programs folder. It needs no
 // administrator rights, unlike C:\Program Files, where updates would fail.
-func recommendedTarget(current string) (string, bool) {
+func recommendedTarget(string) (string, bool) {
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
 		return "", false
 	}
-	return filepath.Join(base, "Programs", "papierleicht", filepath.Base(current)), true
+	return filepath.Join(base, "Programs", "papierleicht", installedName), true
+}
+
+// looseLocation names where a downloaded .exe usually stays: in the
+// Downloads folder or on the desktop, both often tidied up. The known
+// folders follow a redirection, e.g. of the desktop into OneDrive.
+func looseLocation(current string) string {
+	for _, f := range []struct {
+		id      *windows.KNOWNFOLDERID
+		problem string
+	}{{windows.FOLDERID_Downloads, "downloads"}, {windows.FOLDERID_Desktop, "desktop"}} {
+		if dir, err := windows.KnownFolderPath(f.id, windows.KF_FLAG_DEFAULT); err == nil && within(current, dir) {
+			return f.problem
+		}
+	}
+	return ""
 }
 
 func copyApp(src, dst string) error { return copyExecutable(src, dst) }
 
-// relaunchAfterExit adds a Start menu entry for target and starts it; the new
-// copy waits for pid itself (waitForPreviousCopy). It starts the .exe
-// directly: a hidden PowerShell helper, as before, is what security software
-// stops without a trace, and the app then closed without coming back.
+// relaunchAfterExit starts target; the new copy waits for pid itself
+// (waitForPreviousCopy). It starts the .exe directly: a hidden PowerShell
+// helper, as before, is what security software stops without a trace, and
+// the app then closed without coming back.
 func relaunchAfterExit(target string, pid int) error {
-	if err := addStartMenuEntry(target); err != nil {
-		log.Printf("move app: start menu entry: %v", err)
-	}
 	const (
 		createNewProcessGroup  = 0x00000200
 		createBreakawayFromJob = 0x01000000
@@ -92,14 +113,14 @@ func waitForPreviousCopy() {
 	_, _ = syscall.WaitForSingleObject(handle, 60_000)
 }
 
-// addStartMenuEntry writes the Start menu shortcut "papierleicht" for target
-// through the Windows Script Host's COM object, inside this process.
-func addStartMenuEntry(target string) error {
-	appData := os.Getenv("APPDATA")
-	if appData == "" {
-		return errors.New("APPDATA is not set")
+// createShortcuts writes the Start menu entry "papierleicht" for target and,
+// with desktop, the same shortcut on the desktop, through the Windows Script
+// Host's COM object inside this process.
+func createShortcuts(target string, desktop bool) error {
+	folders := []*windows.KNOWNFOLDERID{windows.FOLDERID_Programs}
+	if desktop {
+		folders = append(folders, windows.FOLDERID_Desktop)
 	}
-	link := filepath.Join(appData, "Microsoft", "Windows", "Start Menu", "Programs", "papierleicht.lnk")
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED); err != nil {
@@ -124,6 +145,18 @@ func addStartMenuEntry(target string) error {
 		return err
 	}
 	defer shell.Release()
+	var errs []error
+	for _, id := range folders {
+		dir, err := windows.KnownFolderPath(id, windows.KF_FLAG_CREATE)
+		if err == nil {
+			err = writeShortcut(shell, filepath.Join(dir, shortcutName), target)
+		}
+		errs = append(errs, err)
+	}
+	return errors.Join(errs...)
+}
+
+func writeShortcut(shell *ole.IDispatch, link, target string) error {
 	result, err := oleutil.CallMethod(shell, "CreateShortcut", link)
 	if err != nil {
 		return err

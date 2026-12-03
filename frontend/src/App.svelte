@@ -71,6 +71,7 @@
   import InvoiceCompletion from "./features/invoices/InvoiceCompletion.svelte";
   import DeleteInvoiceDialog from "./features/invoices/DeleteInvoiceDialog.svelte";
   import MoveAppDialog from "./features/settings/MoveAppDialog.svelte";
+  import { offerMoveAtStart } from "./lib/installLocation";
   import DeletedInvoicesDialog from "./features/invoices/DeletedInvoicesDialog.svelte";
   import RecurringDialog from "./features/recurring/RecurringDialog.svelte";
   import RecurringInvoices from "./features/recurring/RecurringInvoices.svelte";
@@ -353,7 +354,12 @@
   });
   let updaterOpening = $state(false);
   // Where the app runs; updates fail when it cannot replace itself there.
-  let installLocation = $state<InstallLocation>({ canUpdate: true, targetExists: false });
+  let installLocation = $state<InstallLocation>({
+    canUpdate: true,
+    targetExists: false,
+    suggestMove: false,
+    shortcuts: false,
+  });
   let moveAppOpen = $state(false);
   let updateDialogOpen = $state(false);
   // Release notes of the versions installed since the customer last saw them.
@@ -966,7 +972,7 @@
       .then((location) => {
         if (disposed) return;
         installLocation = location;
-        if (!location.canUpdate) moveAppOpen = true;
+        if (offerMoveAtStart(location)) moveAppOpen = true;
       })
       .catch(() => {});
     void UpdateAPI.Status()

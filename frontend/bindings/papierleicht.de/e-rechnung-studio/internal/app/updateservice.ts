@@ -17,6 +17,15 @@ export function Check(): $CancellablePromise<$models.UpdateStatus> {
 }
 
 /**
+ * CreateShortcuts adds a Start menu entry and, with desktop, a desktop
+ * shortcut for the app where it runs now, replacing older ones of the same
+ * name.
+ */
+export function CreateShortcuts(desktop: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3304056125, desktop);
+}
+
+/**
  * Install downloads the available version, checks its signature and prepares
  * it; Restart then starts it. The call returns when the update is ready.
  */
@@ -39,12 +48,13 @@ export function MarkSeen(): $CancellablePromise<void> {
 }
 
 /**
- * MoveApp copies the app to the recommended place, starts it from there once
- * this process has ended and quits. Data stay where they are: they live in the
- * user's configuration folder, not next to the app.
+ * MoveApp copies the app to the recommended place, adds a Start menu entry
+ * and, with desktopShortcut, a desktop shortcut where the system has them,
+ * starts the copy once this process has ended and quits. Data stay where they
+ * are: they live in the user's configuration folder, not next to the app.
  */
-export function MoveApp(): $CancellablePromise<void> {
-    return $Call.ByID(1743740566);
+export function MoveApp(desktopShortcut: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1743740566, desktopShortcut);
 }
 
 /**

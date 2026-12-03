@@ -93,7 +93,7 @@ func TestLocationOfDevelopmentBuild(t *testing.T) {
 	if loc := (&UpdateService{}).Location(); !loc.CanUpdate {
 		t.Fatalf("development build reported %+v", loc)
 	}
-	if err := (&UpdateService{}).MoveApp(); err == nil {
+	if err := (&UpdateService{}).MoveApp(true); err == nil {
 		t.Fatal("development build moved itself")
 	}
 }

@@ -6,6 +6,7 @@
     UpdateStatus,
   } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   import { installProblemText } from "../../lib/installLocation";
+  import * as UpdateAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/updateservice";
   import ElectronicAddress from "../../components/ElectronicAddress.svelte";
   import Icon from "../../components/Icon.svelte";
   import CompanyTaxSettings from "./CompanyTaxSettings.svelte";
@@ -57,7 +58,12 @@
     hasLegacy = false,
     checkForUpdates,
     onopenupdate = () => {},
-    installLocation = { canUpdate: true, targetExists: false },
+    installLocation = {
+      canUpdate: true,
+      targetExists: false,
+      suggestMove: false,
+      shortcuts: false,
+    },
     onmoveapp = () => {},
     version = "",
   }: {
@@ -91,6 +97,17 @@
     /** The running version, named in a mail to the support. */
     version?: string;
   } = $props();
+
+  let shortcutsState = $state<"idle" | "busy" | "done" | "error">("idle");
+  async function createShortcuts() {
+    shortcutsState = "busy";
+    try {
+      await UpdateAPI.CreateShortcuts(true);
+      shortcutsState = "done";
+    } catch {
+      shortcutsState = "error";
+    }
+  }
   let updateCheck = $state<{
     state: "idle" | "checking" | "done" | "error";
     status?: UpdateStatus;
@@ -177,11 +194,29 @@
             nach einer neuen Version, solange sie geöffnet ist und Internet hat. Verfügbare Updates
             siehst du unten in der Seitenleiste. Die Installation startest du selbst.
           </p>
-          {#if !installLocation.canUpdate}
-            <p class="update-result error" role="status">
+          {#if !installLocation.canUpdate || installLocation.suggestMove}
+            <p class="update-result" class:error={!installLocation.canUpdate} role="status">
               {installProblemText(installLocation.problem ?? "")}
               <button type="button" class="text" onclick={onmoveapp}>
                 {installLocation.target ? "App verschieben …" : "Mehr erfahren"}
+              </button>
+            </p>
+          {:else if installLocation.shortcuts}
+            <p class="update-result" class:error={shortcutsState === "error"} role="status">
+              {#if shortcutsState === "done"}
+                Startmenü und Desktop haben jetzt eine Verknüpfung zu papierleicht.
+              {:else if shortcutsState === "error"}
+                Die Verknüpfungen ließen sich nicht anlegen.
+              {:else}
+                Fehlt papierleicht im Startmenü oder auf dem Desktop?
+              {/if}
+              <button
+                type="button"
+                class="text"
+                disabled={shortcutsState === "busy"}
+                onclick={createShortcuts}
+              >
+                Verknüpfungen anlegen
               </button>
             </p>
           {/if}

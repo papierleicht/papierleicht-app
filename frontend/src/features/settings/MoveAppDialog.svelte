@@ -5,7 +5,11 @@
   import * as UpdateAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/updateservice";
   import type { InstallLocation } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   import { serviceErrorMessage } from "../../lib/errors";
-  import { installProblemText, installTargetName } from "../../lib/installLocation";
+  import {
+    installProblemText,
+    installTargetName,
+    rememberMoveLater,
+  } from "../../lib/installLocation";
 
   let {
     location,
@@ -20,13 +24,17 @@
   let dialog: HTMLDialogElement;
   let busy = $state(false),
     moved = $state(false),
+    desktopShortcut = $state(true),
     error = $state("");
   const targetName = $derived(installTargetName(location.target ?? ""));
 
   onMount(() => dialog.showModal());
 
   function close() {
-    if (!busy && !moved) onclose();
+    if (busy || moved) return;
+    // A copy that can update where it lies is not offered again at startup.
+    if (location.suggestMove) rememberMoveLater(location.current ?? "");
+    onclose();
   }
 
   async function move() {
@@ -34,7 +42,7 @@
     busy = true;
     error = "";
     try {
-      await UpdateAPI.MoveApp();
+      await UpdateAPI.MoveApp(location.shortcuts && desktopShortcut);
       moved = true;
     } catch (e) {
       error = serviceErrorMessage(e, "Die App ließ sich nicht verschieben.");
@@ -90,6 +98,13 @@
             bleiben, wo sie sind.
           </p>
           {#if location.targetExists}<p>Die App, die dort schon liegt, wird dabei ersetzt.</p>{/if}
+          {#if location.shortcuts}
+            <p>Im Startmenü findest du sie danach unter „papierleicht“.</p>
+            <label>
+              <input type="checkbox" bind:checked={desktopShortcut} disabled={busy} />
+              Verknüpfung auf dem Desktop anlegen
+            </label>
+          {/if}
           {#if unsaved}<p class="move-warning">
               Speichere zuerst deine Änderungen. Beim Neustart gingen sie sonst verloren.
             </p>{/if}
