@@ -19,10 +19,10 @@ img { display:block; }
 .html-content > :first-child { margin-top:0; }
 .html-page:last-child { margin-bottom:0; }
 [data-edit] { cursor:pointer; }
-[data-edit]:hover { outline:1px solid var(--brand-sage); outline-offset:2px; }
+[data-edit]:hover { outline:1px solid var(--brand-sage); outline-offset:var(--edit-offset, 2px); }
 /* The number inside the head and meta regions has its own target. */
 [data-edit]:has([data-edit]:hover) { outline:none; }
-[data-edit]:focus-visible { outline:2px solid var(--brand-sage); outline-offset:2px; }
+[data-edit]:focus-visible { outline:2px solid var(--brand-sage); outline-offset:var(--edit-offset, 2px); }
 @media print { .html-page { margin:0; break-after:page; } }
 `;
 
@@ -185,11 +185,19 @@ function alignToPDF(body: HTMLElement) {
     const first = marker(atom);
     return first ? boxOffset(first) : null;
   });
+  // A table moves with its first row, its head included, and its rows by what
+  // is left: so its own box, which shows the frame of a part while editing,
+  // stays around its rows.
+  const tables = new Map<Element, number>();
   atoms.forEach((atom, index) => {
-    move(atom, shifts[index]);
-    // The head of a table, repeated on every page, stays with its first row.
-    const table = atom.closest("table");
-    if (table?.tHead && table.tBodies[0]?.rows[0] === atom) move(table.tHead, shifts[index]);
+    const shift = shifts[index];
+    const table = atom.tagName === "TR" ? atom.closest("table") : null;
+    if (!table) return move(atom, shift);
+    if (!tables.has(table)) {
+      tables.set(table, shift ?? 0);
+      move(table, shift);
+    }
+    if (shift !== null) move(atom, shift - tables.get(table)!);
   });
   // A repeated head has one measurement for all its pages, so only its text
   // moves within its line.
@@ -243,6 +251,20 @@ export function prepareInvoice(doc: Document, html: string, fonts: string) {
   });
 }
 
+/** Paragraphs set to their place in the PDF can stand out of the box of their
+ * part by a few pixels; its frame keeps clear of them. */
+function clearFrame(part: HTMLElement) {
+  const box = part.getBoundingClientRect();
+  const scale = part.offsetWidth ? box.width / part.offsetWidth : 1;
+  let over = 0;
+  for (const child of Array.from(part.querySelectorAll("*"))) {
+    const r = child.getBoundingClientRect();
+    if (r.height) over = Math.max(over, box.top - r.top, r.bottom - box.bottom);
+  }
+  if (over > 0.5 && scale > 0)
+    part.style.setProperty("--edit-offset", `${Math.ceil(over / scale) + 2}px`);
+}
+
 export function enableInvoiceEditing(
   doc: Document,
   editable: boolean,
@@ -265,6 +287,7 @@ export function enableInvoiceEditing(
   for (const [selector, part, label] of regions) {
     doc.querySelectorAll<HTMLElement>(selector).forEach((el) => {
       el.dataset.edit = part;
+      clearFrame(el);
       el.tabIndex = 0;
       el.setAttribute("role", "button");
       el.setAttribute("aria-label", label);
