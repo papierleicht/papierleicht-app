@@ -31,9 +31,16 @@ test("counts installers of published releases across all pages", () => {
         draft: false,
         assets: [asset("e-rechnung-studio-linux-arm64.AppImage", 5)],
       },
+      {
+        draft: false,
+        assets: [
+          asset("papierleicht-windows-amd64.exe", 11),
+          asset("papierleicht-windows-amd64.exe.sig", 400),
+        ],
+      },
     ],
   ];
-  assert.equal(countInstallerDownloads(pages), 70);
+  assert.equal(countInstallerDownloads(pages), 81);
   assert.equal(countInstallerDownloads([]), 0);
 });
 

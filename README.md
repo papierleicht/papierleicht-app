@@ -168,8 +168,8 @@ auf dem [YouTube-Kanal @papierleicht](https://www.youtube.com/@papierleicht)):
 
 Veröffentlichte Desktop-Pakete stehen unter
 [Releases](https://github.com/papierleicht/papierleicht-app/releases). Die
-Release-Pipeline baut macOS (App-Bundle als ZIP), Windows (ZIP mit der
-ausführbaren Datei) und Linux (AppImage), jeweils für Intel/AMD (`amd64`) und
+Release-Pipeline baut macOS (App-Bundle als ZIP), Windows (die ausführbare
+Datei, ohne Archiv) und Linux (AppImage), jeweils für Intel/AMD (`amd64`) und
 ARM (`arm64`). Die Lizenztexte der Drittanbieter stehen in der App unter „Über“
 und liegen jedem Release als `third-party-licenses.zip` bei. Ein vorhandener
 Quellstand oder ein CI-Build bedeutet noch keine freigegebene Version.
@@ -191,7 +191,7 @@ Release-Workflow dieses Repositorys die Pakete gebaut hat:
 
 ```sh
 shasum -a 256 -c SHA256SUMS --ignore-missing
-gh attestation verify e-rechnung-studio-darwin-arm64.zip -R papierleicht/papierleicht-app
+gh attestation verify papierleicht-darwin-arm64.zip -R papierleicht/papierleicht-app
 ```
 
 ## Aus dem Quellcode bauen

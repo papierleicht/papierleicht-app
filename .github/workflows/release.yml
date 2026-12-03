@@ -174,16 +174,19 @@ jobs:
         run: |
           build/darwin/sign-and-notarize.sh bin/papierleicht.app
           mkdir -p release-assets
-          ditto -c -k --sequesterRsrc --keepParent bin/papierleicht.app release-assets/e-rechnung-studio-darwin-${{ matrix.arch }}.zip
+          ditto -c -k --sequesterRsrc --keepParent bin/papierleicht.app release-assets/papierleicht-darwin-${{ matrix.arch }}.zip
       - name: Build Windows app
         if: matrix.platform == 'windows'
-        # Only the executable: the updater replaces the running program with the
-        # single top-level entry of the archive and rejects archives with more.
-        # The license texts ship as third-party-licenses.zip and in the app.
+        # The bare executable, no archive: started from inside a ZIP, Windows
+        # runs it from a temporary folder. The updater replaces the running
+        # program with it, and the app moves a copy left in Downloads to the
+        # programs folder as papierleicht.exe. The name carries the system and
+        # the architecture, which the updater of every installed version looks
+        # for. The license texts ship as third-party-licenses.zip and in the app.
         run: |
           wails3 task windows:build ARCH=${{ matrix.arch }}
           mkdir -p release-assets
-          python -m zipfile -c release-assets/e-rechnung-studio-windows-${{ matrix.arch }}.zip bin/papierleicht.exe
+          cp bin/papierleicht.exe release-assets/papierleicht-windows-${{ matrix.arch }}.exe
       - name: Build Linux AppImage
         if: matrix.platform == 'linux'
         env:
@@ -191,7 +194,7 @@ jobs:
         run: |
           wails3 task linux:create:appimage ARCH=${{ matrix.arch }}
           mkdir -p release-assets
-          mv bin/*.AppImage release-assets/e-rechnung-studio-linux-${{ matrix.arch }}.AppImage
+          mv bin/*.AppImage release-assets/papierleicht-linux-${{ matrix.arch }}.AppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
@@ -240,7 +243,7 @@ jobs:
             echo 'Configure the repository secret UPDATE_SIGNING_KEY: the private key that release-sign keygen wrote.' >&2
             exit 1
           fi
-          set -- release-assets/e-rechnung-studio-*
+          set -- release-assets/papierleicht-*
           go run ./cmd/release-sign sign "$@"
           go run ./cmd/release-sign verify "$@"
       - name: Generate checksums
