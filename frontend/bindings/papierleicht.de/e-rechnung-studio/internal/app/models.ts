@@ -99,10 +99,24 @@ export interface InstallLocation {
     /**
      * Problem names why: "translocated" (macOS runs a download from a hidden,
      * read-only copy), "diskImage" (started from a mounted disk image),
-     * "temporary" (started from a temporary folder, e.g. inside a ZIP) or
-     * "readOnly" (the folder is not writable).
+     * "temporary" (started from a temporary folder, e.g. inside a ZIP),
+     * "readOnly" (the folder is not writable), or, with SuggestMove,
+     * "downloads" or "desktop".
      */
     "problem"?: string;
+
+    /**
+     * SuggestMove is true when updates work here but the app lies where it is
+     * easily lost: on Windows in the Downloads folder or on the desktop, as a
+     * downloaded .exe does.
+     */
+    "suggestMove": boolean;
+
+    /**
+     * Shortcuts is true when the app can add a Start menu entry and a desktop
+     * shortcut for itself (Windows).
+     */
+    "shortcuts": boolean;
 
     /**
      * Current is the app the updater would replace.

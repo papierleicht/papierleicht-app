@@ -19,6 +19,14 @@ func relaunchAfterExit(target string, pid int) error {
 	return cmd.Start()
 }
 
+// Shortcuts are a Windows matter: macOS finds apps in Programme, Linux
+// desktops through their own menus.
+const shortcutsSupported = false
+
+func looseLocation(string) string { return "" }
+
+func createShortcuts(string, bool) error { return nil }
+
 // waitForPreviousCopy is needed only on Windows, where the moved copy is
 // started directly; here the helper above waits before it starts it.
 func waitForPreviousCopy() {}

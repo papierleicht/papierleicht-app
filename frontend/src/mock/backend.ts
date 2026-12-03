@@ -2911,8 +2911,14 @@ const handlers: Record<string, Handler> = {
   // UpdateService: the demo always shows the published version.
   "UpdateService.Status": () => ({ currentVersion: appVersion.trim(), updateAvailable: false }),
   "UpdateService.Check": () => ({ currentVersion: appVersion.trim(), updateAvailable: false }),
-  "UpdateService.Location": () => ({ canUpdate: true, targetExists: false }),
+  "UpdateService.Location": () => ({
+    canUpdate: true,
+    targetExists: false,
+    suggestMove: false,
+    shortcuts: false,
+  }),
   "UpdateService.MoveApp": () => {},
+  "UpdateService.CreateShortcuts": () => {},
   "UpdateService.Install": () => {
     throw desktopOnly("das Installieren von Updates");
   },

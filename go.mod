@@ -29,7 +29,6 @@ require (
 	github.com/speedata/hyphenation v1.0.5 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	modernc.org/libc v1.80.1 // indirect
@@ -47,6 +46,7 @@ require (
 	github.com/speedata/pdfdisassembler v0.0.9
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/zalando/go-keyring v0.2.8
+	golang.org/x/sys v0.50.0
 	modernc.org/sqlite v1.63.0
 	papierleicht.de/core v0.0.0
 )
