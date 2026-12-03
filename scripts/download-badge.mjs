@@ -7,7 +7,9 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-const installerPrefix = "e-rechnung-studio-";
+// Packages are named papierleicht-<system>-<arch>; until 1.5 they began with
+// e-rechnung-studio-.
+const installerPrefixes = ["papierleicht-", "e-rechnung-studio-"];
 const units = ["k", "M", "G"];
 
 export function countInstallerDownloads(releases) {
@@ -16,7 +18,7 @@ export function countInstallerDownloads(releases) {
     if (release.draft) continue;
     for (const asset of release.assets)
       if (
-        asset.name.startsWith(installerPrefix) &&
+        installerPrefixes.some((prefix) => asset.name.startsWith(prefix)) &&
         !asset.name.endsWith(".sig")
       )
         total += asset.download_count;
