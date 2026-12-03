@@ -18,3 +18,7 @@ func relaunchAfterExit(target string, pid int) error {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 	return cmd.Start()
 }
+
+// waitForPreviousCopy is needed only on Windows, where the moved copy is
+// started directly; here the helper above waits before it starts it.
+func waitForPreviousCopy() {}
