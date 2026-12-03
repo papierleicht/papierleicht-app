@@ -158,6 +158,10 @@ type entitlementResponse struct {
 	ProductID    string    `json:"productId"`
 	ExpiresAt    time.Time `json:"expiresAt"`
 	RefreshAfter time.Time `json:"refreshAfter"`
+	// Trial and TrialEnd mark the free month of Plus. They are for display
+	// only: what the app unlocks follows the signed token.
+	Trial    bool      `json:"trial"`
+	TrialEnd time.Time `json:"trialEnd"`
 }
 
 func (c *client) entitlement(ctx context.Context, token, deviceID, deviceName string) (entitlementResponse, error) {

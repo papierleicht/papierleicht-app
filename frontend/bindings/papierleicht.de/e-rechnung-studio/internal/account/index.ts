@@ -17,5 +17,7 @@ export type {
     MarketPage,
     Newsletter,
     Price,
-    Status
+    Status,
+    TrialOffer,
+    TrialResult
 } from "./models.js";

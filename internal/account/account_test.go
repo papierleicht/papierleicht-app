@@ -64,6 +64,12 @@ type fakeServer struct {
 	revoked       bool
 	// ownStatus answers the program's own route /api/beispiel with an error.
 	ownStatus int
+	// trialStatus answers the routes of the free month; 0 leaves them
+	// unknown, as on a server before it. trialEnd marks the issued
+	// entitlement as the free month.
+	trialStatus int
+	trialEnd    time.Time
+	trialBody   map[string]any
 }
 
 func newFake(t *testing.T) (*fakeServer, ed25519.PublicKey) {
@@ -84,6 +90,10 @@ func (f *fakeServer) serve(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls[r.URL.Path]++
+	if strings.HasPrefix(r.URL.Path, "/api/trial") && f.trialStatus != 0 {
+		f.serveTrial(w, r)
+		return
+	}
 	var body map[string]string
 	_ = json.NewDecoder(r.Body).Decode(&body)
 	authed := r.Header.Get("Authorization") == "auth-token" && !f.revoked
@@ -135,7 +145,11 @@ func (f *fakeServer) serve(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			f.t.Fatal(err)
 		}
-		writeJSON(w, 200, map[string]any{"token": token, "productId": testProductID, "expiresAt": exp, "refreshAfter": f.now.Add(24 * time.Hour)})
+		out := map[string]any{"token": token, "productId": testProductID, "expiresAt": exp, "refreshAfter": f.now.Add(24 * time.Hour)}
+		if !f.trialEnd.IsZero() {
+			out["trial"], out["trialEnd"] = true, f.trialEnd
+		}
+		writeJSON(w, 200, out)
 	case r.URL.Path == "/api/audit/anchors" && r.Method == "GET":
 		if !authed {
 			writeJSON(w, 401, map[string]string{"message": "unauthorized"})

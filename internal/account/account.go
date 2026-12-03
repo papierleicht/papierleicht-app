@@ -50,6 +50,8 @@ const (
 	// NoticeSupportPlan: Community Support is booked, which unlocks no
 	// app features but e-mail support and the community.
 	NoticeSupportPlan = "support-plan"
+	// NoticeTrialEnded: the free month of Plus is over.
+	NoticeTrialEnded = "trial-ended"
 )
 
 // PlanSupport is Community Support; Status.Plan names it while the state
@@ -122,6 +124,9 @@ type session struct {
 	RefreshAfter time.Time `json:"refreshAfter"`
 	// Plan is a plan without entitlement the server named, i.e. PlanSupport.
 	Plan string `json:"plan,omitempty"`
+	// TrialEnd is set while the entitlement is the free month of Plus, and
+	// stays after it ended, so the app can say why Plus paused.
+	TrialEnd time.Time `json:"trialEnd"`
 }
 
 // Status is what the frontend shows under "Konto & Abo".
@@ -133,6 +138,10 @@ type Status struct {
 	Features     []string `json:"features"`
 	ExpiresAt    string   `json:"expiresAt"`
 	RefreshAfter string   `json:"refreshAfter"`
+	// Trial says that the plan is the free month of Plus, which ends at
+	// TrialEnd by itself.
+	Trial    bool   `json:"trial"`
+	TrialEnd string `json:"trialEnd"`
 	// Notice is a German explanation; NoticeKind one of the Notice* values.
 	Notice      string `json:"notice"`
 	NoticeKind  string `json:"noticeKind"`
@@ -338,13 +347,21 @@ func (m *Manager) statusLocked() Status {
 		return st
 	}
 	st.ExpiresAt = m.claims.ExpiresAt().UTC().Format(time.RFC3339)
+	trial := !m.sess.TrialEnd.IsZero()
 	if !m.validLocked() {
 		if st.NoticeKind == "" || st.NoticeKind == NoticeOffline {
 			st.NoticeKind, st.Notice = NoticeSessionExpired, "Die Abo-Bestätigung ist abgelaufen. Prüfe sie erneut, sobald du online bist."
+			// The free month ends with its confirmation, also offline.
+			if trial && !m.cfg.Now().Before(m.sess.TrialEnd) {
+				st.NoticeKind, st.Notice = NoticeTrialEnded, trialEndedNotice
+			}
 		}
 		return st
 	}
 	st.Plan, st.Features = m.claims.Plan, slices.Clone(m.claims.Features)
+	if trial {
+		st.Trial, st.TrialEnd = true, m.sess.TrialEnd.UTC().Format(time.RFC3339)
+	}
 	switch {
 	case m.claims.Has(entitlement.FeatureBackup):
 		st.State = StatePlusBackup
@@ -553,6 +570,10 @@ func (m *Manager) fetchEntitlementLocked(ctx context.Context) error {
 			return errors.New("Die Abo-Bestätigung des Servers ist ungültig.")
 		}
 		next.Entitlement, next.ProductID, next.RefreshAfter, next.Plan = res.Token, strings.TrimSpace(res.ProductID), res.RefreshAfter, ""
+		next.TrialEnd = time.Time{}
+		if res.Trial {
+			next.TrialEnd = res.TrialEnd
+		}
 		if !c.Has(entitlement.FeatureFinTS) {
 			next.ProductID = ""
 		}
@@ -575,6 +596,10 @@ func (m *Manager) fetchEntitlementLocked(ctx context.Context) error {
 		}
 		if next.Plan == PlanSupport {
 			m.setNotice(NoticeSupportPlan, supportNotice)
+			return nil
+		}
+		if !next.TrialEnd.IsZero() {
+			m.setNotice(NoticeTrialEnded, trialEndedNotice)
 			return nil
 		}
 		m.setNotice(NoticeNoSubscription, "Für dieses Konto ist kein papierleicht-Plus-Abo aktiv. Die App läuft als Community-Version mit allen lokalen Funktionen weiter.")
