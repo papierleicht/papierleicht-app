@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.5.2](https://github.com/papierleicht/papierleicht-app/compare/v1.5.1...v1.5.2) (2026-12-03)
+
+
+### Features
+
+* **account:** start the free month of Plus ([#90](https://github.com/papierleicht/papierleicht-app/issues/90)) ([7b6a391](https://github.com/papierleicht/papierleicht-app/commit/7b6a3915b5ab72cd898c1ba114a6487142396377))
+* **setup:** offer the free month of Plus ([#91](https://github.com/papierleicht/papierleicht-app/issues/91)) ([08643b4](https://github.com/papierleicht/papierleicht-app/commit/08643b4ee0d326ff68cb62bee7cbe10bbda06c54))
+
+
+### Bug Fixes
+
+* **preview:** keep the edit frame around its part ([#93](https://github.com/papierleicht/papierleicht-app/issues/93)) ([d08f638](https://github.com/papierleicht/papierleicht-app/commit/d08f638ebacca3d2c65fa679f49c5d98f027779d))
+
+
+### docs
+
+* **updates:** release notes for 1.5.2 ([#92](https://github.com/papierleicht/papierleicht-app/issues/92)) ([d8badb3](https://github.com/papierleicht/papierleicht-app/commit/d8badb379a89e9f235ac98061a477b85e7226b83))
+
 ## [1.5.1](https://github.com/papierleicht/papierleicht-app/compare/v1.5.0...v1.5.1) (2026-12-03)
 
 
