@@ -18,7 +18,6 @@ require (
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
-	github.com/go-ole/go-ole v1.3.0 // indirect
 	github.com/godbus/dbus/v5 v5.2.4 // indirect
 	github.com/knroy/go-xml v1.8.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
@@ -42,6 +41,7 @@ replace github.com/BergerAPI/go-fints => ./third_party/go-fints
 
 require (
 	github.com/BergerAPI/go-fints v0.0.0
+	github.com/go-ole/go-ole v1.3.0
 	github.com/google/uuid v1.6.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/speedata/pdfdisassembler v0.0.9

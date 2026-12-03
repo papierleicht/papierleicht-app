@@ -32,6 +32,8 @@ const releaseRepository = "papierleicht/papierleicht-app"
 // main embeds frontend/dist) and the product version from version.txt.
 // It returns when the last window closed; startup errors end the process.
 func Run(o Options) {
+	// A copy that MoveApp just started waits until the one it replaces has quit.
+	waitForPreviousCopy()
 	currentVersion = strings.TrimSpace(o.Version)
 	configureWindowInteractions()
 	setup, err := resolve(o)
