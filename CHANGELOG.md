@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.5.1](https://github.com/papierleicht/papierleicht-app/compare/v1.5.0...v1.5.1) (2026-12-03)
+
+
+### Features
+
+* **update:** install a downloaded app on Windows with shortcuts ([#86](https://github.com/papierleicht/papierleicht-app/issues/86)) ([6063b69](https://github.com/papierleicht/papierleicht-app/commit/6063b699459afeb2a66017235afc17b2384a7873))
+
+
+### Bug Fixes
+
+* **update:** restart the moved app on Windows without PowerShell ([#84](https://github.com/papierleicht/papierleicht-app/issues/84)) ([bfaafbd](https://github.com/papierleicht/papierleicht-app/commit/bfaafbdc2b5677a0b5fd2ee01566855347fe49a6))
+
+
+### docs
+
+* **updates:** release notes for 1.5.1 ([#88](https://github.com/papierleicht/papierleicht-app/issues/88)) ([0fd72d3](https://github.com/papierleicht/papierleicht-app/commit/0fd72d3ec8711e018f155afdd6826590ced44843))
+
 ## [1.5.0](https://github.com/papierleicht/papierleicht-app/compare/v1.4.1...v1.5.0) (2026-12-02)
 
 
