@@ -61,6 +61,7 @@ const input: Readable<SecurityInput & { bankConnected: boolean }> = derived(
     plusActive: $plan.plusActive,
     backupActive: $plan.backupActive,
     supportActive: $plan.supportActive,
+    trial: $plan.trial,
     keyConfigured: $backup?.keyConfigured ?? false,
     auto: $backup?.auto ?? false,
     lastBackupAt: $backup?.lastBackupAt ?? "",
@@ -77,4 +78,9 @@ const input: Readable<SecurityInput & { bankConnected: boolean }> = derived(
 export const security: Readable<SecurityState> = derived(input, securityState);
 export const stages: Readable<Stage[]> = derived(input, journey);
 export const next: Readable<Stage["action"]> = derived(stages, nextAction);
+/** A booked plan the customer manages on the website; the free month is none. */
+export const booked: Readable<boolean> = derived(
+  [security, input],
+  ([$security, $input]) => $security.level > 0 && !$input.trial,
+);
 export const lastBackupAt: Readable<string> = derived(input, (i) => i.lastBackupAt);

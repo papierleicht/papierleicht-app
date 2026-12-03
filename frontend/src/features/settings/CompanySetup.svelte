@@ -5,9 +5,11 @@
   import PapierleichtLogo from "../../components/PapierleichtLogo.svelte";
   import NewsletterSignup from "../../components/NewsletterSignup.svelte";
   import Notice from "../../components/Notice.svelte";
+  import FormDialog from "../../components/FormDialog.svelte";
+  import TrialOffer from "../../components/TrialOffer.svelte";
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
   import LifeBuoyIcon from "@lucide/svelte/icons/life-buoy";
-  import CheckIcon from "@lucide/svelte/icons/check";
+  import CheckList from "../../components/CheckList.svelte";
   import DesignSettings from "./DesignSettings.svelte";
   import MailSetup from "./MailSetup.svelte";
   import SetupFromInvoice from "./SetupFromInvoice.svelte";
@@ -15,7 +17,11 @@
   import SetupPayment from "./SetupPayment.svelte";
   import SetupMailPreview from "./SetupMailPreview.svelte";
   import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
-  import { Status as AccountStatus } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
+  import {
+    CancelCode as CancelAccountCode,
+    Status as AccountStatus,
+    TrialOffer as AccountTrialOffer,
+  } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { serviceErrorMessage } from "../../lib/errors";
   import { migration as migrationAPI, type Source } from "../../lib/migration-api";
@@ -42,6 +48,9 @@
     type SetupPlusTier,
   } from "../../lib/setupOffers";
   import { shopProviders, shopProviderByID } from "../../lib/shopProviders";
+  import { setPlanStatus } from "../../lib/plan";
+  import { trialLabel } from "../../lib/planStatus";
+  import { validNewsletterEmail } from "../../lib/newsletter";
   let {
     company,
     busy,
@@ -130,7 +139,37 @@
       (overview) => (sources = overview.sources),
       () => undefined,
     );
+    // Asked early, so the page after the e-mail address does not wait for it.
+    AccountTrialOffer().then(
+      (offer) => (trialAvailable = offer.available),
+      () => undefined,
+    );
+    // A free month that already runs, e.g. when the setup is done again.
+    AccountStatus().then(
+      (status) => {
+        if (status?.trial) trialEnd = status.trialEnd;
+      },
+      () => undefined,
+    );
   });
+  // The free month of Plus for the newsletter: offered once, after the
+  // e-mail address. trialEnd is set once it runs.
+  let trialAvailable = $state(false);
+  let trialAsked = $state(false);
+  let trialOpen = $state(false);
+  let trialBusy = $state(false);
+  let trialEnd = $state("");
+  let trialEmail = $state("");
+  let trialPending = $state(false);
+  let trialAction = $state<{ label: string; disabled: boolean; run: () => void } | null>(null);
+  function closeTrial() {
+    if (trialBusy) return;
+    trialOpen = false;
+    // A code that was asked for and not used must not wait in the settings.
+    if (trialPending) void CancelAccountCode().catch(() => undefined);
+    trialPending = false;
+    void submit();
+  }
   let plusBooked = $state<"" | SetupPlusTier>("");
   let newsletterEmail = $state("");
   // Helping is off until chosen.
@@ -153,6 +192,8 @@
     ...(taxConfirmed && tax !== "standard" ? (["vat", "basis"] as const) : []),
     // Who opened the booking page gets the newsletter offer there.
     ...(plusBooked ? (["news"] as const) : []),
+    // The free month is Plus and came with the newsletter.
+    ...(trialEnd ? (["plus", "news"] as const) : []),
   ]);
   const countries = $derived(setupCountries(company.address.country));
   const movingName = $derived(sources.find((source) => source.id === moving)?.name ?? moving);
@@ -231,7 +272,14 @@
     localError = "";
     const open = unanswered(step);
     if (open) return fail(open);
-    if (step === "contact") followContactEmail(company);
+    if (step === "contact") {
+      followContactEmail(company);
+      if (trialAvailable && !trialAsked && !trialEnd && validNewsletterEmail(company.email)) {
+        trialAsked = true;
+        trialOpen = true;
+        return;
+      }
+    }
     if (step === "taxNumber" || step === "payment") {
       if (!(await numbersValid([step]))) return;
     }
@@ -404,9 +452,12 @@
     {
       step: "plus",
       label: "Tarif",
-      lines: [setupPlanSummary(plusBooked)],
+      lines: [
+        setupPlanSummary(plusBooked, trialEnd ? trialLabel(trialEnd) : ""),
+        ...(trialEnd && trialEmail && !plusBooked ? [`Newsletter an ${trialEmail}`] : []),
+      ],
     },
-    ...(plusBooked
+    ...(plusBooked || trialEnd
       ? []
       : [
           {
@@ -775,11 +826,7 @@
               <p class="support-eyebrow">Support für die Community-Version</p>
               <h2 id="setup-support-title">{setupSupportOffer.name}</h2>
               <p>{setupSupportOffer.lead}</p>
-              <ul>
-                {#each setupSupportOffer.items as item}<li>
-                    <CheckIcon size={15} aria-hidden="true" /><span>{item}</span>
-                  </li>{/each}
-              </ul>
+              <CheckList items={setupSupportOffer.items} />
               <button type="button" class="secondary" onclick={openSupport}>
                 Community Support ansehen
               </button>
@@ -870,6 +917,44 @@
       </footer>
     </fieldset>
   </form>
+  {#if trialOpen}
+    <FormDialog
+      title="Plus einen Monat gratis ausprobieren"
+      busy={trialBusy}
+      onclose={closeTrial}
+      onsubmit={() => {
+        if (trialAction && !trialAction.disabled) trialAction.run();
+      }}
+    >
+      <TrialOffer
+        email={company.email}
+        source="app-onboarding"
+        inlineAction={false}
+        bind:busy={trialBusy}
+        bind:action={trialAction}
+        onpending={(pending) => (trialPending = pending)}
+        onstatus={(status) => {
+          setPlanStatus(status);
+          trialEmail = status.email;
+        }}
+        onoutcome={(outcome, periodEnd) => {
+          if (outcome === "started") trialEnd = periodEnd;
+        }}
+      />
+      {#snippet footer()}
+        {#if trialAction}
+          <button type="button" class="secondary" disabled={trialBusy} onclick={closeTrial}>
+            Später
+          </button>
+          <button type="submit" class="primary" disabled={trialAction.disabled}>
+            {trialAction.label}
+          </button>
+        {:else}
+          <button type="button" class="primary" onclick={closeTrial}>Weiter</button>
+        {/if}
+      {/snippet}
+    </FormDialog>
+  {/if}
   {#if step === "company"}<p class="restore-link">
       Schon eingerichtet? <button type="button" class="text" onclick={onrestore} disabled={busy}>
         Lokale Sicherung wiederherstellen
@@ -1098,22 +1183,8 @@
   .support-offer p {
     margin: 0 0 10px;
   }
-  .support-offer ul {
-    display: grid;
-    gap: 7px;
+  .support-offer :global(.check-list) {
     margin: 0 0 14px;
-    padding: 0;
-    list-style: none;
-  }
-  .support-offer li {
-    display: flex;
-    gap: 8px;
-    line-height: 1.45;
-  }
-  .support-offer li :global(svg) {
-    flex-shrink: 0;
-    margin-top: 4px;
-    color: var(--theme-accent);
   }
   .support-offer .form-help {
     margin: 10px 0 0;

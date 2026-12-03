@@ -152,6 +152,12 @@ test("each station names what really is left to do", () => {
     kind: "website",
   });
 
+  // In the free month nothing is booked yet: the backup comes with a booking.
+  assert.deepEqual(stageOf({ ...plusOnly, trial: true }, "backup").action, {
+    label: "Plus mit Backup buchen",
+    kind: "bookBackup",
+  });
+
   const booked = { ...plus, backupActive: true, bankConnected: true };
   assert.equal(stageOf(booked, "backup").reached, false);
   assert.deepEqual(stageOf(booked, "backup").action, {

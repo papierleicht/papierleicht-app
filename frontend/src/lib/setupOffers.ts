@@ -40,6 +40,11 @@ export const setupPlusTiers: readonly {
   },
 ];
 
+/** What the free month of Plus brings, in short: lines of the Plus card above. */
+export const plusHighlights: readonly string[] = [0, 3, 4].map(
+  (line) => setupPlusTiers[0].items[line],
+);
+
 export const setupSupportOffer = {
   name: "Community Support",
   lead: "Ohne Plus, aber mit Hilfe, wenn du sie brauchst.",
@@ -55,8 +60,9 @@ export function setupShopSummary(shop: string, label: (id: string) => string | u
   return shop ? `${label(shop) ?? shop}, verbinden direkt nach dem Start` : "Kein Online-Shop";
 }
 
-/** The line of the review step for the plan answer. */
-export function setupPlanSummary(booked: "" | SetupPlusTier) {
-  if (!booked) return "Community, kostenlos";
-  return `${setupPlusTiers.find((tier) => tier.id === booked)?.name}: Buchung im Browser geöffnet`;
+/** The line of the review step for the plan answer. trial is the free month's label, if it runs. */
+export function setupPlanSummary(booked: "" | SetupPlusTier, trial = "") {
+  if (booked)
+    return `${setupPlusTiers.find((tier) => tier.id === booked)?.name}: Buchung im Browser geöffnet`;
+  return trial || "Community, kostenlos";
 }

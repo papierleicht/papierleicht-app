@@ -153,7 +153,11 @@
       <div>
         <p class="newsletter-eyebrow">Newsletter</p>
         <h2 id={`newsletter-title-${source}`}>
-          {sent ? "Fast geschafft! Schau in dein Postfach" : "Newsletter angefordert"}
+          {sent
+            ? "Fast geschafft! Schau in dein Postfach"
+            : requested.confirmed
+              ? "Du bekommst den Newsletter"
+              : "Newsletter angefordert"}
         </h2>
       </div>
     </div>
@@ -161,6 +165,10 @@
       {#if sent}
         Wir haben dir eine E-Mail an <strong>{requested.email}</strong> geschickt. Klicke auf den Link
         darin, dann bist du dabei.
+      {:else if requested.confirmed}
+        Seit dem {newsletterDate(requested.requestedAt)} an <strong>{requested.email}</strong>,
+        angemeldet mit dem Probemonat. Abmelden kannst du dich über den Link in jeder
+        Newsletter-Mail.
       {:else}
         Am {newsletterDate(requested.requestedAt)} an <strong>{requested.email}</strong>. Hast du
         den Link in der Bestätigungsmail geklickt, bist du dabei. Abmelden kannst du dich über den
@@ -169,9 +177,14 @@
     </p>
     {#if error}<p class="newsletter-error" role="alert">{error}</p>{/if}
     <p class="newsletter-actions">
-      <button type="button" class="text" disabled={sending} onclick={subscribe}>
-        {sending ? "Wird gesendet …" : "Bestätigungsmail erneut senden"}
-      </button>
+      {#if sent || !requested.confirmed}<button
+          type="button"
+          class="text"
+          disabled={sending}
+          onclick={subscribe}
+        >
+          {sending ? "Wird gesendet …" : "Bestätigungsmail erneut senden"}
+        </button>{/if}
       <button
         type="button"
         class="text"

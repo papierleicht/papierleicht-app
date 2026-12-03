@@ -19,6 +19,7 @@
   import { CONTACT_EMAIL } from "../../lib/community";
   import CloudBackupSettings from "./CloudBackupSettings.svelte";
   import SecurityCard from "../../components/SecurityCard.svelte";
+  import TrialOffer from "../../components/TrialOffer.svelte";
   import type { StageAction } from "../../lib/securityLevel";
   import * as BackupService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/backupservice";
 
@@ -48,6 +49,38 @@
   });
 
   const signedIn = $derived(status !== null && status.state !== "signed-out");
+
+  // The free month of Plus: offered to Community accounts that never had a
+  // subscription; the server decides. Once the customer is on the way
+  // (trialPending, trialBusy) or has the answer (trialDone), the section
+  // stays, whatever the plan says by then.
+  let trialAvailable = $state(cached<boolean>("account:trial-offer") ?? false);
+  let trialDone = $state(false);
+  let trialBusy = $state(false);
+  // The offer asked for the open sign-in code, not the sign-in form below.
+  let trialPending = $state(false);
+  let trialAskedFor = "";
+  $effect(() => {
+    const state = status?.configured ? status.state : "";
+    if (!state || state === trialAskedFor) return;
+    trialAskedFor = state;
+    // The answer belonged to the account that has just signed out.
+    if (state === "signed-out") trialDone = false;
+    AccountService.TrialOffer().then(
+      (offer) => {
+        trialAvailable = offer.available;
+        remember("account:trial-offer", offer.available);
+      },
+      () => undefined,
+    );
+  });
+  const trialOffered = $derived(
+    Boolean(status?.configured) &&
+      (trialDone ||
+        trialBusy ||
+        trialPending ||
+        (trialAvailable && !$plan.plusActive && !$plan.supportActive && !status?.codePending)),
+  );
 
   function apply(next: Status) {
     status = next;
@@ -173,6 +206,9 @@
     } else onopen(kind);
   }
 
+  // Notices that explain a state; the others ask for an action.
+  const calmNotices = ["offline", "support-plan", "trial-ended"];
+
   function lastSeen(value: string) {
     const date = formatPlanDate(value.replace(" ", "T"));
     return date ? `zuletzt aktiv ${date}` : "";
@@ -193,72 +229,92 @@
 
   {#if error}<p class="account-message error" role="alert">{error}</p>{/if}
 
+  <!-- One place for both states: signing in on the way must not start the offer anew. -->
+  {#if trialOffered}
+    <section class="settings-group" aria-labelledby="account-trial-title">
+      <h2 id="account-trial-title">Plus einen Monat gratis ausprobieren</h2>
+      <TrialOffer
+        source="app-settings"
+        bind:busy={trialBusy}
+        onstatus={apply}
+        onpending={(pending) => (trialPending = pending)}
+        onoutcome={() => {
+          trialDone = true;
+          trialAvailable = false;
+          remember("account:trial-offer", false);
+        }}
+      />
+    </section>
+  {/if}
+
   {#if status && !status.configured}
     <p class="account-message info">
       In dieser Version ist keine Konto-Anmeldung eingerichtet. Alle Community-Funktionen kannst du
       trotzdem nutzen.
     </p>
   {:else if status && !signedIn}
-    <section class="settings-group" aria-labelledby="account-signin-title">
-      <h2 id="account-signin-title">Auf diesem Gerät anmelden</h2>
-      {#if signedOutEverywhere && !status.codePending}
-        <p class="account-message success" role="status">
-          Du bist jetzt auf allen Geräten abgemeldet. Melde dich hier mit einem neuen Code wieder
-          an.
-        </p>
-      {/if}
-      {#if !status.codePending}
-        <p class="settings-help">
-          Melde dich mit der E-Mail-Adresse deines Abos an, dann schaltet die App es auf diesem
-          Gerät frei. Du bekommst einen Code per E-Mail, ein Passwort brauchst du nicht.
-        </p>
-        <form
-          class="account-row"
-          onsubmit={(event) => {
-            event.preventDefault();
-            void requestCode();
-          }}
-        >
-          <label>
-            E-Mail<input
-              type="email"
-              autocomplete="email"
-              bind:value={email}
-              required
-              disabled={working}
-            />
-          </label>
-          <button class="primary" type="submit" disabled={working || !email.trim()}>
-            Code anfordern
-          </button>
-        </form>
-      {:else}
-        <p class="settings-help">
-          Wir haben einen Code an <strong>{status.pendingEmail}</strong> geschickt. Er gilt einige Minuten.
-        </p>
-        <form
-          class="account-row"
-          onsubmit={(event) => {
-            event.preventDefault();
-            void signIn();
-          }}
-        >
-          <label>
-            Code aus der E-Mail<input
-              inputmode="numeric"
-              autocomplete="one-time-code"
-              bind:value={code}
-              required
-              disabled={working}
-            />
-          </label>
-          <button class="primary" type="submit" disabled={working || !code.trim()}>Anmelden</button>
-          <button class="secondary" type="button" disabled={working} onclick={cancelCode}>
-            Andere E-Mail
-          </button>
-        </form>
-      {/if}
-    </section>
+    {#if !trialPending}<section class="settings-group" aria-labelledby="account-signin-title">
+        <h2 id="account-signin-title">Auf diesem Gerät anmelden</h2>
+        {#if signedOutEverywhere && !status.codePending}
+          <p class="account-message success" role="status">
+            Du bist jetzt auf allen Geräten abgemeldet. Melde dich hier mit einem neuen Code wieder
+            an.
+          </p>
+        {/if}
+        {#if !status.codePending}
+          <p class="settings-help">
+            Melde dich mit der E-Mail-Adresse deines Abos an, dann schaltet die App es auf diesem
+            Gerät frei. Du bekommst einen Code per E-Mail, ein Passwort brauchst du nicht.
+          </p>
+          <form
+            class="account-row"
+            onsubmit={(event) => {
+              event.preventDefault();
+              void requestCode();
+            }}
+          >
+            <label>
+              E-Mail<input
+                type="email"
+                autocomplete="email"
+                bind:value={email}
+                required
+                disabled={working}
+              />
+            </label>
+            <button class="primary" type="submit" disabled={working || !email.trim()}>
+              Code anfordern
+            </button>
+          </form>
+        {:else}
+          <p class="settings-help">
+            Wir haben einen Code an <strong>{status.pendingEmail}</strong> geschickt. Er gilt einige Minuten.
+          </p>
+          <form
+            class="account-row"
+            onsubmit={(event) => {
+              event.preventDefault();
+              void signIn();
+            }}
+          >
+            <label>
+              Code aus der E-Mail<input
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                bind:value={code}
+                required
+                disabled={working}
+              />
+            </label>
+            <button class="primary" type="submit" disabled={working || !code.trim()}>
+              Anmelden
+            </button>
+            <button class="secondary" type="button" disabled={working} onclick={cancelCode}>
+              Andere E-Mail
+            </button>
+          </form>
+        {/if}
+      </section>{/if}
   {:else if status}
     <section class="settings-group" aria-labelledby="account-status-title">
       <h2 id="account-status-title">Dein Konto</h2>
@@ -280,7 +336,11 @@
             >
               {CONTACT_EMAIL}
             </button>
-            <small>Software-Support per E-Mail, in deinem Abo enthalten</small>
+            <small>
+              Software-Support per E-Mail, {$plan.trial
+                ? "im Probemonat enthalten"
+                : "in deinem Abo enthalten"}
+            </small>
           </dd>
         {/if}
       </dl>
@@ -292,14 +352,23 @@
       {#if status.notice}
         <p
           class="account-message"
-          class:warning={status.noticeKind !== "offline" && status.noticeKind !== "support-plan"}
-          class:info={status.noticeKind === "offline" || status.noticeKind === "support-plan"}
+          class:warning={!calmNotices.includes(status.noticeKind)}
+          class:info={calmNotices.includes(status.noticeKind)}
           role="status"
         >
           {status.notice}
         </p>
       {/if}
       <div class="actions">
+        {#if $plan.trial}
+          <button
+            class="primary"
+            type="button"
+            onclick={() => openWebsite(plusBookingUrl(status?.manageUrl ?? "", "plus", false))}
+          >
+            Plus buchen
+          </button>
+        {/if}
         <button class="secondary" type="button" disabled={working} onclick={refresh}>
           Abo jetzt prüfen
         </button>
