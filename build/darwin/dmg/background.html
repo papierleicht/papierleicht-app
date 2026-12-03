@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- Source of build/darwin/dmg-background.png (600x400) and dmg-background@2x.png.
+     Render with headless Chrome at device scale factor 1 and 2:
+     chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=600,400 --screenshot=out.png background.html
+     The arrow sits between the icon positions in dmg-settings.py. -->
+<html lang="de"><head><meta charset="utf-8"><style>
+html,body{margin:0;width:600px;height:400px;overflow:hidden}
+body{background:#faf8f3;font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;color:#293f3a;position:relative}
+.logo{position:absolute;top:34px;left:50%;transform:translateX(-50%);height:30px}
+.arrow{position:absolute;left:236px;top:168px}
+.hint{position:absolute;bottom:42px;width:100%;text-align:center;font-size:14px;color:#397e6b}
+</style></head><body>
+<img class="logo" src="logo.svg" alt="">
+<svg class="arrow" width="128" height="44" viewBox="0 0 128 44"><path d="M6 22 H112" stroke="#72b5a0" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M98 8 L116 22 L98 36" stroke="#72b5a0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<div class="hint">Zum Installieren auf „Programme“ ziehen</div>
+</body></html>

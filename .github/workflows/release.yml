@@ -118,6 +118,11 @@ jobs:
           - os: macos-15
             platform: darwin
             arch: amd64
+          # One disk image for every Mac, offered on the website. Updates keep
+          # using the ZIP of each architecture.
+          - os: macos-15
+            platform: darwin
+            arch: universal
           - os: windows-2022
             platform: windows
             arch: amd64
@@ -162,7 +167,7 @@ jobs:
           go install "github.com/wailsapp/wails/v3/cmd/wails3@$WAILS_CLI_VERSION"
       - name: Build macOS app
         if: matrix.platform == 'darwin'
-        run: wails3 task darwin:package ARCH=${{ matrix.arch }}
+        run: wails3 task ${{ matrix.arch == 'universal' && 'darwin:package:universal' || format('darwin:package ARCH={0}', matrix.arch) }}
       - name: Sign and notarize macOS app
         if: matrix.platform == 'darwin'
         env:
@@ -174,7 +179,15 @@ jobs:
         run: |
           build/darwin/sign-and-notarize.sh bin/papierleicht.app
           mkdir -p release-assets
-          ditto -c -k --sequesterRsrc --keepParent bin/papierleicht.app release-assets/papierleicht-darwin-${{ matrix.arch }}.zip
+          if [ "${{ matrix.arch }}" = universal ]; then
+            # The name leaves out "darwin": the updater of installed versions
+            # picks the first package with its system and architecture in the
+            # name and cannot open a disk image.
+            build/darwin/make-dmg.sh bin/papierleicht.app release-assets/papierleicht-macos.dmg
+            build/darwin/sign-and-notarize.sh release-assets/papierleicht-macos.dmg
+          else
+            ditto -c -k --sequesterRsrc --keepParent bin/papierleicht.app release-assets/papierleicht-darwin-${{ matrix.arch }}.zip
+          fi
       - name: Build Windows app
         if: matrix.platform == 'windows'
         # The bare executable, no archive: started from inside a ZIP, Windows

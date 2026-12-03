@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Signs an app bundle with a "Developer ID Application" certificate, submits it
-# to Apple's notary service and staples the ticket. The Release workflow runs it
-# on the macOS runners; it works on a developer Mac as well.
+# Signs an app bundle or a disk image with a "Developer ID Application"
+# certificate, submits it to Apple's notary service and staples the ticket. The
+# Release workflow runs it on the macOS runners; it works on a developer Mac as
+# well. A disk image is signed after the app inside it has been notarized.
 #
 # Usage: build/darwin/sign-and-notarize.sh bin/papierleicht.app
+#        build/darwin/sign-and-notarize.sh bin/papierleicht-macos.dmg
 #
 # Environment:
 #   APPLE_CERTIFICATE_P12       Base64 of the exported certificate including its
@@ -23,8 +25,11 @@
 #   SKIP_NOTARIZATION=1         Sign only, for local tests.
 set -euo pipefail
 
-app=${1:?usage: sign-and-notarize.sh path/to/App.app}
-[ -d "$app/Contents" ] || { echo "$app is not an app bundle" >&2; exit 1; }
+app=${1:?usage: sign-and-notarize.sh path/to/App.app|path/to/image.dmg}
+case "$app" in
+  *.dmg) kind=dmg; [ -f "$app" ] || { echo "$app is not a disk image" >&2; exit 1; } ;;
+  *) kind=app; [ -d "$app/Contents" ] || { echo "$app is not an app bundle" >&2; exit 1; } ;;
+esac
 
 tmp=$(mktemp -d)
 keychain=""
@@ -72,11 +77,17 @@ fi
 echo "Signing $app with: $identity"
 
 # One signature covers the bundle and its main executable; there is no nested
-# code. The hardened runtime is required for notarization.
-sign_args=(--force --options runtime --sign "$identity")
+# code. The hardened runtime is required for notarization; a disk image holds
+# no code of its own and is signed without it.
+sign_args=(--force --sign "$identity")
+[ "$kind" = app ] && sign_args+=(--options runtime)
 [ "$identity" = "-" ] || sign_args+=(--timestamp)
 codesign "${sign_args[@]}" "$app"
-codesign --verify --deep --strict --verbose=2 "$app"
+if [ "$kind" = app ]; then
+  codesign --verify --deep --strict --verbose=2 "$app"
+else
+  codesign --verify --strict --verbose=2 "$app"
+fi
 
 if [ "$identity" = "-" ] || [ "${SKIP_NOTARIZATION:-0}" = 1 ]; then
   echo "Notarization skipped."
@@ -89,9 +100,13 @@ fi
 printf '%s\n' "$APPLE_API_KEY_P8" > "$tmp/AuthKey.p8"
 key_args=(--key "$tmp/AuthKey.p8" --key-id "$APPLE_API_KEY_ID" --issuer "$APPLE_API_ISSUER_ID")
 
-ditto -c -k --sequesterRsrc --keepParent "$app" "$tmp/notarize.zip"
+submission_file="$app"
+if [ "$kind" = app ]; then
+  ditto -c -k --sequesterRsrc --keepParent "$app" "$tmp/notarize.zip"
+  submission_file="$tmp/notarize.zip"
+fi
 echo "Submitting to the notary service..."
-xcrun notarytool submit "$tmp/notarize.zip" "${key_args[@]}" --wait --timeout 45m \
+xcrun notarytool submit "$submission_file" "${key_args[@]}" --wait --timeout 45m \
   --output-format json > "$tmp/submission.json" || true
 cat "$tmp/submission.json"
 status=$(sed -nE 's/.*"status" *: *"([^"]+)".*/\1/p' "$tmp/submission.json" | head -1)
@@ -106,5 +121,9 @@ fi
 
 xcrun stapler staple "$app"
 xcrun stapler validate "$app"
-spctl --assess --type execute --verbose=2 "$app"
+if [ "$kind" = app ]; then
+  spctl --assess --type execute --verbose=2 "$app"
+else
+  spctl --assess --type open --context context:primary-signature --verbose=2 "$app"
+fi
 echo "Signed, notarized and stapled: $app"
