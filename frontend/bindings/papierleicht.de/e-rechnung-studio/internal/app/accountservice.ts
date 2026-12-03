@@ -70,6 +70,15 @@ export function SignOutEverywhere(): $CancellablePromise<account$0.Status> {
 }
 
 /**
+ * StartTrial starts the free month of Plus for the signed-in account.
+ * newsletter is the consent given in the window; source is "app-onboarding"
+ * or "app-settings".
+ */
+export function StartTrial(newsletter: boolean, source: string): $CancellablePromise<account$0.TrialResult> {
+    return $Call.ByID(977041176, newsletter, source);
+}
+
+/**
  * Status reports the locally verified state without network access.
  */
 export function Status(): $CancellablePromise<account$0.Status> {
@@ -82,4 +91,12 @@ export function Status(): $CancellablePromise<account$0.Status> {
  */
 export function SubscribeNewsletter(email: string, source: string): $CancellablePromise<account$0.Newsletter> {
     return $Call.ByID(54852307, email, source);
+}
+
+/**
+ * TrialOffer says whether to offer the free month of Plus. It asks the
+ * server and answers "no" when that is not reachable.
+ */
+export function TrialOffer(): $CancellablePromise<account$0.TrialOffer> {
+    return $Call.ByID(623742178);
 }

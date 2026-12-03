@@ -178,6 +178,23 @@ func (s *AccountService) SubscribeNewsletter(email, source string) (account.News
 	return s.manager.SubscribeNewsletter(c, email, source)
 }
 
+// TrialOffer says whether to offer the free month of Plus. It asks the
+// server and answers "no" when that is not reachable.
+func (s *AccountService) TrialOffer() account.TrialOffer {
+	c, cancel := accountContext()
+	defer cancel()
+	return s.manager.TrialOffer(c)
+}
+
+// StartTrial starts the free month of Plus for the signed-in account.
+// newsletter is the consent given in the window; source is "app-onboarding"
+// or "app-settings".
+func (s *AccountService) StartTrial(newsletter bool, source string) (account.TrialResult, error) {
+	c, cancel := accountContext()
+	defer cancel()
+	return s.manager.StartTrial(c, newsletter, source)
+}
+
 // SignIn completes the e-mail code sign-in and activates this device. The
 // error explains a missing subscription only for network failures; 402 and
 // 409 are reported in Status.Notice.

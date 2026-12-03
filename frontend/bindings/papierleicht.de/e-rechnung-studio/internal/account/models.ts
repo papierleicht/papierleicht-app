@@ -183,6 +183,12 @@ export interface MarketPage {
 export interface Newsletter {
     "email": string;
     "requestedAt": string;
+
+    /**
+     * Confirmed says that no confirmation mail is open: the address was
+     * proven with the sign-in code when the free month started.
+     */
+    "confirmed": boolean;
 }
 
 /**
@@ -208,6 +214,13 @@ export interface Status {
     "refreshAfter": string;
 
     /**
+     * Trial says that the plan is the free month of Plus, which ends at
+     * TrialEnd by itself.
+     */
+    "trial": boolean;
+    "trialEnd": string;
+
+    /**
      * Notice is a German explanation; NoticeKind one of the Notice* values.
      */
     "notice": string;
@@ -216,4 +229,21 @@ export interface Status {
     "pendingEmail": string;
     "manageUrl": string;
     "deviceName": string;
+}
+
+/**
+ * TrialOffer says whether to offer the free month here.
+ */
+export interface TrialOffer {
+    "available": boolean;
+}
+
+/**
+ * TrialResult is the answer to StartTrial. PeriodEnd is set when the free
+ * month started.
+ */
+export interface TrialResult {
+    "outcome": string;
+    "periodEnd": string;
+    "status": Status;
 }

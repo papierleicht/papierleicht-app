@@ -16,6 +16,9 @@ import (
 type Newsletter struct {
 	Email       string `json:"email"`
 	RequestedAt string `json:"requestedAt"`
+	// Confirmed says that no confirmation mail is open: the address was
+	// proven with the sign-in code when the free month started.
+	Confirmed bool `json:"confirmed"`
 }
 
 const newsletterFile = "newsletter.json"
@@ -54,11 +57,17 @@ func (m *Manager) SubscribeNewsletter(ctx context.Context, email, source string)
 		return Newsletter{}, err
 	}
 	n := Newsletter{Email: email, RequestedAt: m.cfg.Now().UTC().Format("2006-01-02T15:04:05Z")}
-	if m.cfg.DataDir != "" {
-		raw, _ := json.Marshal(n)
-		if err := os.WriteFile(filepath.Join(m.cfg.DataDir, newsletterFile), raw, 0o600); err != nil {
-			return n, err
-		}
+	return n, m.writeNote(newsletterFile, n)
+}
+
+// writeNote keeps a non-secret note of this installation in the data folder.
+func (m *Manager) writeNote(name string, note any) error {
+	if m.cfg.DataDir == "" {
+		return nil
 	}
-	return n, nil
+	raw, err := json.Marshal(note)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(m.cfg.DataDir, name), raw, 0o600)
 }
