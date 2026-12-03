@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Browser } from "@wailsio/runtime";
   import LandmarkIcon from "@lucide/svelte/icons/landmark";
-  import CheckIcon from "@lucide/svelte/icons/check";
+  import CheckList from "../../components/CheckList.svelte";
   import SecurityMeter from "../../components/SecurityMeter.svelte";
   import * as AccountAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import { setupPlusTiers, type SetupPlusTier } from "../../lib/setupOffers";
@@ -53,11 +53,7 @@
         <SecurityMeter level={tier.level} /><span>Sicherheitsstufe {tier.level} von 3</span>
       </p>
       <p class="tier-lead">{tier.lead}</p>
-      <ul>
-        {#each tier.items as item}<li>
-            <CheckIcon size={15} aria-hidden="true" /><span>{item}</span>
-          </li>{/each}
-      </ul>
+      <CheckList items={tier.items} />
       <button
         type="button"
         class={booked === tier.id || (!booked && tier.id === "plus") ? "primary" : "secondary"}
@@ -159,24 +155,10 @@
   .tier-lead {
     margin: 0;
   }
-  .plus-tiers ul {
-    display: grid;
-    gap: 7px;
+  /* The list takes the free height, so the buttons of both cards line up. */
+  .plus-tiers :global(.check-list) {
     margin: 0 0 auto;
-    padding: 0;
-    list-style: none;
     font-size: 14px;
-  }
-  .plus-tiers li {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    line-height: 1.45;
-  }
-  .plus-tiers li :global(svg) {
-    flex-shrink: 0;
-    margin-top: 3px;
-    color: var(--theme-accent);
   }
   .plus-tiers button {
     width: 100%;

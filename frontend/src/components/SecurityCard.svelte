@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
   import SecurityMeter from "./SecurityMeter.svelte";
-  import { security, stages } from "../lib/security";
+  import { booked, security, stages } from "../lib/security";
   import { SECURITY_STEPS, openStage, type Stage, type StageAction } from "../lib/securityLevel";
 
   /** Carries out a station's next step. */
@@ -64,7 +64,7 @@
       </li>
     {/each}
   </ol>
-  {#if $security.level > 0}
+  {#if $booked}
     <button class="text manage" type="button" onclick={() => onaction("website")}>
       Abo verwalten
     </button>

@@ -2798,13 +2798,48 @@ const handlers: Record<string, Handler> = {
   "AccountService.Status": () => accountStatus(),
   "AccountService.Refresh": () => accountStatus(),
   "AccountService.Devices": () => [],
-  "AccountService.RequestCode": () => {
-    throw desktopOnly("die Anmeldung bei papierleicht Plus");
+  "AccountService.RequestCode": (email: string) => {
+    if (!trialDemo) throw desktopOnly("die Anmeldung bei papierleicht Plus");
+    Object.assign(trialDemo, { codePending: true, pendingEmail: email });
+    return accountStatus();
   },
-  "AccountService.SignIn": () => {
-    throw desktopOnly("die Anmeldung bei papierleicht Plus");
+  "AccountService.SignIn": (code: string) => {
+    if (!trialDemo) throw desktopOnly("die Anmeldung bei papierleicht Plus");
+    if (code.trim() !== "12345678")
+      throw new Error(
+        "Der Code ist falsch oder abgelaufen. Versuche es noch einmal oder fordere einen neuen Code an.",
+      );
+    Object.assign(trialDemo, {
+      state: "signed-in",
+      email: trialDemo.pendingEmail,
+      codePending: false,
+      pendingEmail: "",
+    });
+    return accountStatus();
   },
-  "AccountService.CancelCode": () => accountStatus(),
+  "AccountService.CancelCode": () => {
+    if (trialDemo) Object.assign(trialDemo, { codePending: false, pendingEmail: "" });
+    return accountStatus();
+  },
+  // The free month needs the account server; `?trial` plays it through.
+  "AccountService.TrialOffer": () => ({
+    available: Boolean(trialDemo) && trialDemo?.state !== "plus",
+  }),
+  "AccountService.StartTrial": () => {
+    if (!trialDemo) throw desktopOnly("der Probemonat");
+    if (trialDemo.email.startsWith("verbraucht@"))
+      return { outcome: "used", periodEnd: "", status: accountStatus() };
+    const end = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    Object.assign(trialDemo, {
+      state: "plus",
+      plan: "plus",
+      features: ["fints", "audit"],
+      expiresAt: end,
+      trial: true,
+      trialEnd: end,
+    });
+    return { outcome: "started", periodEnd: end, status: accountStatus() };
+  },
   "AccountService.SignOut": () => accountStatus(),
   "AccountService.SignOutEverywhere": () => accountStatus(),
   "AccountService.RemoveDevice": () => accountStatus(),
@@ -2951,22 +2986,33 @@ function releaseNotes() {
     .sort((a, b) => (key(a.version) < key(b.version) ? 1 : -1));
 }
 
+const signedOut = {
+  configured: true,
+  state: "signed-out",
+  email: "",
+  plan: "",
+  features: [] as string[],
+  expiresAt: "",
+  refreshAfter: "",
+  trial: false,
+  trialEnd: "",
+  notice: "",
+  noticeKind: "",
+  codePending: false,
+  pendingEmail: "",
+  manageUrl: "",
+  deviceName: "Live-Demo",
+};
+
+// `?trial` lets the demo play the free month of Plus through, for checking
+// its pages: the code is 12345678, an address starting with "verbraucht@"
+// has used it up. Without it the demo has no account, as before.
+const trialDemo = new URLSearchParams(globalThis.location?.search ?? "").has("trial")
+  ? { ...signedOut }
+  : null;
+
 function accountStatus() {
-  return {
-    configured: true,
-    state: "signed-out",
-    email: "",
-    plan: "",
-    features: [],
-    expiresAt: "",
-    refreshAfter: "",
-    notice: "",
-    noticeKind: "",
-    codePending: false,
-    pendingEmail: "",
-    manageUrl: "",
-    deviceName: "Live-Demo",
-  };
+  return { ...(trialDemo ?? signedOut) };
 }
 
 function backupStatus() {

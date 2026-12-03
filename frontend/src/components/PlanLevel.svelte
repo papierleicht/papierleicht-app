@@ -2,7 +2,7 @@
   import Icon from "./Icon.svelte";
   import SecurityMeter from "./SecurityMeter.svelte";
   import { plan } from "../lib/plan";
-  import { planLevel, planTiers } from "../lib/planStatus";
+  import { planLevel, planTiers, trialLabel } from "../lib/planStatus";
   import { lastBackupAt, next, security } from "../lib/security";
   import { SECURITY_STEPS, lastSavedLabel } from "../lib/securityLevel";
 
@@ -10,20 +10,24 @@
   let { onselect }: { onselect: () => void } = $props();
 
   const label = $derived(
-    $plan.backupActive
-      ? `${planTiers[planLevel($plan).level].label} + Backup`
-      : $plan.supportActive
-        ? "Community Support"
-        : planTiers[planLevel($plan).level].label,
+    $plan.trial
+      ? "Plus (Probemonat)"
+      : $plan.backupActive
+        ? `${planTiers[planLevel($plan).level].label} + Backup`
+        : $plan.supportActive
+          ? "Community Support"
+          : planTiers[planLevel($plan).level].label,
   );
+  // The free month says when it ends, wherever the plan is named.
+  const named = $derived($plan.trial ? trialLabel($plan.trialEnd) : label);
   const lastSaved = $derived(lastSavedLabel($lastBackupAt, new Date()));
   const stage = $derived(`Sicherheitsstufe ${$security.level} von ${SECURITY_STEPS}`);
   // Once everything is safe, the sidebar stays calm.
   const action = $derived($security.level < SECURITY_STEPS ? ($next?.label ?? "") : "");
   const title = $derived(
     action
-      ? `${label}, ${stage}: ${$security.title} – ${action}`
-      : `${label}, ${stage}: ${$security.title}`,
+      ? `${named}, ${stage}: ${$security.title} – ${action}`
+      : `${named}, ${stage}: ${$security.title}`,
   );
 </script>
 

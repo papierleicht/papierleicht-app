@@ -8,6 +8,7 @@ import {
   planLevel,
   planLabel,
   plusBookingUrl,
+  trialLabel,
 } from "./planStatus.ts";
 
 const base = {
@@ -61,6 +62,33 @@ test("plan flags follow the verified account state", () => {
   assert.equal(unknown.state, "signed-out");
   assert.equal(unknown.plusActive, false);
   assert.equal(unknown.loaded, true);
+});
+
+test("the free month is named with its end and never without a verified plan", () => {
+  const trial = planFromStatus({
+    ...base,
+    state: "plus",
+    plan: "plus",
+    features: ["fints", "audit"],
+    trial: true,
+    trialEnd: "2026-12-30T12:00:00Z",
+  });
+  assert.deepEqual(
+    [trial.plusActive, trial.trial, trial.trialEnd],
+    [true, true, "2026-12-30T12:00:00Z"],
+  );
+  assert.equal(planLabel(trial), "Plus (Probemonat) bis 30.12.2026, endet automatisch");
+  assert.equal(trialLabel(""), "Plus (Probemonat), endet automatisch");
+  // After the end the state is signed-in again: nothing of the free month counts.
+  const ended = planFromStatus({
+    ...base,
+    state: "signed-in",
+    trial: true,
+    trialEnd: "2026-12-30T12:00:00Z",
+  });
+  assert.deepEqual([ended.plusActive, ended.trial, ended.trialEnd], [false, false, ""]);
+  // A status of an app without the field is a plain plan.
+  assert.equal(planLabel(planFromStatus({ ...base, state: "plus" })), "Plus aktiv");
 });
 
 test("labels, dates and sizes are German", () => {

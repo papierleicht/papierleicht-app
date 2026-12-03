@@ -21,6 +21,8 @@ export interface SecurityInput {
    * stays at 0.
    */
   supportActive?: boolean;
+  /** Plus runs as the free month: nothing is booked yet, so nothing to manage. */
+  trial?: boolean;
 }
 
 export interface SecurityState {
@@ -102,9 +104,10 @@ export function journey(input: SecurityInput & { bankConnected: boolean }): Stag
   else if (!input.bankConnected) plusAction = { label: "Bank verbinden", kind: "banking" };
   let backupAction: Stage["action"] = null;
   if (!input.backupActive) {
-    backupAction = input.plusActive
-      ? { label: "Backup hinzubuchen", kind: "website" }
-      : { label: "Plus mit Backup buchen", kind: "bookBackup" };
+    backupAction =
+      input.plusActive && !input.trial
+        ? { label: "Backup hinzubuchen", kind: "website" }
+        : { label: "Plus mit Backup buchen", kind: "bookBackup" };
   } else if (!input.keyConfigured) {
     backupAction = { label: "Sicherung einrichten", kind: "setup" };
   } else if (!secured && input.plusActive) {

@@ -11,6 +11,9 @@ export interface AccountStatusLike {
   expiresAt: string;
   notice: string;
   noticeKind: string;
+  /** The plan is the free month of Plus, which ends at trialEnd by itself. */
+  trial?: boolean;
+  trialEnd?: string;
 }
 
 export interface PlanStatus {
@@ -32,6 +35,10 @@ export interface PlanStatus {
   supportActive: boolean;
   /** ISO timestamp until which the offline confirmation is valid, or "". */
   expiresAt: string;
+  /** Plus is the free month: it ends at trialEnd by itself, nothing renews. */
+  trial: boolean;
+  /** ISO timestamp of the end of the free month, or "". */
+  trialEnd: string;
   notice: string;
   noticeKind: string;
 }
@@ -47,6 +54,8 @@ export const initialPlanStatus: PlanStatus = {
   taxActive: false,
   supportActive: false,
   expiresAt: "",
+  trial: false,
+  trialEnd: "",
   notice: "",
   noticeKind: "",
 };
@@ -64,6 +73,7 @@ export function planFromStatus(status: AccountStatusLike): PlanStatus {
   const features = paid ? (status.features ?? []) : [];
   // Community Support has no token; Go names it while the state is signed-in.
   const support = state === "signed-in" && status.plan === "support";
+  const trial = paid && Boolean(status.trial);
   return {
     loaded: true,
     configured: status.configured,
@@ -75,18 +85,31 @@ export function planFromStatus(status: AccountStatusLike): PlanStatus {
     taxActive: features.includes("elster"),
     supportActive: support,
     expiresAt: status.expiresAt ?? "",
+    trial,
+    trialEnd: trial ? (status.trialEnd ?? "") : "",
     notice: status.notice ?? "",
     noticeKind: status.noticeKind ?? "",
   };
 }
 
+/** The free month in words: what it is, until when, and that it needs no cancelling. */
+export function trialLabel(trialEnd: string): string {
+  const date = formatPlanDate(trialEnd);
+  return `Plus (Probemonat)${date ? ` bis ${date}` : ""}, endet automatisch`;
+}
+
 /** Human label of the account's plan for the account page. */
 export function planLabel(
-  status: Pick<PlanStatus, "state" | "taxActive" | "backupActive"> & { supportActive?: boolean },
+  status: Pick<PlanStatus, "state" | "taxActive" | "backupActive"> & {
+    supportActive?: boolean;
+    trial?: boolean;
+    trialEnd?: string;
+  },
 ): string {
   switch (status.state) {
     case "plus-backup":
     case "plus": {
+      if (status.trial) return trialLabel(status.trialEnd ?? "");
       const tier = status.taxActive ? "Plus Steuer" : "Plus";
       return status.backupActive ? `${tier} mit Backup aktiv` : `${tier} aktiv`;
     }
