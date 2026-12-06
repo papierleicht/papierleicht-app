@@ -149,7 +149,7 @@ func (s *InvoiceService) DeleteIssuedInvoice(id, reason string) (DeletedInvoiceR
 	}
 	entry, export, err := s.store.DeleteIssuedInvoice(id, reason, func(_ model.InvoiceDraft, links store.InvoiceLinks) error {
 		if blockers := deletionBlockers(links, filed); len(blockers) > 0 {
-			return fmt.Errorf("Die Rechnung kann nicht gelöscht werden. %s Hebe sie mit einer Stornorechnung auf.", strings.Join(blockers, " "))
+			return fmt.Errorf("Die Rechnung kann nicht gelöscht werden. %s Storniere sie stattdessen mit einer Korrekturgutschrift.", strings.Join(blockers, " "))
 		}
 		return nil
 	})

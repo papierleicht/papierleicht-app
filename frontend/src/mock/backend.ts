@@ -2034,7 +2034,7 @@ const handlers: Record<string, Handler> = {
     const check = deletionCheck(id);
     if (!check.allowed)
       throw new Error(
-        `Die Rechnung kann nicht gelöscht werden. ${check.blockers.join(" ")} Hebe sie mit einer Stornorechnung auf.`,
+        `Die Rechnung kann nicht gelöscht werden. ${check.blockers.join(" ")} Storniere sie stattdessen mit einer Korrekturgutschrift.`,
       );
     if (!reason.trim()) throw new Error("Gib an, warum du die Rechnung löschst.");
     const d = find(db.invoices, id, "Rechnung");
