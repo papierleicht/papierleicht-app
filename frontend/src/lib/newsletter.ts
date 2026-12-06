@@ -21,6 +21,9 @@ export const trialConsentButton = "Abonnieren und Plus 30 Tage mitnehmen";
 export const trialConsent =
   `Mit „${trialConsentButton}“ meldest du dich zum papierleicht-Newsletter an: neue Funktionen, Updates, Tipps und ein Überblick aus Chat & Markt. ` +
   "Abmelden geht jederzeit über den Link in jeder E-Mail.";
+/** Shown once the free month is put off: where it waits. */
+export const trialLaterNote =
+  "Plus 30 Tage gratis kannst du jederzeit nachholen: Einstellungen → Konto & Abo, mit dem Newsletter.";
 export const newsletterConsentButton = "Kostenlos abonnieren";
 export const newsletterConsent =
   `Mit „${newsletterConsentButton}“ willigst du ein, dass papierleicht dir Neuigkeiten zu papierleicht und einen Überblick aus Chat & Markt per E-Mail schickt. ` +

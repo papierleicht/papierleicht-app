@@ -16,7 +16,8 @@
     title?: string;
     /** Set after an update when the free month of Plus is still open. */
     trial?: { email: string } | null;
-    onclose: () => void;
+    /** declined is true when the free month was offered and put off. */
+    onclose: (declined: boolean) => void;
   } = $props();
   let busy = $state(false);
   let pending = $state(false);
@@ -24,7 +25,7 @@
   function close() {
     // A code that was asked for and not used must not wait in the settings.
     if (pending) void AccountAPI.CancelCode().catch(() => undefined);
-    onclose();
+    onclose(trial !== null && !done);
   }
   const heading = $derived(
     title ?? (versions.length === 1 ? `Neu in Version ${versions[0].version}` : "Was ist neu?"),

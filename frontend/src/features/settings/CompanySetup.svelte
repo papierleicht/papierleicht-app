@@ -50,13 +50,14 @@
   import { shopProviders, shopProviderByID } from "../../lib/shopProviders";
   import { setPlanStatus } from "../../lib/plan";
   import { trialLabel } from "../../lib/planStatus";
-  import { validNewsletterEmail } from "../../lib/newsletter";
+  import { trialLaterNote, validNewsletterEmail } from "../../lib/newsletter";
   let {
     company,
     busy,
     error = "",
     oncomplete,
     onrestore,
+    onnote = () => {},
   }: {
     company: Company;
     busy: boolean;
@@ -73,6 +74,8 @@
       invoice: TakenInvoice | null;
     }) => void;
     onrestore: () => void;
+    /** A short note for the toast, e.g. where a put-off offer waits. */
+    onnote?: (text: string) => void;
   } = $props();
   // One question per page; the pages are short enough to read without scrolling.
   const titles: Record<SetupStep, string> = {
@@ -164,6 +167,8 @@
   let trialAction = $state<{ label: string; disabled: boolean; run: () => void } | null>(null);
   function closeTrial() {
     if (trialBusy) return;
+    // An offer still waiting for its button was put off, not answered.
+    if (trialAction) onnote(trialLaterNote);
     trialOpen = false;
     // A code that was asked for and not used must not wait in the settings.
     if (trialPending) void CancelAccountCode().catch(() => undefined);
