@@ -49,7 +49,7 @@ func (m *Manager) SubscribeNewsletter(ctx context.Context, email, source string)
 	if m.cfg.ServerURL == "" {
 		return Newsletter{}, ErrNotConfigured
 	}
-	err := m.client.json(ctx, "POST", "/api/newsletter/subscribe", "", map[string]string{"email": email, "source": source}, nil)
+	err := m.client.json(ctx, "POST", "/api/newsletter/subscribe", "", map[string]string{"email": email, "source": source, "consent": "button-newsletter"}, nil)
 	if errors.Is(err, ErrOffline) || errors.Is(err, context.DeadlineExceeded) {
 		return Newsletter{}, errNewsletterOffline
 	}

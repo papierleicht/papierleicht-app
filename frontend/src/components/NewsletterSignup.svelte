@@ -10,7 +10,12 @@
   import * as AccountAPI from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import type { Newsletter } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/account/models";
   import { errorDetail } from "../lib/errors";
-  import { newsletterDate, validNewsletterEmail } from "../lib/newsletter";
+  import {
+    newsletterConsent,
+    newsletterConsentButton,
+    newsletterDate,
+    validNewsletterEmail,
+  } from "../lib/newsletter";
 
   let {
     email: suggested = "",
@@ -134,7 +139,7 @@
         }}
       />
       <button type="button" class="primary" disabled={sending} onclick={subscribe}>
-        {sending ? "Wird gesendet …" : "Kostenlos abonnieren"}
+        {sending ? "Wird gesendet …" : newsletterConsentButton}
       </button>
       {#if editing}<button type="button" class="secondary" onclick={() => (editing = false)}>
           Abbrechen
@@ -142,9 +147,7 @@
     </div>
     {#if error}<p class="newsletter-error" role="alert">{error}</p>{/if}
     <p class="newsletter-consent" id={`newsletter-consent-${source}`}>
-      Mit „Kostenlos abonnieren“ willigst du ein, dass papierleicht dir Neuigkeiten zu papierleicht
-      und einen Überblick aus Chat &amp; Markt per E-Mail schickt. Du bekommst zuerst eine E-Mail
-      zur Bestätigung. Abmelden kannst du dich jederzeit mit einem Klick in jeder E-Mail.
+      {newsletterConsent}
       <button type="button" class="text" onclick={openPrivacy}>Datenschutz</button>
     </p>
   {:else if requested}

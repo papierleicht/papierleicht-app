@@ -6,7 +6,14 @@
   import * as AccountAPI from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import type { Status } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/account/models";
   import { accountErrorMessage, formatPlanDate } from "../lib/planStatus";
-  import { newsletterConsent, newsletterPrivacyURL, validNewsletterEmail } from "../lib/newsletter";
+  import {
+    newsletterConsent,
+    newsletterConsentButton,
+    newsletterPrivacyURL,
+    trialConsent,
+    trialConsentButton,
+    validNewsletterEmail,
+  } from "../lib/newsletter";
   import { plusHighlights } from "../lib/setupOffers";
 
   // The free month of Plus as a thank-you for the newsletter: the offer, the
@@ -19,6 +26,7 @@
     action = $bindable(null),
     inlineAction = true,
     prominent = false,
+    agreed = false,
     onstatus = () => {},
     onpending = () => {},
     onoutcome = () => {},
@@ -36,6 +44,8 @@
     /** The short form for a window about something else: the address and one
         large button first, without the list of what Plus brings. */
     prominent?: boolean;
+    /** The consent was given with this code's request, e.g. earlier in the setup. */
+    agreed?: boolean;
     /** Every new account status, for the pages that show the plan. */
     onstatus?: (status: Status) => void;
     /** Whether a sign-in code this offer asked for is open. */
@@ -48,8 +58,10 @@
   // svelte-ignore state_referenced_locally
   let email = $state(suggested);
   let code = $state("");
-  // The consent is the customer's own tick, never set for them.
-  let consent = $state(false);
+  // The consent is the customer's own click on the button that names it,
+  // never set for them; it lasts while the code it asked for is open.
+  // svelte-ignore state_referenced_locally
+  let consent = $state(agreed);
   let error = $state("");
   let outcome = $state<"" | "started" | "used" | "unavailable">("");
   let periodEnd = $state("");
@@ -93,6 +105,7 @@
   const cancelCode = () =>
     run(async () => {
       code = "";
+      consent = false;
       apply(await AccountAPI.CancelCode());
       onpending(false);
     }, "");
@@ -136,22 +149,23 @@
     }
   }
 
+  // The button that gives the consent says so; after it only the code is left.
+  const agree = (step: () => Promise<void>) => () => {
+    consent = true;
+    return step();
+  };
   const next = $derived.by(() => {
     if (outcome) return null;
     if (!signedIn && !status?.codePending)
       return {
-        label: busy
-          ? "Wird gesendet …"
-          : prominent
-            ? "Plus 1 Monat gratis ausprobieren"
-            : "Code per E-Mail anfordern",
-        disabled: busy || !consent || !email.trim(),
-        run: requestCode,
+        label: busy ? "Wird gesendet …" : trialConsentButton,
+        disabled: busy || !email.trim(),
+        run: agree(requestCode),
       };
     return {
-      label: busy ? "Wird gestartet …" : "Probemonat starten",
-      disabled: busy || !consent || (!signedIn && !code.trim()),
-      run: start,
+      label: busy ? "Wird gestartet …" : consent ? "Probemonat starten" : trialConsentButton,
+      disabled: busy || (!signedIn && !code.trim()),
+      run: agree(start),
     };
   });
   $effect(() => {
@@ -190,6 +204,7 @@
         Es gibt ihn einmal je Konto und nur vor dem ersten Abo. Den Newsletter kannst du trotzdem
         abonnieren.
       </p>
+      {#if !newsletterSentTo}<p class="form-help">{newsletterConsent}</p>{/if}
       {#snippet actions()}
         {#if !newsletterSentTo}<button
             type="button"
@@ -197,7 +212,7 @@
             disabled={busy}
             onclick={subscribe}
           >
-            {busy ? "Wird gesendet …" : "Newsletter abonnieren"}
+            {busy ? "Wird gesendet …" : newsletterConsentButton}
           </button>{/if}
       {/snippet}
     </Notice>
@@ -223,34 +238,6 @@
       {#if !prominent}<CheckList items={plusHighlights} />{/if}
     {/if}
     {#if prominent && !signedIn && !status?.codePending}
-      <label>
-        E-Mail<input
-          type="email"
-          autocomplete="email"
-          placeholder="name@beispiel.de"
-          bind:value={email}
-          disabled={busy}
-          onkeydown={onEnter}
-        />
-      </label>
-    {/if}
-    <label>
-      <input type="checkbox" bind:checked={consent} disabled={busy} />
-      <span>{newsletterConsent}</span>
-    </label>
-    <p class="form-help">
-      Meldest du dich später ab, behältst du den Probemonat. Danach pausieren die Plus-Funktionen,
-      deine Daten bleiben.
-      {#if signedIn}
-        Der Newsletter geht an {status?.email}.
-      {:else}
-        Für den Probemonat legen wir ein kostenloses Konto für diese Adresse an.
-      {/if}
-      <button type="button" class="text" onclick={openPrivacy}>Datenschutzerklärung</button>
-    </p>
-    {#if prominent && !signedIn && !status?.codePending}
-      {@render nextButton()}
-    {:else if !signedIn && !status?.codePending}
       <div class="trial-row">
         <label>
           E-Mail<input
@@ -264,10 +251,35 @@
         </label>
         {@render nextButton()}
       </div>
+    {/if}
+    {#if !consent}<p class="trial-consent">{trialConsent}</p>{/if}
+    <p class="form-help">
+      {#if signedIn}
+        Der Newsletter geht an {status?.email}.
+      {:else}
+        Dafür legen wir ein kostenloses Konto für diese Adresse an.
+      {/if}
+      <button type="button" class="text" onclick={openPrivacy}>Datenschutzerklärung</button>
+    </p>
+    {#if !signedIn && !status?.codePending}
+      <!-- The short form shows the field and its button above. -->
+      {#if !prominent}<div class="trial-row">
+          <label>
+            E-Mail<input
+              type="email"
+              autocomplete="email"
+              placeholder="name@beispiel.de"
+              bind:value={email}
+              disabled={busy}
+              onkeydown={onEnter}
+            />
+          </label>
+          {@render nextButton()}
+        </div>{/if}
     {:else if !signedIn}
       <p>
         Wir haben einen achtstelligen Code an <strong>{status?.pendingEmail}</strong> geschickt. Er gilt
-        einige Minuten.
+        24 Stunden.
       </p>
       <div class="trial-row">
         <label>
@@ -325,10 +337,20 @@
   .trial-row button {
     flex-shrink: 0;
   }
+  .trial-consent {
+    margin: 0;
+  }
   .trial-big {
-    width: 100%;
     min-height: 3rem;
     justify-content: center;
     font-size: 1.1rem;
+  }
+  /* The short form: the field takes the rest of the row, as high as the button. */
+  .prominent .trial-row label {
+    flex: 1 1 160px;
+    max-width: none;
+  }
+  .prominent .trial-row input {
+    min-height: 3rem;
   }
 </style>

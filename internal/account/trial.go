@@ -130,7 +130,7 @@ func (m *Manager) StartTrial(ctx context.Context, newsletter bool, source string
 	var out struct {
 		PeriodEnd time.Time `json:"periodEnd"`
 	}
-	err = m.client.json(ctx, "POST", "/api/trial/start", token, map[string]any{"newsletter": true, "source": source}, &out)
+	err = m.client.json(ctx, "POST", "/api/trial/start", token, map[string]any{"newsletter": true, "source": source, "consent": "button-trial"}, &out)
 	switch status := StatusOf(err); {
 	case err == nil:
 	case errors.Is(err, ErrOffline) || errors.Is(err, context.DeadlineExceeded):

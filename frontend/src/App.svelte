@@ -28,6 +28,7 @@
   } from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   import * as AccountAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import { setPlanStatus } from "./lib/plan";
+  import { trialLaterNote } from "./lib/newsletter";
   import UpdateDialog from "./features/updates/UpdateDialog.svelte";
   import ReleaseNotesDialog from "./features/updates/ReleaseNotesDialog.svelte";
   import type {
@@ -1979,6 +1980,7 @@
     {error}
     oncomplete={completeSetup}
     onrestore={importBackup}
+    onnote={(text) => (message = text)}
   />
 {:else}
   <div
@@ -2648,9 +2650,10 @@
 {#if whatsNew.length && !updateDialogOpen}<ReleaseNotesDialog
     versions={whatsNew}
     trial={whatsNewTrial ? { email: data?.company.email ?? "" } : null}
-    onclose={() => {
+    onclose={(declined) => {
       whatsNew = [];
       void UpdateAPI.MarkSeen().catch(() => {});
+      if (declined) message = trialLaterNote;
     }}
   />{/if}
 {#if moveAppOpen}<MoveAppDialog

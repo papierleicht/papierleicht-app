@@ -18,7 +18,6 @@
   import SetupMailPreview from "./SetupMailPreview.svelte";
   import { ValidateCompanyStep } from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import {
-    CancelCode as CancelAccountCode,
     Status as AccountStatus,
     TrialOffer as AccountTrialOffer,
   } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
@@ -50,13 +49,14 @@
   import { shopProviders, shopProviderByID } from "../../lib/shopProviders";
   import { setPlanStatus } from "../../lib/plan";
   import { trialLabel } from "../../lib/planStatus";
-  import { validNewsletterEmail } from "../../lib/newsletter";
+  import { trialLaterNote, validNewsletterEmail } from "../../lib/newsletter";
   let {
     company,
     busy,
     error = "",
     oncomplete,
     onrestore,
+    onnote = () => {},
   }: {
     company: Company;
     busy: boolean;
@@ -73,6 +73,8 @@
       invoice: TakenInvoice | null;
     }) => void;
     onrestore: () => void;
+    /** A short note for the toast, e.g. where a put-off offer waits. */
+    onnote?: (text: string) => void;
   } = $props();
   // One question per page; the pages are short enough to read without scrolling.
   const titles: Record<SetupStep, string> = {
@@ -161,12 +163,20 @@
   let trialEnd = $state("");
   let trialEmail = $state("");
   let trialPending = $state(false);
+  // The dialog was closed while the code was on its way: the code and the
+  // consent stay, and the last page asks for the code.
+  let trialLater = $state(false);
   let trialAction = $state<{ label: string; disabled: boolean; run: () => void } | null>(null);
   function closeTrial() {
     if (trialBusy) return;
+    if (trialPending) {
+      trialLater = true;
+      onnote("Den Code aus der E-Mail kannst du am Ende der Einrichtung eingeben.");
+    } else if (trialAction) {
+      // An offer still waiting for its button was put off, not answered.
+      onnote(trialLaterNote);
+    }
     trialOpen = false;
-    // A code that was asked for and not used must not wait in the settings.
-    if (trialPending) void CancelAccountCode().catch(() => undefined);
     trialPending = false;
     void submit();
   }
@@ -194,6 +204,8 @@
     ...(plusBooked ? (["news"] as const) : []),
     // The free month is Plus and came with the newsletter.
     ...(trialEnd ? (["plus", "news"] as const) : []),
+    // A free month waiting for its code brings the newsletter, too.
+    ...(trialLater && !trialEnd ? (["news"] as const) : []),
   ]);
   const countries = $derived(setupCountries(company.address.country));
   const movingName = $derived(sources.find((source) => source.id === moving)?.name ?? moving);
@@ -851,6 +863,25 @@
               </ul>
             </Notice>
           </div>{/if}
+        {#if trialLater && !plusBooked}<section
+            class="setup-statistics setup-trial"
+            aria-labelledby="setup-trial-title"
+          >
+            <h2 id="setup-trial-title">Plus 30 Tage mitnehmen</h2>
+            <TrialOffer
+              email={company.email}
+              source="app-onboarding"
+              agreed
+              bind:busy={trialBusy}
+              onstatus={(status) => {
+                setPlanStatus(status);
+                trialEmail = status.email;
+              }}
+              onoutcome={(outcome, periodEnd) => {
+                if (outcome === "started") trialEnd = periodEnd;
+              }}
+            />
+          </section>{/if}
         <dl class="wizard-review">
           {#each review as row}
             <div>
@@ -917,11 +948,16 @@
       </footer>
     </fieldset>
   </form>
+  {#snippet trialDone()}
+    <button type="button" class="primary" onclick={closeTrial}>Weiter</button>
+  {/snippet}
   {#if trialOpen}
+    <!-- The offer brings its one button; the cross puts it off. -->
     <FormDialog
       title="Plus einen Monat gratis ausprobieren"
       busy={trialBusy}
       onclose={closeTrial}
+      footer={trialAction ? undefined : trialDone}
       onsubmit={() => {
         if (trialAction && !trialAction.disabled) trialAction.run();
       }}
@@ -929,7 +965,6 @@
       <TrialOffer
         email={company.email}
         source="app-onboarding"
-        inlineAction={false}
         bind:busy={trialBusy}
         bind:action={trialAction}
         onpending={(pending) => (trialPending = pending)}
@@ -941,18 +976,6 @@
           if (outcome === "started") trialEnd = periodEnd;
         }}
       />
-      {#snippet footer()}
-        {#if trialAction}
-          <button type="button" class="secondary" disabled={trialBusy} onclick={closeTrial}>
-            Später
-          </button>
-          <button type="submit" class="primary" disabled={trialAction.disabled}>
-            {trialAction.label}
-          </button>
-        {:else}
-          <button type="button" class="primary" onclick={closeTrial}>Weiter</button>
-        {/if}
-      {/snippet}
     </FormDialog>
   {/if}
   {#if step === "company"}<p class="restore-link">
@@ -1144,6 +1167,13 @@
   .setup-statistics h2 {
     margin: 0;
     font-size: var(--ui-section-title-size);
+  }
+  /* Above the summary: the same card, with the room below it. */
+  .setup-trial {
+    margin: 0 0 16px;
+  }
+  .setup-trial h2 {
+    margin-bottom: 8px;
   }
   .setup-statistics .form-help {
     margin: 4px 0 14px;

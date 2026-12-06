@@ -22,7 +22,8 @@
     onclose: () => void;
     onsubmit?: () => void;
     children: Snippet;
-    footer: Snippet;
+    /** Left out when the body brings its own button. */
+    footer?: Snippet;
   } = $props();
   const titleId = $props.id();
   let dialog: HTMLDialogElement;
@@ -97,6 +98,6 @@
       <fieldset disabled={busy} class="dialog-fields">{@render children()}</fieldset>
       {#if error}<p class="dialog-error" role="alert">{error}</p>{/if}
     </div>
-    <footer>{@render footer()}</footer>
+    {#if footer}<footer>{@render footer()}</footer>{/if}
   </form>
 </dialog>
