@@ -912,7 +912,7 @@ function proposal(id: string): ReminderProposal {
     complete: cents(balance.remaining) <= 0,
     level,
     title: settings.title,
-    amount: balance.gross,
+    amount: balance.remaining,
     remaining: balance.remaining,
     fee: fixed(fee),
     interest: "0.00",
