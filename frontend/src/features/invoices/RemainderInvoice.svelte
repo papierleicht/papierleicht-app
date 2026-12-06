@@ -19,11 +19,14 @@
     draft,
     busy,
     oncreate,
+    onrevoked = async () => {},
   }: {
     draft: InvoiceDraft;
     busy: boolean;
     /** Creates the draft of the remainder invoice. True once it exists. */
     oncreate: (ids: string[], totals: RemainderTotal[]) => Promise<boolean>;
+    /** A write-off was revoked here, so the payments of the invoices changed. */
+    onrevoked?: () => Promise<void>;
   } = $props();
 
   let advances = $state<RemainderAdvance[]>([]);
@@ -32,6 +35,9 @@
   let chosen = $state<string[]>([]);
   let totals = $state<Record<string, string>>({});
   let problem = $state("");
+  let confirming = $state("");
+  let revoking = $state(false);
+  let reload = $state(0);
 
   const applies = $derived(
     draft.kind === "invoice" && draft.advancePayment === true && draft.status !== "draft",
@@ -43,9 +49,12 @@
 
   $effect(() => {
     const id = draft.id;
-    open = false;
+    void reload;
     loaded = false;
-    advances = [];
+    if (reload === 0) {
+      open = false;
+      advances = [];
+    }
     if (!applies || !id) return;
     let current = true;
     API.RemainderAdvances(id).then(
@@ -59,8 +68,11 @@
     return () => (current = false);
   });
 
+  const writtenOff = (a: RemainderAdvance) => Number(a.writtenOff ?? 0) > 0;
+
   function start() {
-    chosen = [draft.id];
+    chosen = advances.some((a) => a.id === draft.id && !writtenOff(a)) ? [draft.id] : [];
+    confirming = "";
     totals = {};
     problem = "";
     open = true;
@@ -81,6 +93,29 @@
       }) &&
       groups.some((g) => (restOf(g) ?? 0) > 0),
   );
+
+  // The write-off stays in the log; afterwards the advance can be chosen.
+  async function revoke(advance: RemainderAdvance) {
+    problem = "";
+    revoking = true;
+    try {
+      for (const id of advance.writeOffIds ?? []) {
+        await API.RevokePayment(
+          id,
+          "Aufgehoben, um die Anzahlung mit der Restrechnung abzurechnen",
+        );
+      }
+      confirming = "";
+      if (!chosen.includes(advance.id)) chosen = [...chosen, advance.id];
+      reload++;
+      await onrevoked();
+    } catch (e) {
+      problem =
+        e instanceof Error && e.message ? e.message : "Die Ausbuchung ließ sich nicht aufheben.";
+    } finally {
+      revoking = false;
+    }
+  }
 
   async function create() {
     problem = "";
@@ -112,24 +147,71 @@
         <fieldset class="remainder-advances">
           <legend>Diese Anzahlungen abrechnen</legend>
           {#each advances as advance (advance.id)}
-            <label class="remainder-choice">
-              <input
-                type="checkbox"
-                checked={chosen.includes(advance.id)}
-                disabled={busy}
-                onchange={() => toggle(advance.id)}
-              />
-              <span>
-                <strong>{advance.number}</strong> vom {dateLabel(advance.issueDate)}
-                <small>
-                  {amountLabel(advance.received)} von {amountLabel(advance.gross)} bezahlt{Number(
-                    advance.skonto ?? 0,
-                  ) > 0
-                    ? `, ${amountLabel(advance.skonto ?? "0")} Skonto`
-                    : ""}{Number(advance.open) > 0 ? `, ${amountLabel(advance.open)} offen` : ""}
-                </small>
-              </span>
-            </label>
+            <div class="remainder-item">
+              <label class="remainder-choice" class:muted={writtenOff(advance)}>
+                <input
+                  type="checkbox"
+                  checked={chosen.includes(advance.id)}
+                  disabled={busy || revoking || writtenOff(advance)}
+                  onchange={() => toggle(advance.id)}
+                />
+                <span>
+                  <strong>{advance.number}</strong> vom {dateLabel(advance.issueDate)}
+                  <small>
+                    {#if writtenOff(advance)}
+                      Am {dateLabel(advance.writeOffDate ?? "")} ausgebucht ({amountLabel(
+                        advance.writtenOff ?? "0",
+                      )}). Gehört der Betrag in die Restrechnung, hebe die Ausbuchung auf.
+                    {:else}
+                      {amountLabel(advance.received)} von {amountLabel(advance.gross)} bezahlt{Number(
+                        advance.skonto ?? 0,
+                      ) > 0
+                        ? `, ${amountLabel(advance.skonto ?? "0")} Skonto`
+                        : ""}{Number(advance.open) > 0
+                        ? `, ${amountLabel(advance.open)} offen`
+                        : ""}
+                    {/if}
+                  </small>
+                </span>
+              </label>
+              {#if writtenOff(advance)}
+                {#if confirming === advance.id}
+                  <div class="remainder-revoke">
+                    <p>
+                      Die Ausbuchung wird aufgehoben und bleibt im Protokoll sichtbar. Danach steht
+                      der Betrag wieder offen, und dein Kunde zahlt ihn mit der Restrechnung.
+                    </p>
+                    <div class="remainder-actions">
+                      <button
+                        class="secondary"
+                        type="button"
+                        disabled={busy || revoking}
+                        onclick={() => revoke(advance)}
+                      >
+                        Ausbuchung aufheben
+                      </button>
+                      <button
+                        class="text"
+                        type="button"
+                        disabled={revoking}
+                        onclick={() => (confirming = "")}
+                      >
+                        Abbrechen
+                      </button>
+                    </div>
+                  </div>
+                {:else}
+                  <button
+                    class="text remainder-revoke-start"
+                    type="button"
+                    disabled={busy || revoking}
+                    onclick={() => (confirming = advance.id)}
+                  >
+                    Ausbuchung aufheben …
+                  </button>
+                {/if}
+              {/if}
+            </div>
           {/each}
         </fieldset>
         {#if openNotice}<p class="remainder-open">{openNotice}</p>{/if}
@@ -217,6 +299,23 @@
     gap: 10px;
     align-items: flex-start;
     min-width: 0;
+  }
+  .remainder-item {
+    display: grid;
+    gap: 6px;
+    justify-items: start;
+    min-width: 0;
+  }
+  .remainder-choice.muted strong {
+    color: var(--theme-muted);
+  }
+  .remainder-revoke-start,
+  .remainder-revoke {
+    margin-left: 26px;
+  }
+  .remainder-revoke {
+    display: grid;
+    gap: 8px;
   }
   .remainder-choice input {
     flex: none;

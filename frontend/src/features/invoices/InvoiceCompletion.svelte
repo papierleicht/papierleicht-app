@@ -112,6 +112,8 @@
   const isXRechnung = $derived(draft.profile.startsWith("xrechnung-"));
   // Reminders follow the open balance, so they reload after payment changes.
   let paymentRevision = $state(0);
+  // A write-off revoked under "Rest abrechnen" changes the payments from outside.
+  let revokeRevision = $state(0);
   // A mail from the app already counts as sent, so the note would only add noise.
   let mailed = $state(false);
   const sent = $derived(
@@ -394,17 +396,26 @@
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
     <AdvanceSupply {draft} {busy} onsave={saveSupply} />
-    <RemainderInvoice {draft} {busy} oncreate={createRemainder} />
-    <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
-    <InvoicePayments
-      invoiceID={draft.id}
-      onchanged={async () => {
+    <RemainderInvoice
+      {draft}
+      {busy}
+      oncreate={createRemainder}
+      onrevoked={async () => {
         await onpaymentschange();
         paymentRevision++;
+        revokeRevision++;
       }}
-      onbusychange={onpaymentbusy}
-      oncorrection={draft.kind === "credit-note" ? undefined : createCorrection}
     />
+    <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
+    {#key revokeRevision}<InvoicePayments
+        invoiceID={draft.id}
+        onchanged={async () => {
+          await onpaymentschange();
+          paymentRevision++;
+        }}
+        onbusychange={onpaymentbusy}
+        oncorrection={draft.kind === "credit-note" ? undefined : createCorrection}
+      />{/key}
     {#if draft.kind !== "credit-note"}<InvoiceReminders
         invoiceID={draft.id}
         unsent={!sent}

@@ -152,16 +152,35 @@ func TestRemainderInvoiceIsValidInEveryFormat(t *testing.T) {
 	}
 }
 
-func TestAWrittenOffAdvanceIsNotOfferedForTheRemainder(t *testing.T) {
+func TestAWrittenOffAdvanceIsShownButTakenOverOnlyOnceRevoked(t *testing.T) {
 	s := receivedService(t)
 	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
 	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
-	if _, err := s.RecordAdjustment("outgoing", model.PaymentWriteOff, a1.Draft.ID, "", "2026-07-01", "Kunde zahlt nicht"); err != nil {
+	writeOff, err := s.RecordAdjustment("outgoing", model.PaymentWriteOff, a1.Draft.ID, "", "2026-07-01", "Kunde zahlt nicht")
+	if err != nil {
 		t.Fatal(err)
 	}
 	options, err := s.RemainderAdvances(a2.Draft.ID)
-	if err != nil || len(options) != 1 || options[0].Number != "AR-2" {
+	if err != nil || len(options) != 2 {
 		t.Fatalf("options: %+v %v", options, err)
+	}
+	if got := options[1]; got.Number != "AR-1" || got.WrittenOff != "3570.00" || got.WriteOffDate != "2026-07-01" ||
+		len(got.WriteOffIDs) != 1 || got.WriteOffIDs[0] != writeOff.ID || got.Open != "0.00" {
+		t.Errorf("written-off advance: %+v", got)
+	}
+	totals := []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}}
+	if _, err = s.RemainderDraft([]string{a2.Draft.ID, a1.Draft.ID}, totals); err == nil || !strings.Contains(err.Error(), "AR-1 ist ausgebucht") {
+		t.Fatalf("a written-off advance was taken over: %v", err)
+	}
+	if err = s.RevokePayment(writeOff.ID, "Mit der Restrechnung abgerechnet"); err != nil {
+		t.Fatal(err)
+	}
+	view, err := s.RemainderDraft([]string{a2.Draft.ID, a1.Draft.ID}, totals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if view.Draft.Lines[0].UnitPrice != "10000.00" {
+		t.Errorf("nothing was paid, so all of it is left: %+v", view.Draft.Lines)
 	}
 }
 

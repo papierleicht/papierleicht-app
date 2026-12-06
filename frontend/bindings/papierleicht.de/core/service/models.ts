@@ -1167,6 +1167,14 @@ export interface RemainderAdvance {
     "open": string;
 
     /**
+     * WrittenOff is the amount given up as uncollectable. Such an advance cannot be
+     * chosen until its write-offs (WriteOffIDs) are revoked.
+     */
+    "writtenOff"?: string;
+    "writeOffIds"?: string[] | null;
+    "writeOffDate"?: string;
+
+    /**
      * Groups are the tax groups of the advance with the amounts it states.
      */
     "groups": model$0.FinalGroup[] | null;

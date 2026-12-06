@@ -21,6 +21,11 @@ type RemainderAdvance struct {
 	// Skonto is what the customer deducted as Skonto; it counts as settled.
 	Skonto string `json:"skonto,omitempty"`
 	Open   string `json:"open"`
+	// WrittenOff is the amount given up as uncollectable. Such an advance cannot be
+	// chosen until its write-offs (WriteOffIDs) are revoked.
+	WrittenOff   string   `json:"writtenOff,omitempty"`
+	WriteOffIDs  []string `json:"writeOffIds,omitempty"`
+	WriteOffDate string   `json:"writeOffDate,omitempty"`
 	// Groups are the tax groups of the advance with the amounts it states.
 	Groups []model.FinalGroup `json:"groups"`
 	// Planned is the day of the supply the advance names, if it does.
@@ -36,23 +41,25 @@ type RemainderTotal struct {
 }
 
 // advancesOf collects the advance invoices of one customer that no invoice has
-// taken over yet and that have no credit note or write-off.
-func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([]finalAdvance, map[string]store.IssuedDocument, error) {
+// taken over yet and that have no credit note. writeOffs holds the live
+// write-offs per advance: such an advance is listed but cannot be taken over.
+func (s *InvoiceService) advancesOf(customer model.Customer, currency string) (advances []finalAdvance, byID map[string]store.IssuedDocument, writeOffs map[string][]store.Payment, err error) {
 	docs, err := s.store.IssuedDocuments()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	overview, err := s.store.PaymentOverview()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	byID := map[string]store.IssuedDocument{}
-	taken, corrected, settled := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	// A write-off gave the rest up and reduced the tax; the advance stays out until
-	// it is revoked. A Skonto does not keep it out: it counts as settled.
+	byID = map[string]store.IssuedDocument{}
+	writeOffs = map[string][]store.Payment{}
+	taken, corrected := map[string]bool{}, map[string]bool{}
+	// A write-off gave the rest up; the advance waits until it is revoked. A Skonto
+	// does not hold it back: it counts as settled.
 	for _, a := range overview.Adjustments {
-		if a.RevokedAt == "" && a.Method == model.PaymentWriteOff {
-			settled[a.InvoiceID] = true
+		if a.RevokedAt == "" && a.Method == model.PaymentWriteOff && a.Direction == "outgoing" {
+			writeOffs[a.InvoiceID] = append(writeOffs[a.InvoiceID], a)
 		}
 	}
 	for _, doc := range docs {
@@ -69,7 +76,7 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([
 	out := []finalAdvance{}
 	for _, doc := range docs {
 		d := doc.Draft
-		if d.Kind != "invoice" || !d.AdvancePayment || taken[d.ID] || corrected[d.ID] || settled[d.ID] || currencyOrEUR(d.Currency) != currencyOrEUR(currency) {
+		if d.Kind != "invoice" || !d.AdvancePayment || taken[d.ID] || corrected[d.ID] || currencyOrEUR(d.Currency) != currencyOrEUR(currency) {
 			continue
 		}
 		same := (d.Customer.ID != "" && d.Customer.ID == customer.ID) || (d.Customer.ID == "" && d.Customer.Name == customer.Name && d.Customer.VATID == customer.VATID)
@@ -82,7 +89,7 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([
 		}
 		out = append(out, finalAdvance{Doc: advanceDoc{ID: d.ID, IssueDate: d.IssueDate, Gross: tax.Gross.Abs()}, Groups: groupsOf(tax.Rates)})
 	}
-	return out, byID, nil
+	return out, byID, writeOffs, nil
 }
 
 func currencyOrEUR(c string) string {
@@ -102,7 +109,7 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
 		return nil, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
 	}
-	advances, byID, err := s.advancesOf(first.Customer, first.Currency)
+	advances, byID, writeOffs, err := s.advancesOf(first.Customer, first.Currency)
 	if err != nil {
 		return nil, err
 	}
@@ -122,6 +129,17 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 			Planned: firstNonEmpty(doc.Draft.DeliveryDate, doc.Draft.PeriodEnd)}
 		if skonto.IsPositive() {
 			item.Skonto = skonto.StringFixed(2)
+		}
+		if list := writeOffs[a.Doc.ID]; len(list) > 0 {
+			sum := decimal.Zero
+			for _, w := range list {
+				if v, err := decimal.NewFromString(w.Amount); err == nil {
+					sum = sum.Add(v)
+				}
+				item.WriteOffIDs = append(item.WriteOffIDs, w.ID)
+				item.WriteOffDate = w.Date
+			}
+			item.WrittenOff, item.Open = sum.StringFixed(2), "0.00"
 		}
 		for _, k := range a.Groups.keys() {
 			g := a.Groups[k]
@@ -152,7 +170,7 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
 		return model.InvoiceView{}, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
 	}
-	available, _, err := s.advancesOf(first.Customer, first.Currency)
+	available, byID, writeOffs, err := s.advancesOf(first.Customer, first.Currency)
 	if err != nil {
 		return model.InvoiceView{}, err
 	}
@@ -170,6 +188,9 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 		}
 		if !found {
 			return model.InvoiceView{}, errors.New("Eine der Anzahlungsrechnungen gehört einem anderen Kunden oder ist schon abgerechnet.")
+		}
+		if len(writeOffs[id]) > 0 {
+			return model.InvoiceView{}, fmt.Errorf("Die Anzahlungsrechnung %s ist ausgebucht. Hebe die Ausbuchung auf, wenn ihr Betrag in diese Rechnung gehört.", byID[id].Draft.Number)
 		}
 	}
 	overview, err := s.store.PaymentOverview()
