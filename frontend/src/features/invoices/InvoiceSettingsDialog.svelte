@@ -1,5 +1,4 @@
 <script lang="ts">
-  import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { clone } from "../../lib/invoiceDraft";
@@ -176,17 +175,10 @@
         <SettingSection
           title="Erweiterte Einstellungen"
           summary={invoice
-            ? "Belegart, Steuerfall, Rabatte, Zahlungsart und E-Rechnungsformat"
+            ? "Steuerfall, Rabatte, Zahlungsart und E-Rechnungsformat"
             : "Steuerfall sowie Rabatte und Zuschläge"}
         >
           <div class="form-grid cols-2">
-            {#if invoice}<label>
-                Belegart<select data-field="kind" bind:value={working.kind}>
-                  <option value="invoice">Rechnung</option><option value="credit-note">
-                    Gutschrift
-                  </option><option value="corrected-invoice">Rechnungskorrektur</option>
-                </select>
-              </label>{/if}
             <label class="wide-setting position-tax-toggle">
               <input
                 type="checkbox"
@@ -299,26 +291,6 @@
               {#if canHavePaymentQR(working, company)}<div class="wide-setting">
                   <PaymentQRControls bind:draft={working} {company} />
                 </div>{/if}
-              {#if working.kind === "corrected-invoice" || working.precedingInvoiceNumber}
-                <label>
-                  Ursprüngliche Rechnungsnummer<input
-                    data-field="precedingInvoiceNumber"
-                    required={working.kind === "corrected-invoice"}
-                    bind:value={working.precedingInvoiceNumber}
-                  />
-                </label>
-                <label>
-                  Ursprüngliches Rechnungsdatum<DateField
-                    data-field="precedingInvoiceDate"
-                    bind:value={working.precedingInvoiceDate}
-                  />
-                </label>
-                {#if working.kind === "corrected-invoice"}<p class="form-help wide-setting">
-                    Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
-                    Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert
-                    erhalten.
-                  </p>{/if}
-              {/if}
               <label class="wide-setting">
                 E-Rechnungsformat<select
                   data-field="profile"

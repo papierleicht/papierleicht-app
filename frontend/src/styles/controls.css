@@ -464,6 +464,40 @@ summary:focus-visible {
   font-weight: 600;
   line-height: 1.5;
 }
+/* Rows to choose one of a few answers: a title, one sentence, a value at the end. */
+.modal .choice-rows {
+  display: grid;
+  gap: 6px;
+}
+.modal .choice-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: var(--ui-control-radius);
+  cursor: pointer;
+}
+.modal .choice-row.selected {
+  border-color: var(--theme-accent);
+  background: var(--theme-selected);
+}
+.modal .choice-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.modal .choice-row-text small {
+  display: block;
+  color: var(--theme-muted);
+  font-size: 12px;
+}
+.modal .choice-row-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
 /* Dialog bodies with several blocks: one rhythm, no margins of their own. */
 .dialog-stack {
   display: grid;

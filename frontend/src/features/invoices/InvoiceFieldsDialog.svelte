@@ -70,7 +70,10 @@
   const canMarkAdvance = $derived(
     kind === "invoice" && !company.smallBusiness && working.kind !== "credit-note",
   );
-  const advance = $derived(canMarkAdvance && !!working.advancePayment);
+  // The sheet names the planned day on every advance invoice, so the field does too.
+  const advance = $derived(
+    kind === "invoice" && working.kind !== "credit-note" && !!working.advancePayment,
+  );
   // § 19 invoices need no date of supply; what is there already stays visible.
   let supplyDates = $state(
     untrack(
@@ -187,19 +190,6 @@
                 bind:value={workingValidUntil}
               />
             </label>{/if}
-          {#if canMarkAdvance}<label class="wide-setting advance-toggle">
-              <input
-                type="checkbox"
-                data-field="advancePayment"
-                bind:checked={working.advancePayment}
-              />
-              <span>Anzahlungsrechnung: Die Leistung steht noch aus</span>
-            </label>
-            <p class="form-help wide-setting">
-              Nur du kannst das festlegen, die App leitet es nicht aus dem Datum ab. Bei
-              Soll-Versteuerung rechnet sie die Umsatzsteuer dann dem Zahlungseingang zu, nur für
-              den bezahlten Anteil. Bei Ist-Versteuerung ändert sich an der Steuer nichts.
-            </p>{/if}
           {#if supplyDates}
             <label bind:this={dates}>
               {advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
@@ -266,8 +256,8 @@
             {#if canMarkAdvance}<details class="form-help wide-setting link-toggle">
                 <summary>Anzahlungen und Restrechnung</summary>
                 <p>
-                  Steht die Leistung noch aus, setze unter „Rechnungsdaten“ das Häkchen
-                  „Anzahlungsrechnung“. Als Leistungsdatum genügt dann in der Regel der
+                  Steht die Leistung noch aus, wähle über dem Blatt bei „Art“ die
+                  Anzahlungsrechnung. Als Leistungsdatum genügt dann in der Regel der
                   voraussichtliche Zeitpunkt oder Monat. Was geleistet wird, muss aber schon
                   feststehen (Abschnitt 14.8 Abs. 1 und 4 UStAE). Steht der Zahltag schon fest und
                   weicht er vom Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“ (§ 14 Abs. 4
@@ -334,14 +324,5 @@
   .form-help button.text {
     padding: 0;
     font-size: inherit;
-  }
-  .advance-toggle {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .advance-toggle input {
-    width: auto;
-    margin: 0;
   }
 </style>
