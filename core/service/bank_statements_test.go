@@ -207,3 +207,34 @@ func TestBankStatementsAreInTheAuditExport(t *testing.T) {
 	}
 	t.Fatal("the export has no row for the statement")
 }
+
+func TestStatementIsDueOnlyForTheLastCompleteMonth(t *testing.T) {
+	s, _ := statementService(t)
+	now := time.Now()
+	thisMonth := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local)
+	last := thisMonth.AddDate(0, -1, 0).Format("2006-01")
+	earlier := thisMonth.AddDate(0, -3, 0).Format("2006-01")
+	header := "Datum;Betrag;Währung;Partner;IBAN;Verwendungszweck;Referenz\n"
+	if _, err := s.ImportPaymentCSV("DE1", header+earlier+"-05;10;EUR;Kunde;DE9;Alt;r-1\n"); err != nil {
+		t.Fatal(err)
+	}
+	if due, err := s.StatementDue("DE1"); err != nil || due {
+		t.Fatalf("an older gap alone must not ask for a TAN: %v %v", due, err)
+	}
+	if _, err := s.ImportPaymentCSV("DE1", header+last+"-12;20;EUR;Kunde;DE9;Neu;r-2\n"); err != nil {
+		t.Fatal(err)
+	}
+	if due, err := s.StatementDue("de 1"); err != nil || !due {
+		t.Fatalf("last month without statement must be due: %v %v", due, err)
+	}
+	from, to := last+"-01", thisMonth.AddDate(0, 0, -1).Format("2006-01-02")
+	if _, err := s.AddBankStatement("DE1", from, to, "a.pdf", pdf("letzter Monat")); err != nil {
+		t.Fatal(err)
+	}
+	if due, _ := s.StatementDue("DE1"); due {
+		t.Fatal("a filed statement must end the due month")
+	}
+	if due, _ := s.StatementDue("DE2"); due {
+		t.Fatal("an unknown account is never due")
+	}
+}

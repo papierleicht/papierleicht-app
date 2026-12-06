@@ -66,6 +66,8 @@ export interface BankOperation {
     id: string;
     text: string;
     decoupled: boolean;
+    /** "statements" while the optional statement fetch asks for its own TAN. */
+    purpose?: string;
     imageMimeType: string;
     image: string;
   };

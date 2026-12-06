@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -178,6 +179,27 @@ func (s *InvoiceService) FileFetchedBankStatement(iban, from, to string, year, n
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// StatementDue tells whether the last complete month has bookings of the
+// IBAN that no filed statement covers. The bank fetch asks for a second TAN
+// for the statements only then.
+//
+//wails:ignore
+func (s *InvoiceService) StatementDue(iban string) (bool, error) {
+	accounts, err := s.BankStatements()
+	if err != nil {
+		return false, err
+	}
+	now := time.Now()
+	last := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.Local).AddDate(0, -1, 0).Format("2006-01")
+	key := model.NormalizeStatementAccount(iban)
+	for _, a := range accounts {
+		if a.Account == key {
+			return slices.Contains(a.Missing, last), nil
+		}
+	}
+	return false, nil
 }
 
 // HasFetchedBankStatement tells whether the statement the bank lists under

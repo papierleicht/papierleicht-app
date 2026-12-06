@@ -88,8 +88,14 @@ type statementClient interface {
 	Statement(context.Context, fints.Account, fints.StatementRequest) ([]fints.ElectronicStatement, error)
 }
 
+// ChallengeStatements marks the approval of the statements (see Challenge).
+const ChallengeStatements = "statements"
+
 // StatementArchive files the statement PDFs a bank delivers.
 type StatementArchive interface {
+	// StatementDue tells whether the last complete month has bookings that
+	// no filed statement covers: only then may the bank ask for a second TAN.
+	StatementDue(iban string) (bool, error)
 	HasFetchedBankStatement(iban string, year, number int) (bool, error)
 	FileFetchedBankStatement(iban, from, to string, year, number int, data []byte) (bool, error)
 }
@@ -100,7 +106,10 @@ type StatementArchive interface {
 const maxStatementsPerFetch = 12
 
 type Challenge struct {
-	ID            string `json:"id"`
+	ID string `json:"id"`
+	// Purpose is ChallengeStatements when the bank asks to approve the
+	// statements after the bookings are saved; skipping it keeps them.
+	Purpose       string `json:"purpose,omitempty"`
 	Text          string `json:"text"`
 	Decoupled     bool   `json:"decoupled"`
 	ImageMIMEType string `json:"imageMimeType"`
@@ -392,18 +401,31 @@ func (s *Service) run(ctx context.Context, j *job, c Connection, pin, product st
 	// HKVVB's product version allows at most five characters; the product name
 	// is represented by its registered ProductID, not this version field.
 	config := fints.Config{Endpoint: c.Endpoint, BankCode: c.BankCode, UserID: c.UserID, CustomerID: c.CustomerID, PIN: pin, ProductID: product, ProductVersion: "1.0.0", SystemID: c.SystemID, SecurityFunction: c.SecurityFunction, TANMedium: c.TANMedium, AutoPoll: true, Timeout: 45 * time.Second}
-	var balancePhase atomic.Bool
+	// After the bookings, the balance never asks for a second approval; the
+	// statements only when one is due (statementTAN).
+	var balancePhase, statementPhase, statementTAN atomic.Bool
 	config.TANHandler = func(ctx context.Context, ch fints.TANChallenge) (string, error) {
-		if balancePhase.Load() {
+		if balancePhase.Load() || statementPhase.Load() && !statementTAN.Load() {
 			return "", errBalanceNeedsApproval
 		}
 		s.mu.Lock()
 		challenge := &Challenge{ID: newID(), Text: ch.Challenge, Decoupled: ch.Decoupled, ImageMIMEType: ch.ImageMIMEType, Image: append([]byte(nil), ch.Image...)}
+		statements := statementPhase.Load()
+		if statements {
+			challenge.Purpose = ChallengeStatements
+		}
 		j.result.Challenge = challenge
-		if ch.Decoupled {
+		switch {
+		case ch.Decoupled && statements:
+			j.result.Status = "approval"
+			j.result.Message = "Die Umsätze sind gespeichert. Gib den Abruf der Kontoauszüge in deiner Banking-App frei oder überspringe ihn."
+		case ch.Decoupled:
 			j.result.Status = "approval"
 			j.result.Message = "Gib den Abruf in deiner Banking-App frei."
-		} else {
+		case statements:
+			j.result.Status = "tan"
+			j.result.Message = "Die Umsätze sind gespeichert. Gib die TAN für die Kontoauszüge ein oder überspringe sie."
+		default:
 			j.result.Status = "tan"
 			j.result.Message = "Gib die TAN für den Bankabruf ein."
 		}
@@ -471,8 +493,10 @@ func (s *Service) run(ctx context.Context, j *job, c Connection, pin, product st
 			if importCommitted {
 				balancePhase.Store(true)
 				balanceNote = s.fetchBalance(ctx, client, *a)
-				balanceNote += s.fetchStatements(ctx, client, *a)
 				balancePhase.Store(false)
+				statementPhase.Store(true)
+				balanceNote += s.fetchStatements(ctx, client, *a, &statementTAN)
+				statementPhase.Store(false)
 			}
 		}
 	}
@@ -567,8 +591,11 @@ func (s *Service) fetchBalance(ctx context.Context, client readClient, a Account
 
 // fetchStatements is optional like the balance: it files the statement PDFs
 // the bank offers and that are not filed yet. Nothing is confirmed to the
-// bank (no HKKAA), so the bank's own mailbox stays as it is.
-func (s *Service) fetchStatements(ctx context.Context, client readClient, a Account) string {
+// bank (no HKKAA), so the bank's own mailbox stays as it is. A bank that
+// wants a second TAN for it is only asked when a statement is due (allowTAN
+// is set then); cancelling that TAN skips the statements and keeps the
+// bookings.
+func (s *Service) fetchStatements(ctx context.Context, client readClient, a Account, allowTAN *atomic.Bool) string {
 	s.mu.Lock()
 	archive := s.statements
 	s.mu.Unlock()
@@ -581,17 +608,26 @@ func (s *Service) fetchStatements(ctx context.Context, client readClient, a Acco
 	if len(ops) > 0 && !advertised {
 		return ""
 	}
+	statementDue, e := archive.StatementDue(a.Data.IBAN)
+	if e != nil {
+		return " Die Kontoauszüge konnten nicht abgelegt werden."
+	}
+	allowTAN.Store(statementDue)
 	failed := func(e error) string {
-		if errors.Is(e, errBalanceNeedsApproval) {
-			return " Für die Kontoauszüge verlangt die Bank eine eigene Freigabe. Lege sie bis dahin von Hand ab."
-		}
-		if !advertised || ctx.Err() != nil {
+		switch {
+		case errors.Is(e, errBalanceNeedsApproval):
+			// Asked without a due statement: the next due month asks.
+			return ""
+		case ctx.Err() != nil && allowTAN.Load():
+			return " Die Kontoauszüge wurden übersprungen."
+		case !advertised || ctx.Err() != nil:
 			return ""
 		}
 		return " Die Kontoauszüge ließen sich nicht abrufen."
 	}
 	listCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	list, e := sc.StatementList(listCtx, a.Data)
+	var list []fints.StatementInfo
+	list, e = sc.StatementList(listCtx, a.Data)
 	cancel()
 	if e != nil {
 		return failed(e)

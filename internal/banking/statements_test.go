@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	fints "github.com/BergerAPI/go-fints"
 )
@@ -38,7 +39,11 @@ func (f *statementFake) Statement(_ context.Context, _ fints.Account, r fints.St
 type archiveFake struct {
 	filed map[string]string
 	err   error
+	// due says a statement is due, so a second TAN may be asked.
+	due bool
 }
+
+func (a *archiveFake) StatementDue(string) (bool, error) { return a.due, nil }
 
 func (a *archiveFake) HasFetchedBankStatement(iban string, year, number int) (bool, error) {
 	_, ok := a.filed[fmt.Sprintf("%s %d/%d", iban, year, number)]
@@ -55,6 +60,13 @@ func (a *archiveFake) FileFetchedBankStatement(iban, from, to string, year, numb
 
 func statementSync(t *testing.T, client *statementFake, archive *archiveFake) Operation {
 	t.Helper()
+	return statementSyncAnswering(t, client, archive, nil)
+}
+
+// statementSyncAnswering runs a fetch; answer is called with the first
+// challenge and must submit, cancel or fail the test.
+func statementSyncAnswering(t *testing.T, client *statementFake, archive *archiveFake, answer func(*Service, Operation)) Operation {
+	t.Helper()
 	s, _ := testService(t)
 	a := testAccount(t, s)
 	s.SetStatementArchive(archive)
@@ -66,6 +78,20 @@ func statementSync(t *testing.T, client *statementFake, archive *archiveFake) Op
 	op, err := s.Sync(a.ID, "pin", "2026-10-01", "2026-10-31")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if answer != nil {
+		deadline := time.Now().Add(2 * time.Second)
+		for {
+			r, _ := s.Status(op.ID)
+			if r.Challenge != nil {
+				answer(s, r)
+				break
+			}
+			if r.Status == "done" || r.Status == "error" || time.Now().After(deadline) {
+				t.Fatalf("no challenge: %+v", r)
+			}
+			time.Sleep(time.Millisecond)
+		}
 	}
 	return awaitTerminal(t, s, op.ID)
 }
@@ -92,15 +118,50 @@ func TestSyncFilesNewStatementPDFs(t *testing.T) {
 	}
 }
 
-func TestStatementsNeverAskForSecondApproval(t *testing.T) {
+func TestStatementsAskNoSecondTANUnlessDue(t *testing.T) {
 	client := &statementFake{needsTAN: true, list: []fints.StatementInfo{{Number: 1, Year: 2026, Available: true}}}
 	archive := &archiveFake{filed: map[string]string{}}
 	r := statementSync(t, client, archive)
-	if r.Status != "done" || r.Added != 1 || r.Challenge != nil || !strings.Contains(r.Message, "eigene Freigabe") {
-		t.Fatalf("statements requiring a TAN must be skipped, not prompted: %+v", r)
+	if r.Status != "done" || r.Added != 1 || r.Challenge != nil || strings.Contains(r.Message, "Kontoausz") {
+		t.Fatalf("without a due statement a TAN must be skipped silently: %+v", r)
 	}
 	if len(archive.filed) != 0 || len(client.requested) != 0 {
 		t.Fatal("statements fetched although the bank required approval")
+	}
+}
+
+func TestDueStatementsAskForTheirTAN(t *testing.T) {
+	client := &statementFake{needsTAN: true, list: []fints.StatementInfo{{Number: 11, Year: 2026, Available: true}}, docs: map[int][]fints.ElectronicStatement{11: monthPDF(11)}}
+	archive := &archiveFake{filed: map[string]string{}, due: true}
+	r := statementSyncAnswering(t, client, archive, func(s *Service, op Operation) {
+		if op.Status != "tan" || op.Challenge.Purpose != ChallengeStatements || !strings.Contains(op.Message, "Umsätze sind gespeichert") {
+			t.Errorf("challenge not marked as the statements' one: %+v", op)
+		}
+		if err := s.SubmitTAN(op.ID, op.Challenge.ID, "123456"); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if r.Status != "done" || r.Added != 1 || !strings.Contains(r.Message, "1 Kontoauszug abgelegt") {
+		t.Fatalf("%+v", r)
+	}
+	if len(archive.filed) != 1 {
+		t.Fatalf("filed %v", archive.filed)
+	}
+}
+
+func TestSkippingTheStatementTANKeepsTheBookings(t *testing.T) {
+	client := &statementFake{needsTAN: true, list: []fints.StatementInfo{{Number: 11, Year: 2026, Available: true}}}
+	archive := &archiveFake{filed: map[string]string{}, due: true}
+	r := statementSyncAnswering(t, client, archive, func(s *Service, op Operation) {
+		if err := s.Cancel(op.ID); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if r.Status != "done" || r.Added != 1 || !strings.Contains(r.Message, "übersprungen") {
+		t.Fatalf("skipping the statements must end the fetch as done: %+v", r)
+	}
+	if len(archive.filed) != 0 {
+		t.Fatalf("filed %v", archive.filed)
 	}
 }
 

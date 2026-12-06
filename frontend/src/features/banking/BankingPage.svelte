@@ -278,6 +278,12 @@
         .includes(query.toLocaleLowerCase()),
     ),
   );
+  // The bank asks to approve the statements after the bookings are saved:
+  // skipping keeps the bookings.
+  const statementApproval = $derived(
+    operation?.challenge?.purpose === "statements" &&
+      ["tan", "approval"].includes(operation.status),
+  );
   const challengeImage = $derived.by(() => {
     const c = operation?.challenge;
     return c?.image &&
@@ -959,13 +965,20 @@
       <div class="panel-heading">
         <h2>
           {operation.status === "tan"
-            ? "TAN eingeben"
+            ? statementApproval
+              ? "TAN für die Kontoauszüge"
+              : "TAN eingeben"
             : operation.status === "approval"
-              ? "In deiner Banking-App freigeben"
+              ? statementApproval
+                ? "Kontoauszüge in der Banking-App freigeben"
+                : "In deiner Banking-App freigeben"
               : "Bank wird aktualisiert …"}
         </h2>
-        <button class="secondary" disabled={busy} onclick={() => void cancel()}>Abbrechen</button>
+        <button class="secondary" disabled={busy} onclick={() => void cancel()}>
+          {statementApproval ? "Überspringen" : "Abbrechen"}
+        </button>
       </div>
+      {#if statementApproval && operation.challenge?.text}<p>{operation.message}</p>{/if}
       <p role="status">
         {operation.challenge?.text ||
           operation.message ||
