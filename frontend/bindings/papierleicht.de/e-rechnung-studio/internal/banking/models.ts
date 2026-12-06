@@ -48,6 +48,12 @@ export interface Booking {
 
 export interface Challenge {
     "id": string;
+
+    /**
+     * Purpose is ChallengeStatements when the bank asks to approve the
+     * statements after the bookings are saved; skipping it keeps them.
+     */
+    "purpose"?: string;
     "text": string;
     "decoupled": boolean;
     "imageMimeType": string;

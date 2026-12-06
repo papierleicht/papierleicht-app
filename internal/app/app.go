@@ -66,6 +66,7 @@ func Run(o Options) {
 	}
 	defer bankingService.Close()
 	invoices.SetBank(bankAdapter{bankingService.service})
+	bankingService.service.SetStatementArchive(invoices)
 	invoices.SetHost(desktopHost{})
 	bankingService.invoices = invoices
 	mailService, err := service.NewMailService(dataDir, invoices)
@@ -208,6 +209,8 @@ func Run(o Options) {
 			app.Event.Emit("received:file-drop", service.ReadReceivedDrop(event.Context().DroppedFiles()))
 		case "bank-csv-drop", "bank-csv-dialog-drop":
 			app.Event.Emit("payments:csv-drop", service.ReadCSVDrop(event.Context().DroppedFiles()))
+		case "bank-statement-drop":
+			app.Event.Emit("bank:statement-drop", service.ReadStatementDrop(event.Context().DroppedFiles()))
 		default:
 			if drop, ok := drops.take(target.ElementID, event.Context().DroppedFiles()); ok {
 				app.Event.Emit(editionDropEvent, drop)

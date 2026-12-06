@@ -1,6 +1,7 @@
 package banking
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -8,6 +9,8 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -74,12 +77,39 @@ type statementBalanceClient interface {
 }
 type factory func(fints.Config) (readClient, error)
 
-// errBalanceNeedsApproval stops an optional balance fetch that would ask the
-// customer for a second TAN or app approval within one bank fetch.
+// errBalanceNeedsApproval stops an optional step after the bookings (the
+// balance, the statements) that would ask the customer for a second TAN or
+// app approval within one bank fetch.
 var errBalanceNeedsApproval = errors.New("balance requires approval")
 
+// statementClient fetches the bank's electronic statements (HKKAU, HKEKA).
+type statementClient interface {
+	StatementList(context.Context, fints.Account) ([]fints.StatementInfo, error)
+	Statement(context.Context, fints.Account, fints.StatementRequest) ([]fints.ElectronicStatement, error)
+}
+
+// ChallengeStatements marks the approval of the statements (see Challenge).
+const ChallengeStatements = "statements"
+
+// StatementArchive files the statement PDFs a bank delivers.
+type StatementArchive interface {
+	// StatementDue tells whether the last complete month has bookings that
+	// no filed statement covers: only then may the bank ask for a second TAN.
+	StatementDue(iban string) (bool, error)
+	HasFetchedBankStatement(iban string, year, number int) (bool, error)
+	FileFetchedBankStatement(iban, from, to string, year, number int, data []byte) (bool, error)
+}
+
+// maxStatementsPerFetch limits how many statements one bank fetch files, so
+// a first fetch with years of statements stays short. The rest follow with
+// the next fetches, newest first.
+const maxStatementsPerFetch = 12
+
 type Challenge struct {
-	ID            string `json:"id"`
+	ID string `json:"id"`
+	// Purpose is ChallengeStatements when the bank asks to approve the
+	// statements after the bookings are saved; skipping it keeps them.
+	Purpose       string `json:"purpose,omitempty"`
 	Text          string `json:"text"`
 	Decoupled     bool   `json:"decoupled"`
 	ImageMIMEType string `json:"imageMimeType"`
@@ -111,6 +141,14 @@ type Service struct {
 	diagnosticPath string
 	active         *job
 	closed         bool
+	statements     StatementArchive
+}
+
+// SetStatementArchive lets bank fetches file the bank's statement PDFs.
+func (s *Service) SetStatementArchive(a StatementArchive) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.statements = a
 }
 
 // New stores banking data in the shared application database db; dir is the
@@ -363,18 +401,31 @@ func (s *Service) run(ctx context.Context, j *job, c Connection, pin, product st
 	// HKVVB's product version allows at most five characters; the product name
 	// is represented by its registered ProductID, not this version field.
 	config := fints.Config{Endpoint: c.Endpoint, BankCode: c.BankCode, UserID: c.UserID, CustomerID: c.CustomerID, PIN: pin, ProductID: product, ProductVersion: "1.0.0", SystemID: c.SystemID, SecurityFunction: c.SecurityFunction, TANMedium: c.TANMedium, AutoPoll: true, Timeout: 45 * time.Second}
-	var balancePhase atomic.Bool
+	// After the bookings, the balance never asks for a second approval; the
+	// statements only when one is due (statementTAN).
+	var balancePhase, statementPhase, statementTAN atomic.Bool
 	config.TANHandler = func(ctx context.Context, ch fints.TANChallenge) (string, error) {
-		if balancePhase.Load() {
+		if balancePhase.Load() || statementPhase.Load() && !statementTAN.Load() {
 			return "", errBalanceNeedsApproval
 		}
 		s.mu.Lock()
 		challenge := &Challenge{ID: newID(), Text: ch.Challenge, Decoupled: ch.Decoupled, ImageMIMEType: ch.ImageMIMEType, Image: append([]byte(nil), ch.Image...)}
+		statements := statementPhase.Load()
+		if statements {
+			challenge.Purpose = ChallengeStatements
+		}
 		j.result.Challenge = challenge
-		if ch.Decoupled {
+		switch {
+		case ch.Decoupled && statements:
+			j.result.Status = "approval"
+			j.result.Message = "Die Umsätze sind gespeichert. Gib den Abruf der Kontoauszüge in deiner Banking-App frei oder überspringe ihn."
+		case ch.Decoupled:
 			j.result.Status = "approval"
 			j.result.Message = "Gib den Abruf in deiner Banking-App frei."
-		} else {
+		case statements:
+			j.result.Status = "tan"
+			j.result.Message = "Die Umsätze sind gespeichert. Gib die TAN für die Kontoauszüge ein oder überspringe sie."
+		default:
 			j.result.Status = "tan"
 			j.result.Message = "Gib die TAN für den Bankabruf ein."
 		}
@@ -443,6 +494,9 @@ func (s *Service) run(ctx context.Context, j *job, c Connection, pin, product st
 				balancePhase.Store(true)
 				balanceNote = s.fetchBalance(ctx, client, *a)
 				balancePhase.Store(false)
+				statementPhase.Store(true)
+				balanceNote += s.fetchStatements(ctx, client, *a, &statementTAN)
+				statementPhase.Store(false)
 			}
 		}
 	}
@@ -534,6 +588,103 @@ func (s *Service) fetchBalance(ctx context.Context, client readClient, a Account
 	}
 	return " Kontostand aktualisiert."
 }
+
+// fetchStatements is optional like the balance: it files the statement PDFs
+// the bank offers and that are not filed yet. Nothing is confirmed to the
+// bank (no HKKAA), so the bank's own mailbox stays as it is. A bank that
+// wants a second TAN for it is only asked when a statement is due (allowTAN
+// is set then); cancelling that TAN skips the statements and keeps the
+// bookings.
+func (s *Service) fetchStatements(ctx context.Context, client readClient, a Account, allowTAN *atomic.Bool) string {
+	s.mu.Lock()
+	archive := s.statements
+	s.mu.Unlock()
+	sc, ok := client.(statementClient)
+	if archive == nil || !ok || a.Data.IBAN == "" || ctx.Err() != nil {
+		return ""
+	}
+	ops := a.Data.SupportedOperations
+	advertised := ops["HKKAU"] && ops["HKEKA"]
+	if len(ops) > 0 && !advertised {
+		return ""
+	}
+	statementDue, e := archive.StatementDue(a.Data.IBAN)
+	if e != nil {
+		return " Die Kontoauszüge konnten nicht abgelegt werden."
+	}
+	allowTAN.Store(statementDue)
+	failed := func(e error) string {
+		switch {
+		case errors.Is(e, errBalanceNeedsApproval):
+			// Asked without a due statement: the next due month asks.
+			return ""
+		case ctx.Err() != nil && allowTAN.Load():
+			return " Die Kontoauszüge wurden übersprungen."
+		case !advertised || ctx.Err() != nil:
+			return ""
+		}
+		return " Die Kontoauszüge ließen sich nicht abrufen."
+	}
+	listCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	var list []fints.StatementInfo
+	list, e = sc.StatementList(listCtx, a.Data)
+	cancel()
+	if e != nil {
+		return failed(e)
+	}
+	var due []fints.StatementInfo
+	for _, info := range list {
+		if info.Year == 0 && len(info.CreatedDate) >= 4 {
+			info.Year, _ = strconv.Atoi(info.CreatedDate[:4])
+		}
+		if !info.Available || info.Number < 1 || info.Year < 1000 {
+			continue
+		}
+		known, e := archive.HasFetchedBankStatement(a.Data.IBAN, info.Year, info.Number)
+		if e != nil {
+			return " Die Kontoauszüge konnten nicht abgelegt werden."
+		}
+		if !known {
+			due = append(due, info)
+		}
+	}
+	sort.Slice(due, func(i, j int) bool {
+		return due[i].Year > due[j].Year || due[i].Year == due[j].Year && due[i].Number > due[j].Number
+	})
+	due = due[:min(len(due), maxStatementsPerFetch)]
+	added := 0
+	for _, info := range due {
+		fetchCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		docs, e := sc.Statement(fetchCtx, a.Data, fints.StatementRequest{Number: info.Number, Year: info.Year, Format: fints.StatementFormatPDF})
+		cancel()
+		if e != nil {
+			if added > 0 {
+				break
+			}
+			return failed(e)
+		}
+		for _, d := range docs {
+			if !bytes.HasPrefix(d.Data, []byte("%PDF-")) || d.PeriodStart == "" || d.PeriodEnd == "" {
+				continue
+			}
+			ok, e := archive.FileFetchedBankStatement(a.Data.IBAN, d.PeriodStart, d.PeriodEnd, info.Year, info.Number, d.Data)
+			if e != nil {
+				return " Die Kontoauszüge konnten nicht abgelegt werden."
+			}
+			if ok {
+				added++
+			}
+		}
+	}
+	switch added {
+	case 0:
+		return ""
+	case 1:
+		return " 1 Kontoauszug abgelegt."
+	}
+	return fmt.Sprintf(" %d Kontoauszüge abgelegt.", added)
+}
+
 func safeError(e error) string {
 	if errors.Is(e, context.Canceled) {
 		return "Bankabruf abgebrochen."

@@ -46,7 +46,7 @@
 {{if .Scanning}}<p>Erfasst wird möglichst unmittelbar nach Eingang durch die oben genannte Person. Vor der weiteren Bearbeitung wird geprüft, ob das Bild vollständig und lesbar ist; farbige Vermerke müssen erkennbar bleiben. Ist das Bild mangelhaft, wird es neu erfasst. Die Bearbeitung erfolgt danach nur noch mit dem elektronischen Dokument.</p>{{end}}
 {{if .Destroying}}<p>Vernichtet wird erst nach dieser Prüfung. Unterlagen, die im Original aufzubewahren sind, sind davon ausgenommen.</p>{{end}}
 <h3>Zahlungen</h3>
-<p>Zahlungen werden Rechnungen und Belegen zugeordnet. Eine Zuordnung wird nicht geändert, sondern mit Grund aufgehoben und neu vorgenommen. Geldeingänge ohne Rechnung dieses Programms, etwa zu Rechnungen aus einem früheren Programm, werden als Einnahme mit eigener Nummer zum Bankumsatz erfasst; ein Fehler wird mit Grund storniert und neu erfasst. Bankumsätze im Programm ersetzen nicht die Kontoauszüge der Bank.</p>
+<p>Zahlungen werden Rechnungen und Belegen zugeordnet. Eine Zuordnung wird nicht geändert, sondern mit Grund aufgehoben und neu vorgenommen. Geldeingänge ohne Rechnung dieses Programms, etwa zu Rechnungen aus einem früheren Programm, werden als Einnahme mit eigener Nummer zum Bankumsatz erfasst; ein Fehler wird mit Grund storniert und neu erfasst. Bankumsätze im Programm ersetzen nicht die Kontoauszüge der Bank. Die Kontoauszüge können als PDF der Bank je Konto und Zeitraum im Programm abgelegt werden, von Hand oder per Bankabruf. Sie werden unverändert gespeichert und nicht gelöscht; ein falsch abgelegter Auszug wird mit Angabe des Grundes zurückgezogen und bleibt erhalten.</p>
 {{if .Profile.Cash}}<h3>Bargeschäfte</h3>
 <p>Der Betrieb hat Bargeschäfte. Das Programm führt kein Kassenbuch und ist kein Kassensystem. Bareinnahmen und -ausgaben werden täglich in einem eigenen, dafür geeigneten Verfahren festgehalten, das hier zu ergänzen ist.</p>{{end}}
 <h3>Festschreibung</h3>
@@ -56,7 +56,7 @@
 <h3>Unveränderbarkeit</h3>
 <ul>
 <li>Jede Änderung an steuerlich relevanten Daten wird in derselben Transaktion in das Änderungsprotokoll geschrieben: Zeitpunkt, Vorgang, Objekt, Inhalt davor und danach, Programmversion.</li>
-<li>Die Datenbank weist Änderungen und Löschungen am Protokoll, an Belegdateien, an Mahnungen und am Protokoll gelöschter Rechnungen zurück.</li>
+<li>Die Datenbank weist Änderungen und Löschungen am Protokoll, an Belegdateien, an Kontoauszügen, an Mahnungen und am Protokoll gelöschter Rechnungen zurück.</li>
 <li>Jeder Protokolleintrag enthält den Hash seines Vorgängers. Eine nachträgliche Änderung bricht diese Kette.</li>
 <li>Jeder Eintrag enthält außerdem den Hash des Objekts. Die Prüffunktion vergleicht so die Daten mit dem Protokoll und findet Abweichungen, auch solche außerhalb des Programms.</li>
 <li>Mit einem Abo lässt das Programm den Stand der Kette regelmäßig vom Server signieren. Der Server erhält dafür nur den Hash, keine Inhalte, und bewahrt die Nachweise zusätzlich auf. Ein nachträglich neu berechnetes Protokoll passt nicht mehr zu diesen Nachweisen.</li>
@@ -72,7 +72,7 @@
 <h3>Schnittstellen</h3>
 <ul>
 <li>E-Mail-Versand über das Konto des Betriebs, protokolliert im Versandprotokoll</li>
-<li>Bankabruf und Import von Kontoumsätzen</li>
+<li>Bankabruf von Kontoumsätzen und Kontoauszügen, Import von Kontoumsätzen</li>
 <li>DATEV-Übergabe an die Steuerberatung</li>
 <li>Import elektronischer Rechnungen</li>
 </ul>

@@ -38,6 +38,11 @@ import type {
   PaymentBooking,
 } from "../../bindings/papierleicht.de/core/service/models";
 import type { Booking } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/banking/models";
+import type {
+  BankStatement,
+  BankStatementAccount,
+} from "../../bindings/papierleicht.de/core/model/models";
+import { monthBounds } from "../lib/bankStatements";
 import * as seed from "./data";
 import { calculate, documentHTML, previewFonts, validate } from "./document";
 import { designExample } from "./designExample";
@@ -84,6 +89,8 @@ const db = structuredClone({
   payments: seed.payments,
   /** Skonto and write-offs: no money, so they stay out of the payments. */
   adjustments: [] as Payment[],
+  /** Filed bank statements; the oldest month of the demo bookings has one. */
+  statements: null as BankStatement[] | null,
   treatments: seed.treatments,
   incomes: [] as Income[],
   reminders: seed.reminders,
@@ -556,6 +563,42 @@ function paymentBooking(b: Booking): PaymentBooking {
     data: clone(b.data),
     duplicate: false,
   };
+}
+
+// Like core/service.BankStatements: months before this one with a booking
+// day that no statement (still filed) covers.
+function bankStatements(): BankStatementAccount[] {
+  const key = (db.account.data.iban ?? "").replace(/\s+/g, "").toUpperCase();
+  const days = db.bookings.map((b) => b.data.booking_date.slice(0, 10)).sort();
+  if (db.statements === null) {
+    const [from, to] = monthBounds(days[0]?.slice(0, 7) ?? "2026-01");
+    db.statements = [
+      {
+        id: "demo-statement-1",
+        account: key,
+        from,
+        to,
+        filename: "Kontoauszug_" + from.slice(0, 7) + ".pdf",
+        size: 48211,
+        source: "fints",
+        bankYear: Number(from.slice(0, 4)),
+        bankNumber: Number(from.slice(5, 7)),
+        addedAt: now(),
+      },
+    ];
+  }
+  const thisMonth = new Date().toISOString().slice(0, 7);
+  const covered = (day: string) =>
+    db.statements!.some((st) => !st.withdrawn && st.from <= day && day <= st.to);
+  const missing = [
+    ...new Set(
+      days.filter((d) => d.slice(0, 7) < thisMonth && !covered(d)).map((d) => d.slice(0, 7)),
+    ),
+  ].sort((a, b) => b.localeCompare(a));
+  const statements = db.statements
+    .filter((st) => st.account === key)
+    .sort((a, b) => b.from.localeCompare(a.from));
+  return [{ account: key, statements: clone(statements), missing }];
 }
 
 function reconcile() {
@@ -2622,6 +2665,43 @@ const handlers: Record<string, Handler> = {
     legacyMatches(side, query),
   "InvoiceService.ReconcilePayments": reconcile,
   "InvoiceService.PaymentBookings": () => db.bookings.map(paymentBooking),
+  "InvoiceService.BankStatements": bankStatements,
+  "InvoiceService.AddBankStatement": (
+    account: string,
+    from: string,
+    to: string,
+    filename: string,
+    encoded: string,
+  ) => {
+    if (!atob(encoded.slice(0, 8)).startsWith("%PDF-")) {
+      throw new Error(
+        "Die Datei ist kein PDF. Lege den Kontoauszug als PDF aus dem Online-Banking ab.",
+      );
+    }
+    if (!from || !to || to < from) throw new Error("Das Ende des Zeitraums ist ungültig.");
+    bankStatements();
+    const statement: BankStatement = {
+      id: "demo-statement-" + (db.statements!.length + 1),
+      account,
+      from,
+      to,
+      filename: filename.split(/[\\/]/).pop() || "Kontoauszug.pdf",
+      size: Math.round((encoded.length * 3) / 4),
+      source: "upload",
+      addedAt: now(),
+    };
+    db.statements!.push(statement);
+    return clone(statement);
+  },
+  "InvoiceService.WithdrawBankStatement": (id: string, reason: string) => {
+    bankStatements();
+    const st = find(db.statements!, id, "Kontoauszug");
+    if (!reason.trim()) throw new Error("Gib einen Grund an.");
+    st.withdrawn = { at: now(), reason: reason.trim() };
+  },
+  "InvoiceService.OpenBankStatement": () => {
+    throw desktopOnly("das Öffnen abgelegter Kontoauszüge");
+  },
   "InvoiceService.RecordPayment": recordPayment,
   "InvoiceService.RecordAdjustment": recordAdjustment,
   "InvoiceService.CashLimit": (direction: string, id: string) => cashLimit(direction, id),

@@ -57,6 +57,69 @@ export interface BankAccount {
     "name": string;
 }
 
+/**
+ * BankStatement is a statement of the bank, kept as the PDF the bank issued.
+ * It is a receipt in its own right: the bookings the app reads by CSV or
+ * FinTS only copy what it says.
+ */
+export interface BankStatement {
+    /**
+     * ID is the SHA-256 of the file.
+     */
+    "id": string;
+
+    /**
+     * Account is the IBAN (or the label of a CSV import), written as
+     * NormalizeStatementAccount does.
+     */
+    "account": string;
+    "from": string;
+    "to": string;
+    "filename": string;
+    "size": number;
+
+    /**
+     * Source is BankStatementUpload or BankStatementFinTS.
+     */
+    "source": string;
+
+    /**
+     * BankYear and BankNumber identify a statement fetched by FinTS.
+     */
+    "bankYear"?: number;
+    "bankNumber"?: number;
+    "addedAt": string;
+
+    /**
+     * Withdrawn is set when the user took a wrongly filed statement back.
+     * The file stays; it just no longer counts for its months.
+     */
+    "withdrawn"?: BankStatementWithdrawal | null;
+}
+
+/**
+ * BankStatementAccount lists the statements of one account and the months
+ * of its bookings that no statement covers yet.
+ */
+export interface BankStatementAccount {
+    "account": string;
+    "statements": BankStatement[] | null;
+
+    /**
+     * Missing are months ("2026-10") from the first booking up to the last
+     * complete month, newest first.
+     */
+    "missing": string[] | null;
+}
+
+/**
+ * BankStatementWithdrawal says when and why a statement was taken back.
+ */
+export interface BankStatementWithdrawal {
+    "at": string;
+    "reason": string;
+}
+
 export interface Bootstrap {
     "settings": AppSettings;
     "company": Company;

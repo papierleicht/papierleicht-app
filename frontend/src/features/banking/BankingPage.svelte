@@ -30,6 +30,7 @@
   import JournalView from "./JournalView.svelte";
   import type { JournalGroup, JournalHint } from "../../lib/journal";
   import PlusHint from "../../components/PlusHint.svelte";
+  import BankStatements from "./BankStatements.svelte";
   import { hintPlanFromProductSource, setHintPlan } from "../../lib/hintPlan";
   import { Browser } from "@wailsio/runtime";
   import * as AccountService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
@@ -208,6 +209,17 @@
       .map(([id, name]) => ({ id, name, detail: id })),
   ]);
   const csvName = (id: string) => overview.csvLabels?.[id] || id;
+  // Statements are filed by IBAN: an online account by its name, a CSV
+  // account by its label.
+  const compactIBAN = (iban: string) => iban.replace(/\s+/g, "").toUpperCase();
+  function statementAccountName(key: string): string {
+    const online = overview.accounts.find((item) => compactIBAN(item.data.iban ?? "") === key);
+    return online ? nameOf(online.id) : csvName(key);
+  }
+  // Fetches and imports change which months still lack a statement.
+  const statementRevision = $derived(
+    `${journalRevision}:${csvBookings.length}:${overview.accounts.map((item) => item.lastSync).join(",")}`,
+  );
   // The CSV account being renamed and its draft name.
   let renamingCSV = $state(""),
     csvLabelDraft = $state("");
@@ -265,6 +277,12 @@
         .toLocaleLowerCase()
         .includes(query.toLocaleLowerCase()),
     ),
+  );
+  // The bank asks to approve the statements after the bookings are saved:
+  // skipping keeps the bookings.
+  const statementApproval = $derived(
+    operation?.challenge?.purpose === "statements" &&
+      ["tan", "approval"].includes(operation.status),
   );
   const challengeImage = $derived.by(() => {
     const c = operation?.challenge;
@@ -947,13 +965,20 @@
       <div class="panel-heading">
         <h2>
           {operation.status === "tan"
-            ? "TAN eingeben"
+            ? statementApproval
+              ? "TAN für die Kontoauszüge"
+              : "TAN eingeben"
             : operation.status === "approval"
-              ? "In deiner Banking-App freigeben"
+              ? statementApproval
+                ? "Kontoauszüge in der Banking-App freigeben"
+                : "In deiner Banking-App freigeben"
               : "Bank wird aktualisiert …"}
         </h2>
-        <button class="secondary" disabled={busy} onclick={() => void cancel()}>Abbrechen</button>
+        <button class="secondary" disabled={busy} onclick={() => void cancel()}>
+          {statementApproval ? "Überspringen" : "Abbrechen"}
+        </button>
       </div>
+      {#if statementApproval && operation.challenge?.text}<p>{operation.message}</p>{/if}
       <p role="status">
         {operation.challenge?.text ||
           operation.message ||
@@ -1308,6 +1333,11 @@
       {/each}
     </ul>
   {/if}
+  {#if !configuring && tab === "accounts" && !selected}<BankStatements
+      name={statementAccountName}
+      disabled={locked}
+      revision={statementRevision}
+    />{/if}
   {#if !configuring}<PaymentsPage
       revision={reviewRevision}
       bind:openBooking
