@@ -52,6 +52,7 @@
   import FileXIcon from "@lucide/svelte/icons/file-x";
   import TrashIcon from "@lucide/svelte/icons/trash";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
+  import { receiptQuestionDetail } from "../../lib/dashboard";
   import {
     addReceiptTile,
     isOpen,
@@ -194,9 +195,7 @@
         ? `${reviewCount} ${reviewCount === 1 ? "Rückfrage" : "Rückfragen"}`
         : "Keine Rückfragen",
       hint: reviewCount ? "Datum oder Steuerfrage" : "Nichts zu klären",
-      title: reviewCount
-        ? "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann"
-        : undefined,
+      title: reviewCount ? receiptQuestionDetail(recorded.smallBusiness) : undefined,
       onclick: () => toggleFocus("review"),
     },
     {

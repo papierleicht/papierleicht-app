@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dashboardTasks } from "./dashboard.ts";
+import { dashboardTasks, receiptQuestionDetail } from "./dashboard.ts";
 
 const bucket = { count: 0, amount: "0.00", foreign: 0 };
 const empty = {
@@ -48,4 +48,15 @@ test("a refund without credit note becomes a calm task", () => {
   assert.equal(task.id, "refunds");
   assert.equal(task.title, "1 Erstattung ohne Gutschrift");
   assert.ok(!task.urgent);
+});
+
+test("receipts with a question explain it by the tax status", () => {
+  const [task] = dashboardTasks({ ...empty, receivedToReview: 2 }, 0);
+  assert.equal(task.title, "2 Belege mit Rückfrage");
+  assert.equal(task.detail, receiptQuestionDetail(false));
+  assert.match(receiptQuestionDetail(false), /Vorsteuer/);
+  const [small] = dashboardTasks({ ...empty, receivedToReview: 1, smallBusiness: true }, 0);
+  assert.equal(small.title, "1 Beleg mit Rückfrage");
+  assert.equal(small.detail, receiptQuestionDetail(true));
+  assert.doesNotMatch(receiptQuestionDetail(true), /Vorsteuer/);
 });
