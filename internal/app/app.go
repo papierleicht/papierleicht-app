@@ -66,6 +66,7 @@ func Run(o Options) {
 	}
 	defer bankingService.Close()
 	invoices.SetBank(bankAdapter{bankingService.service})
+	bankingService.service.SetStatementArchive(invoices)
 	invoices.SetHost(desktopHost{})
 	bankingService.invoices = invoices
 	mailService, err := service.NewMailService(dataDir, invoices)

@@ -1,6 +1,7 @@
 package banking
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"errors"
@@ -8,6 +9,8 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -74,9 +77,27 @@ type statementBalanceClient interface {
 }
 type factory func(fints.Config) (readClient, error)
 
-// errBalanceNeedsApproval stops an optional balance fetch that would ask the
-// customer for a second TAN or app approval within one bank fetch.
+// errBalanceNeedsApproval stops an optional step after the bookings (the
+// balance, the statements) that would ask the customer for a second TAN or
+// app approval within one bank fetch.
 var errBalanceNeedsApproval = errors.New("balance requires approval")
+
+// statementClient fetches the bank's electronic statements (HKKAU, HKEKA).
+type statementClient interface {
+	StatementList(context.Context, fints.Account) ([]fints.StatementInfo, error)
+	Statement(context.Context, fints.Account, fints.StatementRequest) ([]fints.ElectronicStatement, error)
+}
+
+// StatementArchive files the statement PDFs a bank delivers.
+type StatementArchive interface {
+	HasFetchedBankStatement(iban string, year, number int) (bool, error)
+	FileFetchedBankStatement(iban, from, to string, year, number int, data []byte) (bool, error)
+}
+
+// maxStatementsPerFetch limits how many statements one bank fetch files, so
+// a first fetch with years of statements stays short. The rest follow with
+// the next fetches, newest first.
+const maxStatementsPerFetch = 12
 
 type Challenge struct {
 	ID            string `json:"id"`
@@ -111,6 +132,14 @@ type Service struct {
 	diagnosticPath string
 	active         *job
 	closed         bool
+	statements     StatementArchive
+}
+
+// SetStatementArchive lets bank fetches file the bank's statement PDFs.
+func (s *Service) SetStatementArchive(a StatementArchive) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.statements = a
 }
 
 // New stores banking data in the shared application database db; dir is the
@@ -442,6 +471,7 @@ func (s *Service) run(ctx context.Context, j *job, c Connection, pin, product st
 			if importCommitted {
 				balancePhase.Store(true)
 				balanceNote = s.fetchBalance(ctx, client, *a)
+				balanceNote += s.fetchStatements(ctx, client, *a)
 				balancePhase.Store(false)
 			}
 		}
@@ -534,6 +564,91 @@ func (s *Service) fetchBalance(ctx context.Context, client readClient, a Account
 	}
 	return " Kontostand aktualisiert."
 }
+
+// fetchStatements is optional like the balance: it files the statement PDFs
+// the bank offers and that are not filed yet. Nothing is confirmed to the
+// bank (no HKKAA), so the bank's own mailbox stays as it is.
+func (s *Service) fetchStatements(ctx context.Context, client readClient, a Account) string {
+	s.mu.Lock()
+	archive := s.statements
+	s.mu.Unlock()
+	sc, ok := client.(statementClient)
+	if archive == nil || !ok || a.Data.IBAN == "" || ctx.Err() != nil {
+		return ""
+	}
+	ops := a.Data.SupportedOperations
+	advertised := ops["HKKAU"] && ops["HKEKA"]
+	if len(ops) > 0 && !advertised {
+		return ""
+	}
+	failed := func(e error) string {
+		if errors.Is(e, errBalanceNeedsApproval) {
+			return " Für die Kontoauszüge verlangt die Bank eine eigene Freigabe. Lege sie bis dahin von Hand ab."
+		}
+		if !advertised || ctx.Err() != nil {
+			return ""
+		}
+		return " Die Kontoauszüge ließen sich nicht abrufen."
+	}
+	listCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	list, e := sc.StatementList(listCtx, a.Data)
+	cancel()
+	if e != nil {
+		return failed(e)
+	}
+	var due []fints.StatementInfo
+	for _, info := range list {
+		if info.Year == 0 && len(info.CreatedDate) >= 4 {
+			info.Year, _ = strconv.Atoi(info.CreatedDate[:4])
+		}
+		if !info.Available || info.Number < 1 || info.Year < 1000 {
+			continue
+		}
+		known, e := archive.HasFetchedBankStatement(a.Data.IBAN, info.Year, info.Number)
+		if e != nil {
+			return " Die Kontoauszüge konnten nicht abgelegt werden."
+		}
+		if !known {
+			due = append(due, info)
+		}
+	}
+	sort.Slice(due, func(i, j int) bool {
+		return due[i].Year > due[j].Year || due[i].Year == due[j].Year && due[i].Number > due[j].Number
+	})
+	due = due[:min(len(due), maxStatementsPerFetch)]
+	added := 0
+	for _, info := range due {
+		fetchCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
+		docs, e := sc.Statement(fetchCtx, a.Data, fints.StatementRequest{Number: info.Number, Year: info.Year, Format: fints.StatementFormatPDF})
+		cancel()
+		if e != nil {
+			if added > 0 {
+				break
+			}
+			return failed(e)
+		}
+		for _, d := range docs {
+			if !bytes.HasPrefix(d.Data, []byte("%PDF-")) || d.PeriodStart == "" || d.PeriodEnd == "" {
+				continue
+			}
+			ok, e := archive.FileFetchedBankStatement(a.Data.IBAN, d.PeriodStart, d.PeriodEnd, info.Year, info.Number, d.Data)
+			if e != nil {
+				return " Die Kontoauszüge konnten nicht abgelegt werden."
+			}
+			if ok {
+				added++
+			}
+		}
+	}
+	switch added {
+	case 0:
+		return ""
+	case 1:
+		return " 1 Kontoauszug abgelegt."
+	}
+	return fmt.Sprintf(" %d Kontoauszüge abgelegt.", added)
+}
+
 func safeError(e error) string {
 	if errors.Is(e, context.Canceled) {
 		return "Bankabruf abgebrochen."
