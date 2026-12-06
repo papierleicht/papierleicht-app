@@ -262,11 +262,31 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	draft.CorrectsInvoiceID, draft.PrecedingInvoiceNumber, draft.PrecedingInvoiceDate, draft.CorrectionReason = "", "", "", ""
 	draft.MarkedSentAt = ""
 	draft.IssueDate = today
-	draft.DueDate, draft.PaymentReference, draft.Notes = "", "", ""
+	draft.DueDate, draft.PaymentReference, draft.Notes = remainderDue(first, today), "", ""
 	draft.Lines, draft.Adjustments = lines, nil
 	draft.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder}
 	for _, a := range chosen {
 		draft.FinalBilling.Advances = append(draft.FinalBilling.Advances, model.FinalAdvance{InvoiceID: a.Doc.ID})
 	}
 	return s.SaveInvoice(draft)
+}
+
+// remainderDue gives the remainder the payment term of its advance, like a
+// copied invoice. An advance that names its term in words only has no date
+// to carry over; the draft keeps the words.
+func remainderDue(advance model.InvoiceDraft, today string) string {
+	start, err := time.Parse(time.DateOnly, today)
+	if err != nil || advance.DueDate == "" {
+		return ""
+	}
+	days := 14
+	if advance.Customer.PaymentTermDays != nil {
+		days = *advance.Customer.PaymentTermDays
+	}
+	issued, issuedErr := time.Parse(time.DateOnly, advance.IssueDate)
+	due, dueErr := time.Parse(time.DateOnly, advance.DueDate)
+	if issuedErr == nil && dueErr == nil && !due.Before(issued) {
+		days = int(due.Sub(issued).Hours() / 24)
+	}
+	return start.AddDate(0, 0, days).Format(time.DateOnly)
 }

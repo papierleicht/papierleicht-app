@@ -3,6 +3,7 @@ package service
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"papierleicht.de/core/invoicexml"
 	"papierleicht.de/core/model"
@@ -315,5 +316,40 @@ func TestANewInvoiceForACustomerWithOpenAdvancesPointsToTheRemainder(t *testing.
 	}
 	if got, err := s.OpenAdvances(draft); err != nil || len(got) != 0 {
 		t.Errorf("after the remainder: %+v %v", got, err)
+	}
+}
+
+// The draft was left without a due date, so it could not be issued until the
+// user found and filled the field.
+func TestRemainderDraftKeepsThePaymentTermOfTheAdvance(t *testing.T) {
+	s := receivedService(t)
+	advance := func(number, due string) model.InvoiceView {
+		d := testDraft()
+		d.Number, d.IssueDate, d.DueDate, d.DeliveryDate, d.AdvancePayment = number, "2026-03-02", due, "2026-06-20", true
+		d.Lines[0].Quantity, d.Lines[0].Unit, d.Lines[0].UnitPrice = "1", "C62", "3000"
+		view, err := s.IssueInvoice(d)
+		if err != nil {
+			t.Fatalf("%s: %v", number, err)
+		}
+		return view
+	}
+	totals := []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}}
+
+	dated := advance("AR-1", "2026-03-12")
+	view, err := s.RemainderDraft([]string{dated.Draft.ID}, totals)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := time.Now().AddDate(0, 0, 10).Format(time.DateOnly); view.Draft.DueDate != want {
+		t.Errorf("due date = %q, want %s: ten days like the advance", view.Draft.DueDate, want)
+	}
+
+	// An advance that names its term in words only has no date to carry over.
+	worded := advance("AR-2", "")
+	if view, err = s.RemainderDraft([]string{worded.Draft.ID}, totals); err != nil {
+		t.Fatal(err)
+	}
+	if view.Draft.DueDate != "" || view.Draft.PaymentTerms == "" {
+		t.Errorf("due date %q, terms %q", view.Draft.DueDate, view.Draft.PaymentTerms)
 	}
 }
