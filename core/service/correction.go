@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"papierleicht.de/core/model"
@@ -18,6 +19,18 @@ func (s *InvoiceService) CreateCorrectionDraft(id string) (model.InvoiceView, er
 	}
 	if original.Status == "draft" || original.Kind != "invoice" {
 		return model.InvoiceView{}, errors.New("Eine Korrekturgutschrift kannst du nur für eine ausgestellte Rechnung erstellen.")
+	}
+	if original.FinalBilling != nil {
+		return model.InvoiceView{}, errors.New("Eine Schluss- oder Restrechnung lässt sich noch nicht mit einer Korrekturgutschrift zurücknehmen.")
+	}
+	if original.AdvancePayment {
+		links, _, err := s.store.InvoiceLinks(id)
+		if err != nil {
+			return model.InvoiceView{}, err
+		}
+		if len(links.TakenOverBy) > 0 {
+			return model.InvoiceView{}, fmt.Errorf("Die Anzahlungsrechnung ist in Rechnung %s enthalten. Eine Korrekturgutschrift ist nicht möglich, solange diese Rechnung gilt.", strings.Join(links.TakenOverBy, ", "))
+		}
 	}
 	draft := original
 	draft.CorrectsInvoiceID = original.ID

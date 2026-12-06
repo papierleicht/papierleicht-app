@@ -589,6 +589,13 @@ export interface PaymentBalance {
      * MeansCode is the payment means the invoice names (BT-81), if known.
      */
     "meansCode"?: string;
+
+    /**
+     * AbsorbedBy names the final or remainder invoice that took over an advance
+     * invoice. What is still unpaid on the advance is part of that invoice.
+     */
+    "absorbedBy"?: string;
+    "absorbedById"?: string;
 }
 
 /**

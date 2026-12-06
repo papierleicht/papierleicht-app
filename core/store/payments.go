@@ -67,7 +67,11 @@ type PaymentBalance struct {
 	AwaitingCredit string `json:"awaitingCredit,omitempty"`
 	// MeansCode is the payment means the invoice names (BT-81), if known.
 	MeansCode string `json:"meansCode,omitempty"`
-	corrects  string
+	// AbsorbedBy names the final or remainder invoice that took over an advance
+	// invoice. What is still unpaid on the advance is part of that invoice.
+	AbsorbedBy   string `json:"absorbedBy,omitempty"`
+	AbsorbedByID string `json:"absorbedById,omitempty"`
+	corrects     string
 }
 
 // StateAwaitingCredit is an invoice whose whole rest was refunded as a reduction.
@@ -366,7 +370,7 @@ func (s *Store) writePayments(tx *sql.Tx, payments []Payment) error {
 	return s.emitPayments(tx, recorded, revoked)
 }
 
-func paymentTarget(q interface{ QueryRow(string, ...any) *sql.Row }, direction, id string) (PaymentBalance, error) {
+func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 	b := PaymentBalance{ID: id, Direction: direction}
 	var raw []byte
 	if direction == "outgoing" {
@@ -381,6 +385,8 @@ func paymentTarget(q interface{ QueryRow(string, ...any) *sql.Row }, direction, 
 		var v struct {
 			Kind, Currency, DueDate string
 			CorrectsInvoiceID       string
+			AdvancePayment          bool
+			FinalBilling            *model.FinalBilling
 			Customer                struct{ IBAN string }
 		}
 		if err = json.Unmarshal(raw, &v); err != nil {
@@ -391,6 +397,22 @@ func paymentTarget(q interface{ QueryRow(string, ...any) *sql.Row }, direction, 
 		b.IBAN = v.Customer.IBAN
 		b.Credit = v.Kind == "credit-note"
 		b.corrects = v.CorrectsInvoiceID
+		// A final invoice owes what is left after the advances it deducts. An
+		// advance a later invoice took over stands at what it had received then:
+		// the rest of it is part of that invoice.
+		b.Gross = finalTarget(b.Gross, v.FinalBilling)
+		if v.AdvancePayment {
+			taken, err := absorbingInvoices(q, id, "")
+			if err != nil {
+				return b, err
+			}
+			if len(taken) > 0 {
+				b.AbsorbedBy, b.AbsorbedByID = taken[0].Number, taken[0].ID
+				if taken[0].Advance.Amount != "" {
+					b.Gross = taken[0].Advance.Amount
+				}
+			}
+		}
 	} else if direction == "incoming" {
 		err := q.QueryRow("SELECT data FROM received_invoices WHERE id=?", id).Scan(&raw)
 		if err != nil {
@@ -691,6 +713,12 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	}
 	if _, e := decimal.NewFromString(target.Gross); e != nil {
 		return p, errors.New("Die Rechnung hat noch keinen auslesbaren Gesamtbetrag.")
+	}
+	if target.AbsorbedBy != "" && IsAdjustment(p) {
+		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Ein Skonto oder eine Ausbuchung erfasst du bei dieser Rechnung.", target.Number, target.AbsorbedBy)
+	}
+	if target.AbsorbedBy != "" {
+		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Erfasse die Zahlung bei dieser Rechnung.", target.Number, target.AbsorbedBy)
 	}
 	if target.Currency != p.Currency {
 		return p, errors.New("Die Währungen stimmen nicht überein.")
