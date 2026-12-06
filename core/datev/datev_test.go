@@ -226,3 +226,21 @@ func TestStandardSmallBusinessAccountIsTheCurrentOne(t *testing.T) {
 		}
 	}
 }
+
+func TestTaxAccount(t *testing.T) {
+	for _, c := range []struct {
+		chart  string
+		length int
+		output bool
+		rate   int
+		want   string
+	}{
+		{"SKR03", 4, true, 19, "1776"}, {"SKR03", 4, true, 7, "1771"}, {"SKR03", 4, false, 19, "1576"}, {"SKR03", 4, false, 7, "1571"},
+		{"SKR04", 4, true, 19, "3806"}, {"SKR04", 4, true, 7, "3801"}, {"SKR04", 4, false, 19, "1406"}, {"SKR04", 4, false, 7, "1401"},
+		{"SKR03", 6, false, 19, "157600"}, {"SKR03", 4, true, 16, ""}, {"SKR99", 4, true, 19, ""},
+	} {
+		if got := TaxAccount(c.chart, c.length, c.output, c.rate); got != c.want {
+			t.Errorf("TaxAccount(%s, %d, %v, %d) = %q, want %q", c.chart, c.length, c.output, c.rate, got, c.want)
+		}
+	}
+}

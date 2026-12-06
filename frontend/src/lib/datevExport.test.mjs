@@ -29,5 +29,6 @@ test("DATEV export is a free finance action with a checklist and advisor note", 
   assert.match(dialog, /<FormDialog/);
   assert.match(dialog, /Mit der Kanzlei abstimmen/);
   assert.match(dialog, /disabled=\{busy \|\| !preview\?\.ready\}/);
+  assert.match(dialog, /preview\.totals\?\.accounts\?\.length/);
   assert.doesNotMatch(dialog, /Upgrade|Premium|plusActive|backupActive/);
 });

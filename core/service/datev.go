@@ -51,6 +51,7 @@ type DatevPreview struct {
 	Issues          []DatevIssue        `json:"issues"`
 	NotCovered      []string            `json:"notCovered"`
 	Settings        store.DatevSettings `json:"settings"`
+	Totals          DatevTotals         `json:"totals"`
 }
 
 type DatevExportResult struct {
@@ -1243,6 +1244,7 @@ func buildDatevExport(in datevInput) datevBuild {
 		}
 	}
 	p.Ready = !hasBlocking(issues)
+	p.Totals = datevTotals(in, b)
 	p.NotCovered = []string{
 		"Bankumsätze ohne Rechnung, Beleg oder erfasste Einnahme, z. B. Privatentnahmen oder Steuerzahlungen",
 		"Abschreibungen und andere Buchungen ohne Beleg",

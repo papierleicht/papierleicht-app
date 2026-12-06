@@ -92,6 +92,38 @@ var standardCategories = map[string]map[string]string{
 	},
 }
 
+// taxAccounts are the tax accounts DATEV books the tax of a gross amount to:
+// output tax for automatic revenue accounts, input tax for BU-Schlüssel 9
+// and 8. Sources: DATEV-Kontenrahmen SKR 03 and SKR 04.
+var taxAccounts = map[string]struct{ output19, output7, input19, input7 string }{
+	"SKR03": {"1776", "1771", "1576", "1571"},
+	"SKR04": {"3806", "3801", "1406", "1401"},
+}
+
+// TaxAccount is the standard account for output (Umsatzsteuer) or input tax
+// (Vorsteuer) at 19 or 7 percent, padded to the account length; empty for
+// any other chart or rate.
+func TaxAccount(chart string, length int, output bool, rate int) string {
+	a, ok := taxAccounts[chart]
+	if !ok {
+		return ""
+	}
+	var account string
+	switch {
+	case output && rate == 19:
+		account = a.output19
+	case output && rate == 7:
+		account = a.output7
+	case !output && rate == 19:
+		account = a.input19
+	case !output && rate == 7:
+		account = a.input7
+	default:
+		return ""
+	}
+	return padAccount(account, length)
+}
+
 func padAccount(s string, length int) string {
 	if length <= len(s) {
 		return s
