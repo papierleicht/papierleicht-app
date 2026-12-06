@@ -52,6 +52,7 @@
   import FileXIcon from "@lucide/svelte/icons/file-x";
   import TrashIcon from "@lucide/svelte/icons/trash";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
+  import { receiptQuestionDetail } from "../../lib/dashboard";
   import {
     addReceiptTile,
     isOpen,
@@ -191,12 +192,10 @@
       pressed: focus === "review",
       disabled: !reviewCount && focus !== "review",
       label: reviewCount
-        ? `${reviewCount} ${reviewCount === 1 ? "Beleg" : "Belege"} prüfen`
-        : "Keine offenen Belege",
-      hint: reviewCount ? "Datum oder Prüfbefund klären" : "Nichts zu klären",
-      title: reviewCount
-        ? "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann"
-        : undefined,
+        ? `${reviewCount} ${reviewCount === 1 ? "Rückfrage" : "Rückfragen"}`
+        : "Keine Rückfragen",
+      hint: reviewCount ? "Datum oder Steuerfrage" : "Nichts zu klären",
+      title: reviewCount ? receiptQuestionDetail(recorded.smallBusiness) : undefined,
       onclick: () => toggleFocus("review"),
     },
     {
@@ -740,7 +739,7 @@
       placeholder="Belege suchen"
       bind:query
       filter={focus === "review"
-        ? "Nur Belege zum Prüfen"
+        ? "Nur Belege mit Rückfrage"
         : focus === "open"
           ? "Nur offene Rechnungen"
           : ""}
@@ -804,7 +803,7 @@
           {query
             ? "Versuche es mit einem anderen Lieferanten, einer Rechnungsnummer oder einem Dateinamen."
             : tab === "active"
-              ? "Lege eine E-Rechnung, ein PDF oder ein Foto auf „Beleg hinzufügen“ oder klicke darauf."
+              ? "Lege eine E-Rechnung, ein PDF oder ein Foto auf „Prüfen & hinzufügen“ oder klicke darauf. Du siehst den Beleg zuerst. Gespeichert wird erst, wenn du bestätigst."
               : "Archivierte Belege und Fehlimporte erscheinen hier."}
         </p>
       </div>{/if}

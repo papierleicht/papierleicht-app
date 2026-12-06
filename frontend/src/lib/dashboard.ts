@@ -11,6 +11,12 @@ export type DashboardTask = {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Why receipts have a question for the user; a small business deducts no Vorsteuer. */
+export const receiptQuestionDetail = (smallBusiness: boolean) =>
+  smallBusiness
+    ? "Das Rechnungsdatum fehlt, oder du schuldest die Umsatzsteuer vielleicht selbst"
+    : "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann";
+
 /** Open work across all areas, most urgent first. Empty when nothing is left. */
 export function dashboardTasks(summary: DashboardSummary, drafts: number): DashboardTask[] {
   const tasks: DashboardTask[] = [];
@@ -59,10 +65,8 @@ export function dashboardTasks(summary: DashboardSummary, drafts: number): Dashb
   });
   add(summary.receivedToReview, {
     id: "received",
-    title: `${count(summary.receivedToReview, "Beleg", "Belege")} prüfen`,
-    detail: summary.smallBusiness
-      ? "Das Rechnungsdatum fehlt, oder du schuldest die Umsatzsteuer vielleicht selbst"
-      : "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann",
+    title: `${count(summary.receivedToReview, "Beleg", "Belege")} mit Rückfrage`,
+    detail: receiptQuestionDetail(summary.smallBusiness),
     target: "received",
     urgent: false,
   });
