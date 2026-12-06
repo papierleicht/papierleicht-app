@@ -41,7 +41,7 @@ func TestNewsletterSignUpIsRemembered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got["email"] != "kunde@example.com" || got["source"] != "app-onboarding" {
+	if got["email"] != "kunde@example.com" || got["source"] != "app-onboarding" || got["consent"] != "button-newsletter" {
 		t.Fatalf("sent %v", got)
 	}
 	want := Newsletter{Email: "kunde@example.com", RequestedAt: "2026-11-02T09:30:00Z"}

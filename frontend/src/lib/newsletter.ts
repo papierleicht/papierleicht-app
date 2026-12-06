@@ -11,11 +11,19 @@ export function newsletterDate(value: string): string {
 }
 
 /**
- * The consent to the newsletter, word for word what the account server
- * stores as proof (newsletterConsent there). Change both together.
+ * The consent to the newsletter is the click on a button, never a tick box.
+ * The text next to the button names it; the account server stores that text
+ * as proof, word for word (consentText there, by the kind the app sends:
+ * "button-trial" for the free month, "button-newsletter" for the newsletter
+ * alone). Change both together.
  */
+export const trialConsentButton = "Newsletter abonnieren und Plus gratis testen";
+export const trialConsent =
+  `Mit „${trialConsentButton}“ meldest du dich zum papierleicht-Newsletter an: neue Funktionen, Updates, Tipps und ein Überblick aus Chat & Markt. ` +
+  "Abmelden geht jederzeit über den Link in jeder E-Mail.";
+export const newsletterConsentButton = "Kostenlos abonnieren";
 export const newsletterConsent =
-  "Ich möchte Neuigkeiten zu papierleicht per E-Mail erhalten: neue Funktionen, Fehlerbehebungen, wichtige Updates, Tipps zur App und regelmäßig einen Überblick, was in Chat & Markt los ist. " +
-  "Die Einwilligung kann ich jederzeit über den Abmeldelink in jeder E-Mail widerrufen.";
+  `Mit „${newsletterConsentButton}“ willigst du ein, dass papierleicht dir Neuigkeiten zu papierleicht und einen Überblick aus Chat & Markt per E-Mail schickt. ` +
+  "Du bekommst zuerst eine E-Mail zur Bestätigung. Abmelden kannst du dich jederzeit mit einem Klick in jeder E-Mail.";
 
 export const newsletterPrivacyURL = "https://papierleicht.de/datenschutz#newsletter";

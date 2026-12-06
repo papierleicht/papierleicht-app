@@ -6,7 +6,14 @@
   import * as AccountAPI from "../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
   import type { Status } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/account/models";
   import { accountErrorMessage, formatPlanDate } from "../lib/planStatus";
-  import { newsletterConsent, newsletterPrivacyURL, validNewsletterEmail } from "../lib/newsletter";
+  import {
+    newsletterConsent,
+    newsletterConsentButton,
+    newsletterPrivacyURL,
+    trialConsent,
+    trialConsentButton,
+    validNewsletterEmail,
+  } from "../lib/newsletter";
   import { plusHighlights } from "../lib/setupOffers";
 
   // The free month of Plus as a thank-you for the newsletter: the offer, the
@@ -48,7 +55,8 @@
   // svelte-ignore state_referenced_locally
   let email = $state(suggested);
   let code = $state("");
-  // The consent is the customer's own tick, never set for them.
+  // The consent is the customer's own click on the button that names it,
+  // never set for them; it lasts while the code it asked for is open.
   let consent = $state(false);
   let error = $state("");
   let outcome = $state<"" | "started" | "used" | "unavailable">("");
@@ -93,6 +101,7 @@
   const cancelCode = () =>
     run(async () => {
       code = "";
+      consent = false;
       apply(await AccountAPI.CancelCode());
       onpending(false);
     }, "");
@@ -136,22 +145,23 @@
     }
   }
 
+  // The button that gives the consent says so; after it only the code is left.
+  const agree = (step: () => Promise<void>) => () => {
+    consent = true;
+    return step();
+  };
   const next = $derived.by(() => {
     if (outcome) return null;
     if (!signedIn && !status?.codePending)
       return {
-        label: busy
-          ? "Wird gesendet …"
-          : prominent
-            ? "Plus 1 Monat gratis ausprobieren"
-            : "Code per E-Mail anfordern",
-        disabled: busy || !consent || !email.trim(),
-        run: requestCode,
+        label: busy ? "Wird gesendet …" : trialConsentButton,
+        disabled: busy || !email.trim(),
+        run: agree(requestCode),
       };
     return {
-      label: busy ? "Wird gestartet …" : "Probemonat starten",
-      disabled: busy || !consent || (!signedIn && !code.trim()),
-      run: start,
+      label: busy ? "Wird gestartet …" : consent ? "Probemonat starten" : trialConsentButton,
+      disabled: busy || (!signedIn && !code.trim()),
+      run: agree(start),
     };
   });
   $effect(() => {
@@ -190,6 +200,7 @@
         Es gibt ihn einmal je Konto und nur vor dem ersten Abo. Den Newsletter kannst du trotzdem
         abonnieren.
       </p>
+      {#if !newsletterSentTo}<p class="form-help">{newsletterConsent}</p>{/if}
       {#snippet actions()}
         {#if !newsletterSentTo}<button
             type="button"
@@ -197,7 +208,7 @@
             disabled={busy}
             onclick={subscribe}
           >
-            {busy ? "Wird gesendet …" : "Newsletter abonnieren"}
+            {busy ? "Wird gesendet …" : newsletterConsentButton}
           </button>{/if}
       {/snippet}
     </Notice>
@@ -234,10 +245,7 @@
         />
       </label>
     {/if}
-    <label>
-      <input type="checkbox" bind:checked={consent} disabled={busy} />
-      <span>{newsletterConsent}</span>
-    </label>
+    {#if !consent}<p class="trial-consent">{trialConsent}</p>{/if}
     <p class="form-help">
       Meldest du dich später ab, behältst du den Probemonat. Danach pausieren die Plus-Funktionen,
       deine Daten bleiben.
@@ -324,6 +332,9 @@
   }
   .trial-row button {
     flex-shrink: 0;
+  }
+  .trial-consent {
+    margin: 0;
   }
   .trial-big {
     width: 100%;

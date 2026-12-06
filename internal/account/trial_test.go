@@ -82,7 +82,7 @@ func TestTrialStartsPlusAndConfirmsTheNewsletter(t *testing.T) {
 	if res.Outcome != TrialStarted || res.PeriodEnd != end {
 		t.Fatalf("result %+v", res)
 	}
-	if f.trialBody["newsletter"] != true || f.trialBody["source"] != "app-onboarding" {
+	if f.trialBody["newsletter"] != true || f.trialBody["source"] != "app-onboarding" || f.trialBody["consent"] != "button-trial" {
 		t.Fatalf("sent %v", f.trialBody)
 	}
 	st := res.Status
