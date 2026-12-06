@@ -143,7 +143,7 @@ func TestDeletionBlockedOnceInvoiceLeftTheApp(t *testing.T) {
 		if check.Allowed || !strings.Contains(strings.Join(check.Blockers, " "), want) {
 			t.Fatalf("want blocker %q, got %+v", want, check)
 		}
-		if _, err = s.DeleteIssuedInvoice(id, "Versehen"); err == nil || !strings.Contains(err.Error(), "Stornorechnung") {
+		if _, err = s.DeleteIssuedInvoice(id, "Versehen"); err == nil || !strings.Contains(err.Error(), "Korrekturgutschrift") {
 			t.Fatalf("deleted despite %q: %v", want, err)
 		}
 	}

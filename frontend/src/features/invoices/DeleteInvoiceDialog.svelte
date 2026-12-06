@@ -111,9 +111,10 @@
           {#each check.blockers ?? [] as blocker}<li>{blocker}</li>{/each}
         </ul>
         <p class="form-help">
-          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (GoBD). Hebe sie stattdessen
-          mit einer Stornorechnung auf. Sie verweist auf die ursprüngliche Rechnung und gleicht den
-          Betrag aus. Danach kannst du eine neue, richtige Rechnung ausstellen.
+          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (GoBD). Storniere sie
+          stattdessen: Die App legt dafür eine Korrekturgutschrift als Entwurf an. Sie verweist auf
+          die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst du eine neue,
+          richtige Rechnung ausstellen.
         </p>
       {:else if check}
         <p>
@@ -169,7 +170,7 @@
       </button>
       {#if check && !check.allowed}
         {#if kind === "invoice"}<button type="button" class="primary" onclick={oncorrection}>
-            Stornorechnung erstellen
+            Stornieren oder korrigieren
           </button>{/if}
       {:else if check}
         <button class="danger-text" disabled={busy || !text || !confirmed}>

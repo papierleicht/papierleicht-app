@@ -162,8 +162,8 @@
           {
             id: "correction",
             icon: ReceiptTextIcon,
-            label: "Korrekturgutschrift erstellen",
-            hint: "Eigener Entwurf mit Bezug auf diese Rechnung, ganz oder teilweise.",
+            label: "Stornieren oder korrigieren",
+            hint: "Legt eine Korrekturgutschrift als Entwurf an, mit Bezug auf diese Rechnung, ganz oder teilweise.",
             onclick: createCorrection,
           },
         ]
