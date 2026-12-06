@@ -101,6 +101,23 @@ func (r CoreReader) Expense(id string) (Expense, error) {
 	return e, nil
 }
 
+// Incomes lists the incomes without an invoice, cancelled ones included,
+// newest first, without their files: payments of invoices from another
+// program, other business income, sales of assets and money back from
+// suppliers (Kind tells them apart, Way how the money came).
+func (r CoreReader) Incomes() ([]Income, error) { return readIncomes(r.q) }
+
+// Income reads one income without an invoice, without its file;
+// sql.ErrNoRows if there is none.
+func (r CoreReader) Income(id string) (Income, error) {
+	var raw []byte
+	var x Income
+	if err := r.q.QueryRow(`SELECT value FROM settings WHERE key=?`, incomePrefix+id).Scan(&raw); err != nil {
+		return x, err
+	}
+	return x, json.Unmarshal(raw, &x)
+}
+
 // ReceivedInvoices lists the received documents, newest first, without
 // their files.
 func (r CoreReader) ReceivedInvoices() ([]model.ReceivedInvoice, error) {
