@@ -5,6 +5,7 @@ import {
   netAmount,
   remainderGroups,
   remainderOf,
+  openAdvancesHint,
   remainderOpenNotice,
 } from "./remainder.ts";
 
@@ -85,4 +86,25 @@ test("an advance not paid in full is named: its open part is in the rest", () =>
     remainderOpenNotice(advances, new Set(["b", "c"])),
     /^AN-2, AN-3 sind .*2\.480,50\s€ offen/,
   );
+});
+
+test("a new invoice for a customer with open advances points to the remainder", () => {
+  const open = [
+    { id: "a", number: "AN-1", received: "3391.50", skonto: "178.50", writtenOff: "" },
+    { id: "b", number: "AN-2", received: "0.00" },
+    { id: "c", number: "AN-3", received: "0.00", writtenOff: "1190.00" },
+  ];
+  const hint = openAdvancesHint(" Bauherr Meier ", open);
+  assert.match(
+    hint,
+    /^Für Bauherr Meier gibt es Anzahlungsrechnungen, die noch keine Rechnung abgerechnet hat: AN-1 \(3\.391,50\s€ bezahlt, 178,50\s€ Skonto\), AN-2 \(noch nicht bezahlt\)\./,
+  );
+  assert.doesNotMatch(hint, /AN-3/);
+  assert.match(hint, /„Rest abrechnen“/);
+  assert.match(
+    openAdvancesHint("", [open[1]]),
+    /^Für diesen Kunden gibt es eine Anzahlungsrechnung,/,
+  );
+  assert.equal(openAdvancesHint("Meier", [open[2]]), "");
+  assert.equal(openAdvancesHint("Meier", []), "");
 });

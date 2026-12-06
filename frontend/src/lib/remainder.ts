@@ -76,3 +76,33 @@ export function groupLabel(group: Pick<RemainderGroup, "category" | "rate">): st
   if (group.category === "AE") return "Steuerschuld beim Empfänger (§ 13b UStG)";
   return "Steuerfrei";
 }
+
+/**
+ * The advances a new invoice for the same customer should not ask for again.
+ * Written-off ones are left out: the user gave them up, so a new invoice is no
+ * remainder of them.
+ */
+export function unsettledAdvances(advances: RemainderAdvance[]): RemainderAdvance[] {
+  return advances.filter((a) => !(Number(a.writtenOff ?? "0") > 0));
+}
+
+/**
+ * The hint on a new invoice for a customer with advances no invoice has taken
+ * over yet. Empty when there are none.
+ */
+export function openAdvancesHint(customer: string, advances: RemainderAdvance[]): string {
+  const open = unsettledAdvances(advances);
+  if (open.length === 0) return "";
+  const list = open
+    .map((a) => {
+      const skonto = Number(a.skonto ?? "0");
+      if (Number(a.received) <= 0) return `${a.number} (noch nicht bezahlt)`;
+      return skonto > 0
+        ? `${a.number} (${amountLabel(Number(a.received))} bezahlt, ${amountLabel(skonto)} Skonto)`
+        : `${a.number} (${amountLabel(Number(a.received))} bezahlt)`;
+    })
+    .join(", ");
+  const who = customer.trim() ? `Für ${customer.trim()}` : "Für diesen Kunden";
+  const these = open.length === 1 ? "eine Anzahlungsrechnung" : "Anzahlungsrechnungen";
+  return `${who} gibt es ${these}, die noch keine Rechnung abgerechnet hat: ${list}. Ist der Auftrag fertig, schreibe hier keine neue Rechnung über den ganzen Preis. Öffne die Anzahlungsrechnung und wähle „Rest abrechnen“: Die App zieht die Anzahlungen ab und schreibt den nötigen Hinweis auf die Rechnung. Gehört diese Rechnung zu etwas anderem, kannst du einfach weitermachen.`;
+}

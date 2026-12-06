@@ -2403,6 +2403,7 @@
             savePurchasePrices={saveIssuedPurchasePrices}
             saveSupply={saveAdvanceSupply}
             {createRemainder}
+            openAdvance={(id) => void openInvoice({ id } as InvoiceSummary)}
             smallBusiness={Boolean(data?.company.smallBusiness)}
             onstatus={() => resolveField("company.taxStatusUnclear")}
             deleteIssued={() => (deletingInvoice = true)}

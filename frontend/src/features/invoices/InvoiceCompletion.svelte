@@ -13,7 +13,12 @@
   import PurchasePrices from "./PurchasePrices.svelte";
   import AdvanceSupply from "./AdvanceSupply.svelte";
   import RemainderInvoice from "./RemainderInvoice.svelte";
-  import type { RemainderTotal } from "../../../bindings/papierleicht.de/core/service/models";
+  import type {
+    RemainderAdvance,
+    RemainderTotal,
+  } from "../../../bindings/papierleicht.de/core/service/models";
+  import * as InvoiceAPI from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import { openAdvancesHint, unsettledAdvances } from "../../lib/remainder";
   import TaxReview from "./TaxReview.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
@@ -60,6 +65,7 @@
     savePurchasePrices = () => {},
     saveSupply = async () => false,
     createRemainder = async () => false,
+    openAdvance = () => {},
     smallBusiness = false,
     onstatus = () => {},
     invoices = [],
@@ -106,6 +112,8 @@
     saveSupply?: (on: string) => Promise<boolean>;
     /** Creates the draft of a remainder invoice over the chosen advances. */
     createRemainder?: (ids: string[], totals: RemainderTotal[]) => Promise<boolean>;
+    /** Opens an advance invoice, where "Rest abrechnen" is. */
+    openAdvance?: (id: string) => void;
     savePurchasePrices?: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
   } = $props();
   const selectedFormat = $derived(invoiceFormats.find((format) => format.id === draft.profile));
@@ -128,6 +136,46 @@
       )
       .sort((a, b) => b.issueDate.localeCompare(a.issueDate))[0],
   );
+  // A new invoice for a customer with open advances may be meant as the rest: it
+  // points to "Rest abrechnen", so the advances are not billed a second time.
+  let openAdvances = $state<RemainderAdvance[]>([]);
+  // Only who the invoice goes to matters, so typing in a line does not ask again.
+  const openAdvancesKey = $derived(
+    [
+      draft.status,
+      draft.kind,
+      draft.advancePayment,
+      draft.finalBilling ? "final" : "",
+      draft.correctsInvoiceId,
+      draft.customer.id,
+      draft.customer.name,
+      draft.currency,
+    ].join("\u0000"),
+  );
+  $effect(() => {
+    void openAdvancesKey;
+    if (draft.status !== "draft") {
+      openAdvances = [];
+      return;
+    }
+    const current = $state.snapshot(draft) as InvoiceDraft;
+    let alive = true;
+    const timer = setTimeout(() => {
+      InvoiceAPI.OpenAdvances(current).then(
+        (list) => {
+          if (alive) openAdvances = unsettledAdvances(list ?? []);
+        },
+        () => {
+          if (alive) openAdvances = [];
+        },
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  });
+  const openAdvancesText = $derived(openAdvancesHint(draft.customer.name, openAdvances));
   const prepaid = $derived(Number(draft.prepaidAmount || "0") > 0);
   const fullyPrepaid = $derived(prepaid && view !== null && Number(view.totals.due) === 0);
   // Follow-up tasks of an issued invoice: one "Mehr" button next to "PDF öffnen".
@@ -278,6 +326,18 @@
         <button class="secondary" disabled={busy} onclick={() => resolveField("taxTreatment")}>
           Steuerbehandlung ansehen
         </button>
+      </aside>{/if}
+    {#if openAdvancesText}<aside class="completion-hint">
+        <p>{openAdvancesText}</p>
+        <div class="hint-actions">
+          {#each openAdvances as advance (advance.id)}<button
+              class="secondary"
+              disabled={busy}
+              onclick={() => openAdvance(advance.id)}
+            >
+              {advance.number} öffnen
+            </button>{/each}
+        </div>
       </aside>{/if}
     {#if laterInvoice}<aside class="completion-hint">
         <p>
@@ -445,6 +505,11 @@
   .completion-hint p {
     flex: 1 1 320px;
     margin: 0;
+  }
+  .hint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .shop-notice {
     margin: 0;

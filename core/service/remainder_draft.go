@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -109,7 +110,26 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
 		return nil, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
 	}
-	advances, byID, writeOffs, err := s.advancesOf(first.Customer, first.Currency)
+	return s.remainderOptions(first.Customer, first.Currency, id)
+}
+
+// OpenAdvances lists the advance invoices of the customer of a draft that no
+// invoice has taken over yet. A new invoice for such a customer may be meant as
+// the remainder: the user is pointed to "Rest abrechnen" instead, so the
+// advances are not asked for a second time. It is empty for anything but a plain
+// invoice draft.
+func (s *InvoiceService) OpenAdvances(d model.InvoiceDraft) ([]RemainderAdvance, error) {
+	if d.Status != "draft" || d.Kind != "invoice" || d.AdvancePayment || d.FinalBilling != nil || d.CorrectsInvoiceID != "" ||
+		(d.Customer.ID == "" && strings.TrimSpace(d.Customer.Name) == "") {
+		return []RemainderAdvance{}, nil
+	}
+	return s.remainderOptions(d.Customer, d.Currency, "")
+}
+
+// remainderOptions describes the advances of a customer for the choice; first
+// comes first.
+func (s *InvoiceService) remainderOptions(customer model.Customer, currency, first string) ([]RemainderAdvance, error) {
+	advances, byID, writeOffs, err := s.advancesOf(customer, currency)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +165,7 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 			g := a.Groups[k]
 			item.Groups = append(item.Groups, model.FinalGroup{Category: k.Category, Rate: k.Rate, Basis: g.Basis.StringFixed(2), Tax: g.Tax.StringFixed(2)})
 		}
-		if a.Doc.ID == id {
+		if a.Doc.ID == first {
 			out = append([]RemainderAdvance{item}, out...)
 		} else {
 			out = append(out, item)

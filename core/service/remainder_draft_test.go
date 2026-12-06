@@ -280,3 +280,40 @@ func TestASkontoOnAnAdvanceCountsAsSettledInTheRemainder(t *testing.T) {
 		t.Errorf("output tax over the year = %s, want 1888.60", got)
 	}
 }
+
+func TestANewInvoiceForACustomerWithOpenAdvancesPointsToTheRemainder(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+
+	draft := model.InvoiceDraft{Kind: "invoice", Status: "draft", Customer: a1.Draft.Customer, Currency: a1.Draft.Currency}
+	open, err := s.OpenAdvances(draft)
+	if err != nil || len(open) != 1 || open[0].Number != "AR-1" || open[0].Received != "3570.00" {
+		t.Fatalf("open advances: %+v %v", open, err)
+	}
+
+	// An advance or a correction is no remainder; neither is a draft for someone else.
+	for _, d := range []model.InvoiceDraft{
+		func() model.InvoiceDraft { d := draft; d.AdvancePayment = true; return d }(),
+		func() model.InvoiceDraft { d := draft; d.CorrectsInvoiceID = a1.Draft.ID; return d }(),
+		func() model.InvoiceDraft { d := draft; d.Customer = model.Customer{Name: "Jemand anderes"}; return d }(),
+		func() model.InvoiceDraft { d := draft; d.Customer = model.Customer{}; return d }(),
+	} {
+		if got, err := s.OpenAdvances(d); err != nil || len(got) != 0 {
+			t.Errorf("%+v: %+v %v", d.Customer, got, err)
+		}
+	}
+
+	// Once the remainder took the advance over, nothing is left to point to.
+	view, err := s.RemainderDraft([]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Draft.DeliveryDate = "2026-06-20"
+	if _, err = s.IssueInvoice(view.Draft); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.OpenAdvances(draft); err != nil || len(got) != 0 {
+		t.Errorf("after the remainder: %+v %v", got, err)
+	}
+}

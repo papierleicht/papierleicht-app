@@ -551,6 +551,17 @@ export function MarkZMFiled(periodID: string, submittedOn: string, total: string
 }
 
 /**
+ * OpenAdvances lists the advance invoices of the customer of a draft that no
+ * invoice has taken over yet. A new invoice for such a customer may be meant as
+ * the remainder: the user is pointed to "Rest abrechnen" instead, so the
+ * advances are not asked for a second time. It is empty for anything but a plain
+ * invoice draft.
+ */
+export function OpenAdvances(d: model$0.InvoiceDraft): $CancellablePromise<$models.RemainderAdvance[] | null> {
+    return $Call.ByID(591499249, d);
+}
+
+/**
  * OpenDatevExportFolder shows the folder of a file written by ExportDatev.
  */
 export function OpenDatevExportFolder(path: string): $CancellablePromise<void> {
