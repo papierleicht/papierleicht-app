@@ -182,9 +182,9 @@
               <caption class="tax-hidden-caption">Kontensummen des Exports</caption>
               <thead>
                 <tr>
-                  <th>Konto</th><th>Bezeichnung</th><th class="num">Soll</th><th class="num"
-                    >Haben</th
-                  ><th class="num">Saldo</th>
+                  <th>Konto</th><th>Bezeichnung</th><th class="num">Soll</th><th class="num">
+                    Haben
+                  </th><th class="num">Saldo</th>
                 </tr>
               </thead>
               <tbody>
@@ -193,8 +193,8 @@
                     <td class="num-text">{line.account}</td>
                     <td>
                       {line.label || "Konto aus der Datei"}{#if line.count > 1}<small>
-                          · {line.count} Konten</small
-                        >{/if}
+                          · {line.count} Konten
+                        </small>{/if}
                     </td>
                     <td class="num">{amountLabel(line.debit)}</td>
                     <td class="num">{amountLabel(line.credit)}</td>
@@ -203,8 +203,10 @@
                 {/each}
                 <tr class="info">
                   <td></td><td>Summe</td><td class="num">{amountLabel(preview.totals.debit)}</td><td
-                    class="num">{amountLabel(preview.totals.credit)}</td
-                  ><td></td>
+                    class="num"
+                  >
+                    {amountLabel(preview.totals.credit)}
+                  </td><td></td>
                 </tr>
               </tbody>
             </table>
