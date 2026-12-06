@@ -49,11 +49,11 @@ func TestGermanPreservesDiagnosticsAndSeverity(t *testing.T) {
 		{"PEPPOL-EN16931-R008", "rules", "Document MUST not contain empty elements.", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeAgreement[1]/*:SellerTradeParty[1]/*:URIUniversalCommunication[1]/*:URIID[1]", "company.endpoint", "Absenderadresse ist leer"},
 		{"PEPPOL-EN16931-R008", "rules", "Document MUST not contain empty elements.", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeAgreement[1]/*:BuyerTradeParty[1]/*:URIUniversalCommunication[1]/*:URIID[1]", "customer.endpoint", "Empfängers ist leer"},
 		{"PEPPOL-EN16931-R008", "rules", "Document MUST not contain empty elements.", "/*:CrossIndustryInvoice[1]/*:ExchangedDocument[1]/*:IncludedNote[1]", "notes", "leere Felder"},
-		{"BR-UNKNOWN", "rules", "A future assertion", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeAgreement[1]/*:SellerTradeParty[1]/*:PostalTradeAddress[1]/*:PostcodeCode[1]", "company.address.postcode", "keine deutsche Erläuterung"},
-		{"BR-UNKNOWN", "rules", "A future assertion", "/*:Invoice[1]/*:InvoiceLine[4]/*:Item[1]", "lines.3", "keine deutsche Erläuterung"},
-		{"BR-UNKNOWN", "rules", "A future assertion", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeSettlement[1]/*:SpecifiedTradePaymentTerms[1]", "paymentTerms", "keine deutsche Erläuterung"},
-		{"BR-UNKNOWN", "rules", "A future assertion", "/*:Invoice[1]/*:AccountingCustomerParty[1]/*:Party[1]/*:EndpointID[1]", "customer.endpoint", "keine deutsche Erläuterung"},
-		{"BR-UNKNOWN", "rules", "A future assertion", "/future", "", "keine deutsche Erläuterung"},
+		{"BR-UNKNOWN", "rules", "A future assertion", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeAgreement[1]/*:SellerTradeParty[1]/*:PostalTradeAddress[1]/*:PostcodeCode[1]", "company.address.postcode", "erfüllt die Regel BR-UNKNOWN nicht"},
+		{"BR-UNKNOWN", "rules", "A future assertion", "/*:Invoice[1]/*:InvoiceLine[4]/*:Item[1]", "lines.3", "erfüllt die Regel BR-UNKNOWN nicht"},
+		{"BR-UNKNOWN", "rules", "A future assertion", "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeSettlement[1]/*:SpecifiedTradePaymentTerms[1]", "paymentTerms", "erfüllt die Regel BR-UNKNOWN nicht"},
+		{"BR-UNKNOWN", "rules", "A future assertion", "/*:Invoice[1]/*:AccountingCustomerParty[1]/*:Party[1]/*:EndpointID[1]", "customer.endpoint", "erfüllt die Regel BR-UNKNOWN nicht"},
+		{"BR-UNKNOWN", "rules", "A future assertion", "/future", "", "erfüllt die Regel BR-UNKNOWN nicht"},
 		{"DOCTYPE", "syntax", "DOCTYPE is forbidden", "", "", "nicht erlaubte"},
 	} {
 		t.Run(tc.id, func(t *testing.T) {
@@ -82,5 +82,53 @@ func TestGermanUBLPositionAndVATLocations(t *testing.T) {
 				t.Fatalf("got %s, want %s", result.Issues[0].Field, tc.field)
 			}
 		})
+	}
+}
+
+// A rule without German words of its own was checked and is not met. The text
+// says so and quotes the rule; it must not sound as if the check broke off.
+func TestGermanWordsRulesWithoutOwnText(t *testing.T) {
+	for _, tc := range []struct{ rule, severity, original, want string }{
+		{"BR-UNKNOWN", "fatal", "[BR-UNKNOWN]-A future assertion", "Die E-Rechnung erfüllt die Regel BR-UNKNOWN nicht. Wortlaut der Regel: „A future assertion“"},
+		{"BR-DE-UNKNOWN", "error", "[BR-DE-UNKNOWN] Das Element muss angegeben werden.", "Die E-Rechnung erfüllt die Regel BR-DE-UNKNOWN nicht. Wortlaut der Regel: „Das Element muss angegeben werden.“"},
+		{"CII-SR-005", "warning", "[CII-SR-005] - SpecifiedDocumentVersion should not be present", "Die Regel CII-SR-005 gibt einen Hinweis. Wortlaut der Regel: „SpecifiedDocumentVersion should not be present“"},
+		{"CII-SR-005", "fatal", "[CII-SR-005] - SpecifiedDocumentVersion should not be present", "Die E-Rechnung erfüllt die Regel CII-SR-005 nicht. Wortlaut der Regel: „SpecifiedDocumentVersion should not be present“"},
+		{"FX-SCH-A-000027", "error", "\n\tElement 'ram:SellerTradeParty' must occur exactly 1 times.", "Die E-Rechnung erfüllt die Regel FX-SCH-A-000027 nicht. Wortlaut der Regel: „Element 'ram:SellerTradeParty' must occur exactly 1 times.“"},
+		{"FX-SCH-A-000150", "error", "Attribute '@format' is marked as not used in the given context.", "Die E-Rechnung enthält ein Element, das ihr Profil an dieser Stelle nicht vorsieht. Wortlaut der Regel: „Attribute '@format' is marked as not used in the given context.“"},
+		{"UBL-CR-001", "information", "[UBL-CR-001]-A UBL invoice should not include extensions", "Die Regel UBL-CR-001 gibt einen Hinweis. Wortlaut der Regel: „A UBL invoice should not include extensions“"},
+		{"", "error", "Some assertion", "Die E-Rechnung erfüllt eine Prüfregel ohne eigene Kennung nicht. Wortlaut der Regel: „Some assertion“"},
+		{"FX-SCH-A-000999", "error", "", "Die E-Rechnung erfüllt die Regel FX-SCH-A-000999 nicht."},
+	} {
+		t.Run(tc.rule+"/"+tc.severity, func(t *testing.T) {
+			if _, ok := germanRules[tc.rule]; ok {
+				t.Fatalf("%s has German words of its own; pick a rule without", tc.rule)
+			}
+			in := model.ValidationResult{State: "invalid", Issues: []model.ValidationIssue{{Stage: "rules", RuleID: tc.rule, Severity: tc.severity, Message: tc.original}}}
+			german := German(in)
+			got := german.Issues[0]
+			if got.Message != tc.want {
+				t.Fatalf("got  %q\nwant %q", got.Message, tc.want)
+			}
+			if got.Details != strings.TrimSpace(tc.original) || got.Severity != tc.severity {
+				t.Fatalf("original or severity lost: %+v", got)
+			}
+			// The recipient reads the same words: they speak of the document, not to its issuer.
+			if received := GermanReceived(german, nil).Issues[0].Message; received != tc.want {
+				t.Fatalf("received: got %q", received)
+			}
+		})
+	}
+}
+
+// When the check itself fails, the result is unknown and the text says that.
+func TestGermanEngineFailureStaysUnchecked(t *testing.T) {
+	for rule := range engineFailures {
+		if rule == "TIMEOUT" {
+			continue
+		}
+		got := German(model.ValidationResult{Issues: []model.ValidationIssue{{Stage: "rules", RuleID: rule, Severity: "error", Message: "engine failure"}}}).Issues[0]
+		if !strings.HasPrefix(got.Message, "Die Prüfung konnte nicht vollständig abgeschlossen werden.") {
+			t.Errorf("%s: got %q", rule, got.Message)
+		}
 	}
 }

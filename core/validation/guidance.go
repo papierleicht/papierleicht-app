@@ -352,8 +352,8 @@ func German(result model.ValidationResult) model.ValidationResult {
 				issue.Field = party + ".address.country"
 			}
 		default:
-			if issue.Stage == "rules" && strings.HasPrefix(issue.RuleID, "BR-") {
-				issue.Message = "Die E-Rechnung erfüllt die Regel " + issue.RuleID + " nicht. 				Für diese Regel liegt noch keine deutsche Erläuterung vor. Die Originalmeldung und die betroffene XML-Stelle findest du unter „Prüfdetails“."
+			if issue.Stage == "rules" && !engineFailures[issue.RuleID] {
+				issue.Message = ruleText(issue.RuleID, issue.Severity, original)
 			} else {
 				issue.Message = "Die Prüfung konnte nicht vollständig abgeschlossen werden. Prüfe deine Eingaben und versuche es noch einmal. Technische Einzelheiten findest du unter „Prüfdetails“."
 			}
@@ -368,3 +368,28 @@ func German(result model.ValidationResult) model.ValidationResult {
 	}
 	return result
 }
+
+// ruleText words a rule finding without a German explanation of its own, such
+// as the CII-SR and FX rules of the ZUGFeRD package. The rule was checked and
+// is not met, so the text says that and quotes the rule's own words.
+func ruleText(rule, severity, original string) string {
+	text := strings.Join(strings.Fields(ruleIDPrefix.ReplaceAllString(original, "")), " ")
+	var lead string
+	switch {
+	case strings.Contains(text, "is marked as not used in the given context"):
+		lead = "Die E-Rechnung enthält ein Element, das ihr Profil an dieser Stelle nicht vorsieht."
+	case rule == "":
+		lead = "Die E-Rechnung erfüllt eine Prüfregel ohne eigene Kennung nicht."
+	case severity == "warning" || severity == "information":
+		lead = "Die Regel " + rule + " gibt einen Hinweis."
+	default:
+		lead = "Die E-Rechnung erfüllt die Regel " + rule + " nicht."
+	}
+	if text == "" {
+		return lead
+	}
+	return lead + " Wortlaut der Regel: „" + text + "“"
+}
+
+// ruleIDPrefix is the "[CII-SR-005] - " many rule texts start with.
+var ruleIDPrefix = regexp.MustCompile(`^\s*\[[^\]]+\]\s*-?\s*`)
