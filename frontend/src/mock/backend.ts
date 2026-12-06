@@ -2166,10 +2166,10 @@ const handlers: Record<string, Handler> = {
       lines,
       finalBilling: {
         mode: "remainder",
-        advances: ids.map((id) => ({
-          invoiceId: id,
-          number: find(db.invoices, id, "Rechnung").number,
-        })),
+        advances: ids.map((id) => {
+          const advance = find(db.invoices, id, "Rechnung");
+          return { invoiceId: id, number: advance.number, issueDate: advance.issueDate };
+        }),
       },
     });
     return invoiceView(storeDraft(withNumber(d)));
