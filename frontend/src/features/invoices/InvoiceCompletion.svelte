@@ -11,7 +11,6 @@
   import ExportMenu from "./ExportMenu.svelte";
   import InvoiceMail from "./InvoiceMail.svelte";
   import PurchasePrices from "./PurchasePrices.svelte";
-  import AdvanceSupply from "./AdvanceSupply.svelte";
   import RemainderInvoice from "./RemainderInvoice.svelte";
   import type {
     RemainderAdvance,
@@ -455,17 +454,6 @@
         </details>
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
-    <AdvanceSupply {draft} {busy} onsave={saveSupply} />
-    <RemainderInvoice
-      {draft}
-      {busy}
-      oncreate={createRemainder}
-      onrevoked={async () => {
-        await onpaymentschange();
-        paymentRevision++;
-        revokeRevision++;
-      }}
-    />
     <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
     {#key revokeRevision}<InvoicePayments
         invoiceID={draft.id}
@@ -476,6 +464,18 @@
         onbusychange={onpaymentbusy}
         oncorrection={draft.kind === "credit-note" ? undefined : createCorrection}
       />{/key}
+    <!-- An advance is paid first and billed later, so the payments come first. -->
+    <RemainderInvoice
+      {draft}
+      {busy}
+      oncreate={createRemainder}
+      onrevoked={async () => {
+        await onpaymentschange();
+        paymentRevision++;
+        revokeRevision++;
+      }}
+      onsavesupply={saveSupply}
+    />
     {#if draft.kind !== "credit-note"}<InvoiceReminders
         invoiceID={draft.id}
         unsent={!sent}

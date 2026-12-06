@@ -43,6 +43,13 @@ test("without a day the card says when it is not needed", () => {
     /nur ein, wenn die Leistung fertig ist und du die Restrechnung erst später schreibst/,
   );
   assert.match(empty, /„Rest abrechnen“, brauchst du das nicht/);
+  const beside = supplyText("", (d) => d, true);
+  assert.match(beside, /^Nur nötig, wenn die Leistung fertig ist/);
+  assert.ok(beside.length < empty.length / 2);
+  assert.equal(
+    supplyText("2026-06-20", () => "20.06.2026", true),
+    supplyText("2026-06-20", () => "20.06.2026"),
+  );
   assert.equal(
     supplyText("2026-06-20", () => "20.06.2026"),
     "Am 20.06.2026. Was bis dahin nicht bezahlt war, zählt seitdem zur Umsatzsteuer.",

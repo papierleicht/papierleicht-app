@@ -27,10 +27,18 @@ export function asksForSupply(
 /**
  * What the card about the day of the supply says. Without a day it also says
  * when the card is not needed at all: a remainder invoice written right away
- * names the day of the supply itself, and then this one disappears.
+ * names the day of the supply itself, and then this one disappears. As a line
+ * of the card "Rest abrechnen" (beside) the text is short: the button for the
+ * remainder invoice is right above it.
  */
-export function supplyText(suppliedOn: string, supplied: (day: string) => string): string {
+export function supplyText(
+  suppliedOn: string,
+  supplied: (day: string) => string,
+  beside = false,
+): string {
   if (suppliedOn)
     return `Am ${supplied(suppliedOn)}. Was bis dahin nicht bezahlt war, zählt seitdem zur Umsatzsteuer.`;
+  if (beside)
+    return "Nur nötig, wenn die Leistung fertig ist und du die Restrechnung erst später schreibst: Die Umsatzsteuer entsteht dann in der Regel auch ohne Zahlung.";
   return "Nach der Leistung entsteht die Umsatzsteuer in der Regel auch ohne Zahlung. Trage den Tag hier nur ein, wenn die Leistung fertig ist und du die Restrechnung erst später schreibst. Schreibst du sie gleich mit „Rest abrechnen“, brauchst du das nicht: Der Tag der Leistung steht dann in der Restrechnung.";
 }

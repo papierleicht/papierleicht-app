@@ -6,6 +6,7 @@
   } from "../../../bindings/papierleicht.de/core/service/models";
   import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { amountLabel, dateLabel } from "../../lib/format";
+  import AdvanceSupply from "./AdvanceSupply.svelte";
   import {
     netAmount,
     remainderGroups,
@@ -22,6 +23,7 @@
     busy,
     oncreate,
     onrevoked = async () => {},
+    onsavesupply,
   }: {
     draft: InvoiceDraft;
     busy: boolean;
@@ -29,6 +31,8 @@
     oncreate: (ids: string[], totals: RemainderTotal[]) => Promise<boolean>;
     /** A write-off was revoked here, so the payments of the invoices changed. */
     onrevoked?: () => Promise<void>;
+    /** Records the day of the supply, the last line of the card. */
+    onsavesupply: (on: string) => Promise<boolean>;
   } = $props();
 
   let advances = $state<RemainderAdvance[]>([]);
@@ -65,7 +69,10 @@
         advances = list ?? [];
         loaded = true;
       },
-      () => {},
+      () => {
+        // Without the list there is no remainder to bill; the day of the supply stays.
+        if (current) loaded = true;
+      },
     );
     return () => (current = false);
   });
@@ -252,7 +259,11 @@
         <button class="secondary" disabled={busy} onclick={start}>Rest abrechnen …</button>
       </div>
     {/if}
+    <AdvanceSupply {draft} {busy} onsave={onsavesupply} embedded />
   </section>
+{:else if !applies || loaded}
+  <!-- Once another invoice took the advance over, only a recorded day is left to show. -->
+  <AdvanceSupply {draft} {busy} onsave={onsavesupply} />
 {/if}
 
 <style>
