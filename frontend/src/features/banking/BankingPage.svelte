@@ -30,6 +30,7 @@
   import JournalView from "./JournalView.svelte";
   import type { JournalGroup, JournalHint } from "../../lib/journal";
   import PlusHint from "../../components/PlusHint.svelte";
+  import Notice from "../../components/Notice.svelte";
   import { hintPlanFromProductSource, setHintPlan } from "../../lib/hintPlan";
   import { Browser } from "@wailsio/runtime";
   import * as AccountService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
@@ -1308,6 +1309,17 @@
       {/each}
     </ul>
   {/if}
+  {#if !configuring && tab === "accounts" && !selected && (overview.accounts.length || csvAccounts.length)}<div
+      class="statement-note"
+    >
+      <Notice title="Kontoauszüge aufbewahren" role="note">
+        <p>
+          Die Umsätze hier ersetzen nicht die Kontoauszüge deiner Bank. Lade sie als PDF aus dem
+          Online-Banking herunter und bewahre sie unverändert auf, in der Regel 8 Jahre. Viele
+          Banken löschen ältere Auszüge nach einiger Zeit.
+        </p>
+      </Notice>
+    </div>{/if}
   {#if !configuring}<PaymentsPage
       revision={reviewRevision}
       bind:openBooking
@@ -1712,6 +1724,10 @@
     .search-label {
       max-width: 190px;
     }
+  }
+  /* Margins collapse with the 20px below the CSV account list. */
+  .statement-note {
+    margin: 16px 0 20px;
   }
   .csv-accounts {
     display: grid;

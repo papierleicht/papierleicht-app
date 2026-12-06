@@ -10,6 +10,7 @@
   import FormDialog from "../../components/FormDialog.svelte";
   import PlusHint from "../../components/PlusHint.svelte";
   import FilePicker from "../../components/FilePicker.svelte";
+  import Notice from "../../components/Notice.svelte";
   import AssignDialog from "./AssignDialog.svelte";
   import IncomeDialog from "./IncomeDialog.svelte";
   import ExpenseDialog from "../expenses/ExpenseDialog.svelte";
@@ -504,6 +505,12 @@
           sind, auch aus einem anderen Exportformat oder per FinTS, erkennt die Vorschau und lässt
           sie weg.
         </p>
+        <Notice title="Kontoauszüge aufbewahren" role="note">
+          <p>
+            Die CSV-Datei dient nur zum Einlesen und ist kein Beleg. Bewahre die Kontoauszüge deiner
+            Bank als PDF aus dem Online-Banking unverändert auf, in der Regel 8 Jahre.
+          </p>
+        </Notice>
         <PlusHint
           id="bank-csv"
           topic="fints"
