@@ -238,3 +238,51 @@ func TestStatementIsDueOnlyForTheLastCompleteMonth(t *testing.T) {
 		t.Fatal("an unknown account is never due")
 	}
 }
+
+// Version 18 stands for the statements and for invoices that take over
+// advances. A backup with both must bring both back.
+func TestBackupCarriesStatementsAndARemainderInvoiceTogether(t *testing.T) {
+	s := newTestService(t)
+	advance := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	paidOn(t, s, advance.Draft.ID, "2026-03-09", "3570.00")
+	rest, err := s.IssueInvoice(finalDraft("RR-1", model.FinalModeRemainder, advance.Draft.ID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	owed := finalBalanceOf(t, s, rest.Draft.ID)
+	st, err := s.AddBankStatement("DE1", "2026-03-01", "2026-03-31", "maerz.pdf", pdf("März"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	backup, err := s.ExportBackup()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{`"version": 18`, `"bankStatements"`, `"finalBilling"`} {
+		if !strings.Contains(backup, part) {
+			t.Fatalf("the backup lacks %s", part)
+		}
+	}
+
+	other := newTestService(t)
+	if err = other.RestoreBackup(backup); err != nil {
+		t.Fatal(err)
+	}
+	if taken := finalBalanceOf(t, other, advance.Draft.ID); taken.AbsorbedBy != "RR-1" {
+		t.Errorf("restored advance: %+v", taken)
+	}
+	if got := finalBalanceOf(t, other, rest.Draft.ID); got.Gross != owed.Gross || got.Remaining != owed.Remaining {
+		t.Errorf("restored remainder invoice owes %s (remaining %s), want %s (%s)", got.Gross, got.Remaining, owed.Gross, owed.Remaining)
+	}
+	a := statementAccount(t, other, "DE1")
+	if len(a.Statements) != 1 || a.Statements[0].ID != st.ID {
+		t.Fatalf("restored statements = %+v", a.Statements)
+	}
+	if _, data, err := other.store.BankStatementFile(st.ID); err != nil || string(data) != "%PDF-1.7\nMärz" {
+		t.Fatalf("restored file = %q, %v", data, err)
+	}
+	report, err := other.store.VerifyAudit(nil)
+	if err != nil || !report.OK {
+		t.Fatalf("audit check after restore: %v %+v", err, report.Problems)
+	}
+}
