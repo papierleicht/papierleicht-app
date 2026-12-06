@@ -627,6 +627,14 @@ export interface FinanceReport {
     "available": FinanceFigure;
 
     /**
+     * InTransitOut and InTransitIn are payments recorded as made through the
+     * bank that the balance does not show yet, see inTransit. Out lowers what
+     * is free, In counts like an open invoice.
+     */
+    "inTransitOut": FinanceFigure;
+    "inTransitIn": FinanceFigure;
+
+    /**
      * PendingTax is what the open invoices add to the tax pot once paid.
      */
     "pendingTax": FinanceFigure;

@@ -88,6 +88,11 @@ type FinanceReport struct {
 	// TradeTaxReserve is available for a trade whose Hebesatz is known.
 	TradeTaxReserve FinanceFigure `json:"tradeTaxReserve"`
 	Available       FinanceFigure `json:"available"`
+	// InTransitOut and InTransitIn are payments recorded as made through the
+	// bank that the balance does not show yet, see inTransit. Out lowers what
+	// is free, In counts like an open invoice.
+	InTransitOut FinanceFigure `json:"inTransitOut"`
+	InTransitIn  FinanceFigure `json:"inTransitIn"`
 	// PendingTax is what the open invoices add to the tax pot once paid.
 	PendingTax FinanceFigure `json:"pendingTax"`
 	// TaxYears is the reserve year by year, as of today and independent of
@@ -1123,13 +1128,26 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		}
 	}
 	var balanceEntries []FinanceEntry
+	// uncovered is the first day whose payments the newest balance may not
+	// show: a balance from the bank or rolled forward with bookings can miss
+	// what the bank books later that day, one the user typed in shows the
+	// whole day. Several accounts take the newest, so that a fresh balance
+	// never loses money that a stale one of another account misses.
+	uncovered := ""
 	for _, key := range order {
 		e := latest[key].entry
+		day := e.Date
 		if f := forward[key]; f != nil {
 			amount, _ := decimal.NewFromString(e.Amount)
 			e.Amount = money(amount.Add(f.sum))
 			e.Note += fmt.Sprintf(", fortgerechnet mit %d späteren Umsätzen (%s €)", f.count, money(f.sum))
 			e.Date = f.last
+			day = f.last
+		} else if latest[key].manual {
+			day = nextDay(day)
+		}
+		if day > uncovered {
+			uncovered = day
 		}
 		if days := daysBetween(e.Date, in.Today); days > 7 {
 			e.Note += fmt.Sprintf(", Stand vor %d Tagen", days)
@@ -1145,6 +1163,19 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		}
 	}
 	r.BankBalance = figure("Kontostand", areaLiquidity, "Je Konto der neueste Stand: von der Bank abgerufen oder von dir eingetragen. Das ist Geld auf dem Konto, nicht dein Ergebnis.", balanceEntries)
+	if len(balanceEntries) == 0 {
+		uncovered = ""
+	}
+	moved := inTransit(in, uncovered, func(p store.Payment) (string, bool) {
+		if p.Direction == "outgoing" {
+			inv := issued[p.InvoiceID]
+			return "Zahlung zu " + invoiceLabel(inv.Number, inv.Partner), inv.Credit
+		}
+		rec := received[p.InvoiceID]
+		return "Zahlung an " + invoiceLabel(rec.Inspection.InvoiceNumber, rec.Inspection.SellerName), in.ReceivedTax[p.InvoiceID].Credit
+	})
+	r.InTransitOut = figure("Bezahlt, noch nicht abgebucht", areaLiquidity, "Per Bank bezahlte Belege und von Hand erfasste Zahlungen, die dein Kontostand noch nicht zeigt: bezahlt am Stand des Kontostands oder danach, und es gibt noch keinen Bankumsatz dazu. Sie fallen hier heraus, sobald der Umsatz per Bankabruf oder CSV da ist.", moved.Out)
+	r.InTransitIn = figure("Bezahlt, noch nicht gutgeschrieben", areaLiquidity, "Von Hand als per Bank bezahlt erfasste Rechnungen und Einnahmen, die dein Kontostand noch nicht zeigt. Sie zählen wie offene Forderungen, bis der Umsatz da ist.", moved.In)
 	if len(balanceEntries) == 0 {
 		r.BankBalance.Available = false
 		issue("missing_balance", areaLiquidity, "Für diese Konten ist kein Kontostand vorhanden. Ein Bankabruf holt ihn automatisch, sonst trage ihn manuell ein.", FinanceEntry{})
@@ -1168,13 +1199,14 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.IncomeTaxReserve, r.TradeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.TradeTax, reserve.Years
 	r.PendingTax = pendingTax(in, issued, receivables, payables, reserve)
-	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich anstehender Zahlungen, offener Umsatzsteuer und Steuer-Rücklagen. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
+	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich bezahlter, noch nicht abgebuchter Beträge, anstehender Zahlungen, offener Umsatzsteuer und Steuer-Rücklagen. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
 	if r.BankBalance.Available {
-		available := amountOf(r.BankBalance).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve)).Sub(amountOf(r.TradeTaxReserve))
+		available := amountOf(r.BankBalance).Sub(amountOf(r.InTransitOut)).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve)).Sub(amountOf(r.TradeTaxReserve))
 		r.Available.Available = true
 		r.Available.Amount = money(available)
 		r.Available.Entries = []FinanceEntry{
 			{Kind: "figure", ID: "bankBalance", Label: "Kontostand", Amount: r.BankBalance.Amount},
+			{Kind: "figure", ID: "inTransitOut", Label: "Bezahlt, noch nicht abgebucht", Amount: money(amountOf(r.InTransitOut).Neg())},
 			{Kind: "figure", ID: "payables", Label: "Anstehende Zahlungen", Amount: money(amountOf(r.Payables).Neg())},
 			{Kind: "figure", ID: "vatReserve", Label: "Offene Umsatzsteuer", Amount: money(vatReserve.Neg())},
 			{Kind: "figure", ID: "incomeTaxReserve", Label: "Rücklage Einkommensteuer", Amount: money(amountOf(r.IncomeTaxReserve).Neg())},
@@ -1311,6 +1343,15 @@ func sourceNote(source string) string {
 		return "im Shop bezahlt"
 	}
 	return "manuell erfasst"
+}
+
+// nextDay is the day after a date, or the date itself when it is invalid.
+func nextDay(date string) string {
+	d, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return date
+	}
+	return d.AddDate(0, 0, 1).Format(time.DateOnly)
 }
 
 func daysBetween(from, to string) int {
