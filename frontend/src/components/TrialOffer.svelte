@@ -26,6 +26,7 @@
     action = $bindable(null),
     inlineAction = true,
     prominent = false,
+    agreed = false,
     onstatus = () => {},
     onpending = () => {},
     onoutcome = () => {},
@@ -43,6 +44,8 @@
     /** The short form for a window about something else: the address and one
         large button first, without the list of what Plus brings. */
     prominent?: boolean;
+    /** The consent was given with this code's request, e.g. earlier in the setup. */
+    agreed?: boolean;
     /** Every new account status, for the pages that show the plan. */
     onstatus?: (status: Status) => void;
     /** Whether a sign-in code this offer asked for is open. */
@@ -57,7 +60,8 @@
   let code = $state("");
   // The consent is the customer's own click on the button that names it,
   // never set for them; it lasts while the code it asked for is open.
-  let consent = $state(false);
+  // svelte-ignore state_referenced_locally
+  let consent = $state(agreed);
   let error = $state("");
   let outcome = $state<"" | "started" | "used" | "unavailable">("");
   let periodEnd = $state("");
@@ -275,7 +279,7 @@
     {:else if !signedIn}
       <p>
         Wir haben einen achtstelligen Code an <strong>{status?.pendingEmail}</strong> geschickt. Er gilt
-        einige Minuten.
+        24 Stunden.
       </p>
       <div class="trial-row">
         <label>
