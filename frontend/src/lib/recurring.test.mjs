@@ -5,8 +5,10 @@ import {
   recurringBadgeClass,
   recurringDraftsLabel,
   recurringIntervalLabel,
+  recurringPlansLabel,
   recurringRunMessage,
   recurringStatusLabel,
+  repeatableInvoices,
 } from "./recurring.ts";
 
 test("recurring labels read as German", () => {
@@ -34,4 +36,24 @@ test("a period starting with or after the invoice counts as billed in advance", 
   assert.equal(billsInAdvance("2026-12-01", "2026-12-01"), true);
   assert.equal(billsInAdvance("2026-12-01", "2026-11-01"), false);
   assert.equal(billsInAdvance("", "2026-11-01"), false);
+});
+
+test("a plan starts from an issued invoice, not from a draft or a credit note", () => {
+  const invoices = [
+    { id: "a", status: "issued", gross: "119.00", number: "RE-1", customerName: "Café Morgenrot" },
+    { id: "b", status: "draft", gross: "50.00", number: "", customerName: "Café Morgenrot" },
+    { id: "c", status: "issued", gross: "-119.00", number: "RE-2", customerName: "Café Morgenrot" },
+    { id: "d", status: "paid", gross: "80.00", number: "RE-3", customerName: "Nordlys Studio" },
+  ];
+  const ids = (query) => repeatableInvoices(invoices, query).map((i) => i.id);
+  assert.deepEqual(ids(""), ["a", "d"]);
+  assert.deepEqual(ids("  nordlys "), ["d"]);
+  assert.deepEqual(ids("re-1"), ["a"]);
+  assert.deepEqual(ids("gibt es nicht"), []);
+});
+
+test("the list counts its plans", () => {
+  assert.equal(recurringPlansLabel(0), "0 Dauerrechnungen");
+  assert.equal(recurringPlansLabel(1), "1 Dauerrechnung");
+  assert.equal(recurringPlansLabel(3), "3 Dauerrechnungen");
 });
