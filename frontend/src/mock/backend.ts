@@ -1461,6 +1461,16 @@ function financeReport(from: string, to: string): FinanceReport {
       vatPayable,
     ),
     bankBalance,
+    // The demo brings no module that keeps cash, like the program without one.
+    cashBalance: {
+      ...figure(
+        "Bargeld in der Kasse",
+        "liquiditaet",
+        "Je Kasse der zuletzt gemeldete Bestand.",
+        [],
+      ),
+      available: false,
+    },
     vatReserve: figure(
       "Offene Umsatzsteuer",
       "liquiditaet",

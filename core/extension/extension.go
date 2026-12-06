@@ -149,6 +149,29 @@ type Hooks struct {
 	// names how the module still refers to it. The texts warn in the
 	// confirmation; they never block, the core's own rules decide.
 	UsedBy func(Querier, Reference) []string
+	// Liquidity names money the module keeps outside the bank accounts, such
+	// as a cash box, for the overview "Reicht das Geld?". It reports balances
+	// only, never single movements. It runs whenever the overview is
+	// computed; an error leaves the module's balances out and shows an
+	// issue instead, the rest of the overview stays.
+	Liquidity func(Querier) ([]CashHolding, error)
+}
+
+// CashHolding is a balance of money outside the bank accounts, as of a day.
+type CashHolding struct {
+	// Label names the holding for the user, for example "Kasse".
+	Label string
+	// Amount is the balance with a decimal point and two decimals, such as
+	// "1250.00". It must not be negative.
+	Amount string
+	// Currency is empty or "EUR". Balances in other currencies are left out.
+	Currency string
+	// Date is the day of the balance (YYYY-MM-DD).
+	Date string
+	// Counted is the day the money was last counted, if the module knows it.
+	Counted string
+	// Note is a short remark shown with the balance.
+	Note string
 }
 
 // Event is a change of a core record. Hooks read the record itself through

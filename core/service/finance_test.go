@@ -40,7 +40,7 @@ func hasIssue(r FinanceReport, code string) bool {
 // Every listed figure must equal the sum of the records it shows.
 func assertTraceable(t *testing.T, r FinanceReport) {
 	t.Helper()
-	for _, f := range []FinanceFigure{r.Inflows, r.Outflows, r.Other, r.Receivables, r.Payables, r.Income, r.Expenses, r.Result, r.OutputTax, r.InputTax, r.VATPayable, r.BankBalance, r.InTransitOut, r.InTransitIn, r.Available} {
+	for _, f := range []FinanceFigure{r.Inflows, r.Outflows, r.Other, r.Receivables, r.Payables, r.Income, r.Expenses, r.Result, r.OutputTax, r.InputTax, r.VATPayable, r.BankBalance, r.CashBalance, r.InTransitOut, r.InTransitIn, r.Available} {
 		if !f.Available {
 			continue
 		}
