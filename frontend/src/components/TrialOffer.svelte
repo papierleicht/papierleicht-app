@@ -234,31 +234,6 @@
       {#if !prominent}<CheckList items={plusHighlights} />{/if}
     {/if}
     {#if prominent && !signedIn && !status?.codePending}
-      <label>
-        E-Mail<input
-          type="email"
-          autocomplete="email"
-          placeholder="name@beispiel.de"
-          bind:value={email}
-          disabled={busy}
-          onkeydown={onEnter}
-        />
-      </label>
-    {/if}
-    {#if !consent}<p class="trial-consent">{trialConsent}</p>{/if}
-    <p class="form-help">
-      Meldest du dich später ab, behältst du den Probemonat. Danach pausieren die Plus-Funktionen,
-      deine Daten bleiben.
-      {#if signedIn}
-        Der Newsletter geht an {status?.email}.
-      {:else}
-        Für den Probemonat legen wir ein kostenloses Konto für diese Adresse an.
-      {/if}
-      <button type="button" class="text" onclick={openPrivacy}>Datenschutzerklärung</button>
-    </p>
-    {#if prominent && !signedIn && !status?.codePending}
-      {@render nextButton()}
-    {:else if !signedIn && !status?.codePending}
       <div class="trial-row">
         <label>
           E-Mail<input
@@ -272,6 +247,31 @@
         </label>
         {@render nextButton()}
       </div>
+    {/if}
+    {#if !consent}<p class="trial-consent">{trialConsent}</p>{/if}
+    <p class="form-help">
+      {#if signedIn}
+        Der Newsletter geht an {status?.email}.
+      {:else}
+        Dafür legen wir ein kostenloses Konto für diese Adresse an.
+      {/if}
+      <button type="button" class="text" onclick={openPrivacy}>Datenschutzerklärung</button>
+    </p>
+    {#if !signedIn && !status?.codePending}
+      <!-- The short form shows the field and its button above. -->
+      {#if !prominent}<div class="trial-row">
+          <label>
+            E-Mail<input
+              type="email"
+              autocomplete="email"
+              placeholder="name@beispiel.de"
+              bind:value={email}
+              disabled={busy}
+              onkeydown={onEnter}
+            />
+          </label>
+          {@render nextButton()}
+        </div>{/if}
     {:else if !signedIn}
       <p>
         Wir haben einen achtstelligen Code an <strong>{status?.pendingEmail}</strong> geschickt. Er gilt
@@ -337,9 +337,16 @@
     margin: 0;
   }
   .trial-big {
-    width: 100%;
     min-height: 3rem;
     justify-content: center;
     font-size: 1.1rem;
+  }
+  /* The short form: the field takes the rest of the row, as high as the button. */
+  .prominent .trial-row label {
+    flex: 1 1 220px;
+    max-width: none;
+  }
+  .prominent .trial-row input {
+    min-height: 3rem;
   }
 </style>
