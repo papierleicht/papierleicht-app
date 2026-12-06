@@ -665,7 +665,9 @@
                       ? "Kontoimport"
                       : p.source === "shop"
                         ? "Shop"
-                        : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
+                        : p.bookingId
+                          ? "Manuell erfasst, mit Bankumsatz verknüpft"
+                          : "Manuell erfasst"}{paymentWayLabel(methods[p.id])
                     ? ` · ${paymentWayLabel(methods[p.id])}`
                     : ""} · {p.reason}{/if}
               </small>{#if p.revokedAt}<small>

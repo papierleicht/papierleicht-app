@@ -172,6 +172,12 @@ export interface BookingReview {
     "incomes": IncomeSuggestion[] | null;
 
     /**
+     * Recorded are payments entered by hand on invoices that this booking
+     * may have carried; LinkBookingToPayment links one.
+     */
+    "recorded": RecordedSuggestion[] | null;
+
+    /**
      * Twin is a stored booking this CSV booking probably repeats; such a
      * booking is never assigned automatically.
      */
@@ -1064,6 +1070,27 @@ export interface Reconciliation {
     "automatic": number;
     "pending": BookingReview[] | null;
     "overview": store$0.PaymentOverview;
+}
+
+/**
+ * RecordedSuggestion is a payment entered by hand, without its bank booking,
+ * that a booking may have carried. Reasons is empty when only the direction
+ * and the amount fit.
+ */
+export interface RecordedSuggestion {
+    "paymentId": string;
+    "invoiceId": string;
+    "direction": string;
+    "number": string;
+    "partner": string;
+    "date": string;
+
+    /**
+     * Amount is what the payment settles, as entered.
+     */
+    "amount": string;
+    "currency": string;
+    "reasons": string[] | null;
 }
 
 /**

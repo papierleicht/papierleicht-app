@@ -100,6 +100,16 @@
       booking.data.description ?? "",
     );
     return [
+      // A payment entered by hand comes first: the booking is most likely
+      // that very money, and assigning it to the invoice again counts it twice.
+      ...(review.recorded ?? [])
+        .filter((x) => x.reasons?.length)
+        .map((x) => ({
+          key: `recorded:${x.paymentId}`,
+          title: [x.number, x.partner].filter(Boolean).join(" · "),
+          detail: `Schon als bezahlt erfasst am ${dateLabel(x.date)}, ${money(x.amount, x.currency)}`,
+          sure: (x.reasons?.length ?? 0) > 1,
+        })),
       ...(review.suggestions ?? []).map((x) =>
         invoiceChoice(
           x.invoice,
@@ -226,6 +236,11 @@
           ? `Eingeordnet: ${treatmentLabels[id]}, für ${taxYear}.`
           : `Eingeordnet: ${treatmentLabels[id]}.`,
       );
+    else if (chosen.key.startsWith("recorded:"))
+      onassign(
+        () => API.LinkBookingToPayment(booking.id, id),
+        "Verknüpft. Die erfasste Zahlung hat jetzt ihren Bankumsatz.",
+      );
     else if (chosen.key.startsWith("expense:"))
       onassign(
         () => API.AssignBookingToExpense(booking.id, id),
@@ -312,6 +327,13 @@
                   Vom Umsatz bleiben {cents(rest)}. Den Rest ordnest du danach zu.
                 </p>{/if}
             </div>
+          </div>
+        {:else if chosen.key.startsWith("recorded:")}
+          <div class="row">
+            <p class="amount-note">
+              Die erfasste Zahlung bleibt mit Betrag und Datum, wie sie ist, und bekommt diesen
+              Bankumsatz. Die Rechnung wird nicht ein zweites Mal bezahlt.
+            </p>
           </div>
         {:else if hasTaxYear(chosenKind)}
           <div class="row">

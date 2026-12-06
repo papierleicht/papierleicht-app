@@ -334,6 +334,13 @@ func (s *Store) writePayments(tx *sql.Tx, payments []Payment) error {
 				return err
 			}
 		}
+		if exists && prior.BookingID == "" && p.BookingID != "" {
+			at := now()
+			events = append(events, paymentEvent{ID: newID("evt"), Action: "linked", At: at, Reason: LinkReason, Payment: p})
+			if err = s.logChange(tx, AuditEntry{Action: AuditChanged, Object: AuditPayment, ObjectID: p.ID, Label: paymentLabel(p), Reason: LinkReason, Before: stateJSON(prior), After: stateJSON(p), Sum: paymentSum(p)}); err != nil {
+				return err
+			}
+		}
 		if p.RevokedAt != "" && prior.RevokedAt == "" {
 			revoked = append(revoked, p)
 			events = append(events, paymentEvent{ID: newID("evt"), Action: "revoked", At: p.RevokedAt, Reason: p.RevocationReason, Payment: p})

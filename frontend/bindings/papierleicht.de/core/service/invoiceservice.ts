@@ -490,6 +490,15 @@ export function LegacyPDF(id: string): $CancellablePromise<string> {
     return $Call.ByID(1006614901, id);
 }
 
+/**
+ * LinkBookingToPayment gives a payment entered by hand the bank booking that
+ * carried it. The payment keeps its amount and date; it only stops waiting
+ * for its booking, and the booking stops waiting for an invoice.
+ */
+export function LinkBookingToPayment(bookingID: string, paymentID: string): $CancellablePromise<store$0.Payment> {
+    return $Call.ByID(1111543690, bookingID, paymentID);
+}
+
 export function ListQuotes(): $CancellablePromise<model$0.QuoteSummary[] | null> {
     return $Call.ByID(2140213095);
 }
