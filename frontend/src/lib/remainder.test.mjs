@@ -7,6 +7,8 @@ import {
   remainderOf,
   openAdvancesHint,
   remainderOpenNotice,
+  restLine,
+  totalHint,
   totalLabel,
 } from "./remainder.ts";
 
@@ -124,4 +126,26 @@ test("the field asks for the price of the whole order", () => {
     totalLabel({ category: "AE", rate: "0.00" }, true),
     "Gesamtpreis mit Steuerschuld beim Empfänger (§ 13b UStG), netto",
   );
+});
+
+test("an order without Umsatzsteuer has one price, not a net one", () => {
+  const free = { key: "E|0.00", category: "E", rate: "0.00", received: 1000, skonto: 0 };
+  const taxed = { key: "S|19.00", category: "S", rate: "19.00", received: 1000, skonto: 20 };
+  assert.equal(totalLabel(free, false), "Gesamtpreis des Auftrags");
+  assert.equal(
+    totalHint([free]),
+    "Trage den Preis des ganzen Auftrags ein, so wie er ohne Anzahlungen wäre. Die Anzahlungen zieht die App selbst ab.",
+  );
+  assert.match(totalHint([free, taxed]), /ohne Umsatzsteuer/);
+  // Amounts carry a no-break space before the currency.
+  const plain = (text) => text.replace(/\u00a0/g, " ");
+  assert.equal(
+    plain(restLine(free, 9000)),
+    "Rest: 9.000,00 € nach 1.000,00 € bezahlter Anzahlung.",
+  );
+  assert.equal(
+    plain(restLine(taxed, 9000)),
+    "Rest: 9.000,00 € ohne Umsatzsteuer, nach 1.000,00 € bezahlter Anzahlung und 20,00 € Skonto.",
+  );
+  assert.equal(restLine(taxed, -1), "Die Anzahlungen sind höher als die Leistung.");
 });

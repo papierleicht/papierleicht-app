@@ -116,11 +116,28 @@ export function totalLabel(
   group: Pick<RemainderGroup, "category" | "rate">,
   many: boolean,
 ): string {
-  if (!many) return "Gesamtpreis des Auftrags, netto";
-  if (group.category === "S") return `Gesamtpreis mit ${groupLabel(group)}, netto`;
+  if (!many) return taxed(group) ? "Gesamtpreis des Auftrags, netto" : "Gesamtpreis des Auftrags";
+  if (taxed(group)) return `Gesamtpreis mit ${groupLabel(group)}, netto`;
   return `Gesamtpreis ${groupLabel(group) === "Steuerfrei" ? "steuerfrei" : `mit ${groupLabel(group)}`}, netto`;
 }
 
+/** Only a group with Umsatzsteuer on the invoice has a net and a gross price. */
+function taxed(group: Pick<RemainderGroup, "category">): boolean {
+  return group.category === "S";
+}
+
 /** The line above the fields: what to enter and what the app does with it. */
-export const totalHint =
-  "Trage den Preis des ganzen Auftrags ohne Umsatzsteuer ein, so wie er ohne Anzahlungen wäre. Die Anzahlungen zieht die App selbst ab.";
+export function totalHint(groups: Pick<RemainderGroup, "category">[]): string {
+  const price = groups.some(taxed)
+    ? "den Preis des ganzen Auftrags ohne Umsatzsteuer"
+    : "den Preis des ganzen Auftrags";
+  return `Trage ${price} ein, so wie er ohne Anzahlungen wäre. Die Anzahlungen zieht die App selbst ab.`;
+}
+
+/** What is left of a group after its advances. */
+export function restLine(group: RemainderGroup, rest: number): string {
+  if (rest < 0) return "Die Anzahlungen sind höher als die Leistung.";
+  const net = taxed(group) ? " ohne Umsatzsteuer," : "";
+  const skonto = group.skonto > 0 ? ` und ${amountLabel(group.skonto)} Skonto` : "";
+  return `Rest: ${amountLabel(rest)}${net} nach ${amountLabel(group.received)} bezahlter Anzahlung${skonto}.`;
+}

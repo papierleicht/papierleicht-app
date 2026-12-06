@@ -11,6 +11,7 @@
     remainderGroups,
     remainderOpenNotice,
     remainderOf,
+    restLine,
     totalHint,
     totalLabel,
     type RemainderGroup,
@@ -218,7 +219,7 @@
         {#if openNotice}<p class="remainder-open">{openNotice}</p>{/if}
         {#if groups.length > 0}
           <div class="remainder-totals">
-            <p class="remainder-total-hint">{totalHint}</p>
+            <p class="remainder-total-hint">{totalHint(groups)}</p>
             {#each groups as group (group.key)}
               <label>
                 {totalLabel(group, groups.length > 1)}
@@ -232,9 +233,7 @@
               </label>
               {#if restOf(group) !== null}
                 <p class="remainder-rest" class:negative={(restOf(group) ?? 0) < 0}>
-                  {(restOf(group) ?? 0) < 0
-                    ? "Die Anzahlungen sind höher als die Leistung."
-                    : `Rest: ${amountLabel(restOf(group) ?? 0)} ohne Umsatzsteuer, nach ${amountLabel(group.received)} bezahlter Anzahlung${group.skonto > 0 ? ` und ${amountLabel(group.skonto)} Skonto` : ""}.`}
+                  {restLine(group, restOf(group) ?? 0)}
                 </p>
               {/if}
             {/each}
