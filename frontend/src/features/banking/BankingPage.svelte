@@ -30,7 +30,7 @@
   import JournalView from "./JournalView.svelte";
   import type { JournalGroup, JournalHint } from "../../lib/journal";
   import PlusHint from "../../components/PlusHint.svelte";
-  import Notice from "../../components/Notice.svelte";
+  import BankStatements from "./BankStatements.svelte";
   import { hintPlanFromProductSource, setHintPlan } from "../../lib/hintPlan";
   import { Browser } from "@wailsio/runtime";
   import * as AccountService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
@@ -209,6 +209,17 @@
       .map(([id, name]) => ({ id, name, detail: id })),
   ]);
   const csvName = (id: string) => overview.csvLabels?.[id] || id;
+  // Statements are filed by IBAN: an online account by its name, a CSV
+  // account by its label.
+  const compactIBAN = (iban: string) => iban.replace(/\s+/g, "").toUpperCase();
+  function statementAccountName(key: string): string {
+    const online = overview.accounts.find((item) => compactIBAN(item.data.iban ?? "") === key);
+    return online ? nameOf(online.id) : csvName(key);
+  }
+  // Fetches and imports change which months still lack a statement.
+  const statementRevision = $derived(
+    `${journalRevision}:${csvBookings.length}:${overview.accounts.map((item) => item.lastSync).join(",")}`,
+  );
   // The CSV account being renamed and its draft name.
   let renamingCSV = $state(""),
     csvLabelDraft = $state("");
@@ -1309,17 +1320,11 @@
       {/each}
     </ul>
   {/if}
-  {#if !configuring && tab === "accounts" && !selected && (overview.accounts.length || csvAccounts.length)}<div
-      class="statement-note"
-    >
-      <Notice title="Kontoauszüge aufbewahren" role="note">
-        <p>
-          Die Umsätze hier ersetzen nicht die Kontoauszüge deiner Bank. Lade sie als PDF aus dem
-          Online-Banking herunter und bewahre sie unverändert auf, in der Regel 8 Jahre. Viele
-          Banken löschen ältere Auszüge nach einiger Zeit.
-        </p>
-      </Notice>
-    </div>{/if}
+  {#if !configuring && tab === "accounts" && !selected}<BankStatements
+      name={statementAccountName}
+      disabled={locked}
+      revision={statementRevision}
+    />{/if}
   {#if !configuring}<PaymentsPage
       revision={reviewRevision}
       bind:openBooking
@@ -1724,10 +1729,6 @@
     .search-label {
       max-width: 190px;
     }
-  }
-  /* Margins collapse with the 20px below the CSV account list. */
-  .statement-note {
-    margin: 16px 0 20px;
   }
   .csv-accounts {
     display: grid;

@@ -507,8 +507,8 @@
         </p>
         <Notice title="Kontoauszüge aufbewahren" role="note">
           <p>
-            Die CSV-Datei dient nur zum Einlesen und ist kein Beleg. Bewahre die Kontoauszüge deiner
-            Bank als PDF aus dem Online-Banking unverändert auf, in der Regel 8 Jahre.
+            Die CSV-Datei dient nur zum Einlesen und ist kein Beleg. Lege den Kontoauszug deiner
+            Bank als PDF unter „Konten“ bei den Kontoauszügen ab.
           </p>
         </Notice>
         <PlusHint
