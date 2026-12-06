@@ -68,7 +68,7 @@
   }
   function restOf(group: RemainderGroup): number | null {
     const total = netAmount(totals[group.key] ?? "");
-    return total === null ? null : remainderOf(total, group.received);
+    return total === null ? null : remainderOf(total, group.received + group.skonto);
   }
   const ready = $derived(
     chosen.length > 0 &&
@@ -121,10 +121,10 @@
                 <strong>{advance.number}</strong> vom {dateLabel(advance.issueDate)}
                 <small>
                   {amountLabel(advance.received)} von {amountLabel(advance.gross)} bezahlt{Number(
-                    advance.open,
+                    advance.skonto ?? 0,
                   ) > 0
-                    ? `, ${amountLabel(advance.open)} offen`
-                    : ""}
+                    ? `, ${amountLabel(advance.skonto ?? "0")} Skonto`
+                    : ""}{Number(advance.open) > 0 ? `, ${amountLabel(advance.open)} offen` : ""}
                 </small>
               </span>
             </label>
@@ -147,7 +147,7 @@
                 <p class="remainder-rest" class:negative={(restOf(group) ?? 0) < 0}>
                   {(restOf(group) ?? 0) < 0
                     ? "Die Anzahlungen sind höher als die Leistung."
-                    : `Rest: ${amountLabel(restOf(group) ?? 0)} ohne Umsatzsteuer, nach ${amountLabel(group.received)} bezahlter Anzahlung.`}
+                    : `Rest: ${amountLabel(restOf(group) ?? 0)} ohne Umsatzsteuer, nach ${amountLabel(group.received)} bezahlter Anzahlung${group.skonto > 0 ? ` und ${amountLabel(group.skonto)} Skonto` : ""}.`}
                 </p>
               {/if}
             {/each}

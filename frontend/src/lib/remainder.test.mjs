@@ -23,6 +23,16 @@ test("the groups of the chosen advances come with the net they received", () => 
   assert.deepEqual(remainderGroups(advances, new Set()), []);
 });
 
+test("a Skonto counts as settled, never more than the advance", () => {
+  const withSkonto = { ...advance("a", "3570.00", "3498.60", [group("3000.00")]), skonto: "71.40" };
+  const [g] = remainderGroups([withSkonto], new Set(["a"]));
+  assert.equal(g.received, 2940);
+  assert.equal(g.skonto, 60);
+  assert.equal(remainderOf(10000, g.received + g.skonto), 7000);
+  const odd = { ...advance("b", "1190.00", "1190.00", [group("1000.00")]), skonto: "20.00" };
+  assert.equal(remainderGroups([odd], new Set(["b"]))[0].skonto, 0);
+});
+
 test("a part payment counts its share of the net", () => {
   const groups = remainderGroups(
     [advance("a", "3570.00", "1190.00", [group("3000.00")])],

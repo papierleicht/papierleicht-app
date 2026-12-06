@@ -18,7 +18,9 @@ type RemainderAdvance struct {
 	IssueDate string `json:"issueDate"`
 	Gross     string `json:"gross"`
 	Received  string `json:"received"`
-	Open      string `json:"open"`
+	// Skonto is what the customer deducted as Skonto; it counts as settled.
+	Skonto string `json:"skonto,omitempty"`
+	Open   string `json:"open"`
 	// Groups are the tax groups of the advance with the amounts it states.
 	Groups []model.FinalGroup `json:"groups"`
 	// Planned is the day of the supply the advance names, if it does.
@@ -34,7 +36,7 @@ type RemainderTotal struct {
 }
 
 // advancesOf collects the advance invoices of one customer that no invoice has
-// taken over yet and that have no credit note.
+// taken over yet and that have no credit note or write-off.
 func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([]finalAdvance, map[string]store.IssuedDocument, error) {
 	docs, err := s.store.IssuedDocuments()
 	if err != nil {
@@ -46,9 +48,10 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([
 	}
 	byID := map[string]store.IssuedDocument{}
 	taken, corrected, settled := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	// A Skonto or a write-off settled the rest; the advance stays out until it is revoked.
+	// A write-off gave the rest up and reduced the tax; the advance stays out until
+	// it is revoked. A Skonto does not keep it out: it counts as settled.
 	for _, a := range overview.Adjustments {
-		if a.RevokedAt == "" {
+		if a.RevokedAt == "" && a.Method == model.PaymentWriteOff {
 			settled[a.InvoiceID] = true
 		}
 	}
@@ -113,9 +116,13 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 	out := []RemainderAdvance{}
 	for i, a := range advances {
 		doc := byID[a.Doc.ID]
+		_, skonto := a.skonto(overview.Adjustments)
 		item := RemainderAdvance{ID: a.Doc.ID, Number: doc.Draft.Number, IssueDate: doc.Draft.IssueDate, Gross: a.Doc.Gross.StringFixed(2),
-			Received: taken[i].Amount.StringFixed(2), Open: decimal.Max(decimal.Zero, a.Doc.Gross.Sub(taken[i].Amount)).StringFixed(2),
+			Received: taken[i].Amount.StringFixed(2), Open: decimal.Max(decimal.Zero, a.Doc.Gross.Sub(taken[i].Amount).Sub(skonto)).StringFixed(2),
 			Planned: firstNonEmpty(doc.Draft.DeliveryDate, doc.Draft.PeriodEnd)}
+		if skonto.IsPositive() {
+			item.Skonto = skonto.StringFixed(2)
+		}
 		for _, k := range a.Groups.keys() {
 			g := a.Groups[k]
 			item.Groups = append(item.Groups, model.FinalGroup{Category: k.Category, Rate: k.Rate, Basis: g.Basis.StringFixed(2), Tax: g.Tax.StringFixed(2)})
@@ -131,7 +138,8 @@ func (s *InvoiceService) RemainderAdvances(id string) ([]RemainderAdvance, error
 
 // RemainderDraft creates the draft of a Restrechnung over advance invoices. The
 // user names the whole supply per tax group; the draft states what is left after
-// the advances received their part of it, one line per group. The draft is
+// the advances received their part of it and the Skonto taken on them, one line
+// per group. The draft is
 // saved and the user completes it like any other.
 func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (model.InvoiceView, error) {
 	if len(ids) == 0 {
@@ -171,6 +179,10 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	today := time.Now().Format(time.DateOnly)
 	in := finalInput{Supplied: today, Issued: today, Advances: chosen, Payments: overview.Payments}
 	received, _ := sumAbsorbed(in.absorb(today))
+	for _, a := range chosen {
+		skonto, _ := a.skonto(overview.Adjustments)
+		received = received.plus(skonto)
+	}
 
 	lines := []model.InvoiceLine{}
 	for _, t := range totals {

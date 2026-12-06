@@ -104,8 +104,10 @@ func applyFinalBilling(issued []issuedTax, payments []store.Payment) {
 // applyFinalDatev prepares the export the same way. The export books by the day
 // of the invoice, so the line is the day of issue, not the day of the supply: a
 // final invoice books only what is left of each group after the advances, and an
-// advance that was booked whole gets its unpaid part back on that day.
-func applyFinalDatev(issued []datevDoc, payments []store.Payment) {
+// advance that was booked whole gets its unpaid part back on that day. A Skonto
+// on the advance is no unpaid part: the firm books it as a reduction of the
+// revenue (see "payment_adjustment"), so it is not booked back a second time.
+func applyFinalDatev(issued []datevDoc, payments, adjustments []store.Payment) {
 	byID := map[string]int{}
 	for i, v := range issued {
 		byID[v.ID] = i
@@ -165,7 +167,8 @@ func applyFinalDatev(issued []datevDoc, payments []store.Payment) {
 		for _, taken := range res.Absorbed {
 			j := byID[taken.AdvanceID]
 			advance := &issued[j]
-			left := groupsOfDatev(advance.Taxes).minus(taken.Groups)
+			skonto, _ := finalAdvance{Doc: advance.advance(), Groups: groupsOfDatev(advance.Taxes)}.skonto(adjustments)
+			left := groupsOfDatev(advance.Taxes).minus(taken.Groups).minus(skonto)
 			advance.Reversal = taxesOf(left, advance.Taxes)
 		}
 	}

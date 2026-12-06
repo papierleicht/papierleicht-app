@@ -1159,6 +1159,11 @@ export interface RemainderAdvance {
     "issueDate": string;
     "gross": string;
     "received": string;
+
+    /**
+     * Skonto is what the customer deducted as Skonto; it counts as settled.
+     */
+    "skonto"?: string;
     "open": string;
 
     /**

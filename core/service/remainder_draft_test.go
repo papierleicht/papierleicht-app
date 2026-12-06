@@ -7,6 +7,7 @@ import (
 	"papierleicht.de/core/invoicexml"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/profile"
+	"papierleicht.de/core/store"
 )
 
 func TestRemainderDraftStatesWhatIsLeftAfterTheAdvances(t *testing.T) {
@@ -198,5 +199,50 @@ func TestARemainderDraftNamesTheAdvancesItTakesOver(t *testing.T) {
 		if f := d.FinalBilling; f == nil || len(f.Advances) != 2 || f.Advances[0].Number != "AR-1" || f.Advances[1].Number != "AR-2" {
 			t.Errorf("advances: %+v", f)
 		}
+	}
+}
+
+func TestASkontoOnAnAdvanceCountsAsSettledInTheRemainder(t *testing.T) {
+	s := receivedService(t)
+	if _, err := s.SaveFinanceSettings(store.FinanceSettings{TaxBasis: "soll"}); err != nil {
+		t.Fatal(err)
+	}
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	// 2 % Skonto: 3,498.60 came in, 71.40 the customer deducted.
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3498.60")
+	if _, err := s.RecordAdjustment("outgoing", model.PaymentDiscount, a1.Draft.ID, "", "2026-03-09", "2 % Skonto"); err != nil {
+		t.Fatal(err)
+	}
+
+	options, err := s.RemainderAdvances(a2.Draft.ID)
+	if err != nil || len(options) != 2 {
+		t.Fatalf("the advance with a Skonto is not offered: %+v %v", options, err)
+	}
+	if got := options[1]; got.Number != "AR-1" || got.Received != "3498.60" || got.Skonto != "71.40" || got.Open != "0.00" {
+		t.Errorf("advance with Skonto: %+v", got)
+	}
+
+	// The customer keeps the Skonto: what is left is still 10,000 − 3,000.
+	view, err := s.RemainderDraft([]string{a1.Draft.ID, a2.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := view.Draft
+	if len(d.Lines) != 1 || d.Lines[0].UnitPrice != "7000.00" {
+		t.Fatalf("lines: %+v", d.Lines)
+	}
+	d.DeliveryDate = "2026-06-20"
+	if _, err = s.IssueInvoice(d); err != nil {
+		t.Fatal(err)
+	}
+
+	// The tax over the year is that of 9,940: 558.60 with the payment, 1,330 with the rest.
+	report, err := s.FinanceReport("2026-01-01", "2026-12-31")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := report.OutputTax.Amount; got != "1888.60" {
+		t.Errorf("output tax over the year = %s, want 1888.60", got)
 	}
 }

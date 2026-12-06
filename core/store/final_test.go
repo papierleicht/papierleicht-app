@@ -118,7 +118,7 @@ func TestASettledAdvanceAndAFinalInvoiceExcludeEachOther(t *testing.T) {
 		t.Fatal(err)
 	}
 	chosen := &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: advance.ID}}}
-	if _, err = issueFinal(t, s, "RR-1", chosen); err == nil || !strings.Contains(err.Error(), "ausgebucht oder hat ein Skonto") {
+	if _, err = issueFinal(t, s, "RR-1", chosen); err == nil || !strings.Contains(err.Error(), "ist ausgebucht") {
 		t.Fatalf("a written-off advance was taken over: %v", err)
 	}
 	if err = s.RevokePayment(writeOff.ID, "doch nicht ausgebucht"); err != nil {
@@ -133,5 +133,22 @@ func TestASettledAdvanceAndAFinalInvoiceExcludeEachOther(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "erfasst du bei dieser Rechnung") {
 			t.Fatalf("%s on a taken-over advance: %v", kind, err)
 		}
+	}
+}
+
+func TestARemainderInvoiceTakesOverAnAdvanceWithASkonto(t *testing.T) {
+	s := openTest(t)
+	advance := issueAdvance(t, s, "AN-1")
+	if _, err := s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: "2.38", Currency: "EUR", Date: "2026-07-01",
+		Source: "manual", Method: model.PaymentDiscount, Reason: "2 % Skonto"}); err != nil {
+		t.Fatal(err)
+	}
+	final := &model.FinalBilling{Mode: model.FinalModeFinal, Advances: []model.FinalAdvance{{InvoiceID: advance.ID}}}
+	if _, err := issueFinal(t, s, "SR-1", final); err == nil || !strings.Contains(err.Error(), "hat ein Skonto") {
+		t.Fatalf("a final invoice took over an advance with a Skonto: %v", err)
+	}
+	remainder := &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: advance.ID}}}
+	if _, err := issueFinal(t, s, "RR-1", remainder); err != nil {
+		t.Fatalf("a remainder invoice: %v", err)
 	}
 }

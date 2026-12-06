@@ -756,7 +756,8 @@ export function RemainderAdvances(id: string): $CancellablePromise<$models.Remai
 /**
  * RemainderDraft creates the draft of a Restrechnung over advance invoices. The
  * user names the whole supply per tax group; the draft states what is left after
- * the advances received their part of it, one line per group. The draft is
+ * the advances received their part of it and the Skonto taken on them, one line
+ * per group. The draft is
  * saved and the user completes it like any other.
  */
 export function RemainderDraft(ids: string[] | null, totals: $models.RemainderTotal[] | null): $CancellablePromise<model$0.InvoiceView> {

@@ -8,11 +8,13 @@ export type RemainderGroup = {
   rate: string;
   /** Net amount the chosen advances have received in this group. */
   received: number;
+  /** Net amount the customer deducted as Skonto; it counts as settled. */
+  skonto: number;
 };
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-/** The tax groups of the chosen advances, each with the net they received. */
+/** The tax groups of the chosen advances, each with the net they received and the Skonto. */
 export function remainderGroups(
   advances: RemainderAdvance[],
   chosen: ReadonlySet<string>,
@@ -22,6 +24,7 @@ export function remainderGroups(
     if (!chosen.has(advance.id)) continue;
     const gross = Number(advance.gross);
     const share = gross > 0 ? Math.min(1, Number(advance.received) / gross) : 0;
+    const skonto = gross > 0 ? Math.min(1 - share, Number(advance.skonto ?? 0) / gross) : 0;
     for (const g of advance.groups ?? []) {
       const key = `${g.category}|${Number(g.rate)}`;
       const group = groups.get(key) ?? {
@@ -29,8 +32,10 @@ export function remainderGroups(
         category: g.category,
         rate: String(Number(g.rate)),
         received: 0,
+        skonto: 0,
       };
       group.received = cents(group.received + Number(g.basis) * share);
+      group.skonto = cents(group.skonto + Number(g.basis) * skonto);
       groups.set(key, group);
     }
   }

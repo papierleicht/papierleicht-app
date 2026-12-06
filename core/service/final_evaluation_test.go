@@ -187,7 +187,7 @@ func finalDatevInput(basis string, advances []datevDoc, final datevDoc, payments
 	in.Received = nil
 	in.Issued = append(advances, final)
 	in.Payments = payments
-	applyFinalDatev(in.Issued, in.Payments)
+	applyFinalDatev(in.Issued, in.Payments, nil)
 	return in
 }
 
@@ -265,4 +265,25 @@ func TestDatevFinalInvoiceFullyPaidByAdvancesHasNothingLeftToBook(t *testing.T) 
 	if datevIssue(b.Preview, "zero_amount") != nil || !datevGross(b).IsZero() {
 		t.Errorf("nothing is left to book: %+v", b.Preview.Issues)
 	}
+}
+
+func TestDatevRemainderInvoiceDoesNotBookASkontoBackTwice(t *testing.T) {
+	// Ist: AR-1 was booked whole in March; the customer paid 3,498.60 and took
+	// 71.40 Skonto. The firm books the Skonto (payment_adjustment), so the
+	// invoice that takes AR-1 over books nothing back against it.
+	rest := []datevTax{tax("S", "19", "7000", "1330")}
+	in := datevCases("SKR03")
+	in.TaxBasis = "ist"
+	in.Received = nil
+	in.Issued = []datevDoc{datevAdvance("a1", "AR-1", "2026-03-02", "3000", "570"),
+		datevFinal(model.FinalModeRemainder, "2026-06-30", rest, took("a1", "2940", "558.60"))}
+	in.Payments = []store.Payment{pay("p1", "a1", "outgoing", "3498.60", "2026-03-09", "")}
+	skonto := pay("s1", "a1", "outgoing", "71.40", "2026-03-09", "")
+	skonto.Method, skonto.Source = model.PaymentDiscount, "manual"
+	in.Adjustments = []store.Payment{skonto}
+	applyFinalDatev(in.Issued, in.Payments, in.Adjustments)
+	if len(in.Issued[0].Reversal) != 0 {
+		t.Errorf("the Skonto is booked back: %+v", in.Issued[0].Reversal)
+	}
+	datevMonth(t, in, "2026-06", "8330")
 }

@@ -360,7 +360,7 @@ func (s *InvoiceService) loadDatevInput(from, to string) (datevInput, error) {
 		return in, err
 	}
 	in.Payments, in.Methods, in.Adjustments = overview.Payments, overview.Methods, overview.Adjustments
-	applyFinalDatev(in.Issued, in.Payments)
+	applyFinalDatev(in.Issued, in.Payments, in.Adjustments)
 	in.Persons, err = s.store.DatevPersonAccounts()
 	return in, err
 }
