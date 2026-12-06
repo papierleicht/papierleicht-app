@@ -3,7 +3,7 @@
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import DateField from "../../components/DateField.svelte";
-  import { asksForSupply } from "../../lib/advanceSupply";
+  import { asksForSupply, supplyText } from "../../lib/advanceSupply";
   import { dateLabel, localToday } from "../../lib/format";
 
   let {
@@ -66,9 +66,7 @@
     <div class="advance-supply-head">
       <h3 id="advance-supply-title">Leistung ausgeführt</h3>
       <p>
-        {draft.suppliedOn
-          ? `Am ${dateLabel(draft.suppliedOn)}. Was bis dahin nicht bezahlt war, zählt seitdem zur Umsatzsteuer.`
-          : "Nach der Leistung entsteht die Umsatzsteuer in der Regel auch ohne Zahlung. Trage den Tag ein, sobald die Leistung ausgeführt ist."}
+        {supplyText(draft.suppliedOn ?? "", dateLabel)}
       </p>
     </div>
     {#if editing}

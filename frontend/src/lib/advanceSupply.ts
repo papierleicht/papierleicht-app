@@ -23,3 +23,14 @@ export function asksForSupply(
     draft.status === "paid" && !!planned && !!draft.paidAt && draft.paidAt.slice(0, 10) <= planned;
   return !paidInTime;
 }
+
+/**
+ * What the card about the day of the supply says. Without a day it also says
+ * when the card is not needed at all: a remainder invoice written right away
+ * names the day of the supply itself, and then this one disappears.
+ */
+export function supplyText(suppliedOn: string, supplied: (day: string) => string): string {
+  if (suppliedOn)
+    return `Am ${supplied(suppliedOn)}. Was bis dahin nicht bezahlt war, zählt seitdem zur Umsatzsteuer.`;
+  return "Nach der Leistung entsteht die Umsatzsteuer in der Regel auch ohne Zahlung. Trage den Tag hier nur ein, wenn die Leistung fertig ist und du die Restrechnung erst später schreibst. Schreibst du sie gleich mit „Rest abrechnen“, brauchst du das nicht: Der Tag der Leistung steht dann in der Restrechnung.";
+}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { asksForSupply } from "./advanceSupply.ts";
+import { asksForSupply, supplyText } from "./advanceSupply.ts";
 
 const soll = { smallBusiness: false, taxBasis: "soll" };
 const advance = {
@@ -34,4 +34,17 @@ test("an advance paid before its day asks nothing, a recorded day stays", () => 
 test("an advance taken over by a remainder invoice asks nothing, a recorded day stays", () => {
   assert.equal(asksForSupply(advance, soll, true), false);
   assert.equal(asksForSupply({ ...advance, suppliedOn: "2026-06-15" }, soll, true), true);
+});
+
+test("without a day the card says when it is not needed", () => {
+  const empty = supplyText("", (d) => d);
+  assert.match(
+    empty,
+    /nur ein, wenn die Leistung fertig ist und du die Restrechnung erst später schreibst/,
+  );
+  assert.match(empty, /„Rest abrechnen“, brauchst du das nicht/);
+  assert.equal(
+    supplyText("2026-06-20", () => "20.06.2026"),
+    "Am 20.06.2026. Was bis dahin nicht bezahlt war, zählt seitdem zur Umsatzsteuer.",
+  );
 });
