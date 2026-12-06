@@ -917,11 +917,16 @@
       </footer>
     </fieldset>
   </form>
+  {#snippet trialDone()}
+    <button type="button" class="primary" onclick={closeTrial}>Weiter</button>
+  {/snippet}
   {#if trialOpen}
+    <!-- The offer brings its one button; the cross puts it off. -->
     <FormDialog
       title="Plus einen Monat gratis ausprobieren"
       busy={trialBusy}
       onclose={closeTrial}
+      footer={trialAction ? undefined : trialDone}
       onsubmit={() => {
         if (trialAction && !trialAction.disabled) trialAction.run();
       }}
@@ -929,7 +934,6 @@
       <TrialOffer
         email={company.email}
         source="app-onboarding"
-        inlineAction={false}
         bind:busy={trialBusy}
         bind:action={trialAction}
         onpending={(pending) => (trialPending = pending)}
@@ -941,18 +945,6 @@
           if (outcome === "started") trialEnd = periodEnd;
         }}
       />
-      {#snippet footer()}
-        {#if trialAction}
-          <button type="button" class="secondary" disabled={trialBusy} onclick={closeTrial}>
-            Später
-          </button>
-          <button type="submit" class="primary" disabled={trialAction.disabled}>
-            {trialAction.label}
-          </button>
-        {:else}
-          <button type="button" class="primary" onclick={closeTrial}>Weiter</button>
-        {/if}
-      {/snippet}
     </FormDialog>
   {/if}
   {#if step === "company"}<p class="restore-link">
