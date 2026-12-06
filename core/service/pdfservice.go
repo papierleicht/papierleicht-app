@@ -131,6 +131,12 @@ func (s *InvoiceService) previewInvoiceXML(d model.InvoiceDraft) ([]byte, model.
 			d.Lines[i].UnitPrice = "0"
 		}
 	}
+	// A final or remainder invoice shows its title and note as things stand.
+	if d.FinalBilling != nil {
+		if resolved, ferr := s.finalBilling(d, c); ferr == nil {
+			d.FinalBilling = resolved
+		}
+	}
 	inv, err := s.engine.Build(d, c)
 	if err != nil {
 		return nil, d, c, fmt.Errorf("Die Vorschau ist noch nicht möglich: %w", err)

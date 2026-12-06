@@ -162,3 +162,22 @@ func TestAWrittenOffAdvanceIsNotOfferedForTheRemainder(t *testing.T) {
 		t.Fatalf("options: %+v %v", options, err)
 	}
 }
+
+func TestTheDraftPreviewShowsARemainderInvoiceAsSuch(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+	view, err := s.RemainderDraft([]string{a1.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	html, err := s.InvoiceDocumentHTML(view.Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{">Restrechnung RE-", "Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("preview lacks %q", want)
+		}
+	}
+}
