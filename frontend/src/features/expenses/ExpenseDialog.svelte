@@ -244,7 +244,7 @@
         // The list has looked at its file already.
         if (chosen !== given && (await isEInvoice(chosen.name, encoded)) && current === reading)
           mailHint =
-            "Das ist eine E-Rechnung. Füge sie besser unter „Belege“ über „Beleg hinzufügen“ ein. Dann prüft die App sie.";
+            "Das ist eine E-Rechnung. Füge sie besser unter „Belege“ über „Prüfen & hinzufügen“ ein. Dann prüft die App sie.";
       }
     } catch (cause) {
       if (current === reading && isMail(chosen.name))

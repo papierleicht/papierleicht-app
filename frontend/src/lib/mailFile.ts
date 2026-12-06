@@ -22,6 +22,6 @@ export function mailAttachmentHint(mail: MailInfo, side: "in" | "out"): string {
   if (!names.length) return "";
   const list = names.join(", ");
   return side === "out"
-    ? `An der E-Mail hängt ${list}. Ist das eine Rechnung, füge die E-Mail besser unter „Belege“ über „Beleg hinzufügen“ ein. Dann prüft die App sie.`
+    ? `An der E-Mail hängt ${list}. Ist das eine Rechnung, füge die E-Mail besser unter „Belege“ über „Prüfen & hinzufügen“ ein. Dann prüft die App sie.`
     : `An der E-Mail hängt ${list}. Die App bewahrt die ganze E-Mail mit Anhang auf.`;
 }

@@ -804,7 +804,7 @@
           {query
             ? "Versuche es mit einem anderen Lieferanten, einer Rechnungsnummer oder einem Dateinamen."
             : tab === "active"
-              ? "Lege eine E-Rechnung, ein PDF oder ein Foto auf „Beleg hinzufügen“ oder klicke darauf."
+              ? "Lege eine E-Rechnung, ein PDF oder ein Foto auf „Prüfen & hinzufügen“ oder klicke darauf. Du siehst den Beleg zuerst. Gespeichert wird erst, wenn du bestätigst."
               : "Archivierte Belege und Fehlimporte erscheinen hier."}
         </p>
       </div>{/if}

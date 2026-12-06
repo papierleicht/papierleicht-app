@@ -58,9 +58,10 @@ export const newQuoteTile = (onclick: () => void): ActionTile => ({
 export const addReceiptTile = (onclick: () => void): ActionTile => ({
   id: "receipt",
   icon: FileUpIcon,
-  label: "Beleg hinzufügen",
+  label: "Prüfen & hinzufügen",
   hint: "E-Rechnung, PDF oder Foto",
-  title: "E-Rechnung, PDF, Foto oder E-Mail ablegen oder auswählen",
+  title:
+    "E-Rechnung, PDF, Foto oder E-Mail ablegen oder auswählen. Du siehst den Beleg zuerst, E-Rechnungen prüft die App dabei. Gespeichert wird erst, wenn du bestätigst.",
   onclick,
 });
 

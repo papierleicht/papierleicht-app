@@ -35,7 +35,7 @@ test("mails name their sender and the attached invoice", () => {
     { name: "logo.png", invoice: false },
     { name: "R1.pdf", invoice: true },
   ];
-  assert.match(mailAttachmentHint(mail, "out"), /R1\.pdf.*Beleg hinzufügen/);
+  assert.match(mailAttachmentHint(mail, "out"), /R1\.pdf.*Prüfen & hinzufügen/);
   assert.match(mailAttachmentHint(mail, "in"), /R1\.pdf/);
 });
 
