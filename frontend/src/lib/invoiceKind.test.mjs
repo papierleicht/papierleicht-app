@@ -27,21 +27,12 @@ test("choosing a kind sets the kind and the mark together", () => {
   assert.deepEqual(draft, { kind: "invoice" });
 });
 
-test("a Kleinunternehmer is not offered the advance invoice, a marked draft keeps it", () => {
-  const ids = (list) => list.map((c) => c.id);
-  assert.deepEqual(ids(documentKindChoices(true, "invoice")), [
-    "invoice",
-    "advance",
-    "credit-note",
-    "corrected-invoice",
-  ]);
-  assert.deepEqual(ids(documentKindChoices(false, "invoice")), [
-    "invoice",
-    "credit-note",
-    "corrected-invoice",
-  ]);
-  assert.equal(ids(documentKindChoices(false, "advance")).includes("advance"), true);
-  for (const choice of documentKindChoices(true, "invoice")) {
+test("every kind is offered with a sentence on what it is for", () => {
+  assert.deepEqual(
+    documentKindChoices().map((c) => c.id),
+    ["invoice", "advance", "credit-note", "corrected-invoice"],
+  );
+  for (const choice of documentKindChoices()) {
     assert.ok(choice.label && choice.hint.endsWith("."), choice.id);
   }
 });

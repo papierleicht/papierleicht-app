@@ -46,15 +46,11 @@ const choices: DocumentKindChoice[] = [
 ];
 
 /**
- * The kinds to choose from. The advance invoice changes nothing for a
- * Kleinunternehmer, so it is left out there; a draft that carries the mark
- * already still shows it.
+ * The kinds to choose from. A Kleinunternehmer gets the advance invoice too:
+ * it changes no tax there, but it is the way to "Rest abrechnen".
  */
-export function documentKindChoices(
-  offersAdvance: boolean,
-  current: DocumentKind,
-): DocumentKindChoice[] {
-  return choices.filter((c) => c.id !== "advance" || offersAdvance || current === "advance");
+export function documentKindChoices(): DocumentKindChoice[] {
+  return choices;
 }
 
 /**

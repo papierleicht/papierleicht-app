@@ -40,8 +40,9 @@
   );
   const initial = untrack(() => JSON.stringify(working));
   const kind = $derived(documentKind(working));
-  const choices = untrack(() => documentKindChoices(!company.smallBusiness, documentKind(draft)));
-  // Only Soll-Versteuerung ties the tax of an advance to the payment.
+  const choices = documentKindChoices();
+  // Only Soll-Versteuerung ties the tax of an advance to the payment; a
+  // Kleinunternehmer has no tax to place and gets no sentence on it.
   let basis = $state<"" | "soll" | "ist">("");
   onMount(() => {
     dialog.showModal();

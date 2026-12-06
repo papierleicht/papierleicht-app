@@ -70,7 +70,10 @@
   const canMarkAdvance = $derived(
     kind === "invoice" && !company.smallBusiness && working.kind !== "credit-note",
   );
-  const advance = $derived(canMarkAdvance && !!working.advancePayment);
+  // The sheet names the planned day on every advance invoice, so the field does too.
+  const advance = $derived(
+    kind === "invoice" && working.kind !== "credit-note" && !!working.advancePayment,
+  );
   // § 19 invoices need no date of supply; what is there already stays visible.
   let supplyDates = $state(
     untrack(
