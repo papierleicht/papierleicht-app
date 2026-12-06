@@ -183,11 +183,11 @@
           Nummernkreise werden geladen …
         </p>{/if}
       {#if numbering}
-        <div class="number-choices" role="radiogroup" aria-label="Rechnungsnummer wählen">
+        <div class="choice-rows" role="radiogroup" aria-label="Rechnungsnummer wählen">
           {#each numbering.options ?? [] as option (option.value + option.kind)}
-            <label class="number-choice" class:selected={choice === option.value}>
+            <label class="choice-row" class:selected={choice === option.value}>
               <input type="radio" name="number-choice" value={option.value} bind:group={choice} />
-              <span class="number-choice-text">
+              <span class="choice-row-text">
                 <strong>{numberSeriesTitle(option)}</strong>
                 <small>
                   Nummernkreis {option.pattern} · {option.last
@@ -195,12 +195,12 @@
                     : "noch keine Rechnung"}
                 </small>
               </span>
-              <span class="number-choice-value">{option.next}</span>
+              <span class="choice-row-value">{option.next}</span>
             </label>
           {/each}
-          <label class="number-choice" class:selected={manual}>
+          <label class="choice-row" class:selected={manual}>
             <input type="radio" name="number-choice" value="manual" bind:group={choice} />
-            <span class="number-choice-text">
+            <span class="choice-row-text">
               <strong>Eigene Nummer</strong>
               <small>
                 Zum Beispiel, um die Nummern aus deinem bisherigen Programm fortzusetzen.
@@ -301,39 +301,10 @@
     display: grid;
     gap: 14px;
   }
-  .number-choices {
-    display: grid;
-    gap: 6px;
-  }
-  .number-choice {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--theme-border);
-    border-radius: var(--ui-control-radius);
-    cursor: pointer;
-  }
-  .number-choice.selected {
-    border-color: var(--theme-accent);
-    background: var(--theme-selected);
-  }
-  .number-choice-text {
-    display: grid;
-    gap: 2px;
-    min-width: 0;
-  }
-  .number-choice-text small,
   .continue-series small {
     display: block;
     color: var(--theme-muted);
     font-size: 12px;
-  }
-  .number-choice-value {
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    white-space: nowrap;
   }
   .own-number {
     display: grid;
