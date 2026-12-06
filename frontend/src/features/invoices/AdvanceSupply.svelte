@@ -25,7 +25,24 @@
       () => {},
     );
   });
-  const visible = $derived(asksForSupply(draft, setup));
+  // A final or remainder invoice that took the advance over settles what was unpaid.
+  let takenOver = $state(false);
+  $effect(() => {
+    const id = draft.id;
+    takenOver = false;
+    if (!draft.advancePayment || !id) return;
+    let current = true;
+    API.Payments().then(
+      (o) => {
+        if (current)
+          takenOver = !!o.invoices?.find((b) => b.id === id && b.direction === "outgoing")
+            ?.absorbedBy;
+      },
+      () => {},
+    );
+    return () => (current = false);
+  });
+  const visible = $derived(asksForSupply(draft, setup, takenOver));
   let editing = $state(false);
   let day = $state("");
   // Another invoice closes an open field.

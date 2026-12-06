@@ -30,3 +30,8 @@ test("an advance paid before its day asks nothing, a recorded day stays", () => 
   assert.equal(asksForSupply({ ...paid, paidAt: "2026-07-02T09:00:00Z" }, soll), true);
   assert.equal(asksForSupply({ ...paid, deliveryDate: "" }, soll), true);
 });
+
+test("an advance taken over by a remainder invoice asks nothing, a recorded day stays", () => {
+  assert.equal(asksForSupply(advance, soll, true), false);
+  assert.equal(asksForSupply({ ...advance, suppliedOn: "2026-06-15" }, soll, true), true);
+});
