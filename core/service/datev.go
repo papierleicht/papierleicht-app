@@ -15,6 +15,7 @@ import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/datev"
 	"papierleicht.de/core/invoicexml"
+	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
 	"papierleicht.de/core/taxforms"
 )
@@ -128,6 +129,15 @@ type datevDoc struct {
 	Advance    bool
 	CorrectsID string
 	SuppliedOn string
+	// Billing is set on a final or remainder invoice, see applyFinalDatev.
+	Billing *model.FinalBilling
+	// TakenOver is the day of issue of the invoice that took this advance over,
+	// TakenOverBy its number. Reversal is the unpaid part of the advance that goes
+	// over into that invoice, to book against the advance on that day when the
+	// advance was booked whole. IsReversal marks the copy that is booked then.
+	TakenOver, TakenOverBy string
+	Reversal               []datevTax
+	IsReversal             bool
 }
 
 type datevInput struct {
@@ -350,6 +360,7 @@ func (s *InvoiceService) loadDatevInput(from, to string) (datevInput, error) {
 		return in, err
 	}
 	in.Payments, in.Methods, in.Adjustments = overview.Payments, overview.Methods, overview.Adjustments
+	applyFinalDatev(in.Issued, in.Payments)
 	in.Persons, err = s.store.DatevPersonAccounts()
 	return in, err
 }
@@ -391,6 +402,9 @@ func issuedDatevDoc(d store.IssuedDocument) datevDoc {
 		Advance: advanceDraft(d.Draft), CorrectsID: d.Draft.CorrectsInvoiceID}
 	if v.Advance && !v.Credit {
 		v.SuppliedOn = d.Draft.SuppliedOn
+	}
+	if d.Draft.Kind == "invoice" {
+		v.Billing = d.Draft.FinalBilling
 	}
 	if d.Draft.CustomerID != "" {
 		v.PartnerKey = "customer:" + d.Draft.CustomerID
@@ -700,7 +714,10 @@ func buildDatevExport(in datevInput) datevBuild {
 			return
 		}
 		if total.IsZero() {
-			issue("zero_amount", severityExcluded, "Belege über 0,00 € enthalten keine Buchung.", entryOf(doc))
+			// A final invoice the advances paid in full has nothing left to book.
+			if doc.Billing == nil {
+				issue("zero_amount", severityExcluded, "Belege über 0,00 € enthalten keine Buchung.", entryOf(doc))
+			}
 			return
 		}
 		field := documentField(doc)
@@ -708,9 +725,12 @@ func buildDatevExport(in datevInput) datevBuild {
 		text := prefix + doc.Number + " " + doc.Partner
 		side := "S"
 		if doc.Credit {
-			side, text = "H", "Gutschrift "+text
+			side = "H"
+			if !doc.IsReversal {
+				text = "Gutschrift " + text
+			}
 		}
-		if !counted[doc.ID] {
+		if !counted[doc.ID] && !doc.IsReversal {
 			counted[doc.ID] = true
 			if doc.Credit {
 				p.CreditNotes++
@@ -752,6 +772,21 @@ func buildDatevExport(in datevInput) datevBuild {
 			bookIssued(doc, doc.Taxes, wholeAmount, date, "")
 		}
 	}
+	// An advance booked whole (Ist-Versteuerung, § 19) was booked with its unpaid
+	// part too. When an invoice takes it over, that part goes back against the
+	// advance on the day of the invoice, and the invoice books it with the rest.
+	for _, doc := range in.Issued {
+		if onPayment(doc) || doc.TakenOver == "" || len(doc.Reversal) == 0 || !inPeriod(doc.TakenOver, in.From, in.To) || !usable(doc, "issued_without_tax") {
+			continue
+		}
+		reversal := doc
+		reversal.Credit, reversal.IsReversal, reversal.Taxes = true, true, doc.Reversal
+		date, _ := time.Parse(time.DateOnly, doc.TakenOver)
+		bookIssued(reversal, reversal.Taxes, wholeAmount, date, "In Rechnung "+doc.TakenOverBy+" enthalten: ")
+		e := entryOf(doc)
+		e.Date, e.Note = doc.TakenOver, "in "+doc.TakenOverBy+" enthalten"
+		issue("final_advance_reversed", severityReview, "Von diesen Anzahlungsrechnungen war bei der Schluss- oder Restrechnung noch etwas offen. Der offene Teil ist mit dem Datum dieser Rechnung gegen die Anzahlungsrechnung gebucht, die Rechnung bucht ihn mit dem Rest. Prüfe die Buchungen mit deiner Kanzlei.", e)
+	}
 	var advanceDocs []advanceDoc
 	for _, doc := range in.Issued {
 		if onPayment(doc) {
@@ -775,7 +810,7 @@ func buildDatevExport(in datevInput) datevBuild {
 		for _, part := range overpaidParts(doc.advance(), in.Payments) {
 			overpaid = overpaid || inPeriod(part.Date, in.From, in.To)
 		}
-		if open := advanceOpen(doc.advance(), advanceDocs, in.Payments); doc.SuppliedOn == "" && open.IsPositive() && doc.Date <= in.To {
+		if open := advanceOpen(doc.advance(), advanceDocs, in.Payments); doc.SuppliedOn == "" && doc.TakenOver == "" && open.IsPositive() && doc.Date <= in.To {
 			e := entryOf(doc)
 			e.Note = advanceOpenNote(open)
 			issue("issued_advance_open", severityExcluded, "Anzahlungsrechnungen ohne vollständigen Zahlungseingang fehlen im Export, soweit nichts bezahlt ist. Sie stehen in der Voranmeldung als offener Punkt.", e)
@@ -1238,7 +1273,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.Issues = []DatevIssue{}
 	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
-		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat"} {
+		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat", "final_advance_reversed"} {
 		if v := issues[code]; v != nil {
 			p.Issues = append(p.Issues, *v)
 		}

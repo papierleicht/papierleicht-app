@@ -150,6 +150,14 @@ type issuedTax struct {
 	// Planned is the day of the supply an invoice names. SuppliedOn is the day
 	// the user recorded for an advance, SuppliedRecordedAt when.
 	Planned, SuppliedOn, SuppliedRecordedAt string
+	// Billing is set on a final or remainder invoice. applyFinalBilling then
+	// turns Rates and Gross into what payments divide and keeps what counts with
+	// the supply under Soll-Versteuerung in Final.
+	Billing *model.FinalBilling
+	Final   *issuedFinal
+	// TakenOver is the day of the supply of the invoice that took this advance
+	// over, TakenOverBy its ID: payments after that day count with that invoice.
+	TakenOver, TakenOverBy string
 }
 
 // marginCodes mark the Differenzbesteuerung (§ 25a UStG) in a tax group.
@@ -288,6 +296,10 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 	}
 	applyCorrectionDates(in.Issued)
 	applyIntraCommunityDates(in.Issued)
+	if in.Overview, err = s.store.PaymentOverview(); err != nil {
+		return in, err
+	}
+	applyFinalBilling(in.Issued, in.Overview.Payments)
 	if in.Received, err = s.store.ListReceived(); err != nil {
 		return in, err
 	}
@@ -311,9 +323,6 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 		return in, err
 	}
 	if in.Incomes, err = s.store.ActiveIncomes(); err != nil {
-		return in, err
-	}
-	if in.Overview, err = s.store.PaymentOverview(); err != nil {
 		return in, err
 	}
 	in.Issued = append(in.Issued, adjustmentCorrections(in)...)
@@ -359,6 +368,9 @@ func issuedFromDocument(d store.IssuedDocument) issuedTax {
 	v := issuedTax{ID: d.Draft.ID, Number: d.Draft.Number, Partner: d.Draft.Customer.Name, Currency: d.Draft.Currency, Credit: d.Draft.Kind == "credit-note", BuyerCountry: strings.ToUpper(d.Draft.Customer.Address.Country), BuyerVATID: d.Draft.Customer.VATID,
 		Treatment: d.Draft.TaxTreatment, IssueDate: d.Draft.IssueDate, Correction: d.Draft.Kind == "credit-note" || d.Draft.Kind == "corrected-invoice",
 		CorrectsID: d.Draft.CorrectsInvoiceID, Reason: d.Draft.CorrectionReason, Advance: advanceDraft(d.Draft)}
+	if d.Draft.Kind == "invoice" {
+		v.Billing = d.Draft.FinalBilling
+	}
 	v.Planned = firstNonEmpty(d.Draft.DeliveryDate, d.Draft.PeriodEnd)
 	if v.Advance && !v.Credit {
 		v.SuppliedOn, v.SuppliedRecordedAt = d.Draft.SuppliedOn, d.Draft.SuppliedRecordedAt
@@ -844,7 +856,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 					continue
 				}
 				tax, counted := decimal.Zero, false
-				for _, t := range v.Rates {
+				for _, t := range v.sollRates() {
 					if v.Advance && !v.documentDated(t) {
 						continue
 					}

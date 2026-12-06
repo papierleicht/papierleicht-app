@@ -400,7 +400,11 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 	// payment, the invoices the others (documentDated).
 	ist := in.Settings.TaxBasis == "ist"
 	addSale := func(v issuedTax, e taxforms.Entry, part func(decimal.Decimal) decimal.Decimal, fromPayment bool) {
-		for _, t := range v.Rates {
+		rates := v.Rates
+		if !fromPayment {
+			rates = v.sollRates()
+		}
+		for _, t := range rates {
 			if (ist || v.Advance) && fromPayment == v.documentDated(t) {
 				continue
 			}
