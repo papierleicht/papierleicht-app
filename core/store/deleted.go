@@ -49,8 +49,10 @@ type InvoiceLinks struct {
 	MailedAt     string `json:"mailedAt"`
 	MarkedSentAt string `json:"markedSentAt"`
 	// ShopHeldAt is when the app sent the invoice to the shop of its order.
-	ShopHeldAt   string   `json:"shopHeldAt"`
-	SuppliedOn   string   `json:"suppliedOn"`
+	ShopHeldAt string `json:"shopHeldAt"`
+	SuppliedOn string `json:"suppliedOn"`
+	// TakenOverBy lists the final or remainder invoices that took over this advance.
+	TakenOverBy  []string `json:"takenOverBy"`
 	Payments     int      `json:"payments"`
 	Installments bool     `json:"installments"`
 	Reminders    int      `json:"reminders"`
@@ -71,6 +73,16 @@ func invoiceLinks(q numberReader, id string) (InvoiceLinks, model.InvoiceDraft, 
 		return links, d, err
 	}
 	links.MarkedSentAt, links.SuppliedOn = d.MarkedSentAt, d.SuppliedOn
+	links.TakenOverBy = []string{}
+	if d.AdvancePayment {
+		taken, err := absorbingInvoices(q, id, "")
+		if err != nil {
+			return links, d, err
+		}
+		for _, t := range taken {
+			links.TakenOverBy = append(links.TakenOverBy, t.Number)
+		}
+	}
 	var mailLog int
 	if err := q.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='mail_log'").Scan(&mailLog); err != nil {
 		return links, d, err

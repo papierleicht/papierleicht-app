@@ -237,6 +237,9 @@ type InvoiceDraft struct {
 	// unchanged.
 	SuppliedOn         string `json:"suppliedOn,omitempty"`
 	SuppliedRecordedAt string `json:"suppliedRecordedAt,omitempty"`
+	// FinalBilling makes the invoice a Schlussrechnung or Restrechnung over the
+	// advance invoices it names, see FinalBilling.
+	FinalBilling *FinalBilling `json:"finalBilling,omitempty"`
 	// NumberSeries chooses the Nummernkreis of an automatic number: empty
 	// follows the customer's series, "standard" the standard one, anything
 	// else is a series template such as "RE-{JJJJ}-{NNNN}".

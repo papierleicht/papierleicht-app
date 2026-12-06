@@ -87,7 +87,7 @@ func TestOffsetPaymentSurvivesBackupAsVersion13(t *testing.T) {
 	}
 	verifyClean(t, b)
 	// A program that knows version 12 at most refuses it.
-	if err = b.RestoreBackup(strings.Replace(backup, `"version": 13`, `"version": 18`, 1)); err == nil {
+	if err = b.RestoreBackup(strings.Replace(backup, `"version": 13`, `"version": 19`, 1)); err == nil {
 		t.Fatal("restored a backup of a newer format")
 	}
 }
