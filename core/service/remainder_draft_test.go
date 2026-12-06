@@ -353,3 +353,58 @@ func TestRemainderDraftKeepsThePaymentTermOfTheAdvance(t *testing.T) {
 		t.Errorf("due date %q, terms %q", view.Draft.DueDate, view.Draft.PaymentTerms)
 	}
 }
+
+// A Kleinunternehmer charges no Umsatzsteuer; the remainder is still what is
+// left after the money that came in.
+func TestRemainderInvoiceOfASmallBusiness(t *testing.T) {
+	s := receivedService(t)
+	company := testCompany()
+	company.SmallBusiness = true
+	company.ExemptionReason = "Umsatzsteuerbefreit nach § 19 UStG"
+	if _, err := s.SaveCompany(company); err != nil {
+		t.Fatal(err)
+	}
+	d := testDraft()
+	d.Customer = model.Customer{Name: "Kunde", Address: model.Address{Street: "Weg 1", Postcode: "10115", City: "Berlin", Country: "DE"}}
+	d.Number, d.IssueDate, d.DeliveryDate, d.AdvancePayment, d.TaxTreatment = "AR-1", "2026-03-02", "2026-06-20", true, "small-business"
+	d.Lines[0].Quantity, d.Lines[0].Unit, d.Lines[0].UnitPrice, d.Lines[0].TaxRate, d.Lines[0].TaxCategory = "1", "C62", "3000", "0", "E"
+	advance, err := s.IssueInvoice(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	paidOn(t, s, advance.Draft.ID, "2026-03-09", "1000.00")
+
+	options, err := s.RemainderAdvances(advance.Draft.ID)
+	if err != nil || len(options) != 1 || options[0].Received != "1000.00" || options[0].Open != "2000.00" ||
+		len(options[0].Groups) != 1 || options[0].Groups[0].Category != "E" {
+		t.Fatalf("options: %+v %v", options, err)
+	}
+	view, err := s.RemainderDraft([]string{advance.Draft.ID}, []RemainderTotal{{Category: "E", Rate: "0", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rest := view.Draft
+	if len(rest.Lines) != 1 || rest.Lines[0].UnitPrice != "9000.00" || rest.Lines[0].TaxCategory != "E" || rest.TaxTreatment != "small-business" {
+		t.Fatalf("draft: %+v, %s", rest.Lines, rest.TaxTreatment)
+	}
+	rest.IssueDate, rest.DueDate = "2026-06-30", "2026-07-14"
+	issued, err := s.IssueInvoice(rest)
+	if err != nil {
+		t.Fatalf("%v: %+v", err, view.Validation)
+	}
+	if owed := finalBalanceOf(t, s, issued.Draft.ID); owed.Gross != "9000.00" || owed.Remaining != "9000.00" {
+		t.Errorf("remainder invoice owes %s (remaining %s), want 9000.00", owed.Gross, owed.Remaining)
+	}
+	if taken := finalBalanceOf(t, s, advance.Draft.ID); taken.AbsorbedBy != issued.Draft.Number || taken.Remaining != "0.00" {
+		t.Errorf("taken over advance: %+v", taken)
+	}
+	// The EÜR counts the money once: 1,000 on the advance and 9,000 on the rest.
+	paidOn(t, s, issued.Draft.ID, "2026-07-14", "9000.00")
+	eur, err := s.EUR(2026)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := kz(eur.EUR.Income, "111"); got != "10000.00" {
+		t.Errorf("Kz 111 = %q, want 10000.00: %+v", got, eur.EUR.Income)
+	}
+}
