@@ -20,7 +20,7 @@ import (
 // takes the unpaid part back at once and the paid part with the payout.
 
 const (
-	advanceOpenMessage     = "Diese Anzahlungsrechnungen sind laut App noch nicht voll bezahlt. Ihre Umsatzsteuer zählt hier erst mit dem Zahlungseingang. Ist schon Geld gekommen, erfasse die Zahlung."
+	advanceOpenMessage     = "Diese Anzahlungsrechnungen sind laut App noch nicht voll bezahlt. Vor der Leistung zählt ihre Umsatzsteuer erst mit dem Zahlungseingang. Ist schon Geld gekommen, erfasse die Zahlung. Ist die Leistung schon ausgeführt, entsteht die Umsatzsteuer in der Regel auch ohne Zahlung (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG). Trage dann bei der Rechnung unter „Leistung ausgeführt“ ein, wann."
 	advanceDueMessage      = "Bei diesen Anzahlungsrechnungen ist das genannte Leistungsdatum vorbei, aber nicht alles war bis dahin bezahlt. Ist die Leistung ausgeführt, entsteht die Umsatzsteuer in der Regel auch ohne Zahlung, im Zeitraum der Leistung (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG). Trage dann bei der Rechnung ein, wann die Leistung ausgeführt war."
 	advanceOverpaidMessage = "Auf diese Anzahlungsrechnungen ist mehr eingegangen, als sie ausweisen. Die App rechnet nur den Rechnungsbetrag ein. Was mit dem Rest gilt, klärst du am besten mit deiner Steuerberatung."
 	advanceLateMessage     = "Diese Zahlungen auf Anzahlungsrechnungen oder Angaben unter „Leistung ausgeführt“ wurden nach der Festschreibung erfasst oder zurückgenommen. Die Steuer folgt dem Datum der Zahlung oder der Leistung, das Ergebnis des festgeschriebenen Zeitraums ändert sich also. Ist die Voranmeldung schon abgegeben, prüfe eine Berichtigung."
