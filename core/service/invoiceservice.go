@@ -419,6 +419,17 @@ func (s *InvoiceService) view(d model.InvoiceDraft, includeXML bool) (model.Invo
 		validationDraft.Number = "PREVIEW"
 	}
 	inv, err := s.engine.Build(validationDraft, c)
+	if err == nil && d.FinalBilling != nil {
+		// A final or remainder invoice shows what it takes over from the advances
+		// as things stand; issuing works it out again.
+		if resolved, ferr := s.finalBilling(d, c); ferr != nil {
+			inputIssues = append(inputIssues, model.ValidationIssue{Field: "finalBilling", Stage: "input", RuleID: "FINAL-BILLING", Severity: "error", Message: ferr.Error()})
+		} else {
+			d.FinalBilling, validationDraft.FinalBilling = resolved, resolved
+			result.Draft = d
+			inv, err = s.engine.Build(validationDraft, c)
+		}
+	}
 	if err != nil {
 		result.Validation.Issues = inputIssues
 		if len(inputIssues) == 0 {
@@ -481,6 +492,10 @@ func (s *InvoiceService) SaveInvoice(d model.InvoiceDraft) (model.InvoiceView, e
 	saved, err := s.store.SaveInvoice(view.Draft, view.Totals.Gross)
 	if err != nil {
 		return view, err
+	}
+	// The store keeps only the choice of a final billing; show it worked out.
+	if saved.FinalBilling != nil {
+		saved.FinalBilling = view.Draft.FinalBilling
 	}
 	view.Draft = saved
 	return view, nil
@@ -617,6 +632,11 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 		return checked, err
 	}
 	if checked.Validation.State != "valid" {
+		for _, issue := range checked.Validation.Issues {
+			if issue.RuleID == "FINAL-BILLING" {
+				return checked, errors.New(issue.Message)
+			}
+		}
 		return checked, errors.New("Die Rechnung lässt sich noch nicht ausstellen. Behebe zuerst die angezeigten Hinweise.")
 	}
 	company, err := s.store.Company()

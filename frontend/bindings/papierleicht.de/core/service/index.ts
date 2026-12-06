@@ -77,6 +77,8 @@ export type {
     PurchaseDocument,
     Reconciliation,
     RecordedSuggestion,
+    RemainderAdvance,
+    RemainderTotal,
     SetupInvoice,
     SetupInvoiceChoice,
     SmallBusinessStatus,

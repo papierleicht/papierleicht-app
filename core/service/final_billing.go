@@ -8,7 +8,14 @@ import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
+	"papierleicht.de/core/taxforms"
 )
+
+// finalModeOpen says whether a final invoice that deducts the advances in the
+// document (BT-113) can be issued. Only the remainder invoice, which states what
+// is left, is offered so far; the arithmetic and the records are ready for the
+// other.
+var finalModeOpen = false
 
 // finalBilling completes what the user chose on a draft: for each advance the
 // payments, the tax groups and the amounts the invoice takes over at this moment.
@@ -22,6 +29,9 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 	}
 	if f.Mode != model.FinalModeFinal && f.Mode != model.FinalModeRemainder {
 		return nil, errors.New("Wähle, ob du eine Schlussrechnung oder eine Restrechnung ausstellst.")
+	}
+	if f.Mode == model.FinalModeFinal && !finalModeOpen {
+		return nil, errors.New("Eine Schlussrechnung, die die Anzahlungen absetzt, schreibt die App noch nicht. Stelle eine Restrechnung aus: Sie nennt nur den Rest und die Steuer darauf.")
 	}
 	switch {
 	case d.Kind != "invoice":
@@ -62,11 +72,12 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 		return nil, err
 	}
 	in := finalInput{
-		Remainder: f.Mode == model.FinalModeRemainder,
-		Supplied:  firstNonEmpty(d.DeliveryDate, d.PeriodEnd, d.IssueDate),
-		Issued:    d.IssueDate,
-		Own:       own,
-		Payments:  overview.Payments,
+		Remainder:   f.Mode == model.FinalModeRemainder,
+		Supplied:    firstNonEmpty(d.DeliveryDate, d.PeriodEnd, d.IssueDate),
+		Issued:      d.IssueDate,
+		Own:         own,
+		Payments:    overview.Payments,
+		Adjustments: overview.Adjustments,
 	}
 	for _, chosen := range f.Advances {
 		doc, ok := byID[chosen.InvoiceID]
@@ -89,6 +100,9 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 		return nil, errors.New(finalIssueMessage(res.Issues[0]))
 	}
 	out := &model.FinalBilling{Mode: f.Mode, Construction: f.Construction}
+	if f.Mode == model.FinalModeRemainder {
+		out.Note = remainderNote(in, res, byID)
+	}
 	for i, taken := range res.Absorbed {
 		doc := byID[taken.AdvanceID]
 		a := model.FinalAdvance{
@@ -133,4 +147,54 @@ func finalIssueMessage(i finalIssue) string {
 		return fmt.Sprintf("Auf die Anzahlungen sind %s € mehr eingegangen, als die Rechnung ausweist. Zahle den Betrag zurück und erfasse die Erstattung bei der Anzahlungsrechnung.", i.Amount.StringFixed(2))
 	}
 	return "Die Anzahlungen lassen sich nicht abrechnen."
+}
+
+// remainderNote is the text of a Restrechnung about the whole supply (Abschnitt
+// 14.8 Abs. 11 Satz 3 UStAE): the total without Umsatzsteuer and what the
+// advances took in before the supply, also without. Money that came in after the
+// supply is no Teilentgelt received in advance and stands apart. A Skonto lowered
+// the total. The customer still holds the advance invoices: the note says which
+// of them were not paid in full and need no longer be paid on their own.
+func remainderNote(in finalInput, res finalResult, byID map[string]store.IssuedDocument) string {
+	eur := func(v decimal.Decimal) string { return taxforms.FormatGerman(v.StringFixed(2), true) + " EUR" }
+	before := in.absorb(in.Supplied)
+	beforeGroups, _ := sumAbsorbed(before)
+	upToIssue, _ := sumAbsorbed(res.Absorbed)
+	paid, open := []string{}, []string{}
+	skontoNet := decimal.Zero
+	for i, a := range in.Advances {
+		number := byID[a.Doc.ID].Draft.Number
+		groups, skonto := a.skonto(in.Adjustments)
+		skontoNet = skontoNet.Add(groups.net())
+		if before[i].Amount.IsPositive() {
+			paid = append(paid, number)
+		}
+		if a.Doc.Gross.Sub(res.Absorbed[i].Amount).Sub(skonto).IsPositive() {
+			open = append(open, number)
+		}
+	}
+	invoices := func(numbers []string, one, many string) string {
+		if len(numbers) == 1 {
+			return one + " " + numbers[0]
+		}
+		return many + " " + strings.Join(numbers, ", ")
+	}
+	note := "Restrechnung. Gesamtentgelt ohne Umsatzsteuer " + eur(res.Total.net())
+	if skontoNet.IsPositive() {
+		note += " nach " + eur(skontoNet) + " Skonto"
+	}
+	if len(paid) > 0 {
+		note += ", abzüglich im Voraus vereinnahmter Teilentgelte ohne Umsatzsteuer " + eur(beforeGroups.net()) +
+			" (" + invoices(paid, "Anzahlungsrechnung", "Anzahlungsrechnungen") + ")."
+	} else {
+		note += "."
+	}
+	if later := upToIssue.net().Sub(beforeGroups.net()); later.IsPositive() {
+		note += " Nach der Leistung eingegangen: " + eur(later) + " ohne Umsatzsteuer."
+	}
+	if len(open) > 0 {
+		note += " Was von " + invoices(open, "der Anzahlungsrechnung", "den Anzahlungsrechnungen") +
+			" noch offen war, ist in dieser Rechnung enthalten und nicht mehr gesondert zu zahlen."
+	}
+	return note
 }

@@ -187,8 +187,16 @@ func TestFinalBillingFromTheOutsideDoesNotCount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := saved.Draft.FinalBilling.Advances[0]; got.Amount != "" || got.Absorbed != "" || got.InvoiceID != a1.Draft.ID {
+	stored, err := s.store.Invoice(saved.Draft.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := stored.FinalBilling.Advances[0]; got.Amount != "" || got.Absorbed != "" || got.InvoiceID != a1.Draft.ID {
 		t.Errorf("saved draft kept values from outside: %+v", got)
+	}
+	// What comes back is worked out, not what was sent.
+	if got := saved.Draft.FinalBilling.Advances[0]; got.Amount != "0.00" || got.Absorbed != "3570.00" || got.Number != "AR-1" {
+		t.Errorf("saved draft shows: %+v", got)
 	}
 	issued, err := s.IssueInvoice(saved.Draft)
 	if err != nil {

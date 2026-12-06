@@ -109,31 +109,42 @@ func checkFinalBilling(tx *sql.Tx, self string, d model.InvoiceDraft) error {
 		if corrections > 0 {
 			return errors.New(label + " hat eine Korrekturgutschrift und lässt sich nicht mehr abrechnen.")
 		}
-		settled, err := liveAdjustments(tx, a.InvoiceID)
+		writtenOff, skonto, err := liveAdjustments(tx, a.InvoiceID)
 		if err != nil {
 			return err
 		}
-		if settled {
-			// A write-off has already reduced the tax (§ 17 UStG) and a Skonto the
-			// claim; taking the advance over would ask for that money a second time.
-			return errors.New(label + " ist ausgebucht oder hat ein Skonto. Hebe das bei der Anzahlungsrechnung auf, wenn ihr offener Betrag in diese Rechnung gehört.")
+		if writtenOff {
+			// A write-off has already reduced the tax (§ 17 UStG); taking the advance
+			// over would ask for that money again without undoing it.
+			return errors.New(label + " ist ausgebucht. Hebe die Ausbuchung bei der Anzahlungsrechnung auf, wenn ihr Betrag in diese Rechnung gehört.")
+		}
+		if skonto && f.Mode != model.FinalModeRemainder {
+			// A remainder invoice counts a Skonto as settled; a final invoice that
+			// deducts the advances in the document cannot yet.
+			return errors.New(label + " hat ein Skonto. Stelle eine Restrechnung aus: Sie zählt das Skonto als erledigt.")
 		}
 	}
 	return nil
 }
 
-// liveAdjustments reports a Skonto or write-off on an invoice that was not revoked.
-func liveAdjustments(tx *sql.Tx, invoiceID string) (bool, error) {
+// liveAdjustments reports a write-off and a Skonto on an invoice that were not
+// revoked.
+func liveAdjustments(tx *sql.Tx, invoiceID string) (writtenOff, skonto bool, err error) {
 	payments, err := readPayments(tx)
 	if err != nil {
-		return false, err
+		return false, false, err
 	}
 	for _, p := range payments {
-		if p.InvoiceID == invoiceID && p.RevokedAt == "" && IsAdjustment(p) {
-			return true, nil
+		if p.InvoiceID != invoiceID || p.RevokedAt != "" || !IsAdjustment(p) {
+			continue
+		}
+		if p.Method == model.PaymentWriteOff {
+			writtenOff = true
+		} else {
+			skonto = true
 		}
 	}
-	return false, nil
+	return writtenOff, skonto, nil
 }
 
 func sameCustomer(a, b model.Customer) bool {

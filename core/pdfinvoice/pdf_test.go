@@ -60,8 +60,14 @@ func TestNotePaginationPreservesTextAndBoundsNewlines(t *testing.T) {
 	note := strings.Repeat("Hinweis\n", 100) + "ENDE"
 	inv := &einvoice.Invoice{PaymentReference: note}
 	var got strings.Builder
-	for _, group := range bottomGroups(inv) {
-		for _, row := range group {
+	groups := bottomGroups(inv)
+	for g, group := range groups {
+		for i, row := range group {
+			// The notes are the last group and one note, so each row but the last
+			// continues.
+			if g == len(groups)-1 && row.More != (i < len(group)-1) {
+				t.Fatalf("row %d: More %v, but %d rows", i, row.More, len(group))
+			}
 			got.WriteString(row.Text)
 			if strings.Count(row.Text, "\n") > 12 || len([]rune(row.Text)) > 240 {
 				t.Fatal("note row can exceed page height")
@@ -85,6 +91,19 @@ func TestAdvanceIsNamedOnTheDocument(t *testing.T) {
 	}
 	if isAdvance(&einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Zahlbar sofort"}}}) {
 		t.Error("ordinary invoice taken for an advance")
+	}
+}
+
+func TestRemainderInvoiceIsNamedOnTheDocument(t *testing.T) {
+	remainder := &einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Restrechnung. Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR"}}}
+	if !isRemainder(remainder) || isAdvance(remainder) {
+		t.Error("remainder invoice not recognised")
+	}
+	if got := title(remainder, nil); got != "Restrechnung" {
+		t.Errorf("title %q", got)
+	}
+	if isRemainder(&einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Die Restrechnung folgt später."}}}) {
+		t.Error("a note that only mentions it makes an ordinary invoice a remainder invoice")
 	}
 }
 

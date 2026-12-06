@@ -2,6 +2,7 @@ package service
 
 import (
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"papierleicht.de/core/model"
@@ -240,5 +241,51 @@ func TestABookingIsTakenOnce(t *testing.T) {
 	}
 	if list, err := s.BookingsForExpense(open.ID); err != nil || len(list) != 0 {
 		t.Fatalf("%+v %v", list, err)
+	}
+}
+
+// A customer who pays an advance after the remainder invoice took it over names
+// the number of the advance. The money belongs to the remainder invoice: what
+// was open on the advance is part of it.
+func TestALatePaymentOnATakenOverAdvanceGoesToTheRemainder(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+	view, err := s.RemainderDraft([]string{a1.Draft.ID, a2.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Draft.DeliveryDate = "2026-06-20"
+	rest, err := s.IssueInvoice(view.Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	csv := "Datum;Betrag;Währung;Partner;IBAN;Verwendungszweck;Referenz\n2026-07-01;2380;EUR;" + a2.Draft.Customer.Name + ";;Anzahlung AR-2;bank1\n"
+	if _, err = s.ImportPaymentCSV("DE123", csv); err != nil {
+		t.Fatal(err)
+	}
+	r, err := s.ReconcilePayments()
+	if err != nil || r.Automatic != 1 || len(r.Pending) != 0 {
+		t.Fatalf("automatic %d, pending %+v: %v", r.Automatic, r.Pending, err)
+	}
+	if owed := finalBalanceOf(t, s, rest.Draft.ID); owed.Remaining != "5950.00" {
+		t.Errorf("the remainder still owes %s, want 5950.00", owed.Remaining)
+	}
+	for _, p := range r.Overview.Payments {
+		if p.BookingID != "" && (p.InvoiceID != rest.Draft.ID || !strings.Contains(p.Reason, "Anzahlung AR-2")) {
+			t.Errorf("payment went to %s: %+v", p.InvoiceID, p)
+		}
+	}
+
+	// Without the payer, it is only a suggestion, still for the remainder.
+	invoices := r.Overview.Invoices
+	rows, _ := s.PaymentBookings()
+	b := rows[0]
+	b.Data.CounterpartyName = "Unbekannt"
+	got := suggestionsFor(b, dec("100"), invoices)
+	if len(got) != 1 || got[0].Invoice.ID != rest.Draft.ID || got[0].Certain || got[0].Reasons[0] != "Anzahlung AR-2" {
+		t.Errorf("suggestions: %+v", got)
 	}
 }

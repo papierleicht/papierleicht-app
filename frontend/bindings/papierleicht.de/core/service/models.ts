@@ -1150,6 +1150,52 @@ export interface RecordedSuggestion {
 }
 
 /**
+ * RemainderAdvance is an advance invoice a Restrechnung can take over, as the
+ * user sees it in the choice: what it states, what has come in and what is open.
+ */
+export interface RemainderAdvance {
+    "id": string;
+    "number": string;
+    "issueDate": string;
+    "gross": string;
+    "received": string;
+
+    /**
+     * Skonto is what the customer deducted as Skonto; it counts as settled.
+     */
+    "skonto"?: string;
+    "open": string;
+
+    /**
+     * WrittenOff is the amount given up as uncollectable. Such an advance cannot be
+     * chosen until its write-offs (WriteOffIDs) are revoked.
+     */
+    "writtenOff"?: string;
+    "writeOffIds"?: string[] | null;
+    "writeOffDate"?: string;
+
+    /**
+     * Groups are the tax groups of the advance with the amounts it states.
+     */
+    "groups": model$0.FinalGroup[] | null;
+
+    /**
+     * Planned is the day of the supply the advance names, if it does.
+     */
+    "planned"?: string;
+}
+
+/**
+ * RemainderTotal is the whole supply of one tax group, without Umsatzsteuer. The
+ * remainder is what is left after the advances paid their part of it.
+ */
+export interface RemainderTotal {
+    "category": string;
+    "rate": string;
+    "net": string;
+}
+
+/**
  * SetupInvoice is what an e-invoice the business wrote before says about it.
  * The setup offers it; nothing is saved.
  */

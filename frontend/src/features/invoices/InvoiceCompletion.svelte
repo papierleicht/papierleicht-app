@@ -12,6 +12,13 @@
   import InvoiceMail from "./InvoiceMail.svelte";
   import PurchasePrices from "./PurchasePrices.svelte";
   import AdvanceSupply from "./AdvanceSupply.svelte";
+  import RemainderInvoice from "./RemainderInvoice.svelte";
+  import type {
+    RemainderAdvance,
+    RemainderTotal,
+  } from "../../../bindings/papierleicht.de/core/service/models";
+  import * as InvoiceAPI from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import { openAdvancesHint, unsettledAdvances } from "../../lib/remainder";
   import TaxReview from "./TaxReview.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
@@ -57,6 +64,8 @@
     deleteIssued,
     savePurchasePrices = () => {},
     saveSupply = async () => false,
+    createRemainder = async () => false,
+    openAdvance = () => {},
     smallBusiness = false,
     onstatus = () => {},
     invoices = [],
@@ -101,12 +110,18 @@
     onstatus?: () => void;
     /** Records when the supply of an advance invoice was made. */
     saveSupply?: (on: string) => Promise<boolean>;
+    /** Creates the draft of a remainder invoice over the chosen advances. */
+    createRemainder?: (ids: string[], totals: RemainderTotal[]) => Promise<boolean>;
+    /** Opens an advance invoice, where "Rest abrechnen" is. */
+    openAdvance?: (id: string) => void;
     savePurchasePrices?: (prices: Record<string, PurchaseAssignment>) => Promise<void> | void;
   } = $props();
   const selectedFormat = $derived(invoiceFormats.find((format) => format.id === draft.profile));
   const isXRechnung = $derived(draft.profile.startsWith("xrechnung-"));
   // Reminders follow the open balance, so they reload after payment changes.
   let paymentRevision = $state(0);
+  // A write-off revoked under "Rest abrechnen" changes the payments from outside.
+  let revokeRevision = $state(0);
   // A mail from the app already counts as sent, so the note would only add noise.
   let mailed = $state(false);
   const sent = $derived(
@@ -121,6 +136,46 @@
       )
       .sort((a, b) => b.issueDate.localeCompare(a.issueDate))[0],
   );
+  // A new invoice for a customer with open advances may be meant as the rest: it
+  // points to "Rest abrechnen", so the advances are not billed a second time.
+  let openAdvances = $state<RemainderAdvance[]>([]);
+  // Only who the invoice goes to matters, so typing in a line does not ask again.
+  const openAdvancesKey = $derived(
+    [
+      draft.status,
+      draft.kind,
+      draft.advancePayment,
+      draft.finalBilling ? "final" : "",
+      draft.correctsInvoiceId,
+      draft.customer.id,
+      draft.customer.name,
+      draft.currency,
+    ].join("\u0000"),
+  );
+  $effect(() => {
+    void openAdvancesKey;
+    if (draft.status !== "draft") {
+      openAdvances = [];
+      return;
+    }
+    const current = $state.snapshot(draft) as InvoiceDraft;
+    let alive = true;
+    const timer = setTimeout(() => {
+      InvoiceAPI.OpenAdvances(current).then(
+        (list) => {
+          if (alive) openAdvances = unsettledAdvances(list ?? []);
+        },
+        () => {
+          if (alive) openAdvances = [];
+        },
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  });
+  const openAdvancesText = $derived(openAdvancesHint(draft.customer.name, openAdvances));
   const prepaid = $derived(Number(draft.prepaidAmount || "0") > 0);
   const fullyPrepaid = $derived(prepaid && view !== null && Number(view.totals.due) === 0);
   // Follow-up tasks of an issued invoice: one "Mehr" button next to "PDF öffnen".
@@ -196,6 +251,13 @@
       {#if fullyPrepaid && draft.status === "draft"}Beim Ausstellen trägt die App die Zahlung ins
         Zahlungsbuch ein.{/if}
     </p>{/if}
+  {#if draft.finalBilling?.mode === "remainder"}<p class="correction-reference">
+      Restrechnung zu {(draft.finalBilling.advances ?? [])
+        .map((a) => a.number || "einer Anzahlungsrechnung")
+        .join(", ")}. Sie nennt nur den Rest nach den Anzahlungen. {draft.status === "draft"
+        ? "Die Anzahlungen gelten erst als abgerechnet, wenn du sie ausstellst."
+        : "Die Anzahlungsrechnungen bleiben unverändert erhalten."}
+    </p>{/if}
   {#if draft.precedingInvoiceNumber}<p class="correction-reference">
       Korrektur zu Rechnung {draft.precedingInvoiceNumber} vom {dateLabel(
         draft.precedingInvoiceDate ?? "",
@@ -264,6 +326,18 @@
         <button class="secondary" disabled={busy} onclick={() => resolveField("taxTreatment")}>
           Steuerbehandlung ansehen
         </button>
+      </aside>{/if}
+    {#if openAdvancesText}<aside class="completion-hint">
+        <p>{openAdvancesText}</p>
+        <div class="hint-actions">
+          {#each openAdvances as advance (advance.id)}<button
+              class="secondary"
+              disabled={busy}
+              onclick={() => openAdvance(advance.id)}
+            >
+              {advance.number} öffnen
+            </button>{/each}
+        </div>
       </aside>{/if}
     {#if laterInvoice}<aside class="completion-hint">
         <p>
@@ -382,16 +456,26 @@
       </div>{:else}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
     <AdvanceSupply {draft} {busy} onsave={saveSupply} />
-    <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
-    <InvoicePayments
-      invoiceID={draft.id}
-      onchanged={async () => {
+    <RemainderInvoice
+      {draft}
+      {busy}
+      oncreate={createRemainder}
+      onrevoked={async () => {
         await onpaymentschange();
         paymentRevision++;
+        revokeRevision++;
       }}
-      onbusychange={onpaymentbusy}
-      oncorrection={draft.kind === "credit-note" ? undefined : createCorrection}
     />
+    <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
+    {#key revokeRevision}<InvoicePayments
+        invoiceID={draft.id}
+        onchanged={async () => {
+          await onpaymentschange();
+          paymentRevision++;
+        }}
+        onbusychange={onpaymentbusy}
+        oncorrection={draft.kind === "credit-note" ? undefined : createCorrection}
+      />{/key}
     {#if draft.kind !== "credit-note"}<InvoiceReminders
         invoiceID={draft.id}
         unsent={!sent}
@@ -421,6 +505,11 @@
   .completion-hint p {
     flex: 1 1 320px;
     margin: 0;
+  }
+  .hint-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
   .shop-notice {
     margin: 0;

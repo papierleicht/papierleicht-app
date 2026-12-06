@@ -20,7 +20,10 @@
   import StatisticsInvite from "./components/StatisticsInvite.svelte";
   import { RecordArea } from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/usageservice";
   import * as BackupAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/backupservice";
-  import type { DeletedInvoiceResult } from "../bindings/papierleicht.de/core/service/models";
+  import type {
+    DeletedInvoiceResult,
+    RemainderTotal,
+  } from "../bindings/papierleicht.de/core/service/models";
   import type {
     UpdateStatus,
     InstallLocation,
@@ -1625,6 +1628,20 @@
     message = on ? "Tag der Leistung gespeichert" : "Tag der Leistung zurückgenommen";
     return true;
   }
+  async function createRemainder(ids: string[], totals: RemainderTotal[]): Promise<boolean> {
+    if (busy) return false;
+    const result = await run(() => API.RemainderDraft(ids, totals));
+    if (!result) return false;
+    draft = result.draft;
+    view = result;
+    exportedPDF = "";
+    rememberDraft();
+    await run(refreshApplicationLists);
+    message =
+      "Entwurf der Restrechnung erstellt. Prüfe Positionen und Leistungsdatum, bevor du ihn ausstellst.";
+    scrollPageToTop();
+    return true;
+  }
   async function saveIssuedPurchasePrices(prices: Record<string, PurchaseAssignment>) {
     const id = draft?.id;
     if (!id || busy) return;
@@ -2385,6 +2402,8 @@
             markSent={markInvoiceSent}
             savePurchasePrices={saveIssuedPurchasePrices}
             saveSupply={saveAdvanceSupply}
+            {createRemainder}
+            openAdvance={(id) => void openInvoice({ id } as InvoiceSummary)}
             smallBusiness={Boolean(data?.company.smallBusiness)}
             onstatus={() => resolveField("company.taxStatusUnclear")}
             deleteIssued={() => (deletingInvoice = true)}

@@ -112,8 +112,23 @@ func bookingUnallocated(b PaymentBooking, payments []store.Payment, incomes []st
 	}
 	return left, nil
 }
+
+// advanceReason starts the reason of a suggestion whose booking names an advance
+// the invoice took over.
+const advanceReason = "Anzahlung "
+
 func suggestionsFor(b PaymentBooking, left decimal.Decimal, invoices []store.PaymentBalance) []PaymentSuggestion {
 	out := []PaymentSuggestion{}
+	// A remainder invoice took advances over, and with them what was still open on
+	// them. A customer who pays such an advance late still names its number; the
+	// money belongs to the invoice that took it over.
+	absorbed := map[string][]string{}
+	for _, inv := range invoices {
+		if inv.AbsorbedByID != "" && strings.TrimSpace(inv.Number) != "" {
+			absorbed[inv.AbsorbedByID] = append(absorbed[inv.AbsorbedByID], inv.Number)
+		}
+	}
+	text := b.Data.Description + " " + b.Data.CustomerReference
 	for _, inv := range invoices {
 		if inv.Currency != b.Data.Currency || inv.State == "bezahlt" || inv.State == "verrechnet" || inv.State == store.StateWrittenOff || inv.PlanNeedsReview {
 			continue
@@ -123,14 +138,22 @@ func suggestionsFor(b PaymentBooking, left decimal.Decimal, invoices []store.Pay
 			continue
 		}
 		reasons := []string{}
-		ref := referenceMatches(b.Data.Description+" "+b.Data.CustomerReference, inv.Number)
+		ref, number := referenceMatches(text, inv.Number), inv.Number
+		advance := ""
+		for _, n := range absorbed[inv.ID] {
+			if !ref && referenceMatches(text, n) {
+				ref, number, advance = true, n, n
+			}
+		}
 		party := normalized(inv.Partner) != "" && normalized(inv.Partner) == normalized(b.Data.CounterpartyName)
 		iban := normalized(inv.IBAN) != "" && normalized(inv.IBAN) == normalized(b.Data.CounterpartyIBAN)
 		remaining, err := decimal.NewFromString(inv.Remaining)
 		if err != nil {
 			continue
 		}
-		if ref {
+		if advance != "" {
+			reasons = append(reasons, advanceReason+advance)
+		} else if ref {
 			reasons = append(reasons, "Rechnungsnummer")
 		}
 		if signed.Equal(remaining) {
@@ -145,7 +168,7 @@ func suggestionsFor(b PaymentBooking, left decimal.Decimal, invoices []store.Pay
 		if len(reasons) == 0 {
 			continue
 		}
-		out = append(out, PaymentSuggestion{Invoice: inv, Reasons: reasons, Certain: ref && len(strings.TrimSpace(inv.Number)) >= 4 && (party || iban) && signed.LessThanOrEqual(remaining)})
+		out = append(out, PaymentSuggestion{Invoice: inv, Reasons: reasons, Certain: ref && len(strings.TrimSpace(number)) >= 4 && (party || iban) && signed.LessThanOrEqual(remaining)})
 	}
 	return out
 }
@@ -423,7 +446,7 @@ func (s *InvoiceService) ReconcilePayments() (Reconciliation, error) {
 				strong = append(strong, suggestion)
 			}
 			for _, why := range suggestion.Reasons {
-				if why == "Rechnungsnummer" {
+				if why == "Rechnungsnummer" || strings.HasPrefix(why, advanceReason) {
 					referenceCount++
 					break
 				}

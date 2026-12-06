@@ -128,6 +128,23 @@ func (e *Engine) Build(d model.InvoiceDraft, c model.Company) (*einvoice.Invoice
 			inv.InvoiceTypeCode = 386
 		}
 	}
+	if f := d.FinalBilling; f != nil && d.Kind == "invoice" {
+		// BG-3 names the advance invoices a final or remainder invoice settles. It
+		// is no correction: the type stays an invoice.
+		for _, a := range f.Advances {
+			if a.Number == "" {
+				continue
+			}
+			date, err := parseDate("Rechnungsdatum der Anzahlungsrechnung", a.IssueDate, false)
+			if err != nil {
+				return nil, err
+			}
+			inv.InvoiceReferencedDocument = append(inv.InvoiceReferencedDocument, einvoice.ReferencedDocument{ID: a.Number, Date: date})
+		}
+		if f.Note != "" {
+			inv.Notes = append(inv.Notes, einvoice.Note{Text: f.Note})
+		}
+	}
 	if d.PrecedingInvoiceNumber != "" {
 		date, err := parseDate("Ursprüngliches Rechnungsdatum", d.PrecedingInvoiceDate, false)
 		if err != nil {
@@ -402,6 +419,8 @@ func documentTitle(d model.InvoiceDraft) string {
 		return "Gutschrift"
 	case d.Kind == "invoice" && d.AdvancePayment:
 		return "Anzahlungsrechnung"
+	case d.Kind == "invoice" && d.FinalBilling != nil && d.FinalBilling.Mode == model.FinalModeRemainder:
+		return "Restrechnung"
 	}
 	return "Rechnung"
 }
@@ -413,7 +432,7 @@ var previewTemplate = template.Must(template.New("invoice").Funcs(template.FuncM
 <section class="intro"><h2>{{title .Draft}} {{.Draft.Number}}</h2><p>{{if .Draft.DeliveryDate}}{{if and .Draft.AdvancePayment (eq .Draft.Kind "invoice")}}Voraussichtliches Leistungsdatum{{else}}Leistungsdatum{{end}}: {{.Draft.DeliveryDate}}{{end}}{{if or .Draft.PeriodStart .Draft.PeriodEnd}} · Leistungszeitraum: {{if .Draft.PeriodStart}}ab {{.Draft.PeriodStart}}{{end}}{{if .Draft.PeriodEnd}} bis {{.Draft.PeriodEnd}}{{end}}{{end}}{{if eq .Draft.TaxTreatment "intra-community"}} · Lieferland: {{if .Draft.DeliveryCountry}}{{.Draft.DeliveryCountry}}{{else}}{{.Draft.Customer.Address.Country}}{{end}}{{end}}{{if .Draft.DueDate}} · Fällig: {{.Draft.DueDate}}{{end}}</p></section>
 <table><thead><tr><th>Pos.</th><th>Beschreibung</th><th class="num">Menge</th><th class="num">Einzelpreis</th><th class="num">USt.</th><th class="num">Gesamt</th></tr></thead><tbody>{{range $i,$r:=.Rows}}<tr><td>{{position $i}}</td><td><strong>{{$r.Name}}</strong><small>{{$r.Description}}</small></td><td class="num">{{$r.Quantity}}</td><td class="num">{{$r.UnitPrice}} €</td><td class="num">{{$r.TaxRate}} %</td><td class="num">{{$r.Total}} €</td></tr>{{end}}</tbody></table>
 <section class="totals"><div><span>Netto</span><strong>{{.Totals.Net}} €</strong></div><div><span>Umsatzsteuer</span><strong>{{.Totals.Tax}} €</strong></div><div class="grand"><span>Gesamt</span><strong>{{.Totals.Gross}} €</strong></div>{{if .Draft.PrepaidAmount}}<div><span>Bereits bezahlt</span><strong>{{.Draft.PrepaidAmount}} €</strong></div><div><span>Zahlbetrag</span><strong>{{.Totals.Due}} €</strong></div>{{end}}</section>
-{{if .Draft.TaxExemptionReason}}<p class="tax-note">{{.Draft.TaxExemptionReason}}</p>{{end}}{{if .Draft.Notes}}<p class="notes">{{.Draft.Notes}}</p>{{end}}
+{{if .Draft.TaxExemptionReason}}<p class="tax-note">{{.Draft.TaxExemptionReason}}</p>{{end}}{{if .Draft.FinalBilling}}{{if .Draft.FinalBilling.Note}}<p class="notes">{{.Draft.FinalBilling.Note}}</p>{{end}}{{end}}{{if .Draft.Notes}}<p class="notes">{{.Draft.Notes}}</p>{{end}}
 <footer>{{.Company.IBAN}} {{.Company.BIC}} · {{.Company.Email}} · {{if .Company.VATID}}USt-IdNr.: {{.Company.VATID}}{{else if .Company.TaxNumber}}Steuernummer: {{.Company.TaxNumber}}{{end}}</footer></article>`))
 
 func (e *Engine) Preview(d model.InvoiceDraft, c model.Company, inv *einvoice.Invoice) (string, error) {

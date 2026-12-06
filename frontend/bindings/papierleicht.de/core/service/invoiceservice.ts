@@ -551,6 +551,17 @@ export function MarkZMFiled(periodID: string, submittedOn: string, total: string
 }
 
 /**
+ * OpenAdvances lists the advance invoices of the customer of a draft that no
+ * invoice has taken over yet. A new invoice for such a customer may be meant as
+ * the remainder: the user is pointed to "Rest abrechnen" instead, so the
+ * advances are not asked for a second time. It is empty for anything but a plain
+ * invoice draft.
+ */
+export function OpenAdvances(d: model$0.InvoiceDraft): $CancellablePromise<$models.RemainderAdvance[] | null> {
+    return $Call.ByID(591499249, d);
+}
+
+/**
  * OpenDatevExportFolder shows the folder of a file written by ExportDatev.
  */
 export function OpenDatevExportFolder(path: string): $CancellablePromise<void> {
@@ -743,6 +754,25 @@ export function RecurringFromInvoice(invoiceID: string): $CancellablePromise<mod
  */
 export function RecurringPreview(r: model$0.RecurringInvoice): $CancellablePromise<model$0.RecurringInvoice> {
     return $Call.ByID(181024779, r);
+}
+
+/**
+ * RemainderAdvances lists the advance invoices of the customer of the given
+ * advance that a Restrechnung can take over. The given one comes first.
+ */
+export function RemainderAdvances(id: string): $CancellablePromise<$models.RemainderAdvance[] | null> {
+    return $Call.ByID(742638018, id);
+}
+
+/**
+ * RemainderDraft creates the draft of a Restrechnung over advance invoices. The
+ * user names the whole supply per tax group; the draft states what is left after
+ * the advances received their part of it and the Skonto taken on them, one line
+ * per group. The draft is
+ * saved and the user completes it like any other.
+ */
+export function RemainderDraft(ids: string[] | null, totals: $models.RemainderTotal[] | null): $CancellablePromise<model$0.InvoiceView> {
+    return $Call.ByID(2921111044, ids, totals);
 }
 
 export function ReminderSettings(): $CancellablePromise<store$0.ReminderSettings> {

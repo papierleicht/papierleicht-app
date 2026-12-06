@@ -112,6 +112,8 @@ func title(inv *einvoice.Invoice, quote *QuoteDetails) string {
 		return "Rechnungskorrektur"
 	case isAdvance(inv):
 		return "Anzahlungsrechnung"
+	case isRemainder(inv):
+		return "Restrechnung"
 	}
 	return "Rechnung"
 }

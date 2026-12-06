@@ -277,18 +277,28 @@
                     Bei Soll-Versteuerung entsteht die Umsatzsteuer einer Anzahlung in der Regel im
                     Zeitraum des Zahlungseingangs (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). Die App
                     rechnet deshalb nur bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte
-                    Anzahlungsrechnungen zeigt sie als offenen Punkt. Ist die Leistung ausgeführt,
-                    trägst du den Tag bei der ausgestellten Anzahlungsrechnung ein. Was bis dahin
-                    nicht bezahlt ist, zählt dann im Zeitraum der Leistung. Das ist eine
-                    Rechenhilfe; ob eine Zahlung eine Anzahlung ist, entscheidest du.
+                    Anzahlungsrechnungen zeigt sie als offenen Punkt. Ist die Leistung ausgeführt
+                    und schreibst du die Restrechnung erst später, trägst du den Tag bei der
+                    ausgestellten Anzahlungsrechnung ein. Was bis dahin nicht bezahlt ist, zählt
+                    dann im Zeitraum der Leistung. Schreibst du die Restrechnung gleich, nennt sie
+                    den Tag selbst. Das ist eine Rechenhilfe; ob eine Zahlung eine Anzahlung ist,
+                    entscheidest du.
                   </p>{/if}
                 <p>
-                  Eine Endrechnung, die Anzahlungen mit ihrer Steuer absetzt, schreibt die App
-                  nicht. Stattdessen bietet sich eine Restrechnung an: Sie nennt nur das restliche
-                  Entgelt und die Steuer darauf, nicht die Anzahlungen und deren Steuer. Unter
-                  „Hinweis“ kannst du zusätzlich das Gesamtentgelt ohne Steuer abzüglich der
-                  Anzahlungen ohne Steuer angeben (Abschnitt 14.8 Abs. 11 UStAE). Ob das zu deinem
-                  Fall passt, klärst du am besten mit deiner Steuerberatung.
+                  Ist der Auftrag fertig, schreibst du keine neue Rechnung über den ganzen Preis.
+                  Öffne eine ausgestellte Anzahlungsrechnung und wähle „Rest abrechnen“. Dort wählst
+                  du die Anzahlungen und trägst den Preis des ganzen Auftrags ohne Umsatzsteuer ein.
+                  Die App legt daraus eine Restrechnung an: Sie nennt nur den Rest und die Steuer
+                  darauf. Bezahlte Anzahlungen und ein Skonto darauf zieht sie ab. Was von einer
+                  Anzahlung noch offen ist, steckt im Rest, und dein Kunde zahlt es mit der
+                  Restrechnung.
+                </p>
+                <p>
+                  Den Hinweis auf das Gesamtentgelt und die Anzahlungen schreibt die App selbst auf
+                  die Restrechnung (Abschnitt 14.8 Abs. 11 UStAE). Eine Schlussrechnung, die jede
+                  Anzahlung mit ihrer Steuer einzeln absetzt (Abschnitt 14.8 Abs. 10 UStAE),
+                  schreibt die App nicht. Beide Wege sind erlaubt, die Restrechnung ist der
+                  einfachere.
                 </p>
               </details>{/if}{/if}
           {#if kind === "invoice"}<label class="wide-setting">
