@@ -39,3 +39,24 @@ export function recurringRunMessage(created: number): string {
 export function billsInAdvance(nextDate: string, periodStart: string): boolean {
   return Boolean(nextDate && periodStart) && periodStart >= nextDate;
 }
+
+export function recurringPlansLabel(count: number): string {
+  return `${count} ${count === 1 ? "Dauerrechnung" : "Dauerrechnungen"}`;
+}
+
+/**
+ * The invoices a plan can start from: issued ones with an amount to pay, so
+ * drafts and credit notes are left out. The search looks at number and customer.
+ */
+export function repeatableInvoices<
+  T extends { status: string; gross: string; number: string; customerName: string },
+>(invoices: T[], query: string): T[] {
+  const needle = query.trim().toLocaleLowerCase("de");
+  return invoices.filter(
+    (invoice) =>
+      invoice.status !== "draft" &&
+      Number(invoice.gross) > 0 &&
+      (!needle ||
+        `${invoice.number} ${invoice.customerName}`.toLocaleLowerCase("de").includes(needle)),
+  );
+}

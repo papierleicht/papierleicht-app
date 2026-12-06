@@ -1701,15 +1701,23 @@
     scrollPageToTop();
   }
   async function repeatInvoice() {
-    if (!draft?.id || draft.status === "draft" || busy) return;
-    const id = draft.id;
-    repeating = (await run(() => API.RecurringFromInvoice(id))) ?? null;
+    if (!draft?.id || draft.status === "draft") return;
+    await repeatFrom(draft.id);
   }
+  /** Opens the plan that repeats an issued invoice. True once it is open. */
+  async function repeatFrom(id: string): Promise<boolean> {
+    if (busy) return false;
+    repeating = (await run(() => API.RecurringFromInvoice(id))) ?? null;
+    return repeating !== null;
+  }
+  // The list of plans reloads after one was saved from here.
+  let recurringRevision = $state(0);
   async function saveRepeat() {
     if (!repeating) return;
     const input = repeating;
     if (!(await run(() => API.SaveRecurringInvoice(input)))) return;
     repeating = null;
+    recurringRevision++;
     message = "Dauerrechnung gespeichert. Du findest sie unter „Dauerrechnungen“.";
     await runRecurringInvoices();
   }
@@ -2193,6 +2201,9 @@
                 confirm={confirmAction}
                 notify={(text) => (message = text)}
                 onchanged={runRecurringInvoices}
+                invoices={data.invoices ?? []}
+                revision={recurringRevision}
+                onrepeat={repeatFrom}
               />{:else}
               <ListHeader
                 count="{data.invoices?.length ?? 0} {data.invoices?.length === 1
