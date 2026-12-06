@@ -343,7 +343,7 @@
   }
   /* The short form: the field takes the rest of the row, as high as the button. */
   .prominent .trial-row label {
-    flex: 1 1 220px;
+    flex: 1 1 160px;
     max-width: none;
   }
   .prominent .trial-row input {

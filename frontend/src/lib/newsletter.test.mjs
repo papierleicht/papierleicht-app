@@ -25,7 +25,7 @@ test("the consent names its button, what the newsletter brings and how to leave 
   // Word for word what the account server stores (consentText there).
   assert.equal(
     trialConsent,
-    "Mit „Newsletter abonnieren und Plus gratis testen“ meldest du dich zum papierleicht-Newsletter an: neue Funktionen, Updates, Tipps und ein Überblick aus Chat & Markt. Abmelden geht jederzeit über den Link in jeder E-Mail.",
+    "Mit „Abonnieren und Plus 30 Tage mitnehmen“ meldest du dich zum papierleicht-Newsletter an: neue Funktionen, Updates, Tipps und ein Überblick aus Chat & Markt. Abmelden geht jederzeit über den Link in jeder E-Mail.",
   );
   assert.equal(
     newsletterConsent,

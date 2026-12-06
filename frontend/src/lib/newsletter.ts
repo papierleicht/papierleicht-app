@@ -17,7 +17,7 @@ export function newsletterDate(value: string): string {
  * "button-trial" for the free month, "button-newsletter" for the newsletter
  * alone). Change both together.
  */
-export const trialConsentButton = "Newsletter abonnieren und Plus gratis testen";
+export const trialConsentButton = "Abonnieren und Plus 30 Tage mitnehmen";
 export const trialConsent =
   `Mit „${trialConsentButton}“ meldest du dich zum papierleicht-Newsletter an: neue Funktionen, Updates, Tipps und ein Überblick aus Chat & Markt. ` +
   "Abmelden geht jederzeit über den Link in jeder E-Mail.";
