@@ -109,8 +109,31 @@ func checkFinalBilling(tx *sql.Tx, self string, d model.InvoiceDraft) error {
 		if corrections > 0 {
 			return errors.New(label + " hat eine Korrekturgutschrift und lässt sich nicht mehr abrechnen.")
 		}
+		settled, err := liveAdjustments(tx, a.InvoiceID)
+		if err != nil {
+			return err
+		}
+		if settled {
+			// A write-off has already reduced the tax (§ 17 UStG) and a Skonto the
+			// claim; taking the advance over would ask for that money a second time.
+			return errors.New(label + " ist ausgebucht oder hat ein Skonto. Hebe das bei der Anzahlungsrechnung auf, wenn ihr offener Betrag in diese Rechnung gehört.")
+		}
 	}
 	return nil
+}
+
+// liveAdjustments reports a Skonto or write-off on an invoice that was not revoked.
+func liveAdjustments(tx *sql.Tx, invoiceID string) (bool, error) {
+	payments, err := readPayments(tx)
+	if err != nil {
+		return false, err
+	}
+	for _, p := range payments {
+		if p.InvoiceID == invoiceID && p.RevokedAt == "" && IsAdjustment(p) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func sameCustomer(a, b model.Customer) bool {

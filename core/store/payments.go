@@ -714,6 +714,9 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	if _, e := decimal.NewFromString(target.Gross); e != nil {
 		return p, errors.New("Die Rechnung hat noch keinen auslesbaren Gesamtbetrag.")
 	}
+	if target.AbsorbedBy != "" && IsAdjustment(p) {
+		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Ein Skonto oder eine Ausbuchung erfasst du bei dieser Rechnung.", target.Number, target.AbsorbedBy)
+	}
 	if target.AbsorbedBy != "" {
 		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Erfasse die Zahlung bei dieser Rechnung.", target.Number, target.AbsorbedBy)
 	}

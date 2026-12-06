@@ -108,3 +108,30 @@ func TestIssuingLogsWhereTheAdvanceWent(t *testing.T) {
 		t.Fatalf("log entries for the advance: %d %v", n, err)
 	}
 }
+
+func TestASettledAdvanceAndAFinalInvoiceExcludeEachOther(t *testing.T) {
+	s := openTest(t)
+	advance := issueAdvance(t, s, "AN-1")
+	writeOff, err := s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: "119.00", Currency: "EUR", Date: "2026-07-01",
+		Source: "manual", Method: model.PaymentWriteOff, Reason: "Kunde zahlt nicht"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	chosen := &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: advance.ID}}}
+	if _, err = issueFinal(t, s, "RR-1", chosen); err == nil || !strings.Contains(err.Error(), "ausgebucht oder hat ein Skonto") {
+		t.Fatalf("a written-off advance was taken over: %v", err)
+	}
+	if err = s.RevokePayment(writeOff.ID, "doch nicht ausgebucht"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = issueFinal(t, s, "RR-2", chosen); err != nil {
+		t.Fatalf("after the write-off was revoked: %v", err)
+	}
+	for _, kind := range []string{model.PaymentWriteOff, model.PaymentDiscount} {
+		_, err = s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: "10.00", Currency: "EUR", Date: "2026-07-02",
+			Source: "manual", Method: kind, Reason: "Rest"})
+		if err == nil || !strings.Contains(err.Error(), "erfasst du bei dieser Rechnung") {
+			t.Fatalf("%s on a taken-over advance: %v", kind, err)
+		}
+	}
+}
