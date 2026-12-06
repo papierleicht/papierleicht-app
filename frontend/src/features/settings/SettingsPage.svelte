@@ -537,6 +537,7 @@
     hidden={activeTab !== "account"}
   >
     {#if activeTab === "account"}<AccountSettings
+        companyEmail={company.email}
         onopen={(target) => (target === "audit" ? (activeTab = "audit") : onopenbanking())}
       />{/if}
   </div>

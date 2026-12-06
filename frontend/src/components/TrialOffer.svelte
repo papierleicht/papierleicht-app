@@ -18,6 +18,7 @@
     busy = $bindable(false),
     action = $bindable(null),
     inlineAction = true,
+    prominent = false,
     onstatus = () => {},
     onpending = () => {},
     onoutcome = () => {},
@@ -32,6 +33,9 @@
         in its footer and sets inlineAction to false. */
     action?: { label: string; disabled: boolean; run: () => void } | null;
     inlineAction?: boolean;
+    /** The short form for a window about something else: the address and one
+        large button first, without the list of what Plus brings. */
+    prominent?: boolean;
     /** Every new account status, for the pages that show the plan. */
     onstatus?: (status: Status) => void;
     /** Whether a sign-in code this offer asked for is open. */
@@ -136,7 +140,11 @@
     if (outcome) return null;
     if (!signedIn && !status?.codePending)
       return {
-        label: busy ? "Wird gesendet …" : "Code per E-Mail anfordern",
+        label: busy
+          ? "Wird gesendet …"
+          : prominent
+            ? "Plus 1 Monat gratis ausprobieren"
+            : "Code per E-Mail anfordern",
         disabled: busy || !consent || !email.trim(),
         run: requestCode,
       };
@@ -163,6 +171,7 @@
   {#if inlineAction && next}<button
       type="button"
       class="primary"
+      class:trial-big={prominent}
       disabled={next.disabled}
       onclick={next.run}
     >
@@ -170,7 +179,7 @@
     </button>{/if}
 {/snippet}
 
-<div class="dialog-stack trial-offer" aria-busy={busy}>
+<div class="dialog-stack trial-offer" class:prominent aria-busy={busy}>
   {#if outcome === "started"}
     <Notice tone="success" title="Dein Probemonat läuft">
       <p>Plus läuft bis {formatPlanDate(periodEnd)} und endet automatisch.</p>
@@ -211,7 +220,19 @@
         Als Dankeschön für deine Newsletter-Anmeldung schalten wir Plus 30 Tage frei. Der Probemonat
         endet automatisch: kein Abo, keine Zahlungsdaten, nichts zu kündigen.
       </p>
-      <CheckList items={plusHighlights} />
+      {#if !prominent}<CheckList items={plusHighlights} />{/if}
+    {/if}
+    {#if prominent && !signedIn && !status?.codePending}
+      <label>
+        E-Mail<input
+          type="email"
+          autocomplete="email"
+          placeholder="name@beispiel.de"
+          bind:value={email}
+          disabled={busy}
+          onkeydown={onEnter}
+        />
+      </label>
     {/if}
     <label>
       <input type="checkbox" bind:checked={consent} disabled={busy} />
@@ -227,7 +248,9 @@
       {/if}
       <button type="button" class="text" onclick={openPrivacy}>Datenschutzerklärung</button>
     </p>
-    {#if !signedIn && !status?.codePending}
+    {#if prominent && !signedIn && !status?.codePending}
+      {@render nextButton()}
+    {:else if !signedIn && !status?.codePending}
       <div class="trial-row">
         <label>
           E-Mail<input
@@ -301,5 +324,11 @@
   }
   .trial-row button {
     flex-shrink: 0;
+  }
+  .trial-big {
+    width: 100%;
+    min-height: 3rem;
+    justify-content: center;
+    font-size: 1.1rem;
   }
 </style>
