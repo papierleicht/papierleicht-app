@@ -5,14 +5,17 @@
   } from "../../../bindings/papierleicht.de/core/service/models";
   import EntriesDialog from "./EntriesDialog.svelte";
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
+  import { cashOnHand } from "../../lib/coverage";
 
   // One bar like an election result, valued today and independent of the chosen
   // period: what the business has and will receive on the left, what still goes
   // out on the right. Paid expenses are already part of the balance and do not
   // appear again, unless they were paid by bank and the balance does not show
   // them yet: those go out next to what is still to pay, and money recorded as
-  // received that has not reached the account counts like an open invoice. When the left side is longer than the right, the money
-  // covers everything that is still to pay. The tax reserve in the report is
+  // received that has not reached the account counts like an open invoice.
+  // Cash that a module reports sits next to the balance: paid in cash, it is
+  // neither on the account nor open. When the left side is longer than the
+  // right, the money covers everything that is still to pay. The tax reserve in the report is
   // valued today whatever its period: every year whose tax is not paid yet.
   let {
     report,
@@ -51,6 +54,7 @@
     if (!report) return null;
     const balance = Number(report.bankBalance.amount) || 0;
     const hasBalance = report.bankBalance.available;
+    const cash = cashOnHand(report);
     const receivables = num(report.receivables.amount);
     const payables = num(report.payables.amount);
     // Older reports without the fields know nothing in transit.
@@ -79,6 +83,15 @@
         hint: latest ? `Stand ${dateLabel(latest)}` : "",
         tone: "in-sure",
         entries: report.bankBalance.entries ?? [],
+      });
+    if (cash.amount > 0)
+      has.push({
+        id: "cash",
+        label: "Bargeld in der Kasse",
+        amount: cash.amount,
+        hint: cash.latest ? `Stand ${dateLabel(cash.latest)}` : "",
+        tone: "in-cash",
+        entries: cash.entries,
       });
     const open = report.receivables.entries?.length ?? 0;
     has.push({
@@ -148,8 +161,9 @@
       entries: report.pendingTax?.entries ?? [],
     });
     const total = [...has, ...owes].reduce((sum, p) => sum + p.amount, 0);
-    const expected = balance + receivables + inTransit - outTransit - payables - taxes - pending;
-    const free = balance - outTransit - payables - taxes;
+    const expected =
+      balance + cash.amount + receivables + inTransit - outTransit - payables - taxes - pending;
+    const free = balance + cash.amount - outTransit - payables - taxes;
     return { hasBalance, has, owes, total, expected, free };
   });
 
@@ -383,6 +397,11 @@
   /* Money that is certain is solid; money that is still expected is hatched. */
   .in-sure {
     background: var(--in-sure);
+  }
+  /* Cash is as certain as the balance, a shade towards the text to tell them
+     apart in light and dark mode. */
+  .in-cash {
+    background: color-mix(in srgb, var(--in-sure) 68%, var(--theme-text));
   }
   .in-open {
     background: repeating-linear-gradient(
