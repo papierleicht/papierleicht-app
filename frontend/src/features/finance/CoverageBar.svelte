@@ -9,7 +9,9 @@
   // One bar like an election result, valued today and independent of the chosen
   // period: what the business has and will receive on the left, what still goes
   // out on the right. Paid expenses are already part of the balance and do not
-  // appear again. When the left side is longer than the right, the money
+  // appear again, unless they were paid by bank and the balance does not show
+  // them yet: those go out next to what is still to pay, and money recorded as
+  // received that has not reached the account counts like an open invoice. When the left side is longer than the right, the money
   // covers everything that is still to pay. The tax reserve in the report is
   // valued today whatever its period: every year whose tax is not paid yet.
   let {
@@ -51,6 +53,11 @@
     const hasBalance = report.bankBalance.available;
     const receivables = num(report.receivables.amount);
     const payables = num(report.payables.amount);
+    // Older reports without the fields know nothing in transit.
+    const leaving = report.inTransitOut?.entries ?? [];
+    const arriving = report.inTransitIn?.entries ?? [];
+    const outTransit = num(report.inTransitOut?.amount);
+    const inTransit = num(report.inTransitIn?.amount);
     const taxes =
       num(report.vatReserve.amount) +
       num(report.incomeTaxReserve.amount) +
@@ -73,15 +80,22 @@
         tone: "in-sure",
         entries: report.bankBalance.entries ?? [],
       });
+    const open = report.receivables.entries?.length ?? 0;
     has.push({
       id: "receivables",
       label: "Kommt noch rein",
-      amount: receivables,
-      hint: overdue.length
-        ? `${report.receivables.entries?.length ?? 0} offene Rechnungen, ${overdue.length} überfällig`
-        : `${report.receivables.entries?.length ?? 0} offene Rechnungen`,
+      amount: receivables + inTransit,
+      hint: [
+        `${open} offene ${open === 1 ? "Rechnung" : "Rechnungen"}`,
+        overdue.length ? `${overdue.length} überfällig` : "",
+        arriving.length
+          ? `${arriving.length} ${arriving.length === 1 ? "Zahlung" : "Zahlungen"} noch nicht gutgeschrieben`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(", "),
       tone: "in-open",
-      entries: report.receivables.entries ?? [],
+      entries: [...(report.receivables.entries ?? []), ...arriving],
     });
     // An overdrawn account is money owed to the bank.
     if (hasBalance && balance < 0)
@@ -93,6 +107,14 @@
         tone: "out-sure",
         entries: report.bankBalance.entries ?? [],
       });
+    owes.push({
+      id: "in-transit",
+      label: "Bezahlt, noch nicht abgebucht",
+      amount: outTransit,
+      hint: `${leaving.length} ${leaving.length === 1 ? "Zahlung" : "Zahlungen"}, noch ohne Bankumsatz`,
+      tone: "out-sure",
+      entries: leaving,
+    });
     owes.push({
       id: "payables",
       label: "Muss noch bezahlt werden",
@@ -126,8 +148,8 @@
       entries: report.pendingTax?.entries ?? [],
     });
     const total = [...has, ...owes].reduce((sum, p) => sum + p.amount, 0);
-    const expected = balance + receivables - payables - taxes - pending;
-    const free = balance - payables - taxes;
+    const expected = balance + receivables + inTransit - outTransit - payables - taxes - pending;
+    const free = balance - outTransit - payables - taxes;
     return { hasBalance, has, owes, total, expected, free };
   });
 
