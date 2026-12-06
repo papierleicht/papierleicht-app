@@ -26,6 +26,14 @@ import * as taxforms$0 from "../taxforms/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AddBankStatement files a statement PDF for an account and the period it
+ * covers (from and to as YYYY-MM-DD). The file is kept exactly as given.
+ */
+export function AddBankStatement(account: string, $from: string, to: string, filename: string, encoded: string): $CancellablePromise<model$0.BankStatement> {
+    return $Call.ByID(3818103356, account, $from, to, filename, encoded);
+}
+
+/**
  * ApplicationLists refreshes list data without constructing a new invoice draft.
  */
 export function ApplicationLists(): $CancellablePromise<model$0.ApplicationLists> {
@@ -52,6 +60,15 @@ export function AssignBookingToIncome(bookingID: string, incomeID: string): $Can
  */
 export function AttachIncomeFile(id: string, name: string, mime: string, file: string): $CancellablePromise<store$0.Income> {
     return $Call.ByID(2366010802, id, name, mime, file);
+}
+
+/**
+ * BankStatements lists the filed statements per account, with the months
+ * whose bookings no statement covers yet. Accounts come from the online
+ * banking, from CSV imports and from the statements themselves.
+ */
+export function BankStatements(): $CancellablePromise<model$0.BankStatementAccount[] | null> {
+    return $Call.ByID(201094746);
 }
 
 /**
@@ -559,6 +576,13 @@ export function MarkZMFiled(periodID: string, submittedOn: string, total: string
  */
 export function OpenAdvances(d: model$0.InvoiceDraft): $CancellablePromise<$models.RemainderAdvance[] | null> {
     return $Call.ByID(591499249, d);
+}
+
+/**
+ * OpenBankStatement shows a filed statement in the system viewer.
+ */
+export function OpenBankStatement(id: string): $CancellablePromise<void> {
+    return $Call.ByID(1621030509, id);
 }
 
 /**
@@ -1072,6 +1096,14 @@ export function ValidateCompanyStep(c: model$0.Company, step: string): $Cancella
 
 export function ValidateInvoice(d: model$0.InvoiceDraft): $CancellablePromise<model$0.InvoiceView> {
     return $Call.ByID(3400373451, d);
+}
+
+/**
+ * WithdrawBankStatement takes a wrongly filed statement back. The file stays
+ * in the archive with the reason.
+ */
+export function WithdrawBankStatement(id: string, reason: string): $CancellablePromise<void> {
+    return $Call.ByID(3064784667, id, reason);
 }
 
 /**

@@ -150,6 +150,10 @@ type backupDocument struct {
 	// Version 18 is written when an invoice takes over advances
 	// (model.InvoiceDraft.FinalBilling). Older programs would count the tax of
 	// the advances twice, so they refuse the backup.
+	// BankStatements exist from version 18 as well, which is also written when
+	// a statement is filed: older programs then refuse the backup instead of
+	// dropping the statements.
+	BankStatements []backupBankStatement `json:"bankStatements,omitempty"`
 }
 
 // Open opens or creates the database at path. extensions are the modules of
@@ -241,7 +245,7 @@ PRAGMA user_version=1;`)
 	if err = upgradeExpenseFiles(s.db); err != nil {
 		return err
 	}
-	if _, err = s.db.Exec(auditTables + lockTables + legacyTables); err != nil {
+	if _, err = s.db.Exec(auditTables + lockTables + legacyTables + bankStatementTables); err != nil {
 		return err
 	}
 	if err = migrateAuditActor(s.db); err != nil {
@@ -870,6 +874,9 @@ func readDocument(q sqlRunner, c *blobCollector) (backupDocument, error) {
 	if doc.Extensions, err = backupExtensions(q, c); err != nil {
 		return doc, err
 	}
+	if doc.BankStatements, err = backupBankStatements(q, c); err != nil {
+		return doc, err
+	}
 	doc.Version = 10
 	if len(doc.Extensions) > 0 {
 		doc.Version = 11
@@ -924,7 +931,7 @@ func readDocument(q sqlRunner, c *blobCollector) (backupDocument, error) {
 	if adjusted {
 		doc.Version = 17
 	}
-	if finalBackup(doc) {
+	if finalBackup(doc) || len(doc.BankStatements) > 0 {
 		doc.Version = 18
 	}
 	return doc, nil
@@ -1162,6 +1169,9 @@ func (s *Store) restore(data []byte, open BlobOpener, event BackupEvent) error {
 		return err
 	}
 	if err = restoreLegacy(tx, doc.LegacyDocuments, doc.LegacyFiles, open); err != nil {
+		return err
+	}
+	if err = restoreBankStatements(tx, doc.BankStatements, open); err != nil {
 		return err
 	}
 	if err = s.migratePaymentsIn(tx); err != nil {

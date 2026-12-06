@@ -39,21 +39,22 @@ const (
 
 // Names of the tables, also used by the data view.
 const (
-	tableInvoices  = "ausgangsrechnungen"
-	tableLines     = "ausgangspositionen"
-	tableTaxes     = "ausgangssteuern"
-	tableRemovals  = "ausgang_absetzungen"
-	tableDeleted   = "geloeschte_rechnungen"
-	tableReceipts  = "eingangsbelege"
-	tablePayments  = "zahlungen"
-	tableIncomes   = "einnahmen"
-	tableReminders = "zahlungserinnerungen"
-	tableFilings   = "steuermeldungen"
-	tableLocks     = "festschreibungen"
-	tableLog       = "aenderungsprotokoll"
-	tableAnchors   = "nachweise"
-	tableCustomers = "kunden"
-	tableFiles     = "dateien"
+	tableInvoices   = "ausgangsrechnungen"
+	tableLines      = "ausgangspositionen"
+	tableTaxes      = "ausgangssteuern"
+	tableRemovals   = "ausgang_absetzungen"
+	tableDeleted    = "geloeschte_rechnungen"
+	tableReceipts   = "eingangsbelege"
+	tablePayments   = "zahlungen"
+	tableIncomes    = "einnahmen"
+	tableReminders  = "zahlungserinnerungen"
+	tableFilings    = "steuermeldungen"
+	tableLocks      = "festschreibungen"
+	tableLog        = "aenderungsprotokoll"
+	tableStatements = "kontoauszuege"
+	tableAnchors    = "nachweise"
+	tableCustomers  = "kunden"
+	tableFiles      = "dateien"
 )
 
 type issuedRecord struct {
@@ -74,9 +75,11 @@ type auditRecords struct {
 	// Methods says how each payment was made (store.PaymentCash).
 	Methods   map[string]store.PaymentMethod
 	Reminders []store.Reminder
-	Filings   [][]string
-	Locks     []store.PeriodLock
-	Log       []store.AuditEntry
+	// Statements are the bank statements whose period touches the export's.
+	Statements []model.BankStatement
+	Filings    [][]string
+	Locks      []store.PeriodLock
+	Log        []store.AuditEntry
 	// Extensions are the tables modules add, with their rows.
 	Extensions []gdpdu.Table
 }
@@ -180,6 +183,16 @@ func (s *InvoiceService) auditRecords(from, to string) (auditRecords, error) {
 		if inRange(p.Date, from, to) {
 			r.Payments = append(r.Payments, p)
 			seen[p.ID] = true
+		}
+	}
+	statements, err := s.store.BankStatements()
+	if err != nil {
+		return r, err
+	}
+	for _, st := range statements {
+		if st.From <= to && st.To >= from {
+			r.Statements = append(r.Statements, st)
+			seen[st.ID] = true
 		}
 	}
 	reminders, err := s.store.Reminders("")
@@ -407,6 +420,19 @@ func (r auditRecords) tables(files fileNames) []gdpdu.Table {
 		locks.Rows = append(locks.Rows, []string{l.ID, gdpdu.Day(l.From), gdpdu.Day(l.To), l.At})
 	}
 
+	statements := gdpdu.Table{File: tableStatements + ".csv", Name: "Kontoauszuege", Description: "Kontoauszüge der Bank als PDF, je Konto und Zeitraum. Zurückgezogene Auszüge bleiben mit Grund erhalten.", From: r.From, To: r.To, Keys: 1,
+		Columns: []gdpdu.Column{text("Auszug_ID", "SHA-256 der Datei"), text("Konto", "IBAN oder Kennung des CSV-Imports"), date("Von", ""), date("Bis", ""), text("Herkunft", "upload oder fints"), text("Bank_Jahr", ""), text("Bank_Nummer", ""), text("Abgelegt_am", "UTC"), text("Zurueckgezogen_am", "UTC"), text("Grund", ""), text("Datei", ""), text("SHA256", "")}}
+	for _, st := range r.Statements {
+		year, number, withdrawn, reason := "", "", "", ""
+		if st.BankYear > 0 {
+			year, number = strconv.Itoa(st.BankYear), strconv.Itoa(st.BankNumber)
+		}
+		if st.Withdrawn != nil {
+			withdrawn, reason = st.Withdrawn.At, st.Withdrawn.Reason
+		}
+		statements.Rows = append(statements.Rows, []string{st.ID, st.Account, gdpdu.Day(st.From), gdpdu.Day(st.To), st.Source, year, number, st.AddedAt, withdrawn, reason, path("statement:" + st.ID), firstNonEmpty(sum("statement:"+st.ID), st.ID)})
+	}
+
 	log := gdpdu.Table{File: tableLog + ".csv", Name: "Aenderungsprotokoll", Description: "Alle Änderungen an steuerlich relevanten Daten. Jeder Eintrag enthält den Hash seines Vorgängers.", From: r.From, To: r.To, Keys: 1,
 		Columns: []gdpdu.Column{number("Lfd_Nr", "", 0), text("Zeitpunkt", "UTC"), text("Aktion", ""), text("Objektart", ""), text("Objekt_ID", ""), text("Bezeichnung", ""), text("Grund", ""), text("Inhalt_vorher", "JSON"), text("Inhalt_nachher", "JSON"), text("Inhalts_Hash", ""), text("Programmversion", ""), text("Hash_Vorgaenger", ""), text("Hash", "")}}
 	for _, e := range r.Log {
@@ -422,7 +448,7 @@ func (r auditRecords) tables(files fileNames) []gdpdu.Table {
 	if removals := r.removals(); len(removals.Rows) > 0 {
 		tables = append(tables, removals)
 	}
-	tables = append(tables, customers, deleted, receipts, payments, incomes, reminders, filings, locks, log)
+	tables = append(tables, customers, deleted, receipts, payments, incomes, reminders, statements, filings, locks, log)
 	return append(tables, r.Extensions...)
 }
 
@@ -539,6 +565,13 @@ func (s *InvoiceService) auditDocuments(r auditRecords) ([]*auditFile, error) {
 		files = append(files, &auditFile{Key: "received:" + id, Path: "belege/eingang/" + safeName(v.ReceiptNumber) + "_" + short(id) + ext, Kind: "Eingangsdokument", Owner: id, Read: func() ([]byte, error) {
 			_, original, err := s.store.GetReceived(id)
 			return original, err
+		}})
+	}
+	for _, st := range r.Statements {
+		id := st.ID
+		files = append(files, &auditFile{Key: "statement:" + id, Path: "belege/kontoauszuege/" + safeName(st.Account) + "_" + st.From + "_" + short(id) + ".pdf", Kind: "Kontoauszug", Owner: id, Read: func() ([]byte, error) {
+			_, data, err := s.store.BankStatementFile(id)
+			return data, err
 		}})
 	}
 	for _, m := range r.Reminders {

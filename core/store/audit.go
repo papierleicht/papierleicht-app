@@ -480,6 +480,11 @@ func auditObjects(q sqlRunner) ([]auditObject, error) {
 	if err != nil {
 		return nil, err
 	}
+	statements, err := bankStatementObjects(q)
+	if err != nil {
+		return nil, err
+	}
+	legacy = append(legacy, statements...)
 	modules, err := extensionObjects(q)
 	if err != nil {
 		return nil, err
@@ -748,6 +753,12 @@ func (s *Store) verifyOnce(check AnchorCheck) (AuditReport, error) {
 		return report, err
 	}
 	report.Problems = append(report.Problems, legacyFiles.Problems...)
+	statementFiles, err := verifyBankStatementFiles(s.db)
+	report.Files += statementFiles.Count
+	if err != nil {
+		return report, err
+	}
+	report.Problems = append(report.Problems, statementFiles.Problems...)
 	parkedFiles, parkedProblems, err := verifyParkedBlobs(s.db)
 	report.Files += parkedFiles
 	if err != nil {
