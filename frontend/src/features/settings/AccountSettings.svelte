@@ -24,11 +24,19 @@
   import * as BackupService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/backupservice";
 
   /** Leaves the page for a step of the way: the bank or the audit tab. */
-  let { onopen = () => {} }: { onopen?: (target: "banking" | "audit") => void } = $props();
+  let {
+    companyEmail = "",
+    onopen = () => {},
+  }: {
+    /** Prefills the address fields with the company's contact address. */
+    companyEmail?: string;
+    onopen?: (target: "banking" | "audit") => void;
+  } = $props();
 
   // The state of the last visit shows right away while it reloads.
   let status = $state<Status | null>(cached<Status>("account:status") ?? null);
-  let email = $state("");
+  // svelte-ignore state_referenced_locally
+  let email = $state(companyEmail);
   let code = $state("");
   let working = $state(false);
   let error = $state("");
@@ -234,6 +242,7 @@
     <section class="settings-group" aria-labelledby="account-trial-title">
       <h2 id="account-trial-title">Plus einen Monat gratis ausprobieren</h2>
       <TrialOffer
+        email={companyEmail}
         source="app-settings"
         bind:busy={trialBusy}
         onstatus={apply}
