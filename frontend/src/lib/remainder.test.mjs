@@ -7,6 +7,7 @@ import {
   remainderOf,
   openAdvancesHint,
   remainderOpenNotice,
+  totalLabel,
 } from "./remainder.ts";
 
 const group = (basis, rate = "19.00") => ({ category: "S", rate, basis, tax: "0" });
@@ -107,4 +108,20 @@ test("a new invoice for a customer with open advances points to the remainder", 
   );
   assert.equal(openAdvancesHint("Meier", [open[2]]), "");
   assert.equal(openAdvancesHint("Meier", []), "");
+});
+
+test("the field asks for the price of the whole order", () => {
+  assert.equal(
+    totalLabel({ category: "S", rate: "19.00" }, false),
+    "Gesamtpreis des Auftrags, netto",
+  );
+  assert.equal(
+    totalLabel({ category: "S", rate: "7.00" }, true),
+    "Gesamtpreis mit 7,00 % Umsatzsteuer, netto",
+  );
+  assert.equal(totalLabel({ category: "E", rate: "0.00" }, true), "Gesamtpreis steuerfrei, netto");
+  assert.equal(
+    totalLabel({ category: "AE", rate: "0.00" }, true),
+    "Gesamtpreis mit Steuerschuld beim Empfänger (§ 13b UStG), netto",
+  );
 });

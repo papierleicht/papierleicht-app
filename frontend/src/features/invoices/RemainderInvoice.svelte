@@ -7,11 +7,12 @@
   import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { amountLabel, dateLabel } from "../../lib/format";
   import {
-    groupLabel,
     netAmount,
     remainderGroups,
     remainderOpenNotice,
     remainderOf,
+    totalHint,
+    totalLabel,
     type RemainderGroup,
   } from "../../lib/remainder";
 
@@ -217,9 +218,10 @@
         {#if openNotice}<p class="remainder-open">{openNotice}</p>{/if}
         {#if groups.length > 0}
           <div class="remainder-totals">
+            <p class="remainder-total-hint">{totalHint}</p>
             {#each groups as group (group.key)}
               <label>
-                Ganze Leistung, {groupLabel(group)}, ohne Umsatzsteuer
+                {totalLabel(group, groups.length > 1)}
                 <input
                   inputmode="decimal"
                   placeholder="z. B. 10.000,00"
@@ -336,7 +338,8 @@
     max-width: 320px;
   }
   .remainder-rest,
-  .remainder-open {
+  .remainder-open,
+  .remainder-total-hint {
     color: var(--theme-muted);
   }
   .remainder-rest.negative,

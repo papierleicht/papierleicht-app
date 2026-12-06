@@ -106,3 +106,21 @@ export function openAdvancesHint(customer: string, advances: RemainderAdvance[])
   const these = open.length === 1 ? "eine Anzahlungsrechnung" : "Anzahlungsrechnungen";
   return `${who} gibt es ${these}, die noch keine Rechnung abgerechnet hat: ${list}. Ist der Auftrag fertig, schreibe hier keine neue Rechnung über den ganzen Preis. Öffne die Anzahlungsrechnung und wähle „Rest abrechnen“: Die App zieht die Anzahlungen ab und schreibt den nötigen Hinweis auf die Rechnung. Gehört diese Rechnung zu etwas anderem, kannst du einfach weitermachen.`;
 }
+
+/**
+ * The label of the field for the whole price of one tax group. The user enters
+ * the price of the whole order; the app deducts the advances itself. With one
+ * group the tax rate goes without saying.
+ */
+export function totalLabel(
+  group: Pick<RemainderGroup, "category" | "rate">,
+  many: boolean,
+): string {
+  if (!many) return "Gesamtpreis des Auftrags, netto";
+  if (group.category === "S") return `Gesamtpreis mit ${groupLabel(group)}, netto`;
+  return `Gesamtpreis ${groupLabel(group) === "Steuerfrei" ? "steuerfrei" : `mit ${groupLabel(group)}`}, netto`;
+}
+
+/** The line above the fields: what to enter and what the app does with it. */
+export const totalHint =
+  "Trage den Preis des ganzen Auftrags ohne Umsatzsteuer ein, so wie er ohne Anzahlungen wäre. Die Anzahlungen zieht die App selbst ab.";
