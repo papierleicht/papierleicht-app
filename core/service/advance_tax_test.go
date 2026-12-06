@@ -111,6 +111,11 @@ func TestUnpaidAdvanceReportsNoTaxButStaysVisible(t *testing.T) {
 	if issue == nil || len(issue.Entries) != 1 || !strings.Contains(issue.Entries[0].Note, "3.570,00") {
 		t.Fatalf("open advance: %+v", issue)
 	}
+	// Without a day of supply on the invoice the app never asks for it, so the
+	// hint itself must lead to "Leistung ausgeführt".
+	if !strings.Contains(issue.Message, "„Leistung ausgeführt“") {
+		t.Fatalf("open advance does not lead to the supply: %s", issue.Message)
+	}
 	in.From, in.To = "2026-03-01", "2026-03-31"
 	r := buildFinanceReport(in)
 	if !hasIssue(r, "issued_advance_open") {
