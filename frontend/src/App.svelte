@@ -777,12 +777,9 @@
     await tick();
     if (
       [
-        "kind",
         "taxTreatment",
         "taxExemptionReason",
         "paymentMeansCode",
-        "precedingInvoiceNumber",
-        "precedingInvoiceDate",
         "profile",
         "businessProcess",
         "deliveryCity",

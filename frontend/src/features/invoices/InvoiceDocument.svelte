@@ -3,8 +3,10 @@
   import IssuedInvoicePDF from "./IssuedInvoicePDF.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
   import InvoiceFieldsDialog from "./InvoiceFieldsDialog.svelte";
+  import InvoiceKindDialog from "./InvoiceKindDialog.svelte";
   import InvoiceNumberDialog from "./InvoiceNumberDialog.svelte";
   import { applyNumberChoice } from "../../lib/invoiceNumber";
+  import { documentKindFixed, documentKindLine } from "../../lib/invoiceKind";
   import Icon from "../../components/Icon.svelte";
   import { taxLabel } from "../../lib/tax";
   import { linkText } from "../../lib/links";
@@ -66,11 +68,15 @@
       ? "qr"
       : field === "number"
         ? "number"
-        : field.startsWith("customer.")
-          ? "customer"
-          : ["paymentTerms", "paymentReference", "notes", "taxExemptionReason"].includes(field)
-            ? "payment"
-            : "dates";
+        : ["kind", "advancePayment", "precedingInvoiceNumber", "precedingInvoiceDate"].includes(
+              field,
+            )
+          ? "kind"
+          : field.startsWith("customer.")
+            ? "customer"
+            : ["paymentTerms", "paymentReference", "notes", "taxExemptionReason"].includes(field)
+              ? "payment"
+              : "dates";
     edit(part);
     focusField = field;
   }
@@ -91,7 +97,6 @@
         "buyerReference",
       ] as const)
         draft[key] = value[key];
-      draft.advancePayment = value.advancePayment;
       draft.customer.paymentTermDays = value.customer.paymentTermDays;
       if (kind === "quote") validUntil = quote.validUntil;
     } else
@@ -139,6 +144,18 @@
   </div>
 {/if}
 <div class="document-stage">
+  {#if kind === "invoice"}<p class="form-help tax-line kind-line">
+      <span>Art: {documentKindLine(draft)}</span>
+      {#if canEdit && !documentKindFixed(draft)}<button
+          type="button"
+          class="text"
+          aria-label="Art des Belegs ändern"
+          {disabled}
+          onclick={() => edit("kind")}
+        >
+          Ändern
+        </button>{/if}
+    </p>{/if}
   <p class="form-help tax-line">
     <span>
       Steuerbehandlung: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
@@ -193,6 +210,20 @@
     {draft}
     onsave={(value) => {
       applyNumberChoice(draft, value);
+      editing = "";
+      onchange();
+    }}
+    ondirtychange={oneditorstatechange}
+    oncancel={() => (editing = "")}
+  />{:else if editing === "kind"}<InvoiceKindDialog
+    {draft}
+    {company}
+    {focusField}
+    onsave={(value) => {
+      draft.kind = value.kind;
+      draft.advancePayment = value.advancePayment;
+      draft.precedingInvoiceNumber = value.precedingInvoiceNumber;
+      draft.precedingInvoiceDate = value.precedingInvoiceDate;
       editing = "";
       onchange();
     }}
@@ -257,6 +288,10 @@
   .document-stage > .tax-line {
     flex-wrap: nowrap;
     align-items: baseline;
+  }
+  /* The kind and the tax treatment read as one block above the sheet. */
+  .document-stage > .kind-line {
+    padding-bottom: 0;
   }
   .tax-line > span {
     min-width: 0;
