@@ -305,6 +305,39 @@ export interface DashboardSummary {
     "financeIssues": FinanceIssue[] | null;
 }
 
+/**
+ * DatevAccountTotal is one line of the account totals: what the bookings of
+ * the file add up to on one account once DATEV has imported them. Person
+ * accounts are summed into one line for debtors and one for creditors.
+ */
+export interface DatevAccountTotal {
+    /**
+     * Account is the account number; for person accounts the first and the
+     * last number used, as "10000" or "10000–10004".
+     */
+    "account": string;
+    "label": string;
+
+    /**
+     * Kind is "ledger", "tax", "debtor" or "creditor".
+     */
+    "kind": string;
+
+    /**
+     * Count is the number of person accounts in a debtor or creditor line.
+     */
+    "count": number;
+    "debit": string;
+    "credit": string;
+
+    /**
+     * Balance is the difference as a positive amount, Side "S" for debit,
+     * "H" for credit and empty when both sides are equal.
+     */
+    "balance": string;
+    "side": string;
+}
+
 export interface DatevExportResult {
     "preview": DatevPreview;
     "csvPath": string;
@@ -340,6 +373,14 @@ export interface DatevPreview {
     "issues": DatevIssue[] | null;
     "notCovered": string[] | null;
     "settings": store$0.DatevSettings;
+    "totals": DatevTotals;
+}
+
+export interface DatevTotals {
+    "accounts": DatevAccountTotal[] | null;
+    "debit": string;
+    "credit": string;
+    "notes": string[] | null;
 }
 
 /**
