@@ -27,6 +27,9 @@ type BookingReview struct {
 	Expenses []ExpenseSuggestion `json:"expenses"`
 	// Incomes are incomes recorded by hand that this booking may have paid.
 	Incomes []IncomeSuggestion `json:"incomes"`
+	// Recorded are payments entered by hand on invoices that this booking
+	// may have carried; LinkBookingToPayment links one.
+	Recorded []RecordedSuggestion `json:"recorded"`
 	// Twin is a stored booking this CSV booking probably repeats; such a
 	// booking is never assigned automatically.
 	Twin *PaymentBooking `json:"twin,omitempty"`
@@ -431,7 +434,16 @@ func (s *InvoiceService) ReconcilePayments() (Reconciliation, error) {
 			original := byID[id]
 			twin = &original
 		}
-		if len(strong) == 1 && referenceCount == 1 && !revoked && !allocated && !previouslyTreated && twin == nil && !withIncome[b.ID] {
+		recorded := recordedSuggestions(b, left, o)
+		// A payment entered by hand on the same invoice may be this very
+		// booking: assigning it again would count the money twice.
+		enteredByHand := false
+		for _, x := range recorded {
+			if len(strong) == 1 && x.InvoiceID == strong[0].Invoice.ID && x.Direction == strong[0].Invoice.Direction {
+				enteredByHand = true
+			}
+		}
+		if len(strong) == 1 && referenceCount == 1 && !revoked && !allocated && !previouslyTreated && twin == nil && !withIncome[b.ID] && !enteredByHand {
 			target := strong[0].Invoice
 			_, e = s.RecordPayment(store.Payment{InvoiceID: target.ID, Direction: target.Direction, BookingID: b.ID, Source: b.Source, Reason: "Automatischer Bankabgleich: " + strings.Join(strong[0].Reasons, ", ")})
 			if e != nil {
@@ -445,7 +457,7 @@ func (s *InvoiceService) ReconcilePayments() (Reconciliation, error) {
 			continue
 		}
 		scale, _ := model.CurrencyScale(b.Data.Currency)
-		r.Pending = append(r.Pending, BookingReview{Booking: b, Remaining: left.StringFixed(scale), Suggestions: suggestions, Expenses: expenseSuggestions(b, left, expenses), Incomes: incomeSuggestions(b, left, incomes), Twin: twin})
+		r.Pending = append(r.Pending, BookingReview{Booking: b, Remaining: left.StringFixed(scale), Suggestions: suggestions, Expenses: expenseSuggestions(b, left, expenses), Incomes: incomeSuggestions(b, left, incomes), Recorded: recorded, Twin: twin})
 	}
 	r.Overview = o
 	return r, nil

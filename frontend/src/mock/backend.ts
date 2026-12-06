@@ -610,6 +610,44 @@ function reconcile() {
           gross: x.gross,
           reasons: cents(x.gross) === amount ? ["Betrag"] : [],
         })),
+      // As in the backend: payments entered by hand that this booking can carry.
+      recorded: db.payments
+        .filter((p) => {
+          const way = methodOf(p);
+          const days = Math.abs(Date.parse(b.data.booking_date) - Date.parse(p.date)) / 86_400_000;
+          return (
+            p.source === "manual" &&
+            !p.bookingId &&
+            !p.revokedAt &&
+            !way.cash &&
+            !way.offset &&
+            !["discount", "writeoff"].includes(p.method ?? "") &&
+            p.direction === direction &&
+            cents(p.amount) <= amount &&
+            days <= 45
+          );
+        })
+        .map((p) => {
+          const party = partyOf(p.direction, p.invoiceId);
+          const reasons: string[] = [];
+          if (party.number && text.includes(party.number.toLowerCase()))
+            reasons.push("Rechnungsnummer");
+          if (cents(p.amount) === amount) reasons.push("Betrag");
+          if (party.partner && text.includes(party.partner.toLowerCase().split(" ")[0]))
+            reasons.push("Geschäftspartner");
+          return {
+            paymentId: p.id,
+            invoiceId: p.invoiceId,
+            direction: p.direction,
+            number: party.number,
+            partner: party.partner,
+            date: p.date,
+            amount: p.amount,
+            currency: p.currency,
+            reasons,
+          };
+        })
+        .sort((a, b) => b.reasons.length - a.reasons.length),
     });
   }
   const other = db.bookings
@@ -2318,6 +2356,12 @@ const handlers: Record<string, Handler> = {
     return reconcile()
       .pending.filter((r) => r.booking.data.amount > 0 && r.remaining === x.gross)
       .map((r) => r.booking);
+  },
+  "InvoiceService.LinkBookingToPayment": (bookingId: string, id: string) => {
+    find(db.bookings, bookingId, "Bankumsatz");
+    const p = find(db.payments, id, "Zahlung");
+    if (p.bookingId || p.revokedAt) throw new Error("Diese Zahlung hat schon einen Bankumsatz.");
+    return Object.assign(p, { bookingId, method: p.method || "noncash" });
   },
   "InvoiceService.AssignBookingToIncome": (bookingId: string, id: string) => {
     const booking = find(db.bookings, bookingId, "Bankumsatz");
