@@ -82,7 +82,11 @@ type FinanceReport struct {
 	VATPayable     FinanceFigure `json:"vatPayable"`
 
 	// Liquidity and reserves.
-	BankBalance      FinanceFigure `json:"bankBalance"`
+	BankBalance FinanceFigure `json:"bankBalance"`
+	// CashBalance is the money that modules keep outside the bank accounts,
+	// such as a cash box (extension.Hooks.Liquidity). It is available only
+	// in a program with such a module and counts like the bank balance.
+	CashBalance      FinanceFigure `json:"cashBalance"`
 	VATReserve       FinanceFigure `json:"vatReserve"`
 	IncomeTaxReserve FinanceFigure `json:"incomeTaxReserve"`
 	// TradeTaxReserve is available for a trade whose Hebesatz is known.
@@ -221,6 +225,8 @@ type financeInput struct {
 	// AccountNames maps bank-internal account IDs to their IBAN.
 	AccountNames map[string]string
 	BankBalances []bankBalance
+	// Cash is what the modules report as money outside the bank accounts.
+	Cash []moduleCash
 	// Expenses are receipts captured by hand.
 	Expenses []store.Expense
 	// Categories are the expense categories of received invoices, by ID.
@@ -338,6 +344,7 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 			in.BankBalances = append(in.BankBalances, bankBalance{Account: name, Currency: a.Balance.Currency, Date: a.Balance.Date, Amount: decimal.NewFromInt(a.Balance.Amount).Shift(-int32(scale))})
 		}
 	}
+	in.Cash = s.moduleCash()
 	treatments, err := s.store.BookingTreatments()
 	if err != nil {
 		return in, err
@@ -1166,6 +1173,8 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	if len(balanceEntries) == 0 {
 		uncovered = ""
 	}
+	r.CashBalance = figure("Bargeld in der Kasse", areaLiquidity, "Je Kasse der zuletzt gemeldete Bestand. Das ist Geld, das du bar hast, nicht dein Ergebnis.", cashEntries(in.Cash, issue))
+	r.CashBalance.Available = len(in.Cash) > 0
 	moved := inTransit(in, uncovered, func(p store.Payment) (string, bool) {
 		if p.Direction == "outgoing" {
 			inv := issued[p.InvoiceID]
@@ -1200,17 +1209,25 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	r.IncomeTaxReserve, r.TradeTaxReserve, r.TaxYears = reserve.IncomeTax, reserve.TradeTax, reserve.Years
 	r.PendingTax = pendingTax(in, issued, receivables, payables, reserve)
 	r.Available = FinanceFigure{Label: "Frei verfügbar", Area: areaLiquidity, Entries: []FinanceEntry{}, Amount: "0.00", Explanation: "Kontostand abzüglich bezahlter, noch nicht abgebuchter Beträge, anstehender Zahlungen, offener Umsatzsteuer und Steuer-Rücklagen. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."}
+	if r.CashBalance.Available {
+		r.Available.Explanation = "Kontostand und Bargeld abzüglich bezahlter, noch nicht abgebuchter Beträge, anstehender Zahlungen, offener Umsatzsteuer und Steuer-Rücklagen. Offene Forderungen sind nicht eingerechnet, weil das Geld noch nicht da ist."
+	}
 	if r.BankBalance.Available {
-		available := amountOf(r.BankBalance).Sub(amountOf(r.InTransitOut)).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve)).Sub(amountOf(r.TradeTaxReserve))
+		available := amountOf(r.BankBalance).Add(amountOf(r.CashBalance)).Sub(amountOf(r.InTransitOut)).Sub(amountOf(r.Payables)).Sub(vatReserve).Sub(amountOf(r.IncomeTaxReserve)).Sub(amountOf(r.TradeTaxReserve))
 		r.Available.Available = true
 		r.Available.Amount = money(available)
 		r.Available.Entries = []FinanceEntry{
 			{Kind: "figure", ID: "bankBalance", Label: "Kontostand", Amount: r.BankBalance.Amount},
+		}
+		if r.CashBalance.Available {
+			r.Available.Entries = append(r.Available.Entries, FinanceEntry{Kind: "figure", ID: "cashBalance", Label: "Bargeld in der Kasse", Amount: r.CashBalance.Amount})
+		}
+		r.Available.Entries = append(r.Available.Entries, []FinanceEntry{
 			{Kind: "figure", ID: "inTransitOut", Label: "Bezahlt, noch nicht abgebucht", Amount: money(amountOf(r.InTransitOut).Neg())},
 			{Kind: "figure", ID: "payables", Label: "Anstehende Zahlungen", Amount: money(amountOf(r.Payables).Neg())},
 			{Kind: "figure", ID: "vatReserve", Label: "Offene Umsatzsteuer", Amount: money(vatReserve.Neg())},
 			{Kind: "figure", ID: "incomeTaxReserve", Label: "Rücklage Einkommensteuer", Amount: money(amountOf(r.IncomeTaxReserve).Neg())},
-		}
+		}...)
 		if r.TradeTaxReserve.Available {
 			r.Available.Entries = append(r.Available.Entries, FinanceEntry{Kind: "figure", ID: "tradeTaxReserve", Label: "Rücklage Gewerbesteuer", Amount: money(amountOf(r.TradeTaxReserve).Neg())})
 		}
@@ -1223,7 +1240,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	}
 	r.Issues = []FinanceIssue{}
 	incomplete := map[string]bool{}
-	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "adjustment_zm", "received_skonto_review", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "reserve_unconfirmed", "trade_tax_rate_missing"} {
+	for _, code := range []string{"unassigned_bookings", "received_needs_review", "received_prepaid_review", "received_correction_review", "issued_without_tax", "issued_advance_due", "issued_advance_overpaid", "issued_advance_late", "adjustment_zm", "received_skonto_review", "margin_scheme", "foreign_currency", "missing_balance", "stale_balance", "cash_unavailable", "reserve_unconfirmed", "trade_tax_rate_missing"} {
 		if v := issues[code]; v != nil {
 			r.Issues = append(r.Issues, *v)
 			incomplete[v.Area] = true
@@ -1246,7 +1263,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	if incomplete[areaEUR] || incomplete[areaVAT] {
 		incomplete[areaLiquidity] = true
 	}
-	for _, f := range []*FinanceFigure{&r.Inflows, &r.Outflows, &r.Other, &r.Receivables, &r.Payables, &r.Income, &r.Expenses, &r.Result, &r.OutputTax, &r.InputTax, &r.VATPayable, &r.BankBalance, &r.VATReserve, &r.IncomeTaxReserve, &r.TradeTaxReserve, &r.Available} {
+	for _, f := range []*FinanceFigure{&r.Inflows, &r.Outflows, &r.Other, &r.Receivables, &r.Payables, &r.Income, &r.Expenses, &r.Result, &r.OutputTax, &r.InputTax, &r.VATPayable, &r.BankBalance, &r.CashBalance, &r.VATReserve, &r.IncomeTaxReserve, &r.TradeTaxReserve, &r.Available} {
 		f.Incomplete = incomplete[f.Area]
 	}
 	r.Complete = len(r.Issues) == 0

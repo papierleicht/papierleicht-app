@@ -664,6 +664,13 @@ export interface FinanceReport {
      * Liquidity and reserves.
      */
     "bankBalance": FinanceFigure;
+
+    /**
+     * CashBalance is the money that modules keep outside the bank accounts,
+     * such as a cash box (extension.Hooks.Liquidity). It is available only
+     * in a program with such a module and counts like the bank balance.
+     */
+    "cashBalance": FinanceFigure;
     "vatReserve": FinanceFigure;
     "incomeTaxReserve": FinanceFigure;
 
