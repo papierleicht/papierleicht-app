@@ -15,7 +15,7 @@
 {{range $index, $row := index .BottomGroups 0}}<tr{{if .Grand}} class="grand"{{end}}><td class="gap"></td><td class="sum"><p{{if eq $index 0}} id="edit-payment"{{end}}>{{.Label}}</p></td><td class="num sum"><p>{{money .Amount}} {{$.InvoiceCurrencyCode}}</p></td></tr>{{end}}
 </table>
 {{if gt (len .BottomGroups) 1}}<table class="document-bottom notes"><colgroup><col data-width="26*"/><col data-width="74*"/></colgroup>
-{{range $index, $row := index .BottomGroups 1}}<tr><td>{{if .Caption}}<p class="caption">{{.Caption}}</p>{{end}}</td><td><p class="paragraph" id="edit-payment-1-{{$index}}">{{.Text}}</p></td></tr>{{end}}
+{{range $index, $row := index .BottomGroups 1}}<tr{{if .More}} class="more"{{end}}><td>{{if .Caption}}<p class="caption">{{.Caption}}</p>{{end}}</td><td><p class="paragraph" id="edit-payment-1-{{$index}}">{{.Text}}</p></td></tr>{{end}}
 </table>{{end}}
 {{if .PaymentQR}}<table class="payment-qr"><colgroup><col data-width="26*"/><col data-width="74*"/></colgroup><tr><td><p id="edit-qr" style="margin:0"><img {{.PaymentQR}} style="width:34mm;height:34mm"/></p></td><td>{{if not .HidePaymentQRDetails}}<p class="caption">SEPA-Überweisung per QR-Code</p><p class="small">Mit einer unterstützten Banking-App scannen und Zahlungsdaten vor der Freigabe prüfen.</p><p class="small">Empfänger: {{.Seller.Name}}<br/>IBAN: {{iban (index .PaymentMeans 0).PayeePartyCreditorFinancialAccountIBAN}}<br/>Betrag: {{money .DuePayableAmount}} EUR<br/>Verwendungszweck: {{if .PaymentReference}}{{.PaymentReference}}{{else}}{{.InvoiceNumber}}{{end}}</p>{{end}}</td></tr></table>{{end}}
 </body></html>

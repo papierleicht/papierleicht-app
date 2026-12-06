@@ -456,14 +456,18 @@ type pdfBottomRow struct {
 	Caption, Text, Label string
 	Amount               decimal.Decimal
 	Grand                bool
+	// More marks a note row the next row continues: no gap between them, so a
+	// long note reads as one paragraph.
+	More bool
 }
 
 func bottomGroups(inv *einvoice.Invoice, marginInvoice ...bool) [][]pdfBottomRow {
 	marginScheme := len(marginInvoice) > 0 && marginInvoice[0]
 	var notes []pdfBottomRow
 	add := func(caption, text string) {
-		for i, chunk := range textChunks(text, 240) {
-			row := pdfBottomRow{Text: chunk}
+		chunks := textChunks(text, 240)
+		for i, chunk := range chunks {
+			row := pdfBottomRow{Text: chunk, More: i < len(chunks)-1}
 			if i == 0 {
 				row.Caption = caption
 			}

@@ -60,8 +60,14 @@ func TestNotePaginationPreservesTextAndBoundsNewlines(t *testing.T) {
 	note := strings.Repeat("Hinweis\n", 100) + "ENDE"
 	inv := &einvoice.Invoice{PaymentReference: note}
 	var got strings.Builder
-	for _, group := range bottomGroups(inv) {
-		for _, row := range group {
+	groups := bottomGroups(inv)
+	for g, group := range groups {
+		for i, row := range group {
+			// The notes are the last group and one note, so each row but the last
+			// continues.
+			if g == len(groups)-1 && row.More != (i < len(group)-1) {
+				t.Fatalf("row %d: More %v, but %d rows", i, row.More, len(group))
+			}
 			got.WriteString(row.Text)
 			if strings.Count(row.Text, "\n") > 12 || len([]rune(row.Text)) > 240 {
 				t.Fatal("note row can exceed page height")
