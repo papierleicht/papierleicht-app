@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.5.3](https://github.com/papierleicht/papierleicht-app/compare/v1.5.2...v1.5.3) (2026-12-06)
+
+
+### Features
+
+* **banking:** file and review bank statements in the accounts tab ([#114](https://github.com/papierleicht/papierleicht-app/issues/114)) ([f9f0e83](https://github.com/papierleicht/papierleicht-app/commit/f9f0e83a7fd23c6997fb5a60e8de94a15f2a9723))
+* **datev:** show the account totals in the export dialog ([#96](https://github.com/papierleicht/papierleicht-app/issues/96)) ([38b8fc5](https://github.com/papierleicht/papierleicht-app/commit/38b8fc511fb467c20c39a664b80c5b0b0002a019))
+* **extension:** read incomes without an invoice through Records ([#99](https://github.com/papierleicht/papierleicht-app/issues/99)) ([f3e7f28](https://github.com/papierleicht/papierleicht-app/commit/f3e7f28942a4b34bf22adcf762d0c14eaf932385))
+* **finance:** count payments the bank balance does not show yet ([#97](https://github.com/papierleicht/papierleicht-app/issues/97)) ([3926605](https://github.com/papierleicht/papierleicht-app/commit/3926605eb23ac6cb7e8f239df8373c66d07e65c8))
+* **finance:** show cash on hand in "Reicht das Geld?" ([#100](https://github.com/papierleicht/papierleicht-app/issues/100)) ([54d432b](https://github.com/papierleicht/papierleicht-app/commit/54d432b345ebdbcbcb676e9038106d674f750fa4))
+* **invoices:** choose the kind of document in a line above the sheet ([#115](https://github.com/papierleicht/papierleicht-app/issues/115)) ([fa5e26f](https://github.com/papierleicht/papierleicht-app/commit/fa5e26fbba56f6eb6426a5dbc69ddd8bef5e6e1f))
+* **invoices:** let an invoice take over advance invoices ([#111](https://github.com/papierleicht/papierleicht-app/issues/111)) ([f8faf3b](https://github.com/papierleicht/papierleicht-app/commit/f8faf3bb1228aa98a840596e97567232d554a3ac))
+* **invoices:** offer "Rest abrechnen" on an advance invoice ([#113](https://github.com/papierleicht/papierleicht-app/issues/113)) ([f81ebb7](https://github.com/papierleicht/papierleicht-app/commit/f81ebb7940d6c357f1ac0530fce433882619607c))
+* **invoices:** put the payments first and the day of the supply into "Rest abrechnen" ([#116](https://github.com/papierleicht/papierleicht-app/issues/116)) ([b3a5ac4](https://github.com/papierleicht/papierleicht-app/commit/b3a5ac4849f9997afb2ad99da48b090d8ec3d573))
+* **newsletter:** make the button the consent, without a tick box ([#103](https://github.com/papierleicht/papierleicht-app/issues/103)) ([133fb14](https://github.com/papierleicht/papierleicht-app/commit/133fb1490fe705ee30d931b0cffa4d4e1efd7b27))
+* **recurring:** create a recurring invoice from the list ([#109](https://github.com/papierleicht/papierleicht-app/issues/109)) ([aca4937](https://github.com/papierleicht/papierleicht-app/commit/aca4937e8eac43814d524d87331fe3f8f3d58d5d))
+* **taxes:** add the arithmetic for final and remainder invoices ([#110](https://github.com/papierleicht/papierleicht-app/issues/110)) ([0e406ac](https://github.com/papierleicht/papierleicht-app/commit/0e406ac0ef34b4538acc8bba9044c3c0b7d110c1))
+* **taxes:** count final and remainder invoices once in every evaluation ([#112](https://github.com/papierleicht/papierleicht-app/issues/112)) ([2094bdf](https://github.com/papierleicht/papierleicht-app/commit/2094bdf6a85cd848eeaf35fcc73c201310beb9a5))
+* **updates:** offer the free month of Plus in the window after an update ([#102](https://github.com/papierleicht/papierleicht-app/issues/102)) ([5490617](https://github.com/papierleicht/papierleicht-app/commit/5490617f1a314061a3af8cb2dee201eca8c9a3c9))
+
+
+### Bug Fixes
+
+* **demo:** name the open rest in the reminder of the demo ([#107](https://github.com/papierleicht/papierleicht-app/issues/107)) ([297e38e](https://github.com/papierleicht/papierleicht-app/commit/297e38e0c218d4fb8f81bc7156b03df50398feab))
+* **invoices:** call the correction "Stornieren oder korrigieren" ([#108](https://github.com/papierleicht/papierleicht-app/issues/108)) ([cb0ac9b](https://github.com/papierleicht/papierleicht-app/commit/cb0ac9bb98fe3ebc14d2b9deb889457cb5c8bb3d))
+* **payments:** link a payment entered by hand to its bank booking ([#101](https://github.com/papierleicht/papierleicht-app/issues/101)) ([da1b818](https://github.com/papierleicht/papierleicht-app/commit/da1b818729a5c8d3c568ad8f8054753db3abbefd))
+* **received:** say on the receipt tile that files are checked first ([#105](https://github.com/papierleicht/papierleicht-app/issues/105)) ([4b45e43](https://github.com/papierleicht/papierleicht-app/commit/4b45e43af4f81f0daf98d4e1e4108263ee1214a4))
+* **taxes:** lead from an open advance invoice to the day of supply ([#106](https://github.com/papierleicht/papierleicht-app/issues/106)) ([86c0204](https://github.com/papierleicht/papierleicht-app/commit/86c0204ee59db5b240690f0f6eb0501545871eed))
+* **validation:** say which rule failed instead of an aborted check ([#104](https://github.com/papierleicht/papierleicht-app/issues/104)) ([19176eb](https://github.com/papierleicht/papierleicht-app/commit/19176ebc8fe289c8b175288752f4c6a7481c26c1))
+
+
+### Dependencies
+
+* **ui:** update Lucide to 1.88.0 ([#98](https://github.com/papierleicht/papierleicht-app/issues/98)) ([e4c84bd](https://github.com/papierleicht/papierleicht-app/commit/e4c84bdab28872adf85b58bf2467564bad8639f3))
+
+
+### docs
+
+* **updates:** release notes for 1.5.3 ([#117](https://github.com/papierleicht/papierleicht-app/issues/117)) ([c9dd1b9](https://github.com/papierleicht/papierleicht-app/commit/c9dd1b9e9de2ece896473b7941b22b3696fd1530))
+
 ## [1.5.2](https://github.com/papierleicht/papierleicht-app/compare/v1.5.1...v1.5.2) (2026-12-03)
 
 
