@@ -164,6 +164,58 @@
       {/each}
     </section>
 
+    {#if preview.totals?.accounts?.length}
+      <div class="detail-list datev-totals">
+        <details>
+          <summary>
+            <span class="detail-title">Kontensummen</span><span class="detail-state">
+              {preview.totals.accounts.length}
+              {preview.totals.accounts.length === 1 ? "Konto" : "Konten"}
+            </span>
+          </summary>
+          <div>
+            <p class="datev-hint">
+              So stehen die Buchungen dieser Datei nach dem Import in DATEV, die Steuer schon
+              herausgerechnet. Damit gleichst du die Saldenliste deiner Kanzlei ab.
+            </p>
+            <table class="tax-fields">
+              <caption class="tax-hidden-caption">Kontensummen des Exports</caption>
+              <thead>
+                <tr>
+                  <th>Konto</th><th>Bezeichnung</th><th class="num">Soll</th><th class="num"
+                    >Haben</th
+                  ><th class="num">Saldo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {#each preview.totals.accounts as line (line.kind + line.account)}
+                  <tr>
+                    <td class="num-text">{line.account}</td>
+                    <td>
+                      {line.label || "Konto aus der Datei"}{#if line.count > 1}<small>
+                          · {line.count} Konten</small
+                        >{/if}
+                    </td>
+                    <td class="num">{amountLabel(line.debit)}</td>
+                    <td class="num">{amountLabel(line.credit)}</td>
+                    <td class="num">{amountLabel(line.balance)} {line.side}</td>
+                  </tr>
+                {/each}
+                <tr class="info">
+                  <td></td><td>Summe</td><td class="num">{amountLabel(preview.totals.debit)}</td><td
+                    class="num">{amountLabel(preview.totals.credit)}</td
+                  ><td></td>
+                </tr>
+              </tbody>
+            </table>
+            {#each preview.totals.notes ?? [] as note}<p class="datev-hint datev-totals-note">
+                {note}
+              </p>{/each}
+          </div>
+        </details>
+      </div>
+    {/if}
+
     <SettingSection
       title="Einstellungen für die Kanzlei"
       summary={`Beraternummer ${settings.consultantNumber || "fehlt"} · Mandantennummer ${settings.clientNumber || "fehlt"} · ${settings.chart}`}
@@ -461,6 +513,25 @@
   }
   .datev-not-covered {
     margin-bottom: 12px;
+  }
+  .datev-totals {
+    margin: 0 0 16px;
+  }
+  .datev-totals table {
+    font-size: 13px;
+  }
+  .datev-totals td:nth-child(2) {
+    overflow-wrap: anywhere;
+  }
+  .datev-totals .num-text {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .datev-totals small {
+    color: var(--theme-muted);
+  }
+  .datev-totals-note {
+    margin: 10px 0 0;
   }
   .datev-cash {
     margin: 16px 0 4px;

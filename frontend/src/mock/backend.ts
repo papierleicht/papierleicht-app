@@ -1560,6 +1560,59 @@ function datevAccounts(chart: string, length: number) {
   };
 }
 
+/** Account totals of the demo export. Unlike the app, it books every invoice at 19 %. */
+function datevTotals(
+  invoices: typeof db.invoices,
+  received: typeof db.received,
+  settings: typeof db.datevSettings,
+) {
+  const a = settings.accounts;
+  const taxAccounts = settings.chart === "SKR04" ? ["3806", "1406"] : ["1776", "1576"];
+  const [outputTax, inputTax] = taxAccounts.map((v) => v.padEnd(settings.accountLength, "0"));
+  const lines = new Map<
+    string,
+    { account: string; label: string; kind: string; d: number; c: number }
+  >();
+  const post = (account: string, label: string, kind: string, side: "S" | "H", amount: number) => {
+    const line = lines.get(account) ?? { account, label, kind, d: 0, c: 0 };
+    if (side === "S") line.d += amount;
+    else line.c += amount;
+    lines.set(account, line);
+  };
+  for (const d of invoices) {
+    const t = calculate(d).totals;
+    const [gross, tax] = [cents(t.gross), cents(t.tax)];
+    const [side, other] = d.kind === "credit-note" ? (["H", "S"] as const) : (["S", "H"] as const);
+    post(a.debtor, "Kunden (Debitoren)", "debtor", side, gross);
+    post(a.revenue.standard19, "Erlöse 19 % USt", "ledger", other, gross - tax);
+    if (tax) post(outputTax, "Umsatzsteuer 19 %", "tax", other, tax);
+  }
+  for (const r of received) {
+    const [gross, tax] = [
+      cents(r.inspection.totals.gross || "0"),
+      cents(r.inspection.totals.tax || "0"),
+    ];
+    post(a.creditor, "Lieferanten (Kreditoren)", "creditor", "H", gross);
+    post(a.expense, "Aufwand ohne Kategorie", "ledger", "S", gross - tax);
+    if (tax) post(inputTax, "Vorsteuer 19 %", "tax", "S", tax);
+  }
+  const person = (kind: string) => (kind === "debtor" || kind === "creditor" ? 1 : 0);
+  const accounts = [...lines.values()]
+    .sort((x, y) => person(x.kind) - person(y.kind) || x.account.localeCompare(y.account))
+    .map((l) => ({
+      account: l.account,
+      label: l.label,
+      kind: l.kind,
+      count: person(l.kind),
+      debit: fixed(l.d),
+      credit: fixed(l.c),
+      balance: fixed(Math.abs(l.d - l.c)),
+      side: l.d > l.c ? "S" : l.d < l.c ? "H" : "",
+    }));
+  const sum = (f: "d" | "c") => fixed([...lines.values()].reduce((n, l) => n + l[f], 0));
+  return { accounts, debit: sum("d"), credit: sum("c"), notes: [] };
+}
+
 function datevPreview(from: string, to: string) {
   const inRange = (date: string) => date >= from && date <= to;
   const invoices = db.invoices.filter((d) => d.status !== "draft" && inRange(d.issueDate));
@@ -1658,6 +1711,7 @@ function datevPreview(from: string, to: string) {
     documents: settings.includeDocuments ? invoices.length + received.length : 0,
     newAccounts: 0,
     issues,
+    totals: datevTotals(invoices, received, settings),
     notCovered: [
       "Anlagevermögen und Abschreibungen",
       "Lohnbuchhaltung",
