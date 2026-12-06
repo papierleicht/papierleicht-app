@@ -1290,7 +1290,61 @@ function financeReport(from: string, to: string): FinanceReport {
     "Offene Restbeträge aus deinen Eingangsrechnungen und auszuzahlende Gutschriften, Stand heute.",
     payables,
   );
-  const available = balance - cents(payablesFigure.amount) - vatReserve - incomeReserve;
+  // As in the backend: money recorded as moved through the bank that the
+  // balance does not show yet. The demo's balance comes from the bank, so a
+  // payment of its day counts; arrived but unassigned bookings are not matched.
+  const since = db.account.balance?.booked.date ?? "";
+  const moving = since
+    ? db.payments.filter(
+        (p) =>
+          p.source === "manual" &&
+          !p.bookingId &&
+          !p.revokedAt &&
+          (p.method || "noncash") === "noncash" &&
+          p.date >= since,
+      )
+    : [];
+  const transitEntry = (p: Payment) => ({
+    kind: "payment",
+    id: p.id,
+    date: p.date,
+    label: label(p),
+    amount: fixed(Math.abs(cents(p.amount))),
+    note: "von Hand erfasst, noch ohne Bankumsatz",
+  });
+  const inTransitOut = figure(
+    "Bezahlt, noch nicht abgebucht",
+    "liquiditaet",
+    "Per Bank bezahlte Belege und von Hand erfasste Zahlungen, die dein Kontostand noch nicht zeigt.",
+    moving.filter((p) => p.direction === "incoming").map(transitEntry),
+  );
+  const inTransitIn = figure(
+    "Bezahlt, noch nicht gutgeschrieben",
+    "liquiditaet",
+    "Von Hand als per Bank bezahlt erfasste Rechnungen und Einnahmen, die dein Kontostand noch nicht zeigt.",
+    [
+      ...moving.filter((p) => p.direction === "outgoing").map(transitEntry),
+      ...(since ? db.incomes : [])
+        .filter(
+          (x) =>
+            !x.cancelledAt && !x.bookingId && (x.paidWith || "bank") === "bank" && x.date >= since,
+        )
+        .map((x) => ({
+          kind: "income",
+          id: x.id,
+          date: x.date,
+          label: `Einnahme ${x.partner}`,
+          amount: x.gross,
+          note: "per Bank, noch ohne Bankumsatz",
+        })),
+    ],
+  );
+  const available =
+    balance -
+    cents(inTransitOut.amount) -
+    cents(payablesFigure.amount) -
+    vatReserve -
+    incomeReserve;
   // A rough stand-in for the backend's estimate: the reserve rate on the net of
   // open customer invoices less open supplier invoices, taken at 19 %.
   const openNet = (list: { amount: string }[]) =>
@@ -1353,6 +1407,8 @@ function financeReport(from: string, to: string): FinanceReport {
       receivables,
     ),
     payables: payablesFigure,
+    inTransitOut,
+    inTransitIn,
     pendingTax: figure(
       "Steuern auf offene Rechnungen",
       "liquiditaet",
@@ -1435,9 +1491,15 @@ function financeReport(from: string, to: string): FinanceReport {
     available: figure(
       "Frei verfügbar",
       "liquiditaet",
-      "Kontostand abzüglich anstehender Zahlungen, offener Umsatzsteuer und Rücklage. Offene Forderungen zählen nicht mit, weil das Geld noch nicht da ist.",
+      "Kontostand abzüglich bezahlter, noch nicht abgebuchter Beträge, anstehender Zahlungen, offener Umsatzsteuer und Rücklage. Offene Forderungen zählen nicht mit, weil das Geld noch nicht da ist.",
       [
         { kind: "figure", id: "bankBalance", label: "Kontostand", amount: fixed(balance) },
+        {
+          kind: "figure",
+          id: "inTransitOut",
+          label: "Bezahlt, noch nicht abgebucht",
+          amount: fixed(-cents(inTransitOut.amount)),
+        },
         {
           kind: "figure",
           id: "payables",
