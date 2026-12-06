@@ -40,8 +40,18 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([
 	if err != nil {
 		return nil, nil, err
 	}
+	overview, err := s.store.PaymentOverview()
+	if err != nil {
+		return nil, nil, err
+	}
 	byID := map[string]store.IssuedDocument{}
-	taken, corrected := map[string]bool{}, map[string]bool{}
+	taken, corrected, settled := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	// A Skonto or a write-off settled the rest; the advance stays out until it is revoked.
+	for _, a := range overview.Adjustments {
+		if a.RevokedAt == "" {
+			settled[a.InvoiceID] = true
+		}
+	}
 	for _, doc := range docs {
 		byID[doc.Draft.ID] = doc
 		if doc.Draft.FinalBilling != nil {
@@ -56,7 +66,7 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) ([
 	out := []finalAdvance{}
 	for _, doc := range docs {
 		d := doc.Draft
-		if d.Kind != "invoice" || !d.AdvancePayment || taken[d.ID] || corrected[d.ID] || currencyOrEUR(d.Currency) != currencyOrEUR(currency) {
+		if d.Kind != "invoice" || !d.AdvancePayment || taken[d.ID] || corrected[d.ID] || settled[d.ID] || currencyOrEUR(d.Currency) != currencyOrEUR(currency) {
 			continue
 		}
 		same := (d.Customer.ID != "" && d.Customer.ID == customer.ID) || (d.Customer.ID == "" && d.Customer.Name == customer.Name && d.Customer.VATID == customer.VATID)

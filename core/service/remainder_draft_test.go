@@ -149,3 +149,16 @@ func TestRemainderInvoiceIsValidInEveryFormat(t *testing.T) {
 		}
 	}
 }
+
+func TestAWrittenOffAdvanceIsNotOfferedForTheRemainder(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	if _, err := s.RecordAdjustment("outgoing", model.PaymentWriteOff, a1.Draft.ID, "", "2026-07-01", "Kunde zahlt nicht"); err != nil {
+		t.Fatal(err)
+	}
+	options, err := s.RemainderAdvances(a2.Draft.ID)
+	if err != nil || len(options) != 1 || options[0].Number != "AR-2" {
+		t.Fatalf("options: %+v %v", options, err)
+	}
+}
