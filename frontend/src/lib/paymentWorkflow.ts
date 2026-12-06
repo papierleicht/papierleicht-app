@@ -33,12 +33,18 @@ export function paymentTitle(balance: PaymentBalance): string {
   if (balance.installments) return "Ratenzahlung";
   return balance.state === "teilbezahlt" ? "Teilweise bezahlt" : "Offen";
 }
-/** The badge of an invoice: its status, unless nothing is owed any more although it was not paid. */
+/**
+ * The badge of an invoice: its status, unless nothing is owed any more although it
+ * was not paid, or another invoice took over what was open.
+ */
 export function invoiceBadge(
   status: string,
   balance?: PaymentBalance,
 ): { label: string; class: string } {
-  if (status === "issued" && (balance?.state === "ausgebucht" || balance?.state === "verrechnet"))
+  if (
+    status === "issued" &&
+    (balance?.absorbedBy || balance?.state === "ausgebucht" || balance?.state === "verrechnet")
+  )
     return { label: paymentTitle(balance), class: "settled" };
   return { label: statusLabel(status), class: status };
 }
