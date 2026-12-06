@@ -2960,7 +2960,8 @@ const handlers: Record<string, Handler> = {
   "UpdateService.Progress": () => ({ phase: "idle", written: 0, total: 0 }),
   "UpdateService.Restart": () => {},
   "UpdateService.Skip": () => {},
-  "UpdateService.WhatsNew": () => [],
+  // With `?trial` the demo also shows the window after an update.
+  "UpdateService.WhatsNew": () => (trialDemo ? releaseNotes().slice(0, 1) : []),
   "UpdateService.MarkSeen": () => {},
   "UpdateService.ReleaseNotes": () => releaseNotes(),
 };

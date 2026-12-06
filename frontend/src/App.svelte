@@ -26,6 +26,8 @@
     InstallLocation,
     VersionNotes,
   } from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
+  import * as AccountAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
+  import { setPlanStatus } from "./lib/plan";
   import UpdateDialog from "./features/updates/UpdateDialog.svelte";
   import ReleaseNotesDialog from "./features/updates/ReleaseNotesDialog.svelte";
   import type {
@@ -364,6 +366,19 @@
   let updateDialogOpen = $state(false);
   // Release notes of the versions installed since the customer last saw them.
   let whatsNew = $state<VersionNotes[]>([]);
+  // Whether the window after an update also offers the free month of Plus.
+  let whatsNewTrial = $state(false);
+
+  /** False without an answer in a few seconds: the news must not wait for the server. */
+  async function trialStillOpen() {
+    const ask = async () => {
+      const [offer, status] = await Promise.all([AccountAPI.TrialOffer(), AccountAPI.Status()]);
+      const plan = setPlanStatus(status);
+      return offer.available && !plan.plusActive && !plan.supportActive && !status.codePending;
+    };
+    const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4000));
+    return Promise.race([ask().catch(() => false), timeout]);
+  }
   let settingsSaving = $state(false),
     navigationPending = $state(false);
   let confirmation = $state<{
@@ -980,8 +995,12 @@
         if (disposed) return;
         updateStatus = status;
         void UpdateAPI.WhatsNew()
-          .then((notes) => {
-            if (!disposed) whatsNew = notes ?? [];
+          .then(async (notes) => {
+            if (!notes?.length) return;
+            const trial = await trialStillOpen();
+            if (disposed) return;
+            whatsNewTrial = trial;
+            whatsNew = notes;
           })
           .catch(() => {});
         monitor = createUpdateMonitor({
@@ -2617,6 +2636,7 @@
   />{/if}
 {#if whatsNew.length && !updateDialogOpen}<ReleaseNotesDialog
     versions={whatsNew}
+    trial={whatsNewTrial ? { email: data?.company.email ?? "" } : null}
     onclose={() => {
       whatsNew = [];
       void UpdateAPI.MarkSeen().catch(() => {});
