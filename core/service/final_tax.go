@@ -197,6 +197,9 @@ type finalInput struct {
 	// invoice never takes over more than that, so a payment entered later cannot
 	// change it, and a payment taken back lowers what it took over.
 	Snapshot map[string]finalGroups
+	// Adjustments are the Skonto and write-off entries. Only the note of a
+	// remainder invoice reads them; the tax follows the payments.
+	Adjustments []store.Payment
 }
 
 // absorb adds up what the advances paid up to a day.

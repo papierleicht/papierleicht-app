@@ -72,11 +72,12 @@ func (s *InvoiceService) finalBilling(d model.InvoiceDraft, company model.Compan
 		return nil, err
 	}
 	in := finalInput{
-		Remainder: f.Mode == model.FinalModeRemainder,
-		Supplied:  firstNonEmpty(d.DeliveryDate, d.PeriodEnd, d.IssueDate),
-		Issued:    d.IssueDate,
-		Own:       own,
-		Payments:  overview.Payments,
+		Remainder:   f.Mode == model.FinalModeRemainder,
+		Supplied:    firstNonEmpty(d.DeliveryDate, d.PeriodEnd, d.IssueDate),
+		Issued:      d.IssueDate,
+		Own:         own,
+		Payments:    overview.Payments,
+		Adjustments: overview.Adjustments,
 	}
 	for _, chosen := range f.Advances {
 		doc, ok := byID[chosen.InvoiceID]
@@ -151,27 +152,49 @@ func finalIssueMessage(i finalIssue) string {
 // remainderNote is the text of a Restrechnung about the whole supply (Abschnitt
 // 14.8 Abs. 11 Satz 3 UStAE): the total without Umsatzsteuer and what the
 // advances took in before the supply, also without. Money that came in after the
-// supply is no Teilentgelt received in advance and stands apart.
+// supply is no Teilentgelt received in advance and stands apart. A Skonto lowered
+// the total. The customer still holds the advance invoices: the note says which
+// of them were not paid in full and need no longer be paid on their own.
 func remainderNote(in finalInput, res finalResult, byID map[string]store.IssuedDocument) string {
-	net := func(g finalGroups) decimal.Decimal {
-		sum := decimal.Zero
-		for _, v := range g {
-			sum = sum.Add(v.Basis)
-		}
-		return sum
-	}
 	eur := func(v decimal.Decimal) string { return taxforms.FormatGerman(v.StringFixed(2), true) + " EUR" }
-	before, _ := sumAbsorbed(in.absorb(in.Supplied))
+	before := in.absorb(in.Supplied)
+	beforeGroups, _ := sumAbsorbed(before)
 	upToIssue, _ := sumAbsorbed(res.Absorbed)
-	beforeNet := net(before)
-	numbers := []string{}
-	for _, a := range res.Absorbed {
-		numbers = append(numbers, byID[a.AdvanceID].Draft.Number)
+	paid, open := []string{}, []string{}
+	skontoNet := decimal.Zero
+	for i, a := range in.Advances {
+		number := byID[a.Doc.ID].Draft.Number
+		groups, skonto := a.skonto(in.Adjustments)
+		skontoNet = skontoNet.Add(groups.net())
+		if before[i].Amount.IsPositive() {
+			paid = append(paid, number)
+		}
+		if a.Doc.Gross.Sub(res.Absorbed[i].Amount).Sub(skonto).IsPositive() {
+			open = append(open, number)
+		}
 	}
-	note := "Restrechnung. Gesamtentgelt ohne Umsatzsteuer " + eur(net(res.Total)) + ", abzüglich im Voraus vereinnahmter Teilentgelte ohne Umsatzsteuer " + eur(beforeNet) +
-		" (Anzahlungsrechnungen " + strings.Join(numbers, ", ") + ")."
-	if later := net(upToIssue).Sub(beforeNet); later.IsPositive() {
+	invoices := func(numbers []string, one, many string) string {
+		if len(numbers) == 1 {
+			return one + " " + numbers[0]
+		}
+		return many + " " + strings.Join(numbers, ", ")
+	}
+	note := "Restrechnung. Gesamtentgelt ohne Umsatzsteuer " + eur(res.Total.net())
+	if skontoNet.IsPositive() {
+		note += " nach " + eur(skontoNet) + " Skonto"
+	}
+	if len(paid) > 0 {
+		note += ", abzüglich im Voraus vereinnahmter Teilentgelte ohne Umsatzsteuer " + eur(beforeGroups.net()) +
+			" (" + invoices(paid, "Anzahlungsrechnung", "Anzahlungsrechnungen") + ")."
+	} else {
+		note += "."
+	}
+	if later := upToIssue.net().Sub(beforeGroups.net()); later.IsPositive() {
 		note += " Nach der Leistung eingegangen: " + eur(later) + " ohne Umsatzsteuer."
+	}
+	if len(open) > 0 {
+		note += " Was von " + invoices(open, "der Anzahlungsrechnung", "den Anzahlungsrechnungen") +
+			" noch offen war, ist in dieser Rechnung enthalten und nicht mehr gesondert zu zahlen."
 	}
 	return note
 }

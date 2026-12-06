@@ -1,5 +1,5 @@
 import type { RemainderAdvance } from "../../bindings/papierleicht.de/core/service/models";
-import { plainDecimal } from "./format.ts";
+import { amountLabel, plainDecimal } from "./format.ts";
 
 /** A tax group the whole supply has to be stated for, with what the advances took in. */
 export type RemainderGroup = {
@@ -51,6 +51,23 @@ export function netAmount(text: string): number | null {
 /** What is left of the whole supply once the advances took in their part. */
 export function remainderOf(total: number, received: number): number {
   return cents(total - received);
+}
+
+/**
+ * What the user should know about chosen advances that are not paid in full: the
+ * open part is in the rest, and the customer pays it with the remainder invoice,
+ * not on its own. Empty when everything chosen is settled.
+ */
+export function remainderOpenNotice(
+  advances: RemainderAdvance[],
+  chosen: ReadonlySet<string>,
+): string {
+  const open = advances.filter((a) => chosen.has(a.id) && Number(a.open) > 0);
+  if (open.length === 0) return "";
+  const sum = cents(open.reduce((total, a) => total + Number(a.open), 0));
+  const numbers = open.map((a) => a.number).join(", ");
+  const verb = open.length === 1 ? "ist" : "sind";
+  return `${numbers} ${verb} noch nicht ganz bezahlt (${amountLabel(sum)} offen). Dieser Betrag steckt im Rest: Dein Kunde zahlt ihn mit der Restrechnung, nicht mehr gesondert. Das steht auch auf der Rechnung.`;
 }
 
 /** The label of a group as the user reads it. */

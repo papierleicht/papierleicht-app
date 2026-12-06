@@ -57,7 +57,8 @@ func TestRemainderDraftStatesWhatIsLeftAfterTheAdvances(t *testing.T) {
 	for _, n := range inv.Notes {
 		note += n.Text
 	}
-	for _, want := range []string{"Restrechnung.", "Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR", "Teilentgelte ohne Umsatzsteuer 3.000,00 EUR", "AR-1, AR-2"} {
+	for _, want := range []string{"Restrechnung.", "Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR", "Teilentgelte ohne Umsatzsteuer 3.000,00 EUR (Anzahlungsrechnung AR-1).",
+		"Was von der Anzahlungsrechnung AR-2 noch offen war, ist in dieser Rechnung enthalten und nicht mehr gesondert zu zahlen."} {
 		if !strings.Contains(note, want) {
 			t.Errorf("note lacks %q: %s", want, note)
 		}
@@ -233,8 +234,22 @@ func TestASkontoOnAnAdvanceCountsAsSettledInTheRemainder(t *testing.T) {
 		t.Fatalf("lines: %+v", d.Lines)
 	}
 	d.DeliveryDate = "2026-06-20"
-	if _, err = s.IssueInvoice(d); err != nil {
+	issued, err := s.IssueInvoice(d)
+	if err != nil {
 		t.Fatal(err)
+	}
+	inv, err := invoicexml.Parse([]byte(issued.XML))
+	if err != nil {
+		t.Fatal(err)
+	}
+	note := ""
+	for _, n := range inv.Notes {
+		note += n.Text
+	}
+	want := "Restrechnung. Gesamtentgelt ohne Umsatzsteuer 9.940,00 EUR nach 60,00 EUR Skonto, abzüglich im Voraus vereinnahmter Teilentgelte ohne Umsatzsteuer 2.940,00 EUR (Anzahlungsrechnung AR-1)." +
+		" Was von der Anzahlungsrechnung AR-2 noch offen war, ist in dieser Rechnung enthalten und nicht mehr gesondert zu zahlen."
+	if note != want {
+		t.Errorf("note:\n%s\nwant:\n%s", note, want)
 	}
 
 	// The tax over the year is that of 9,940: 558.60 with the payment, 1,330 with the rest.

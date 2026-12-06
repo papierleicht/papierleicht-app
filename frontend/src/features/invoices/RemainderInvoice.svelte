@@ -10,6 +10,7 @@
     groupLabel,
     netAmount,
     remainderGroups,
+    remainderOpenNotice,
     remainderOf,
     type RemainderGroup,
   } from "../../lib/remainder";
@@ -38,6 +39,7 @@
   // The advance is offered as long as no invoice has taken it over.
   const available = $derived(loaded && advances.some((a) => a.id === draft.id));
   const groups = $derived(remainderGroups(advances, new Set(chosen)));
+  const openNotice = $derived(remainderOpenNotice(advances, new Set(chosen)));
 
   $effect(() => {
     const id = draft.id;
@@ -130,6 +132,7 @@
             </label>
           {/each}
         </fieldset>
+        {#if openNotice}<p class="remainder-open">{openNotice}</p>{/if}
         {#if groups.length > 0}
           <div class="remainder-totals">
             {#each groups as group (group.key)}
@@ -233,7 +236,8 @@
     gap: 4px;
     max-width: 320px;
   }
-  .remainder-rest {
+  .remainder-rest,
+  .remainder-open {
     color: var(--theme-muted);
   }
   .remainder-rest.negative,

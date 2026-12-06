@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { groupLabel, netAmount, remainderGroups, remainderOf } from "./remainder.ts";
+import {
+  groupLabel,
+  netAmount,
+  remainderGroups,
+  remainderOf,
+  remainderOpenNotice,
+} from "./remainder.ts";
 
 const group = (basis, rate = "19.00") => ({ category: "S", rate, basis, tax: "0" });
 const advance = (id, gross, received, groups) => ({ id, gross, received, groups });
@@ -63,4 +69,20 @@ test("groups are named the way the user reads them", () => {
     "Steuerschuld beim Empfänger (§ 13b UStG)",
   );
   assert.equal(groupLabel({ category: "E", rate: "0" }), "Steuerfrei");
+});
+
+test("an advance not paid in full is named: its open part is in the rest", () => {
+  const advances = [
+    { id: "a", number: "AN-1", open: "0.00" },
+    { id: "b", number: "AN-2", open: "2380.00" },
+    { id: "c", number: "AN-3", open: "100.50" },
+  ];
+  assert.equal(remainderOpenNotice(advances, new Set(["a"])), "");
+  const one = remainderOpenNotice(advances, new Set(["a", "b"]));
+  assert.match(one, /^AN-2 ist noch nicht ganz bezahlt \(2\.380,00\s€ offen\)\./);
+  assert.match(one, /nicht mehr gesondert/);
+  assert.match(
+    remainderOpenNotice(advances, new Set(["b", "c"])),
+    /^AN-2, AN-3 sind .*2\.480,50\s€ offen/,
+  );
 });
