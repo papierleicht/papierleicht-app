@@ -191,9 +191,9 @@
       pressed: focus === "review",
       disabled: !reviewCount && focus !== "review",
       label: reviewCount
-        ? `${reviewCount} ${reviewCount === 1 ? "Beleg" : "Belege"} prüfen`
-        : "Keine offenen Belege",
-      hint: reviewCount ? "Datum oder Prüfbefund klären" : "Nichts zu klären",
+        ? `${reviewCount} ${reviewCount === 1 ? "Rückfrage" : "Rückfragen"}`
+        : "Keine Rückfragen",
+      hint: reviewCount ? "Datum oder Steuerfrage" : "Nichts zu klären",
       title: reviewCount
         ? "Das Rechnungsdatum fehlt oder die Prüfung hat etwas gefunden, das die Vorsteuer betreffen kann"
         : undefined,
@@ -740,7 +740,7 @@
       placeholder="Belege suchen"
       bind:query
       filter={focus === "review"
-        ? "Nur Belege zum Prüfen"
+        ? "Nur Belege mit Rückfrage"
         : focus === "open"
           ? "Nur offene Rechnungen"
           : ""}
