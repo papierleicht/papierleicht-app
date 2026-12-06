@@ -425,7 +425,8 @@ func (s *InvoiceService) view(d model.InvoiceDraft, includeXML bool) (model.Invo
 		if resolved, ferr := s.finalBilling(d, c); ferr != nil {
 			inputIssues = append(inputIssues, model.ValidationIssue{Field: "finalBilling", Stage: "input", RuleID: "FINAL-BILLING", Severity: "error", Message: ferr.Error()})
 		} else {
-			d.FinalBilling, validationDraft.FinalBilling, result.Draft = resolved, resolved, d
+			d.FinalBilling, validationDraft.FinalBilling = resolved, resolved
+			result.Draft = d
 			inv, err = s.engine.Build(validationDraft, c)
 		}
 	}
@@ -491,6 +492,10 @@ func (s *InvoiceService) SaveInvoice(d model.InvoiceDraft) (model.InvoiceView, e
 	saved, err := s.store.SaveInvoice(view.Draft, view.Totals.Gross)
 	if err != nil {
 		return view, err
+	}
+	// The store keeps only the choice of a final billing; show it worked out.
+	if saved.FinalBilling != nil {
+		saved.FinalBilling = view.Draft.FinalBilling
 	}
 	view.Draft = saved
 	return view, nil

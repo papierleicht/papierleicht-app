@@ -181,3 +181,22 @@ func TestTheDraftPreviewShowsARemainderInvoiceAsSuch(t *testing.T) {
 		}
 	}
 }
+
+func TestARemainderDraftNamesTheAdvancesItTakesOver(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	a2 := advanceFor(t, s, "AR-2", "2026-05-04", "2000")
+	view, err := s.RemainderDraft([]string{a1.Draft.ID, a2.Draft.ID}, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened, err := s.OpenInvoice(view.Draft.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []model.InvoiceDraft{view.Draft, opened.Draft} {
+		if f := d.FinalBilling; f == nil || len(f.Advances) != 2 || f.Advances[0].Number != "AR-1" || f.Advances[1].Number != "AR-2" {
+			t.Errorf("advances: %+v", f)
+		}
+	}
+}
