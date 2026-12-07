@@ -627,6 +627,11 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 		}
 		d = view.Draft
 	}
+	// A credit note naming an invoice of the app corrects that invoice, as one
+	// made with "Stornieren oder korrigieren" does: it is set off against it.
+	if original, ok := s.referencedInvoice(d); ok && d.Kind == "credit-note" {
+		d.CorrectsInvoiceID = original.ID
+	}
 	checked, err := s.view(d, true)
 	if err != nil {
 		return checked, err
