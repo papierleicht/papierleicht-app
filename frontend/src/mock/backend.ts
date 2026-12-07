@@ -505,8 +505,47 @@ function expenseCashLimit(x: Expense) {
   return cashNotice("Zu dieser Ausgabe", false, total, x.paidDate, x.id || "preview");
 }
 
-function balanceOf(direction: string, id: string): PaymentBalance {
+/** An issued credit note: settled against its invoice like in the app, amounts positive. */
+function creditNoteOf(direction: string, id: string): InvoiceDraft | undefined {
+  if (direction !== "outgoing") return undefined;
+  const d = db.invoices.find((x) => x.id === id);
+  return d?.kind === "credit-note" ? d : undefined;
+}
+
+/** What is open on an invoice or credit note before credit notes are set off, in cents. */
+function unsettledCents(direction: string, id: string): number {
   const party = partyOf(direction, id);
+  const gross = creditNoteOf(direction, id) ? -cents(party.gross) : cents(party.gross);
+  const done = [...db.payments, ...db.adjustments]
+    .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
+    .reduce((sum, p) => sum + cents(p.amount), 0);
+  return gross - done;
+}
+
+/** Like creditSettlements in the store: credit notes net their invoice, oldest first. */
+function creditSettlements(): Map<string, number> {
+  const settled = new Map<string, number>();
+  const credits = db.invoices
+    .filter((d) => d.status !== "draft" && d.kind === "credit-note" && d.correctsInvoiceId)
+    .sort((a, b) => (a.issueDate + a.number).localeCompare(b.issueDate + b.number));
+  for (const credit of credits) {
+    const original = db.invoices.find((d) => d.id === credit.correctsInvoiceId);
+    if (!original || original.status === "draft") continue;
+    const open = unsettledCents("outgoing", original.id) - (settled.get(original.id) ?? 0);
+    const amount = Math.min(unsettledCents("outgoing", credit.id), open);
+    if (amount <= 0) continue;
+    settled.set(credit.id, (settled.get(credit.id) ?? 0) + amount);
+    settled.set(original.id, (settled.get(original.id) ?? 0) + amount);
+  }
+  return settled;
+}
+
+function balanceOf(direction: string, id: string): PaymentBalance {
+  const creditNote = creditNoteOf(direction, id);
+  const party = creditNote
+    ? { ...partyOf(direction, id), gross: fixed(-cents(partyOf(direction, id).gross)) }
+    : partyOf(direction, id);
+  const credited = direction === "outgoing" ? (creditSettlements().get(id) ?? 0) : 0;
   const paid = db.payments
     .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
     .reduce((sum, p) => sum + cents(p.amount), 0);
@@ -517,8 +556,9 @@ function balanceOf(direction: string, id: string): PaymentBalance {
     .filter((p) => p.invoiceId === id && p.direction === direction && !p.revokedAt)
     .filter((p) => p.method === "writeoff")
     .reduce((sum, p) => sum + cents(p.amount), 0);
-  const remaining = cents(party.gross) - paid - adjusted;
+  const remaining = cents(party.gross) - paid - adjusted - credited;
   let state = remaining <= 0 ? "bezahlt" : paid > 0 ? "teilbezahlt" : "offen";
+  if (remaining <= 0 && credited > 0) state = "verrechnet";
   if (remaining <= 0 && writtenOff > 0) state = "ausgebucht";
   if (remaining > 0 && party.dueDate && party.dueDate < day()) state = "überfällig";
   const plan = db.plans.find((p) => p.invoiceId === id && p.active);
@@ -529,8 +569,10 @@ function balanceOf(direction: string, id: string): PaymentBalance {
   return {
     id,
     direction,
-    credit: false,
+    credit: Boolean(creditNote),
     ...party,
+    credited: credited ? fixed(credited) : undefined,
+    correctsNumber: creditNote?.precedingInvoiceNumber || undefined,
     paid: fixed(paid),
     adjusted: adjusted ? fixed(adjusted) : undefined,
     writtenOff: writtenOff ? fixed(writtenOff) : undefined,
