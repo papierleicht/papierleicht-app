@@ -109,6 +109,44 @@ func TestIssuingLogsWhereTheAdvanceWent(t *testing.T) {
 	}
 }
 
+func TestDeletingTheInvoiceLogsThatTheAdvanceIsOpenAgain(t *testing.T) {
+	s := openTest(t)
+	advance := issueAdvance(t, s, "AN-1")
+	other := issueAdvance(t, s, "AN-2")
+	final, err := issueFinal(t, s, "SR-1", &model.FinalBilling{Mode: model.FinalModeFinal, Advances: []model.FinalAdvance{{InvoiceID: advance.ID, Number: "AN-1", Amount: "119.00"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.DeleteIssuedInvoice(final.ID, "Versehen", func(model.InvoiceDraft, InvoiceLinks) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	var label, reason string
+	if err = s.db.QueryRow(`SELECT label,reason FROM audit_log WHERE object_id=? ORDER BY seq DESC LIMIT 1`, advance.ID).Scan(&label, &reason); err != nil {
+		t.Fatal(err)
+	}
+	if label != "Anzahlungsrechnung AN-1: nicht mehr in Rechnung SR-1 enthalten, Rechnung gelöscht" || reason != "Versehen" {
+		t.Errorf("log entry of the advance: %q %q", label, reason)
+	}
+	var n int
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE object_id=? AND label LIKE '%nicht mehr in Rechnung%'`, other.ID).Scan(&n); err != nil || n != 0 {
+		t.Errorf("an advance the invoice never took over: %d %v", n, err)
+	}
+	// Deleting an ordinary invoice says nothing about advances.
+	plain, err := issueFinal(t, s, "RE-9", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.DeleteIssuedInvoice(plain.ID, "Versehen", func(model.InvoiceDraft, InvoiceLinks) error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE label LIKE '%nicht mehr in Rechnung%'`).Scan(&n); err != nil || n != 1 {
+		t.Errorf("entries about advances: %d %v", n, err)
+	}
+	if report, err := s.VerifyAudit(nil); err != nil || len(report.Problems) > 0 {
+		t.Errorf("the log no longer verifies: %+v %v", report.Problems, err)
+	}
+}
+
 func TestASettledAdvanceAndAFinalInvoiceExcludeEachOther(t *testing.T) {
 	s := openTest(t)
 	advance := issueAdvance(t, s, "AN-1")
