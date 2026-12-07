@@ -717,15 +717,24 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	if target.AbsorbedBy != "" && IsAdjustment(p) {
 		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Ein Skonto oder eine Ausbuchung erfasst du bei dieser Rechnung.", target.Number, target.AbsorbedBy)
 	}
-	if target.AbsorbedBy != "" {
-		return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Erfasse die Zahlung bei dieser Rechnung.", target.Number, target.AbsorbedBy)
-	}
 	if target.Currency != p.Currency {
 		return p, errors.New("Die Währungen stimmen nicht überein.")
 	}
 	payments, err := readPayments(tx)
 	if err != nil {
 		return p, err
+	}
+	if target.AbsorbedBy != "" {
+		// The invoice that took the advance over states what had come in on it.
+		// A payment that was taken back since can be entered again up to that
+		// amount. Whatever was unpaid then is part of that invoice.
+		missing, _ := decimal.NewFromString(balance(target, payments).Remaining)
+		switch {
+		case !missing.IsPositive() || !amount.IsPositive():
+			return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Erfasse die Zahlung bei dieser Rechnung.", target.Number, target.AbsorbedBy)
+		case amount.GreaterThan(missing):
+			return p, fmt.Errorf("Die Anzahlungsrechnung %s kann noch %s %s aufnehmen. So viel fehlt von dem, was Rechnung %s als erhalten nennt. Was darüber hinausgeht, erfasst du bei dieser Rechnung.", target.Number, germanAmount(missing, scale), p.Currency, target.AbsorbedBy)
+		}
 	}
 	if IsAdjustment(p) {
 		if target.Credit {
@@ -927,4 +936,21 @@ func settleCreditNotes(tx *sql.Tx) error {
 		}
 	}
 	return nil
+}
+
+// germanAmount writes an amount that is not negative the way the window shows
+// it: 3570 with two places becomes "3.570,00".
+func germanAmount(d decimal.Decimal, places int32) string {
+	whole, cents, _ := strings.Cut(d.StringFixed(places), ".")
+	var out []byte
+	for i := range whole {
+		if i > 0 && (len(whole)-i)%3 == 0 {
+			out = append(out, '.')
+		}
+		out = append(out, whole[i])
+	}
+	if cents == "" {
+		return string(out)
+	}
+	return string(out) + "," + cents
 }

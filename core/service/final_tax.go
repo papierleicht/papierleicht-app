@@ -195,7 +195,8 @@ type finalInput struct {
 	Payments         []store.Payment
 	// Snapshot holds, per advance, the groups the issued invoice took over. The
 	// invoice never takes over more than that, so a payment entered later cannot
-	// change it, and a payment taken back lowers what it took over.
+	// raise it, and a payment taken back lowers what it took over until it is
+	// entered again.
 	Snapshot map[string]finalGroups
 	// Adjustments are the Skonto and write-off entries. Only the note of a
 	// remainder invoice reads them; the tax follows the payments.
@@ -261,7 +262,13 @@ type finalResult struct {
 }
 
 func (in finalInput) compute() finalResult {
-	taken := in.absorb(in.Issued)
+	// An issued invoice took over what its Snapshot holds. A payment on an advance
+	// that was taken back and entered again belongs to that, whatever its day.
+	until := in.Issued
+	if in.Snapshot != nil {
+		until = "9999-12-31"
+	}
+	taken := in.absorb(until)
 	takenGroups, takenAmount := sumAbsorbed(taken)
 	res := finalResult{Absorbed: taken}
 	if in.Remainder {

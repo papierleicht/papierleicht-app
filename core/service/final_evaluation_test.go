@@ -121,6 +121,31 @@ func TestRemainderInvoiceCountsWhatItStatesAndTheAdvancesTheirPayments(t *testin
 	}
 }
 
+func TestRemainderInvoiceCountsAPaymentEnteredAgainOnce(t *testing.T) {
+	// The payment on the advance was taken back and entered again with a day after
+	// the remainder invoice. Its tax counts with the supply under Soll-Versteuerung
+	// and with the payment under Ist-Versteuerung, not twice and not never.
+	rest := []taxRate{{Category: "S", Percent: d("19"), Basis: d("7000"), Amount: d("1330")}}
+	issued := []issuedTax{
+		advanceDocument("a1", "AR-1", "2026-03-02", "3000", "570", "3570"),
+		finalDocument(model.FinalModeRemainder, rest, "8330", "2026-06-30", took("a1", "3000", "570")),
+	}
+	revoked := pay("p1", "a1", "outgoing", "3570.00", "2026-03-09", "")
+	revoked.RevokedAt = "2026-07-02T09:00:00Z"
+	pays := []store.Payment{revoked, pay("p2", "a1", "outgoing", "3570.00", "2026-07-03", "")}
+	soll := finalInputOf("soll", append([]issuedTax(nil), issued...), pays...)
+	for id, want := range map[string]string{"2026-03": "0", "2026-06": "1900", "2026-07": "0"} {
+		assertTax(t, soll, id, want)
+	}
+	ist := finalInputOf("ist", append([]issuedTax(nil), issued...), pays...)
+	for id, want := range map[string]string{"2026-03": "0", "2026-06": "0", "2026-07": "570"} {
+		assertTax(t, ist, id, want)
+	}
+	// Until it is entered again the supply counts without it.
+	open := finalInputOf("soll", append([]issuedTax(nil), issued...), revoked)
+	assertTax(t, open, "2026-06", "1330")
+}
+
 func TestFinalInvoiceMixedRatesCountEachGroup(t *testing.T) {
 	// 6,000 at 19 % and 4,000 at 7 %: 11,420 €. The advance of 4,640 € paid in March.
 	rates := []taxRate{
