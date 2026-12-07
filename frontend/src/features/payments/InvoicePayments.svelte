@@ -18,6 +18,7 @@
   import {
     collectable,
     defaultPaymentWay,
+    missingOnAbsorbed,
     offsetTotal,
     type PaymentWay,
     paymentDescription,
@@ -271,6 +272,10 @@
       balance.state !== "verrechnet" &&
       balance.state !== "ausgebucht",
   );
+  // An advance another invoice took over takes a payment only to fill what that
+  // invoice names as received; refunds, Skonto and instalments belong to the invoice.
+  const takenOver = $derived(!!balance?.absorbedBy);
+  const recordable = $derived(!takenOver || (!!balance && missingOnAbsorbed(balance) > 0));
   // Skonto and write-offs exist for what the customer still owes on an invoice.
   const adjustable = $derived(open && !!balance && !balance.credit && collectable(balance) > 0);
   // Recording a payment is the common case; the rest sits in the "Mehr" menu.
@@ -347,15 +352,19 @@
         <PaymentStatus summary={status} />
       </div>
       <div class="payment-actions">
-        <button
-          class="secondary"
-          disabled={busy}
-          aria-expanded={mode === "payment"}
-          onclick={() => start("payment")}
-        >
-          <Icon name="plus" size={16} /> Zahlung erfassen
-        </button>
-        <MoreMenu items={moreItems} disabled={busy} title="Weitere Zahlungsaktionen" />
+        {#if recordable}<button
+            class="secondary"
+            disabled={busy}
+            aria-expanded={mode === "payment"}
+            onclick={() => start("payment")}
+          >
+            <Icon name="plus" size={16} /> Zahlung erfassen
+          </button>{/if}
+        {#if !takenOver}<MoreMenu
+            items={moreItems}
+            disabled={busy}
+            title="Weitere Zahlungsaktionen"
+          />{/if}
       </div>
     </div>
     {#if parts.total}<AmountBar

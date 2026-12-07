@@ -20,6 +20,14 @@ export function collectable(balance: PaymentBalance): number {
   const cents = Number(balance.remaining) * 100 - Number(balance.awaitingCredit ?? 0) * 100;
   return Math.round(cents) / 100;
 }
+/**
+ * What is missing on an advance another invoice took over: that invoice names an
+ * amount as received, and a payment taken back since leaves part of it open. Only
+ * that part can be entered again; the rest of the advance belongs to the invoice.
+ */
+export function missingOnAbsorbed(balance: PaymentBalance): number {
+  return balance.absorbedBy ? Math.max(0, Number(balance.remaining) || 0) : 0;
+}
 export function paymentTitle(balance: PaymentBalance): string {
   if (balance.absorbedBy) return `In ${balance.absorbedBy} enthalten`;
   if (balance.planNeedsReview) return "Ratenplan prüfen";
@@ -50,7 +58,9 @@ export function invoiceBadge(
 }
 export function paymentDescription(balance: PaymentBalance): string {
   if (balance.absorbedBy)
-    return `Was noch offen war, ist Teil der Rechnung ${balance.absorbedBy}. Zahlungen erfasst du dort.`;
+    return missingOnAbsorbed(balance) > 0
+      ? `Rechnung ${balance.absorbedBy} nennt ${paymentMoney(balance.gross, balance.currency)} als erhalten, davon fehlen ${paymentMoney(missingOnAbsorbed(balance), balance.currency)}. Erfasse die aufgehobene Zahlung neu.`
+      : `Was noch offen war, ist Teil der Rechnung ${balance.absorbedBy}. Zahlungen erfasst du dort.`;
   if (balance.planNeedsReview)
     return "Eine frühere Zahlung hat sich geändert. Aktualisiere die Vereinbarung.";
   if (balance.state === "bezahlt")

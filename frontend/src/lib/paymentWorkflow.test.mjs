@@ -5,6 +5,7 @@ import {
   collectable,
   defaultPaymentWay,
   invoiceBadge,
+  missingOnAbsorbed,
   paymentTitle,
   paymentDescription,
   paymentWayLabel,
@@ -122,4 +123,24 @@ test("an advance that an invoice took over says where its rest went", () => {
     class: "settled",
   });
   assert.equal(invoiceBadge("paid", balance).label, "Bezahlt");
+});
+
+test("an advance taken over asks for a payment only while one is missing", () => {
+  const taken = {
+    state: "bezahlt",
+    absorbedBy: "RE-2026-0004",
+    currency: "EUR",
+    gross: "3570.00",
+    remaining: "0.00",
+    overpaid: "0",
+  };
+  assert.equal(missingOnAbsorbed(taken), 0);
+  assert.match(paymentDescription(taken), /Zahlungen erfasst du dort/);
+  // A payment taken back leaves part of what the invoice names as received open.
+  const missing = { ...taken, state: "überfällig", remaining: "1190.00" };
+  assert.equal(missingOnAbsorbed(missing), 1190);
+  assert.equal(paymentTitle(missing), "In RE-2026-0004 enthalten");
+  assert.match(paymentDescription(missing), /3\.570,00.*als erhalten.*fehlen 1\.190,00/);
+  // An invoice of its own is not held to that.
+  assert.equal(missingOnAbsorbed({ ...missing, absorbedBy: "" }), 0);
 });
