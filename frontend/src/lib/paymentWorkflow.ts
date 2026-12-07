@@ -28,9 +28,25 @@ export function collectable(balance: PaymentBalance): number {
 export function missingOnAbsorbed(balance: PaymentBalance): number {
   return balance.absorbedBy ? Math.max(0, Number(balance.remaining) || 0) : 0;
 }
+/**
+ * What a correction with a negative total still owes back: to the customer for
+ * an issued one, from the supplier for a received one. Without a payment its
+ * whole amount counts as "overpaid"; a refund settles it, as for a credit note.
+ */
+export function refundOwed(balance: PaymentBalance): number {
+  return !balance.credit && Number(balance.gross) < 0 ? Number(balance.overpaid) || 0 : 0;
+}
+/** Whether nothing is left to do on the invoice: paid or set off, and no refund owed. */
+export function settledState(balance: PaymentBalance): boolean {
+  return (
+    (balance.state === "bezahlt" || balance.state === "verrechnet") && refundOwed(balance) <= 0
+  );
+}
 export function paymentTitle(balance: PaymentBalance): string {
   if (balance.absorbedBy) return `In ${balance.absorbedBy} enthalten`;
   if (balance.planNeedsReview) return "Ratenplan prüfen";
+  if (refundOwed(balance) > 0)
+    return balance.direction === "incoming" ? "Erstattung offen" : "Auszuzahlen";
   if (balance.state === "bezahlt") return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
   if (balance.state === "ausgebucht") return "Ausgebucht";
@@ -63,6 +79,8 @@ export function paymentDescription(balance: PaymentBalance): string {
       : `Was noch offen war, ist Teil der Rechnung ${balance.absorbedBy}. Zahlungen erfasst du dort.`;
   if (balance.planNeedsReview)
     return "Eine frühere Zahlung hat sich geändert. Aktualisiere die Vereinbarung.";
+  if (refundOwed(balance) > 0)
+    return `${paymentMoney(balance.overpaid, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
   if (balance.state === "bezahlt")
     return Number(balance.overpaid) > 0
       ? `Überzahlung: ${paymentMoney(balance.overpaid, balance.currency)}`
