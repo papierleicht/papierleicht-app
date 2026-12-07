@@ -4,9 +4,9 @@ go 1.27.0
 
 require (
 	github.com/beevik/etree v1.8.1
-	github.com/boxesandglue/baseline-pdf v1.1.34
-	github.com/boxesandglue/boxesandglue v0.2.105
-	github.com/boxesandglue/htmlbag v0.0.106
+	github.com/boxesandglue/baseline-pdf v1.1.37
+	github.com/boxesandglue/boxesandglue v0.2.109
+	github.com/boxesandglue/htmlbag v0.0.110
 	github.com/google/uuid v1.6.0
 	github.com/papierleicht/go-e-rechnung-validator v0.1.0
 	github.com/shopspring/decimal v1.6.0
@@ -23,7 +23,7 @@ require (
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/boxesandglue/gofpdi v1.0.26 // indirect
 	github.com/boxesandglue/svgreader v0.0.10 // indirect
-	github.com/boxesandglue/textshape v0.0.20 // indirect
+	github.com/boxesandglue/textshape v0.0.23 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
