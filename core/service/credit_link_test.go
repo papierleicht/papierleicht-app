@@ -72,3 +72,43 @@ func TestCreditNoteStaysApartWithoutOneMatchingInvoice(t *testing.T) {
 		}
 	}
 }
+
+// A Rechnungskorrektur only adds the difference it states. For an invoice of
+// the app the advice points to "Stornieren oder korrigieren".
+func TestCorrectionOfAnInvoiceInTheAppGetsAdvice(t *testing.T) {
+	s := newTestService(t)
+	c := saveTestCustomer(t, s, "Beispielkunde AG")
+	issueFor(t, s, c, "invoice", "RE-1", "", "100.00")
+	d := testDraft()
+	d.CustomerID, d.Customer, d.Kind = c.ID, c, "corrected-invoice"
+	d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "RE-1", ""
+	d.Lines[0].Quantity, d.Lines[0].UnitPrice = "-1", "20.00"
+	view, err := s.SaveInvoice(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	advised := false
+	for _, issue := range view.Validation.Issues {
+		advised = advised || issue.RuleID == "APP-CORRECTION-IN-APP"
+	}
+	if !advised {
+		t.Fatalf("no advice: %+v", view.Validation.Issues)
+	}
+	issued, err := s.IssueInvoice(view.Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if issued.Draft.CorrectsInvoiceID != "" {
+		t.Fatal("a correction was linked")
+	}
+	d.PrecedingInvoiceNumber = "ALT-7"
+	view, err = s.SaveInvoice(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, issue := range view.Validation.Issues {
+		if issue.RuleID == "APP-CORRECTION-IN-APP" {
+			t.Fatal("advice for an invoice outside the app")
+		}
+	}
+}

@@ -91,3 +91,20 @@ func (s *InvoiceService) referencedInvoice(d model.InvoiceDraft) (model.InvoiceD
 	}
 	return found[0], true
 }
+
+// correctionAdvice points a correction of an invoice in the app to "Stornieren
+// oder korrigieren": a Rechnungskorrektur only adds the difference it states
+// and is not set off against that invoice. Like every advice it never blocks.
+func (s *InvoiceService) correctionAdvice(d model.InvoiceDraft) []model.ValidationIssue {
+	if d.Kind != "corrected-invoice" {
+		return nil
+	}
+	original, ok := s.referencedInvoice(d)
+	if !ok {
+		return nil
+	}
+	return []model.ValidationIssue{{
+		Stage: "advice", RuleID: "APP-CORRECTION-IN-APP", Severity: "information", Field: "precedingInvoiceNumber",
+		Message: fmt.Sprintf("Rechnung %s steht in papierleicht. Eine Rechnungskorrektur wird nicht mit ihr verrechnet, die Rechnung bliebe in voller Höhe offen. Willst du sie mindern oder zurücknehmen, öffne sie und wähle „Stornieren oder korrigieren“.", original.Number),
+	}}
+}

@@ -465,6 +465,7 @@ func (s *InvoiceService) view(d model.InvoiceDraft, includeXML bool) (model.Invo
 	if result.Validation.State == "valid" {
 		result.Validation.Issues = append(result.Validation.Issues, validator.AdviceIssues(d)...)
 		result.Validation.Issues = append(result.Validation.Issues, s.reductionAdvice(d)...)
+		result.Validation.Issues = append(result.Validation.Issues, s.correctionAdvice(d)...)
 		result.Validation.Issues = append(result.Validation.Issues, s.extensionHints(d)...)
 	}
 	if includeXML {
