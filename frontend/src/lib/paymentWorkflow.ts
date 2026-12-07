@@ -60,7 +60,9 @@ export function paymentDescription(balance: PaymentBalance): string {
         ? `Davon ${paymentMoney(balance.adjusted ?? 0, balance.currency)} als Skonto abgezogen`
         : "";
   if (balance.state === "verrechnet")
-    return `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Gutschrift ausgeglichen`;
+    return balance.credit
+      ? `${paymentMoney(balance.credited ?? 0, balance.currency)} mit ${balance.correctsNumber || "der Rechnung"} verrechnet`
+      : `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Gutschrift ausgeglichen`;
   if (balance.state === "ausgebucht")
     return `${paymentMoney(balance.writtenOff ?? 0, balance.currency)} als uneinbringlich ausgebucht`;
   if (balance.state === "gutschrift-offen")

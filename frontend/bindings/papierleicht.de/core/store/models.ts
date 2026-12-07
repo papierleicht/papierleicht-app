@@ -596,6 +596,11 @@ export interface PaymentBalance {
      */
     "absorbedBy"?: string;
     "absorbedById"?: string;
+
+    /**
+     * CorrectsNumber is the invoice a credit note refers to, as it names it.
+     */
+    "correctsNumber"?: string;
 }
 
 /**

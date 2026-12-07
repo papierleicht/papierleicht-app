@@ -111,6 +111,7 @@
   import ReceivedInvoices from "./features/received/ReceivedInvoices.svelte";
   import { encodeInvoiceFile } from "./lib/received";
   import { amountLabel, statusLabel, dateLabel } from "./lib/format";
+  import { documentCount } from "./lib/invoiceKind";
   import { invoiceBadge } from "./lib/paymentWorkflow";
   import {
     chooseTaxTreatment,
@@ -2241,9 +2242,7 @@
                 onrepeat={repeatFrom}
               />{:else}
               <ListHeader
-                count="{data.invoices?.length ?? 0} {data.invoices?.length === 1
-                  ? 'Rechnung'
-                  : 'Rechnungen'}"
+                count={documentCount(data.invoices ?? [])}
                 placeholder="Rechnungen suchen"
                 bind:query={invoiceQuery}
                 filter={invoiceFilterOpen ? "Nur offene Rechnungen" : ""}
@@ -2471,11 +2470,7 @@
           </section>
           <Slot name="customer.related" props={{ customerId: selectedCustomer.id }} />
           <section class="customer-history">
-            <ListHeader
-              count="{customerInvoices.length} {customerInvoices.length === 1
-                ? 'Rechnung'
-                : 'Rechnungen'}"
-            />
+            <ListHeader count={documentCount(customerInvoices)} />
             {#if customerInvoices.length}<InvoiceList
                 invoices={customerInvoices}
                 balances={paymentOverview?.invoices ?? []}
@@ -2505,14 +2500,14 @@
             />
             {#if visibleCustomers.length}<div class="invoice-rows">
                 {#each visibleCustomers as c (c.id)}
-                  {@const invoices = (data.invoices ?? []).filter(
-                    (i) => i.customerId === c.id,
-                  ).length}
+                  {@const invoices = documentCount(
+                    (data.invoices ?? []).filter((i) => i.customerId === c.id),
+                  )}
                   {@const open = customerOpen.get(c.id)}
                   <EntryRow
                     title={c.name}
                     subtitle={[c.address.city, c.address.country].filter(Boolean).join(", ")}
-                    meta="{invoices} {invoices === 1 ? 'Rechnung' : 'Rechnungen'}"
+                    meta={invoices}
                     tooltip="Kunde öffnen"
                     disabled={busy}
                     onclick={() => {

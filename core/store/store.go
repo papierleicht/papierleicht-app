@@ -493,7 +493,7 @@ func (s *Store) Invoices() ([]model.InvoiceSummary, error) {
 
 // readInvoiceSummaries lists every invoice and draft, newest first.
 func readInvoiceSummaries(q rowQuerier) ([]model.InvoiceSummary, error) {
-	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
+	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),''),COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice'),COALESCE(json_extract(data,'$.precedingInvoiceNumber'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +501,7 @@ func readInvoiceSummaries(q rowQuerier) ([]model.InvoiceSummary, error) {
 	out := []model.InvoiceSummary{}
 	for rows.Next() {
 		var v model.InvoiceSummary
-		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt); err != nil {
+		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt, &v.Kind, &v.PrecedingInvoiceNumber); err != nil {
 			return nil, err
 		}
 		if v.SentAt != "" {

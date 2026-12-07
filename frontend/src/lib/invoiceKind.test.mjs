@@ -6,7 +6,10 @@ import {
   documentKind,
   documentKindChoices,
   documentKindFixed,
+  documentCount,
   documentKindLine,
+  listAmount,
+  listKindLabel,
   refersToInvoice,
 } from "./invoiceKind.ts";
 
@@ -79,4 +82,38 @@ test("the hint for an advance names only the user's own way of taxing", () => {
   assert.doesNotMatch(advanceKindHint("soll"), /Ist-Versteuerung/);
   assert.match(advanceKindHint("ist"), /Ist-Versteuerung/);
   assert.doesNotMatch(advanceKindHint("ist"), /Zahlungseingang/);
+});
+
+test("a list row names a credit note and the invoice it belongs to (#82)", () => {
+  assert.equal(listKindLabel({ kind: "invoice", precedingInvoiceNumber: "RE-1" }), "");
+  assert.equal(
+    listKindLabel({ kind: "credit-note", precedingInvoiceNumber: "RE-2026-12-0001" }),
+    "Gutschrift zu RE-2026-12-0001",
+  );
+  assert.equal(listKindLabel({ kind: "credit-note" }), "Gutschrift");
+  assert.equal(
+    listKindLabel({ kind: "corrected-invoice", precedingInvoiceNumber: "A-7" }),
+    "Rechnungskorrektur zu A-7",
+  );
+  assert.equal(listAmount({ kind: "credit-note", gross: "119.00" }), "-119");
+  assert.equal(listAmount({ kind: "invoice", gross: "119.00" }), "119.00");
+  assert.equal(listAmount({ kind: "corrected-invoice", gross: "-20.00" }), "-20.00");
+});
+
+test("credit notes are counted apart from invoices", () => {
+  assert.equal(documentCount([]), "0 Rechnungen");
+  assert.equal(documentCount([{ kind: "invoice" }]), "1 Rechnung");
+  assert.equal(documentCount([{ kind: "credit-note" }]), "1 Gutschrift");
+  assert.equal(
+    documentCount([{ kind: "invoice" }, { kind: "invoice" }, { kind: "credit-note" }, {}]),
+    "3 Rechnungen, 1 Gutschrift",
+  );
+  assert.equal(
+    documentCount([
+      { kind: "corrected-invoice" },
+      { kind: "credit-note" },
+      { kind: "credit-note" },
+    ]),
+    "2 Gutschriften, 1 Rechnungskorrektur",
+  );
 });

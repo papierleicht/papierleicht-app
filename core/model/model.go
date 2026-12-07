@@ -340,6 +340,11 @@ type InvoiceSummary struct {
 	Status       string `json:"status"`
 	Gross        string `json:"gross"`
 	UpdatedAt    string `json:"updatedAt"`
+	// Kind is "invoice", "credit-note" or "corrected-invoice", so a list can tell
+	// a credit note from the invoice it corrects.
+	Kind string `json:"kind"`
+	// PrecedingInvoiceNumber is the invoice a credit note or correction refers to.
+	PrecedingInvoiceNumber string `json:"precedingInvoiceNumber,omitempty"`
 	// SentAt is the latest successful e-mail delivery or, without one, the
 	// day the user marked the invoice as sent (empty if neither).
 	SentAt string `json:"sentAt,omitempty"`

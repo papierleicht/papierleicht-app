@@ -71,7 +71,9 @@ type PaymentBalance struct {
 	// invoice. What is still unpaid on the advance is part of that invoice.
 	AbsorbedBy   string `json:"absorbedBy,omitempty"`
 	AbsorbedByID string `json:"absorbedById,omitempty"`
-	corrects     string
+	// CorrectsNumber is the invoice a credit note refers to, as it names it.
+	CorrectsNumber string `json:"correctsNumber,omitempty"`
+	corrects       string
 }
 
 // StateAwaitingCredit is an invoice whose whole rest was refunded as a reduction.
@@ -385,6 +387,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		var v struct {
 			Kind, Currency, DueDate string
 			CorrectsInvoiceID       string
+			PrecedingInvoiceNumber  string
 			AdvancePayment          bool
 			FinalBilling            *model.FinalBilling
 			Customer                struct{ IBAN string }
@@ -397,6 +400,9 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		b.IBAN = v.Customer.IBAN
 		b.Credit = v.Kind == "credit-note"
 		b.corrects = v.CorrectsInvoiceID
+		if b.Credit {
+			b.CorrectsNumber = v.PrecedingInvoiceNumber
+		}
 		// A final invoice owes what is left after the advances it deducts. An
 		// advance a later invoice took over stands at what it had received then:
 		// the rest of it is part of that invoice.

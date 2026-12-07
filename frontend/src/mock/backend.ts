@@ -209,6 +209,8 @@ function summaries(): InvoiceSummary[] {
         status: d.status === "draft" ? "draft" : balance?.state === "bezahlt" ? "paid" : "issued",
         gross,
         updatedAt: d.updatedAt,
+        kind: d.kind || "invoice",
+        ...(d.precedingInvoiceNumber ? { precedingInvoiceNumber: d.precedingInvoiceNumber } : {}),
         ...(sent
           ? { sentAt: sent.sentAt, sentVia: "mail" }
           : d.markedSentAt
