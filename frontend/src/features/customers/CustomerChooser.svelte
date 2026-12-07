@@ -7,6 +7,7 @@
   import InvoiceList from "../invoices/InvoiceList.svelte";
   import QuoteList from "../quotes/QuoteList.svelte";
   import { filterQuotes } from "../../lib/quotes";
+  import { usableAsTemplate } from "../../lib/invoiceKind";
   import { untrack } from "svelte";
   import type {
     InvoiceSummary,
@@ -59,6 +60,7 @@
     invoices.filter(
       (invoice) =>
         ["issued", "paid"].includes(invoice.status) &&
+        usableAsTemplate(invoice) &&
         `${invoice.number} ${invoice.customerName} ${invoice.issueDate}`
           .toLocaleLowerCase("de")
           .includes(templateQuery.trim().toLocaleLowerCase("de")),

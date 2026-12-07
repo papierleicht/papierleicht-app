@@ -49,12 +49,13 @@ export function recurringPlansLabel(count: number): string {
  * drafts and credit notes are left out. The search looks at number and customer.
  */
 export function repeatableInvoices<
-  T extends { status: string; gross: string; number: string; customerName: string },
+  T extends { status: string; gross: string; number: string; customerName: string; kind?: string },
 >(invoices: T[], query: string): T[] {
   const needle = query.trim().toLocaleLowerCase("de");
   return invoices.filter(
     (invoice) =>
       invoice.status !== "draft" &&
+      (!invoice.kind || invoice.kind === "invoice") &&
       Number(invoice.gross) > 0 &&
       (!needle ||
         `${invoice.number} ${invoice.customerName}`.toLocaleLowerCase("de").includes(needle)),

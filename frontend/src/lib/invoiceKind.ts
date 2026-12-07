@@ -137,3 +137,11 @@ export function documentCount(items: ListedDocument[]): string {
     })
     .join(", ");
 }
+
+/**
+ * Whether a document can start a new invoice: a credit note or a correction
+ * carries texts and signs that belong to the invoice it corrects.
+ */
+export function usableAsTemplate(item: ListedDocument): boolean {
+  return !item.kind || item.kind === "invoice";
+}

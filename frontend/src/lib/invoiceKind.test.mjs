@@ -11,6 +11,7 @@ import {
   listAmount,
   listKindLabel,
   refersToInvoice,
+  usableAsTemplate,
 } from "./invoiceKind.ts";
 
 test("the advance invoice is a kind of its own in the line above the sheet", () => {
@@ -116,4 +117,11 @@ test("credit notes are counted apart from invoices", () => {
     ]),
     "2 Gutschriften, 1 Rechnungskorrektur",
   );
+});
+
+test("only an ordinary invoice serves as a template", () => {
+  assert.equal(usableAsTemplate({ kind: "invoice" }), true);
+  assert.equal(usableAsTemplate({}), true);
+  assert.equal(usableAsTemplate({ kind: "credit-note" }), false);
+  assert.equal(usableAsTemplate({ kind: "corrected-invoice" }), false);
 });

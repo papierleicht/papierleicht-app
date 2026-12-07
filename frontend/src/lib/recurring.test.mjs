@@ -44,6 +44,23 @@ test("a plan starts from an issued invoice, not from a draft or a credit note", 
     { id: "b", status: "draft", gross: "50.00", number: "", customerName: "Café Morgenrot" },
     { id: "c", status: "issued", gross: "-119.00", number: "RE-2", customerName: "Café Morgenrot" },
     { id: "d", status: "paid", gross: "80.00", number: "RE-3", customerName: "Nordlys Studio" },
+    // A credit note of the app carries a positive amount; its kind tells it apart.
+    {
+      id: "e",
+      status: "issued",
+      gross: "119.00",
+      number: "RE-4",
+      customerName: "Café Morgenrot",
+      kind: "credit-note",
+    },
+    {
+      id: "f",
+      status: "issued",
+      gross: "20.00",
+      number: "RE-5",
+      customerName: "Café Morgenrot",
+      kind: "corrected-invoice",
+    },
   ];
   const ids = (query) => repeatableInvoices(invoices, query).map((i) => i.id);
   assert.deepEqual(ids(""), ["a", "d"]);
