@@ -21,11 +21,53 @@ type absorbingInvoice struct {
 	Advance    model.FinalAdvance
 }
 
-// absorbingInvoices lists the issued invoices that took over an advance, apart
-// from skip. Deleted invoices are gone from the table, so they free the advance.
-func absorbingInvoices(q interface {
+// rowsQuerier is the part of a database or a transaction that lists rows.
+type rowsQuerier interface {
 	Query(string, ...any) (*sql.Rows, error)
-}, advanceID, skip string) ([]absorbingInvoice, error) {
+}
+
+// cancelledInvoices lists the issued invoices that credit notes took back in
+// full, each with the day of the credit note that completed it. Such an invoice
+// stays in the books with its credit notes, but it no longer holds the advances
+// it took over.
+func cancelledInvoices(q rowsQuerier) (map[string]string, error) {
+	rows, err := q.Query(`SELECT o.id,o.gross,c.gross,c.issue_date FROM invoices c
+		JOIN invoices o ON o.id=json_extract(c.data,'$.correctsInvoiceId')
+		WHERE c.status<>'draft' AND o.status<>'draft' AND json_extract(c.data,'$.kind')='credit-note'
+		ORDER BY c.issue_date,c.id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	credited, out := map[string]decimal.Decimal{}, map[string]string{}
+	for rows.Next() {
+		var id, gross, credit, day string
+		if err = rows.Scan(&id, &gross, &credit, &day); err != nil {
+			return nil, err
+		}
+		total, e1 := decimal.NewFromString(gross)
+		amount, e2 := decimal.NewFromString(credit)
+		if e1 != nil || e2 != nil || total.IsZero() {
+			continue
+		}
+		credited[id] = credited[id].Add(amount.Abs())
+		if _, done := out[id]; !done && credited[id].GreaterThanOrEqual(total.Abs()) {
+			out[id] = day
+		}
+	}
+	return out, rows.Err()
+}
+
+// CancelledInvoices lists the issued invoices that credit notes took back in
+// full, each with the day of the credit note that completed it.
+func (s *Store) CancelledInvoices() (map[string]string, error) {
+	return cancelledInvoices(s.db)
+}
+
+// absorbingInvoices lists the issued invoices that took over an advance, apart
+// from skip. Deleted invoices are gone from the table, so they free the advance,
+// and so does an invoice that credit notes took back in full.
+func absorbingInvoices(q rowsQuerier, advanceID, skip string) ([]absorbingInvoice, error) {
 	rows, err := q.Query(`SELECT id,number,data FROM invoices
 		WHERE status<>'draft' AND id<>? AND EXISTS (
 			SELECT 1 FROM json_each(invoices.data,'$.finalBilling.advances') WHERE json_extract(value,'$.invoiceId')=?)
@@ -56,7 +98,21 @@ func absorbingInvoices(q interface {
 		}
 		out = append(out, a)
 	}
-	return out, rows.Err()
+	if err = rows.Err(); err != nil || len(out) == 0 {
+		return out, err
+	}
+	rows.Close()
+	cancelled, err := cancelledInvoices(q)
+	if err != nil {
+		return nil, err
+	}
+	live := []absorbingInvoice{}
+	for _, a := range out {
+		if _, gone := cancelled[a.ID]; !gone {
+			live = append(live, a)
+		}
+	}
+	return live, nil
 }
 
 // checkFinalBilling makes sure the advances a draft names can be taken over. It
@@ -219,6 +275,87 @@ func (s *Store) logFinalReleased(tx *sql.Tx, d model.InvoiceDraft, why, reason s
 		}
 	}
 	return nil
+}
+
+// logFinalCancelled writes the entries of logFinalReleased when a credit note
+// completes the cancellation of a final or remainder invoice. before says
+// whether that invoice was cancelled in full already.
+func (s *Store) logFinalCancelled(tx *sql.Tx, credit model.InvoiceDraft, before bool) error {
+	if before || credit.Kind != "credit-note" || credit.CorrectsInvoiceID == "" {
+		return nil
+	}
+	var raw []byte
+	err := tx.QueryRow(`SELECT data FROM invoices WHERE id=? AND status<>'draft'`, credit.CorrectsInvoiceID).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var original model.InvoiceDraft
+	if err = json.Unmarshal(raw, &original); err != nil {
+		return err
+	}
+	if original.FinalBilling == nil {
+		return nil
+	}
+	cancelled, err := cancelledInvoices(tx)
+	if err != nil {
+		return err
+	}
+	if _, gone := cancelled[original.ID]; !gone {
+		return nil
+	}
+	return s.logFinalReleased(tx, original, "storniert", "Korrekturgutschrift "+credit.Number)
+}
+
+// keepsFinalCancelled names the final or remainder invoice that an issued credit
+// note keeps cancelled in full: without it the invoice would hold its advances
+// again, which may have gone their own way since.
+func keepsFinalCancelled(q numberReader, creditID, originalID string) (string, error) {
+	var number, gross string
+	var raw []byte
+	err := q.QueryRow(`SELECT number,gross,data FROM invoices WHERE id=? AND status<>'draft'`, originalID).Scan(&number, &gross, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var original struct {
+		FinalBilling *struct{} `json:"finalBilling"`
+	}
+	total, e := decimal.NewFromString(gross)
+	if json.Unmarshal(raw, &original) != nil || original.FinalBilling == nil || e != nil || total.IsZero() {
+		return "", nil
+	}
+	rows, err := q.Query(`SELECT id,gross FROM invoices WHERE status<>'draft' AND json_extract(data,'$.kind')='credit-note' AND json_extract(data,'$.correctsInvoiceId')=?`, originalID)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	all, own := decimal.Zero, decimal.Zero
+	for rows.Next() {
+		var id, credit string
+		if err = rows.Scan(&id, &credit); err != nil {
+			return "", err
+		}
+		amount, e := decimal.NewFromString(credit)
+		if e != nil {
+			continue
+		}
+		all = all.Add(amount.Abs())
+		if id == creditID {
+			own = amount.Abs()
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return "", err
+	}
+	if all.GreaterThanOrEqual(total.Abs()) && all.Sub(own).LessThan(total.Abs()) {
+		return number, nil
+	}
+	return "", nil
 }
 
 // finalTarget reads what an issued invoice owes after the advances it took over.

@@ -840,7 +840,7 @@ func viewOf(t gdpdu.Table) auditView {
 // invoice.
 func (r auditRecords) removals() gdpdu.Table {
 	t := gdpdu.Table{File: tableRemovals + ".csv", Name: "Ausgang_Absetzungen", From: r.From, To: r.To, Keys: 3,
-		Description: "Anzahlungen, die eine Schluss- oder Restrechnung übernommen hat, je Steuergruppe",
+		Description: "Anzahlungen, die eine Schluss- oder Restrechnung übernommen hat, je Steuergruppe, wie bei der Ausstellung festgehalten. Ist eine solche Rechnung später vollständig storniert, stehen ihre Anzahlungsrechnungen wieder für sich",
 		Columns: []gdpdu.Column{text("Rechnungs_ID", "Schluss- oder Restrechnung"), text("Abschlag_ID", "Rechnungs_ID der Anzahlungsrechnung"), text("Lfd_Nr", ""), text("Abschlag_Nummer", ""),
 			text("Abrechnungsart", "Schlussrechnung oder Restrechnung"), text("Steuerkategorie", ""), number("Steuersatz", "", 2), number("Entgelt", "Erhaltenes Entgelt der Gruppe", 2),
 			number("Umsatzsteuer", "Erhaltene Umsatzsteuer der Gruppe", 2), number("Betrag", "Erhaltener Betrag der Gruppe", 2), text("Zahlungen", "Zahlungs-IDs, die der Abschlag bis zur Ausstellung erhalten hat"),

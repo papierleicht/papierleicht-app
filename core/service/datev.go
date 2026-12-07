@@ -138,6 +138,13 @@ type datevDoc struct {
 	TakenOver, TakenOverBy string
 	Reversal               []datevTax
 	IsReversal             bool
+	// ReversedOn and ReversedBy say when and for which invoice Reversal is booked.
+	// ReopenedOn is the day credit notes took that invoice back in full: the
+	// advance stands on its own again and Reversal is booked a second time, the
+	// other way round.
+	ReversedOn, ReversedBy, ReopenedOn string
+	// Cancelled is the day credit notes took the invoice back in full.
+	Cancelled string
 }
 
 type datevInput struct {
@@ -302,8 +309,14 @@ func (s *InvoiceService) loadDatevInput(from, to string) (datevInput, error) {
 	if err != nil {
 		return in, err
 	}
+	cancelled, err := s.store.CancelledInvoices()
+	if err != nil {
+		return in, err
+	}
 	for _, d := range docs {
-		in.Issued = append(in.Issued, issuedDatevDoc(d))
+		v := issuedDatevDoc(d)
+		v.Cancelled = cancelled[v.ID]
+		in.Issued = append(in.Issued, v)
 	}
 	received, err := s.store.ListReceived()
 	if err != nil {
@@ -776,16 +789,27 @@ func buildDatevExport(in datevInput) datevBuild {
 	// part too. When an invoice takes it over, that part goes back against the
 	// advance on the day of the invoice, and the invoice books it with the rest.
 	for _, doc := range in.Issued {
-		if onPayment(doc) || doc.TakenOver == "" || len(doc.Reversal) == 0 || !inPeriod(doc.TakenOver, in.From, in.To) || !usable(doc, "issued_without_tax") {
+		if onPayment(doc) || doc.ReversedOn == "" || len(doc.Reversal) == 0 || !usable(doc, "issued_without_tax") {
 			continue
 		}
-		reversal := doc
-		reversal.Credit, reversal.IsReversal, reversal.Taxes = true, true, doc.Reversal
-		date, _ := time.Parse(time.DateOnly, doc.TakenOver)
-		bookIssued(reversal, reversal.Taxes, wholeAmount, date, "In Rechnung "+doc.TakenOverBy+" enthalten: ")
-		e := entryOf(doc)
-		e.Date, e.Note = doc.TakenOver, "in "+doc.TakenOverBy+" enthalten"
-		issue("final_advance_reversed", severityReview, "Von diesen Anzahlungsrechnungen war bei der Schluss- oder Restrechnung noch etwas offen. Der offene Teil ist mit dem Datum dieser Rechnung gegen die Anzahlungsrechnung gebucht, die Rechnung bucht ihn mit dem Rest. Prüfe die Buchungen mit deiner Kanzlei.", e)
+		if inPeriod(doc.ReversedOn, in.From, in.To) {
+			reversal := doc
+			reversal.Credit, reversal.IsReversal, reversal.Taxes = true, true, doc.Reversal
+			date, _ := time.Parse(time.DateOnly, doc.ReversedOn)
+			bookIssued(reversal, reversal.Taxes, wholeAmount, date, "In Rechnung "+doc.ReversedBy+" enthalten: ")
+			e := entryOf(doc)
+			e.Date, e.Note = doc.ReversedOn, "in "+doc.ReversedBy+" enthalten"
+			issue("final_advance_reversed", severityReview, "Von diesen Anzahlungsrechnungen war bei der Schluss- oder Restrechnung noch etwas offen. Der offene Teil ist mit dem Datum dieser Rechnung gegen die Anzahlungsrechnung gebucht, die Rechnung bucht ihn mit dem Rest. Prüfe die Buchungen mit deiner Kanzlei.", e)
+		}
+		if doc.ReopenedOn != "" && inPeriod(doc.ReopenedOn, in.From, in.To) {
+			reopened := doc
+			reopened.IsReversal, reopened.Taxes = true, doc.Reversal
+			date, _ := time.Parse(time.DateOnly, doc.ReopenedOn)
+			bookIssued(reopened, reopened.Taxes, wholeAmount, date, "Rechnung "+doc.ReversedBy+" storniert, wieder offen: ")
+			e := entryOf(doc)
+			e.Date, e.Note = doc.ReopenedOn, doc.ReversedBy+" storniert"
+			issue("final_advance_reopened", severityReview, "Die Rechnung, die diese Anzahlungsrechnungen abgerechnet hatte, ist vollständig storniert. Ihr offener Teil ist mit dem Datum der Korrekturgutschrift wieder gegen die Anzahlungsrechnung gebucht. Prüfe die Buchungen mit deiner Kanzlei.", e)
+		}
 	}
 	var advanceDocs []advanceDoc
 	for _, doc := range in.Issued {
@@ -1273,7 +1297,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.Issues = []DatevIssue{}
 	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
-		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat", "final_advance_reversed"} {
+		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat", "final_advance_reversed", "final_advance_reopened"} {
 		if v := issues[code]; v != nil {
 			p.Issues = append(p.Issues, *v)
 		}
