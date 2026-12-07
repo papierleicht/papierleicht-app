@@ -1760,6 +1760,7 @@
   }
   async function createCorrection() {
     if (!draft?.id || draft.status === "draft" || busy) return;
+    const remainder = draft.finalBilling?.mode === "remainder";
     const result = await run(() => API.CreateCorrectionDraft(draft!.id));
     if (!result) return;
     draft = result.draft;
@@ -1767,8 +1768,9 @@
     exportedPDF = "";
     rememberDraft();
     await run(refreshApplicationLists);
-    message =
-      "Korrekturentwurf erstellt. Prüfe Positionen und Erstattungsangaben, bevor du ihn ausstellst.";
+    message = remainder
+      ? "Korrekturentwurf erstellt. Unverändert ausgestellt storniert er die Restrechnung ganz: Ihre Anzahlungsrechnungen sind dann wieder frei."
+      : "Korrekturentwurf erstellt. Prüfe Positionen und Erstattungsangaben, bevor du ihn ausstellst.";
     scrollPageToTop();
   }
   // The file is written and read by the app itself: with all originals it can

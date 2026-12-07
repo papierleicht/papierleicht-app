@@ -2179,6 +2179,8 @@ const handlers: Record<string, Handler> = {
       issuedAt: "",
       paidAt: "",
     });
+    // The credit note of a remainder invoice takes over no advances itself.
+    delete d.finalBilling;
     return invoiceView(storeDraft(withNumber(d)));
   },
   // The demo knows the advance invoices of a customer and what was paid on them.
