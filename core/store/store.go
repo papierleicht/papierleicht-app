@@ -1263,11 +1263,9 @@ func rememberPaymentTerm(tx *sql.Tx, d model.InvoiceDraft) error {
 		days := int(due.Sub(issue).Hours() / 24)
 		c.PaymentTermDays = &days
 	}
-	kind := d.Kind
-	// A correction references one particular invoice; it is never a customer default.
-	if kind == "corrected-invoice" || d.CorrectsInvoiceID != "" {
-		kind = "invoice"
-	}
+	// A credit note or correction is about one particular case; it is never a
+	// customer default, or the next invoice for the customer would start as one.
+	kind := "invoice"
 	series := ""
 	if c.InvoiceSettings != nil {
 		series = c.InvoiceSettings.NumberSeries

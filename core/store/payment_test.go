@@ -93,3 +93,34 @@ func TestCustomerTaxSourcePersists(t *testing.T) {
 		}
 	}
 }
+
+// A credit note written for a customer does not make the next document for
+// them a credit note.
+func TestCreditNoteNeverBecomesCustomerDefault(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	c, err := s.SaveCustomer(model.Customer{Name: "Test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, kind := range []string{"credit-note", "corrected-invoice", "invoice"} {
+		d := model.NewDraft()
+		d.CustomerID, d.Customer, d.Kind = c.ID, c, kind
+		if kind != "invoice" {
+			d.PrecedingInvoiceNumber = "RE-1"
+		}
+		if _, err = s.SaveInvoice(d, "0"); err != nil {
+			t.Fatal(err)
+		}
+		customers, err := s.Customers()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if customers[0].InvoiceSettings == nil || customers[0].InvoiceSettings.Kind != "invoice" {
+			t.Fatalf("after a %s the customer default is %+v", kind, customers[0].InvoiceSettings)
+		}
+	}
+}
