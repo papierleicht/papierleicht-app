@@ -42,6 +42,13 @@ export function settledState(balance: PaymentBalance): boolean {
     (balance.state === "bezahlt" || balance.state === "verrechnet") && refundOwed(balance) <= 0
   );
 }
+/**
+ * Whether a credit note is set off against its invoice: no money goes either way,
+ * so the card offers no payment and no refund.
+ */
+export function creditSetOff(balance: PaymentBalance): boolean {
+  return !!balance.credit && balance.state === "verrechnet";
+}
 export function paymentTitle(balance: PaymentBalance): string {
   if (balance.absorbedBy) return `In ${balance.absorbedBy} enthalten`;
   if (balance.planNeedsReview) return "Ratenplan prüfen";
