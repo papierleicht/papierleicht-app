@@ -41,8 +41,9 @@ type RemainderTotal struct {
 	Net      string `json:"net"`
 }
 
-// advancesOf collects the advance invoices of one customer that no invoice has
-// taken over yet and that have no credit note. writeOffs holds the live
+// advancesOf collects the advance invoices of one customer that no invoice holds
+// and that have no credit note. An invoice that credit notes took back in full
+// holds none any more. writeOffs holds the live
 // write-offs per advance: such an advance is listed but cannot be taken over.
 func (s *InvoiceService) advancesOf(customer model.Customer, currency string) (advances []finalAdvance, byID map[string]store.IssuedDocument, writeOffs map[string][]store.Payment, err error) {
 	docs, err := s.store.IssuedDocuments()
@@ -50,6 +51,10 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) (a
 		return nil, nil, nil, err
 	}
 	overview, err := s.store.PaymentOverview()
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	cancelled, err := s.store.CancelledInvoices()
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -65,7 +70,7 @@ func (s *InvoiceService) advancesOf(customer model.Customer, currency string) (a
 	}
 	for _, doc := range docs {
 		byID[doc.Draft.ID] = doc
-		if doc.Draft.FinalBilling != nil {
+		if _, gone := cancelled[doc.Draft.ID]; doc.Draft.FinalBilling != nil && !gone {
 			for _, a := range doc.Draft.FinalBilling.Advances {
 				taken[a.InvoiceID] = true
 			}

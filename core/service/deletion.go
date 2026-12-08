@@ -91,6 +91,9 @@ func deletionBlockers(links store.InvoiceLinks, filed []string) []string {
 	if len(links.TakenOverBy) > 0 {
 		out = append(out, fmt.Sprintf("Sie ist in Rechnung %s enthalten.", strings.Join(links.TakenOverBy, ", ")))
 	}
+	if links.CancelsFinal != "" {
+		out = append(out, fmt.Sprintf("Sie storniert die Rechnung %s. Deren Anzahlungsrechnungen sind seitdem wieder frei.", links.CancelsFinal))
+	}
 	if links.Status == "paid" || links.Payments > 0 {
 		out = append(out, "Für sie sind Zahlungen erfasst.")
 	}

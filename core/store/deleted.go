@@ -52,7 +52,10 @@ type InvoiceLinks struct {
 	ShopHeldAt string `json:"shopHeldAt"`
 	SuppliedOn string `json:"suppliedOn"`
 	// TakenOverBy lists the final or remainder invoices that took over this advance.
-	TakenOverBy  []string `json:"takenOverBy"`
+	TakenOverBy []string `json:"takenOverBy"`
+	// CancelsFinal names the final or remainder invoice this credit note keeps
+	// cancelled in full. Its advances are on their own again since.
+	CancelsFinal string   `json:"cancelsFinal"`
 	Payments     int      `json:"payments"`
 	Installments bool     `json:"installments"`
 	Reminders    int      `json:"reminders"`
@@ -82,6 +85,13 @@ func invoiceLinks(q numberReader, id string) (InvoiceLinks, model.InvoiceDraft, 
 		for _, t := range taken {
 			links.TakenOverBy = append(links.TakenOverBy, t.Number)
 		}
+	}
+	if d.Kind == "credit-note" && d.CorrectsInvoiceID != "" && links.Status != "draft" {
+		number, err := keepsFinalCancelled(q, id, d.CorrectsInvoiceID)
+		if err != nil {
+			return links, d, err
+		}
+		links.CancelsFinal = number
 	}
 	var mailLog int
 	if err := q.QueryRow("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='mail_log'").Scan(&mailLog); err != nil {

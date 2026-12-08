@@ -158,6 +158,9 @@ type issuedTax struct {
 	// TakenOver is the day of the supply of the invoice that took this advance
 	// over, TakenOverBy its ID: payments after that day count with that invoice.
 	TakenOver, TakenOverBy string
+	// Cancelled is the day credit notes took the invoice back in full. A final or
+	// remainder invoice then counts like any other and holds no advance any more.
+	Cancelled string
 }
 
 // marginCodes mark the Differenzbesteuerung (§ 25a UStG) in a tax group.
@@ -291,8 +294,14 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 	if err != nil {
 		return in, err
 	}
+	cancelled, err := s.store.CancelledInvoices()
+	if err != nil {
+		return in, err
+	}
 	for _, d := range docs {
-		in.Issued = append(in.Issued, issuedFromDocument(d))
+		v := issuedFromDocument(d)
+		v.Cancelled = cancelled[v.ID]
+		in.Issued = append(in.Issued, v)
 	}
 	applyCorrectionDates(in.Issued)
 	applyIntraCommunityDates(in.Issued)

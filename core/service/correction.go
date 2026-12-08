@@ -20,8 +20,12 @@ func (s *InvoiceService) CreateCorrectionDraft(id string) (model.InvoiceView, er
 	if original.Status == "draft" || original.Kind != "invoice" {
 		return model.InvoiceView{}, errors.New("Eine Korrekturgutschrift kannst du nur für eine ausgestellte Rechnung erstellen.")
 	}
-	if original.FinalBilling != nil {
-		return model.InvoiceView{}, errors.New("Eine Schluss- oder Restrechnung lässt sich noch nicht mit einer Korrekturgutschrift zurücknehmen.")
+	// A remainder invoice states only what is left, so its credit note is an
+	// ordinary one. Taken back in full, it frees the advances it took over. A final
+	// invoice deducts the advances in the document; its credit note would have to
+	// repeat them.
+	if original.FinalBilling != nil && original.FinalBilling.Mode != model.FinalModeRemainder {
+		return model.InvoiceView{}, errors.New("Eine Schlussrechnung lässt sich noch nicht mit einer Korrekturgutschrift zurücknehmen.")
 	}
 	if original.AdvancePayment {
 		links, _, err := s.store.InvoiceLinks(id)
@@ -42,6 +46,7 @@ func (s *InvoiceService) CreateCorrectionDraft(id string) (model.InvoiceView, er
 	draft.QuoteID, draft.QuoteNumber = "", ""
 	draft.RecurringID, draft.RecurringName = "", ""
 	draft.PrepaidAmount = ""
+	draft.FinalBilling = nil
 	draft.IssueDate = time.Now().Format("2006-01-02")
 	draft.DueDate, draft.PaymentTerms, draft.PaymentReference = "", "", ""
 	draft.PaymentTerms = "Erstattung oder Verrechnung nach Vereinbarung."

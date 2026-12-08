@@ -551,6 +551,15 @@ func (s *Store) Issue(id string, draft model.InvoiceDraft, gross string, makeArt
 	if err = checkFinalBilling(tx, id, draft); err != nil {
 		return draft, err
 	}
+	// A credit note may complete the cancellation of a final or remainder invoice.
+	cancelledBefore := false
+	if draft.Kind == "credit-note" && draft.CorrectsInvoiceID != "" {
+		cancelled, err := cancelledInvoices(tx)
+		if err != nil {
+			return draft, err
+		}
+		_, cancelledBefore = cancelled[draft.CorrectsInvoiceID]
+	}
 	if draft, err = assignNumber(tx, id, draft, date); err != nil {
 		return draft, err
 	}
@@ -605,6 +614,9 @@ func (s *Store) Issue(id string, draft model.InvoiceDraft, gross string, makeArt
 		return draft, err
 	}
 	if err = s.logFinalBilling(tx, id, draft); err != nil {
+		return draft, err
+	}
+	if err = s.logFinalCancelled(tx, draft, cancelledBefore); err != nil {
 		return draft, err
 	}
 	if err = s.emitIssued(tx, draft); err != nil {

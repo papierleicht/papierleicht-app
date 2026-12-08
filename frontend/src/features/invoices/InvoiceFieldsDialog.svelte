@@ -290,6 +290,12 @@
                   schreibt die App nicht. Beide Wege sind erlaubt, die Restrechnung ist der
                   einfachere.
                 </p>
+                <p>
+                  Stimmt eine Restrechnung nicht, öffne sie und wähle unter „Mehr“ den Punkt
+                  „Stornieren oder korrigieren“. Stornierst du sie ganz, sind ihre
+                  Anzahlungsrechnungen wieder frei, und du rechnest den Rest neu ab. Korrigierst du
+                  nur einen Teil, bleiben sie abgerechnet.
+                </p>
               </details>{/if}{/if}
           {#if kind === "invoice"}<label class="wide-setting">
               Zahlungsreferenz/Verwendungszweck<input

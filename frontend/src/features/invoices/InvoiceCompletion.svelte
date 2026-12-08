@@ -217,7 +217,10 @@
             id: "correction",
             icon: ReceiptTextIcon,
             label: "Stornieren oder korrigieren",
-            hint: "Legt eine Korrekturgutschrift als Entwurf an, mit Bezug auf diese Rechnung, ganz oder teilweise.",
+            hint:
+              draft.finalBilling?.mode === "remainder"
+                ? "Legt eine Korrekturgutschrift als Entwurf an. Stornierst du die Restrechnung ganz, sind ihre Anzahlungsrechnungen wieder frei."
+                : "Legt eine Korrekturgutschrift als Entwurf an, mit Bezug auf diese Rechnung, ganz oder teilweise.",
             onclick: createCorrection,
           },
         ]

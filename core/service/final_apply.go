@@ -69,6 +69,10 @@ func ratesOf(g finalGroups, base []taxRate) []taxRate {
 // divide (under Ist-Versteuerung and for the Einnahmenüberschussrechnung), Final
 // holds what counts with the supply (Soll-Versteuerung), and the advances it took
 // over know the day from which their payments count with it. See final_tax.go.
+//
+// An invoice that credit notes took back in full is left as it is: it counts
+// what it states, its credit notes take that back, and the advances count on
+// their own again.
 func applyFinalBilling(issued []issuedTax, payments []store.Payment) {
 	byID := map[string]int{}
 	for i, v := range issued {
@@ -76,7 +80,7 @@ func applyFinalBilling(issued []issuedTax, payments []store.Payment) {
 	}
 	for i := range issued {
 		v := &issued[i]
-		if v.Billing == nil || v.Problem != "" || v.Currency != "EUR" {
+		if v.Billing == nil || v.Cancelled != "" || v.Problem != "" || v.Currency != "EUR" {
 			continue
 		}
 		in := finalInput{
@@ -107,6 +111,11 @@ func applyFinalBilling(issued []issuedTax, payments []store.Payment) {
 // advance that was booked whole gets its unpaid part back on that day. A Skonto
 // on the advance is no unpaid part: the firm books it as a reduction of the
 // revenue (see "payment_adjustment"), so it is not booked back a second time.
+//
+// An invoice that credit notes took back in full no longer holds its advances.
+// What it booked back stays booked on its day, and the same amount is booked
+// against the advance again on the day of the credit note that completed the
+// cancellation: the books of both months stay as they were exported.
 func applyFinalDatev(issued []datevDoc, payments, adjustments []store.Payment) {
 	byID := map[string]int{}
 	for i, v := range issued {
@@ -158,7 +167,21 @@ func applyFinalDatev(issued []datevDoc, payments, adjustments []store.Payment) {
 			doc.TakenOver = ""
 			in.Advances = append(in.Advances, finalAdvance{Doc: doc, Groups: groupsOfDatev(advance.Taxes)})
 			in.Snapshot[a.InvoiceID] = groupsOfModel(a.Groups)
-			advance.TakenOver, advance.TakenOverBy = v.Date, v.Number
+			advance.ReversedOn, advance.ReversedBy, advance.ReopenedOn = v.Date, v.Number, v.Cancelled
+			if v.Cancelled == "" {
+				advance.TakenOver, advance.TakenOverBy = v.Date, v.Number
+			}
+		}
+		if v.Cancelled != "" {
+			// What it booked back was fixed on its day: payments the advance took
+			// since, on its own again, change nothing about that.
+			live := []store.Payment{}
+			for _, p := range payments {
+				if p.Date <= v.Date {
+					live = append(live, p)
+				}
+			}
+			in.Payments = live
 		}
 		res := in.compute()
 		if !in.Remainder {
