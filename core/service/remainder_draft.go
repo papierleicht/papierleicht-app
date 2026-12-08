@@ -262,6 +262,9 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	draft.CorrectsInvoiceID, draft.PrecedingInvoiceNumber, draft.PrecedingInvoiceDate, draft.CorrectionReason = "", "", "", ""
 	draft.MarkedSentAt = ""
 	draft.IssueDate = today
+	if day := suppliedOn(chosen, byID); day != "" {
+		draft.DeliveryDate = day
+	}
 	draft.DueDate, draft.PaymentReference, draft.Notes = remainderDue(first, today), "", ""
 	draft.Lines, draft.Adjustments = lines, nil
 	draft.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder}
@@ -269,6 +272,19 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 		draft.FinalBilling.Advances = append(draft.FinalBilling.Advances, model.FinalAdvance{InvoiceID: a.Doc.ID})
 	}
 	return s.SaveInvoice(draft)
+}
+
+// suppliedOn is the day of the supply the advances recorded ("Leistung
+// ausgeführt"), the latest if they name several. Without one the draft keeps
+// the day the first advance planned, and the user enters the day.
+func suppliedOn(chosen []finalAdvance, byID map[string]store.IssuedDocument) string {
+	day := ""
+	for _, a := range chosen {
+		if on := byID[a.Doc.ID].Draft.SuppliedOn; on > day {
+			day = on
+		}
+	}
+	return day
 }
 
 // remainderDue gives the remainder the payment term of its advance, like a

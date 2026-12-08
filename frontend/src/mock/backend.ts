@@ -2194,6 +2194,10 @@ const handlers: Record<string, Handler> = {
         taxRate: String(Number(t.rate)),
         taxCategory: t.category,
       }));
+    // Like the core: the day the advances recorded as supplied, the latest.
+    const supplied = ids
+      .map((id) => find(db.invoices, id, "Rechnung").suppliedOn ?? "")
+      .reduce((a, b) => (b > a ? b : a), "");
     Object.assign(d, {
       id: "",
       number: "",
@@ -2201,7 +2205,9 @@ const handlers: Record<string, Handler> = {
       kind: "invoice",
       status: "draft",
       issueDate: day(),
+      deliveryDate: supplied || first.deliveryDate,
       advancePayment: false,
+      suppliedOn: "",
       paymentReference: "",
       issuerSnapshot: null,
       issuedAt: "",
