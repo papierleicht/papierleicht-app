@@ -6,7 +6,7 @@
 name: "papierleicht"
 arch: ${GOARCH}
 platform: "linux"
-version: "1.5.3" # x-release-please-version
+version: "1.5.4" # x-release-please-version
 section: "default"
 priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
