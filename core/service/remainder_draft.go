@@ -250,7 +250,9 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 		return model.InvoiceView{}, errors.New("Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.")
 	}
 
-	draft := first
+	// Like a copy, the draft leaves the links of modules with the advance: a
+	// module links its own records to the invoices it made.
+	draft := model.WithoutModuleLinks(first)
 	draft.ID, draft.Number, draft.Kind, draft.Status = "", "", "invoice", "draft"
 	draft.AutomaticNumber = true
 	draft.CreatedAt, draft.UpdatedAt, draft.IssuedAt, draft.PaidAt = "", "", "", ""
@@ -262,6 +264,9 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	draft.CorrectsInvoiceID, draft.PrecedingInvoiceNumber, draft.PrecedingInvoiceDate, draft.CorrectionReason = "", "", "", ""
 	draft.MarkedSentAt = ""
 	draft.IssueDate = today
+	if day := suppliedOn(chosen, byID); day != "" {
+		draft.DeliveryDate = day
+	}
 	draft.DueDate, draft.PaymentReference, draft.Notes = remainderDue(first, today), "", ""
 	draft.Lines, draft.Adjustments = lines, nil
 	draft.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder}
@@ -269,6 +274,19 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 		draft.FinalBilling.Advances = append(draft.FinalBilling.Advances, model.FinalAdvance{InvoiceID: a.Doc.ID})
 	}
 	return s.SaveInvoice(draft)
+}
+
+// suppliedOn is the day of the supply the advances recorded ("Leistung
+// ausgeführt"), the latest if they name several. Without one the draft keeps
+// the day the first advance planned, and the user enters the day.
+func suppliedOn(chosen []finalAdvance, byID map[string]store.IssuedDocument) string {
+	day := ""
+	for _, a := range chosen {
+		if on := byID[a.Doc.ID].Draft.SuppliedOn; on > day {
+			day = on
+		}
+	}
+	return day
 }
 
 // remainderDue gives the remainder the payment term of its advance, like a
