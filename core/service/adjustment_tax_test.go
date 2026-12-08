@@ -286,3 +286,17 @@ func TestAdjustmentSettlesTheMarginUnderIst(t *testing.T) {
 		t.Fatalf("write-off: margin %s, tax %s; want 3159.66, 600.34", base.StringFixed(2), tax.StringFixed(2))
 	}
 }
+
+// MarginsAt takes the margin at a lowered price, item by item and at most
+// down to zero.
+func TestMarginsAtALoweredPrice(t *testing.T) {
+	dr := testDraft()
+	dr.TaxTreatment = "margin-goods"
+	dr.Lines = []model.InvoiceLine{{ID: "car", Quantity: "1", UnitPrice: "12000", PurchasePrice: "8000"}}
+	for basis, want := range map[string]string{"11760": "3159.66/600.34", "7900": "0.00/0.00"} {
+		lines, group, ok := MarginsAt(dr, "", d(basis))
+		if !ok || len(lines) != 1 || group.Base.StringFixed(2)+"/"+group.Tax.StringFixed(2) != want || !lines[0].Base.Equal(group.Base) {
+			t.Errorf("%s: %v %+v %+v, want %s", basis, ok, group, lines, want)
+		}
+	}
+}
