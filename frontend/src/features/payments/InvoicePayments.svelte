@@ -148,6 +148,15 @@
     }
   }
   // Before saving a cash payment the form says whether it reaches a cash limit.
+  // A form closed without saving takes its error along.
+  function cancel() {
+    mode = "";
+    error = "";
+  }
+  function cancelRevoke() {
+    revokeID = "";
+    error = "";
+  }
   // The hint never blocks saving.
   let previewVersion = 0;
   $effect(() => {
@@ -484,7 +493,7 @@
           <button class="primary" disabled={busy || (askRefundKind && !refundKind)}>
             Speichern
           </button>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+          <button type="button" class="secondary" disabled={busy} onclick={cancel}>
             Abbrechen
           </button>
         </div>
@@ -546,7 +555,7 @@
         </label>
         <div class="form-actions">
           <button class="primary" disabled={busy}>Speichern</button>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+          <button type="button" class="secondary" disabled={busy} onclick={cancel}>
             Abbrechen
           </button>
         </div>
@@ -593,7 +602,7 @@
           <button class={proposed ? "secondary" : "primary"} disabled={busy}>
             Ratenplan anzeigen
           </button>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+          <button type="button" class="secondary" disabled={busy} onclick={cancel}>
             Abbrechen
           </button>
         </div>
@@ -655,7 +664,7 @@
         </label>
         <div class="form-actions">
           <button class="primary" disabled={busy}>Vereinbarung aufheben</button>
-          <button type="button" class="secondary" disabled={busy} onclick={() => (mode = "")}>
+          <button type="button" class="secondary" disabled={busy} onclick={cancel}>
             Abbrechen
           </button>
         </div>
@@ -724,7 +733,7 @@
         </label>
         <div class="form-actions">
           <button class="primary" disabled={busy}>Zuordnung aufheben</button>
-          <button class="secondary" type="button" disabled={busy} onclick={() => (revokeID = "")}>
+          <button class="secondary" type="button" disabled={busy} onclick={cancelRevoke}>
             Abbrechen
           </button>
         </div>
