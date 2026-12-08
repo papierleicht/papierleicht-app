@@ -119,6 +119,31 @@ func TestCashLimitCountsLinkedDocuments(t *testing.T) {
 	}
 }
 
+// A remainder invoice names its advance invoices only in finalBilling: the
+// cash on all of them belongs to one supply.
+func TestCashLimitCountsTheAdvancesOfARemainderInvoice(t *testing.T) {
+	s := receivedService(t)
+	advance := func(d *model.InvoiceDraft) { d.AdvancePayment = true }
+	first := cashLimitDoc(t, s, "AN-1", advance)
+	second := cashLimitDoc(t, s, "AN-2", advance)
+	recordCash(t, s, first, "4000.00", "2026-05-02", model.PaymentCash)
+	recordCash(t, s, second, "4000.00", "2026-05-20", model.PaymentCash)
+	remainder := cashLimitDoc(t, s, "RE-3", func(d *model.InvoiceDraft) {
+		d.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: first}, {InvoiceID: second}}}
+	})
+	other := cashLimitDoc(t, s, "RE-4", nil)
+	recordCash(t, s, remainder, "3000.00", "2026-06-10", model.PaymentCash)
+	for _, id := range []string{first, second, remainder} {
+		n := cashNotice(t, s, id)
+		if n == nil || n.Rule != CashRuleDueDiligence || n.Total != "11000.00" || n.Invoices != 3 || n.Date != "2026-06-10" {
+			t.Fatalf("advances and remainder: %+v", n)
+		}
+	}
+	if n := cashNotice(t, s, other); n != nil {
+		t.Fatalf("unlinked invoice: %+v", n)
+	}
+}
+
 func TestCashLimitIgnoresRevokedAndNonCashPayments(t *testing.T) {
 	s := receivedService(t)
 	id := cashLimitDoc(t, s, "RE-1", nil)

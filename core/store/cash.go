@@ -193,8 +193,8 @@ func creditDocument(q rowQuerier, direction, id string) (bool, error) {
 
 // LinkedInvoices is an invoice together with every document linked to it,
 // directly or through others. Issued documents are linked by the invoice a
-// credit note or correction corrects and by the preceding invoice number they
-// name (BG-3). Received documents are linked by the preceding invoices they
+// credit note or correction corrects, by the preceding invoice number they
+// name (BG-3) and by the advance invoices a remainder invoice takes over. Received documents are linked by the preceding invoices they
 // name, if the same supplier's invoice with that number was received.
 // Documents of the other direction are never linked, and a receipt captured
 // by hand (RefExpense) is linked to nothing. The result starts with the
@@ -208,7 +208,10 @@ func (s *Store) LinkedInvoices(ref InvoiceRef) ([]InvoiceRef, error) {
 		if err != nil {
 			return nil, err
 		}
-		type issued struct{ id, number, corrects, preceding string }
+		type issued struct {
+			id, number, corrects, preceding string
+			advances                        []string
+		}
 		var list []issued
 		for rows.Next() {
 			var v issued
@@ -220,12 +223,24 @@ func (s *Store) LinkedInvoices(ref InvoiceRef) ([]InvoiceRef, error) {
 			var d struct {
 				CorrectsInvoiceID      string `json:"correctsInvoiceId"`
 				PrecedingInvoiceNumber string `json:"precedingInvoiceNumber"`
+				FinalBilling           *struct {
+					Advances []struct {
+						InvoiceID string `json:"invoiceId"`
+					} `json:"advances"`
+				} `json:"finalBilling"`
 			}
 			if err = json.Unmarshal(raw, &d); err != nil {
 				rows.Close()
 				return nil, err
 			}
 			v.corrects, v.preceding = d.CorrectsInvoiceID, strings.TrimSpace(d.PrecedingInvoiceNumber)
+			if d.FinalBilling != nil {
+				for _, a := range d.FinalBilling.Advances {
+					if a.InvoiceID != "" {
+						v.advances = append(v.advances, a.InvoiceID)
+					}
+				}
+			}
 			list = append(list, v)
 		}
 		if err = rows.Close(); err != nil {
@@ -243,6 +258,9 @@ func (s *Store) LinkedInvoices(ref InvoiceRef) ([]InvoiceRef, error) {
 			}
 			if other, ok := byNumber[v.preceding]; ok && v.preceding != "" {
 				edges = append(edges, [2]string{v.id, other})
+			}
+			for _, advance := range v.advances {
+				edges = append(edges, [2]string{v.id, advance})
 			}
 		}
 	case "incoming":
