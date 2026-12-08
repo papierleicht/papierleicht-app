@@ -250,7 +250,9 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 		return model.InvoiceView{}, errors.New("Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.")
 	}
 
-	draft := first
+	// Like a copy, the draft leaves the links of modules with the advance: a
+	// module links its own records to the invoices it made.
+	draft := model.WithoutModuleLinks(first)
 	draft.ID, draft.Number, draft.Kind, draft.Status = "", "", "invoice", "draft"
 	draft.AutomaticNumber = true
 	draft.CreatedAt, draft.UpdatedAt, draft.IssuedAt, draft.PaidAt = "", "", "", ""
