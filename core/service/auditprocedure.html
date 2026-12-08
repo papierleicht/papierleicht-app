@@ -31,6 +31,10 @@
 <li>Eine falsche Rechnung, die niemand erhalten hat, kann mit Angabe des Grundes gelöscht werden. Sie bleibt mit ihren Dateien im Protokoll gelöschter Rechnungen, und ihre Nummer wird nie wieder vergeben.</li>
 <li>Eine Rechnung, die den Betrieb verlassen hat, wird nur durch eine Gutschrift mit Bezug auf die ursprüngliche Rechnung korrigiert.</li>
 </ol>
+<h3>Anzahlungs- und Restrechnungen</h3>
+<p>Eine Rechnung über eine Anzahlung wird vor dem Ausstellen als Anzahlungsrechnung gekennzeichnet. Fällt Umsatzsteuer an, rechnet das Programm sie mit dem Zahlungseingang ein. Ist die Leistung ausgeführt, bevor alles bezahlt ist, kann der Tag der Leistung bei der Anzahlungsrechnung vermerkt werden; die Angabe wird protokolliert.</p>
+<p>Den Rest eines Auftrags rechnet eine Restrechnung ab. Sie nennt nur das restliche Entgelt und die Steuer darauf, verweist auf die Anzahlungsrechnungen und trägt den Hinweis auf das Gesamtentgelt und die im Voraus erhaltenen Teilentgelte. Beim Ausstellen hält das Programm je Anzahlungsrechnung fest, welche Zahlungen bis dahin eingegangen waren. Was von einer Anzahlungsrechnung noch offen war, ist Teil der Restrechnung und wird dort bezahlt.</p>
+<p>Eine Anzahlungsrechnung gehört zu höchstens einer geltenden Restrechnung. Solange diese gilt, lässt sie sich weder löschen noch korrigieren, und das Protokoll nennt bei ihr die Rechnung, in der sie enthalten ist. Wird die Restrechnung gelöscht oder durch Korrekturgutschriften vollständig storniert, stehen ihre Anzahlungsrechnungen wieder für sich. Auch das hält das Protokoll bei jeder von ihnen fest.</p>
 <h3>Eingangsrechnungen und Belege</h3>
 <ol>
 <li>Elektronische Rechnungen werden als Originaldatei importiert. Das Programm speichert die empfangenen Bytes unverändert und bestimmt ihre Prüfsumme.</li>
