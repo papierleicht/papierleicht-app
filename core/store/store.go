@@ -465,6 +465,38 @@ func saveInvoice(tx *sql.Tx, v model.InvoiceDraft, gross string) (model.InvoiceD
 
 func (s *Store) Invoice(id string) (model.InvoiceDraft, error) { return readInvoice(s.db, id) }
 
+// IssuedInvoicesNumbered lists the issued documents with this number, in any
+// case.
+func (s *Store) IssuedInvoicesNumbered(number string) ([]model.InvoiceDraft, error) {
+	rows, err := s.db.Query(`SELECT id FROM invoices WHERE status<>'draft' AND number=? COLLATE NOCASE ORDER BY issue_date,id`, number)
+	if err != nil {
+		return nil, err
+	}
+	ids := []string{}
+	for rows.Next() {
+		var id string
+		if err = rows.Scan(&id); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.InvoiceDraft, 0, len(ids))
+	for _, id := range ids {
+		d, err := readInvoice(s.db, id)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
 func readInvoice(q rowQuerier, id string) (model.InvoiceDraft, error) {
 	var raw []byte
 	if err := q.QueryRow(`SELECT data FROM invoices WHERE id=?`, id).Scan(&raw); err != nil {

@@ -465,6 +465,7 @@ func (s *InvoiceService) view(d model.InvoiceDraft, includeXML bool) (model.Invo
 	if result.Validation.State == "valid" {
 		result.Validation.Issues = append(result.Validation.Issues, validator.AdviceIssues(d)...)
 		result.Validation.Issues = append(result.Validation.Issues, s.reductionAdvice(d)...)
+		result.Validation.Issues = append(result.Validation.Issues, s.correctionAdvice(d)...)
 		result.Validation.Issues = append(result.Validation.Issues, s.extensionHints(d)...)
 	}
 	if includeXML {
@@ -626,6 +627,11 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 			return view, err
 		}
 		d = view.Draft
+	}
+	// A credit note naming an invoice of the app corrects that invoice, as one
+	// made with "Stornieren oder korrigieren" does: it is set off against it.
+	if original, ok := s.referencedInvoice(d); ok && d.Kind == "credit-note" {
+		d.CorrectsInvoiceID = original.ID
 	}
 	checked, err := s.view(d, true)
 	if err != nil {
