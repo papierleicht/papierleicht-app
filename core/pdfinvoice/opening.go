@@ -151,8 +151,14 @@ func openingOf(inv *einvoice.Invoice, head documentHead, quote *QuoteDetails) op
 			o.addField("Lieferort", inv.ShipTo.PostalAddress.PostcodeCode+" "+inv.ShipTo.PostalAddress.City)
 		}
 	}
+	// A Restrechnung names the advance invoices it settles (BG-3), anything
+	// else the invoice it corrects or follows.
+	referenced := "Rechnung "
+	if isRemainder(inv) {
+		referenced = "Anzahlungsrechnung "
+	}
 	for _, ref := range inv.InvoiceReferencedDocument {
-		text := "Bezug: Rechnung " + ref.ID
+		text := "Bezug: " + referenced + ref.ID
 		if !ref.Date.IsZero() {
 			text += " vom " + ref.Date.Format("02.01.2006")
 		}

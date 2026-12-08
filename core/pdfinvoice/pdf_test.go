@@ -3,8 +3,10 @@ package pdfinvoice
 import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/einvoice"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestMarginNoticeBelongsToDescriptionNotTaxColumn(t *testing.T) {
@@ -104,6 +106,21 @@ func TestRemainderInvoiceIsNamedOnTheDocument(t *testing.T) {
 	}
 	if isRemainder(&einvoice.Invoice{InvoiceTypeCode: 380, Notes: []einvoice.Note{{Text: "Die Restrechnung folgt später."}}}) {
 		t.Error("a note that only mentions it makes an ordinary invoice a remainder invoice")
+	}
+}
+
+func TestRemainderInvoiceRefersToItsAdvances(t *testing.T) {
+	date := time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC)
+	refs := []einvoice.ReferencedDocument{{ID: "AR-1", Date: date}, {ID: "AR-2"}}
+	party := einvoice.Party{PostalAddress: &einvoice.PostalAddress{}}
+	remainder := &einvoice.Invoice{InvoiceTypeCode: 380, Seller: party, Buyer: party, InvoiceReferencedDocument: refs, Notes: []einvoice.Note{{Text: "Restrechnung. Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR"}}}
+	got := openingOf(remainder, documentHead{}, nil).References
+	if want := []string{"Bezug: Anzahlungsrechnung AR-1 vom 02.03.2026", "Bezug: Anzahlungsrechnung AR-2"}; !slices.Equal(got, want) {
+		t.Errorf("remainder references %q, want %q", got, want)
+	}
+	credit := &einvoice.Invoice{InvoiceTypeCode: 381, Seller: party, Buyer: party, InvoiceReferencedDocument: refs[:1]}
+	if got := openingOf(credit, documentHead{}, nil).References; len(got) != 1 || got[0] != "Bezug: Rechnung AR-1 vom 02.03.2026" {
+		t.Errorf("credit note references %q", got)
 	}
 }
 
