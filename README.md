@@ -10,8 +10,7 @@
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-%23FE5196?logo=conventionalcommits&logoColor=white)](#mitwirken)
 [![Lizenz: MPL-2.0](https://img.shields.io/badge/Lizenz-MPL--2.0-blue)](LICENSE)
 
-**papierleicht** (bis Version 1.2 „E-Rechnung-Studio“) ist eine
-**Desktop-App für macOS, Windows und Linux** für
+**papierleicht** ist eine **Desktop-App für macOS, Windows und Linux** für
 Selbstständige und kleine Unternehmen in Deutschland: Angebote, E-Rechnungen,
 Zahlungen, Belege und Steuerwerte an einem Ort. Die App wird installiert und
 läuft lokal auf deinem Rechner, deine Daten bleiben auf deinem Gerät, und für
@@ -52,8 +51,8 @@ du nicht.
 ## Was du mit der App machen kannst
 
 - **Angebote & Rechnungen:** Angebote schreiben und in Rechnungen umwandeln;
-  Rechnungen, Gutschriften, Anzahlungs- und Dauerrechnungen mit eigenen
-  Nummernkreisen.
+  Rechnungen, Gutschriften und Rechnungskorrekturen, Anzahlungsrechnungen mit
+  Restrechnung sowie Dauerrechnungen, mit eigenen Nummernkreisen.
 - **E-Rechnungen erzeugen:** XRechnung 3.0 in CII und UBL sowie
   ZUGFeRD/Factur-X BASIC, EN 16931 und EXTENDED, als PDF/A-3b mit
   eingebettetem XML.
@@ -66,9 +65,9 @@ du nicht.
 - **Ausgaben & Belege:** Eingangsrechnungen als PDF oder XML einlesen,
   Kassenbons und Fotos erfassen, Anschaffungen abschreiben.
 - **Konto & Finanzen:** Kontoumsätze per CSV importieren oder per FinTS abrufen;
-  die App schlägt passende Rechnungen vor. Einnahmen, Ausgaben und Ergebnis je
-  Monat und Jahr, dazu „Reicht das Geld?“ mit offenen Posten und anstehenden
-  Steuern.
+  die App schlägt passende Rechnungen vor. Kontoauszüge als PDF je Konto
+  ablegen. Einnahmen, Ausgaben und Ergebnis je Monat und Jahr, dazu „Reicht das
+  Geld?“ mit offenen Posten und anstehenden Steuern.
 - **Steuern:** Steuertermine und Werte für Mein ELSTER (Umsatzsteuer-Voranmeldung,
   Zusammenfassende Meldung, EÜR) und eine Jahresübersicht nach Steuerart mit
   Umsatz-, Einkommen- und Gewerbesteuer.
@@ -82,6 +81,9 @@ du nicht.
   gebaute Shops verbinden sich über die
   [Shop-Schnittstelle](docs/shop-schnittstelle.md) und bekommen auf Wunsch die
   ausgestellten Rechnungen zurück.
+- **Umzug & Altbestand:** Rechnungen, Belege, Kunden und Artikel aus dem
+  bisherigen Programm mitbringen, mit Anleitungen für über 20 Programme; alte
+  Dokumente unverändert als Altbestand ablegen.
 - **Chat & Markt:** Austausch mit anderen Selbstständigen sowie Angebote und
   Gesuche.
 - **Sichern:** Daten sichern und wiederherstellen.
@@ -115,9 +117,10 @@ Rechnungen, Kunden, Belege und Umsätze liegen in einer SQLite-Datenbank auf
 deinem Gerät. Schreiben, Erzeugen, Prüfen, Auswerten und Exportieren
 funktionieren ohne Internetverbindung und ohne Konto; alle Prüfregeln sind in
 der App enthalten. Eine Verbindung brauchen nur Funktionen, die naturgemäß
-online sind: E-Mail-Versand, Bankabruf, Shop-Abruf, Chat & Markt, Konto & Abo,
-Cloud-Sicherung und die Update-Prüfung über GitHub Releases (in den
-Einstellungen abschaltbar).
+online sind: E-Mail-Versand, Bankabruf, Shop-Abruf, Umzug über die
+Schnittstelle des bisherigen Programms, Chat & Markt, Konto & Abo,
+Cloud-Sicherung und die Update-Prüfung (über den Server von papierleicht, sonst
+direkt über GitHub Releases; in den Einstellungen abschaltbar).
 
 ## Validator mit Parität zu den offiziellen Prüfwerkzeugen
 
@@ -156,13 +159,15 @@ Oberfläche mit Beispieldaten im Browser, ohne Installation. Datei-Export,
 E-Mail-Versand, Bankabruf und die vollständige Prüfung gibt es nur in der
 Desktop-App.
 
-Kurze Videos zeigen die wichtigsten Abläufe in der App (je etwa eine Minute,
-auf dem [YouTube-Kanal @papierleicht](https://www.youtube.com/@papierleicht)):
+Videos zeigen die wichtigsten Abläufe in der App (auf dem
+[YouTube-Kanal @papierleicht](https://www.youtube.com/@papierleicht)):
 
-- [E-Rechnung erstellen (ZUGFeRD)](https://www.youtube.com/watch?v=c3dP6Oo1qM4)
+- [Die App in einer Minute](https://www.youtube.com/watch?v=4OGJI1yLxOc)
+- [E-Rechnung erstellen (ZUGFeRD)](https://www.youtube.com/watch?v=-rCIJQa0Gsg)
 - [XRechnung für Behörden mit Leitweg-ID](https://www.youtube.com/watch?v=-OTw0T-21wE)
-- [Empfangene E-Rechnungen öffnen und prüfen](https://www.youtube.com/watch?v=cpWWGhcNTDU)
-- [Die App in einer Minute](https://www.youtube.com/watch?v=h2r_w-191s4)
+- [E-Rechnungen empfangen und lesen](https://www.youtube.com/watch?v=2E-VFprXeWQ)
+- [Kontoauszug einlesen, Umsätze zuordnen, Belege](https://www.youtube.com/watch?v=hq7FAcO5Hx0)
+- [Aus einem anderen Programm umziehen](https://www.youtube.com/watch?v=UDbDeTyEDMY)
 
 ## Installieren
 
@@ -352,8 +357,8 @@ Quellcode zugänglich sein. Bei Weitergabe ausführbarer Programme ist anzugeben
 wie der entsprechende Quellcode bezogen werden kann.
 Drittanbieter-Code, Schriften und Validierungsdaten behalten ihre jeweiligen
 Lizenzen; siehe die [Drittanbieterhinweise](docs/third-party-notices.md).
-Die Namen „papierleicht“ und „E-Rechnung-Studio“ sowie das Logo sind nicht Teil
-der Lizenz; siehe [TRADEMARK.md](TRADEMARK.md).
+Der Name „papierleicht“ und das Logo sind nicht Teil der Lizenz; siehe
+[TRADEMARK.md](TRADEMARK.md).
 
 Für den eigenen Anwendungscode gilt folgender Lizenzhinweis:
 
