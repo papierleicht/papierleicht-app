@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.5.4](https://github.com/papierleicht/papierleicht-app/compare/v1.5.3...v1.5.4) (2026-12-08)
+
+
+### Features
+
+* **invoices:** cancel or correct a remainder invoice with a credit note ([#121](https://github.com/papierleicht/papierleicht-app/issues/121)) ([70b1f8c](https://github.com/papierleicht/papierleicht-app/commit/70b1f8c5072167520ac6e4476fe7c9abefd048f7))
+
+
+### Bug Fixes
+
+* **audit:** log that the advances are released when their invoice is deleted ([#120](https://github.com/papierleicht/papierleicht-app/issues/120)) ([a9c721c](https://github.com/papierleicht/papierleicht-app/commit/a9c721cb19d5783ebd2cac018622be716fad67f7))
+* **community:** stop asking for unread chat messages outside the chat ([#127](https://github.com/papierleicht/papierleicht-app/issues/127)) ([72da709](https://github.com/papierleicht/papierleicht-app/commit/72da709d5258a29b64201c3f0b2ade6ab4007640))
+* **invoices:** date the remainder invoice with the day of the supply ([01a8f62](https://github.com/papierleicht/papierleicht-app/commit/01a8f62c7126020925138eda1c4ece0ab990aae8))
+* **invoices:** leave the links of modules with the advance invoice ([01a8f62](https://github.com/papierleicht/papierleicht-app/commit/01a8f62c7126020925138eda1c4ece0ab990aae8))
+* **invoices:** name the advance invoices a remainder invoice refers to ([#133](https://github.com/papierleicht/papierleicht-app/issues/133)) ([14d5934](https://github.com/papierleicht/papierleicht-app/commit/14d5934078a5a3aa008cb7e28b40c2bc30d3ba8a))
+* **invoices:** offer no credit note as a template or recurring invoice ([ebb9ea9](https://github.com/papierleicht/papierleicht-app/commit/ebb9ea944e0abde45329a29827440eb771e7784f))
+* **invoices:** point a correction of an invoice in the app to its own action ([2585137](https://github.com/papierleicht/papierleicht-app/commit/2585137ace1d30b58e402bd903db9af08e1df819))
+* **invoices:** show a credit note as such in the invoice lists ([#82](https://github.com/papierleicht/papierleicht-app/issues/82)) ([ebb9ea9](https://github.com/papierleicht/papierleicht-app/commit/ebb9ea944e0abde45329a29827440eb771e7784f))
+* **invoices:** start the next document for a customer as an invoice ([#129](https://github.com/papierleicht/papierleicht-app/issues/129)) ([171397a](https://github.com/papierleicht/papierleicht-app/commit/171397a71094e241928557ffd71492e0d895c4e2))
+* **payments:** clear the error of a payment form when it is cancelled ([#138](https://github.com/papierleicht/papierleicht-app/issues/138)) ([e61b465](https://github.com/papierleicht/papierleicht-app/commit/e61b465fd4c75cc4932abb20bbe8148022686813))
+* **payments:** count the cash on advances and their remainder invoice together ([#134](https://github.com/papierleicht/papierleicht-app/issues/134)) ([1014348](https://github.com/papierleicht/papierleicht-app/commit/1014348ed8e7e3665a566e99a715a378b0b4df9f))
+* **payments:** enter a payment again on an advance that an invoice took over ([#119](https://github.com/papierleicht/papierleicht-app/issues/119)) ([79acb37](https://github.com/papierleicht/papierleicht-app/commit/79acb37100b18ea9159d7dff48ddede9e98c48c3))
+* **payments:** offer no payment on a credit note set off against its invoice ([#137](https://github.com/papierleicht/papierleicht-app/issues/137)) ([37bfa89](https://github.com/papierleicht/papierleicht-app/commit/37bfa896523558895f1ec10a040c3b180cb6db71))
+* **payments:** set off a credit note against the invoice it names ([2585137](https://github.com/papierleicht/papierleicht-app/commit/2585137ace1d30b58e402bd903db9af08e1df819))
+* **payments:** set off a supplier's credit note against their invoice ([#131](https://github.com/papierleicht/papierleicht-app/issues/131)) ([06fc4ea](https://github.com/papierleicht/papierleicht-app/commit/06fc4ea2edca50c89cf0e74d834ab0a95390c72b))
+* **payments:** show a negative correction as money to pay back ([#132](https://github.com/papierleicht/papierleicht-app/issues/132)) ([c569dce](https://github.com/papierleicht/papierleicht-app/commit/c569dce679aeac7fe33f2430d72b2b3816aa426d))
+* **reminders:** suggest no reminder for an advance invoice taken over ([#136](https://github.com/papierleicht/papierleicht-app/issues/136)) ([51eb79a](https://github.com/papierleicht/papierleicht-app/commit/51eb79ae1af3bebb3a7f7963cd00997d1295d2cb))
+
+
+### docs
+
+* **updates:** release notes for 1.5.4 ([#123](https://github.com/papierleicht/papierleicht-app/issues/123)) ([caa4770](https://github.com/papierleicht/papierleicht-app/commit/caa47709f8c35d53014d596e3a6dfed7d7a815fc))
+
 ## [1.5.3](https://github.com/papierleicht/papierleicht-app/compare/v1.5.2...v1.5.3) (2026-12-06)
 
 

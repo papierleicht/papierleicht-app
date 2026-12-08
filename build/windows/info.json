@@ -1,10 +1,10 @@
 {
 	"fixed": {
-		"file_version": "1.5.3"
+		"file_version": "1.5.4"
 	},
 	"info": {
 		"0000": {
-			"ProductVersion": "1.5.3",
+			"ProductVersion": "1.5.4",
 			"CompanyName": "papierleicht",
 			"FileDescription": "Offline electronic invoicing for German businesses",
 			"LegalCopyright": "Copyright 2026 papierleicht",
