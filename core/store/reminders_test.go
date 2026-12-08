@@ -312,3 +312,52 @@ func TestCreditNotesAreNeverReminded(t *testing.T) {
 		t.Fatal(p, e)
 	}
 }
+
+// An advance a remainder invoice took over is not reminded: what was unpaid is
+// part of the remainder invoice, and a payment taken back since is entered
+// again, not asked for.
+func TestATakenOverAdvanceIsNeverReminded(t *testing.T) {
+	s, e := Open(filepath.Join(t.TempDir(), "test.db"))
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer s.Close()
+	render := func(model.InvoiceDraft) ([]byte, []byte, error) { return []byte("xml"), []byte("pdf"), nil }
+	advance := model.NewDraft()
+	advance.Number, advance.AdvancePayment, advance.IssueDate, advance.DueDate = "AR-1", true, "2026-03-02", "2026-03-16"
+	if advance, e = s.SaveInvoice(advance, "1190.00"); e != nil {
+		t.Fatal(e)
+	}
+	if advance, e = s.Issue(advance.ID, advance, "1190.00", render); e != nil {
+		t.Fatal(e)
+	}
+	paid, e := s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: "500.00", Currency: "EUR", Date: "2026-03-10", Source: "manual", Method: model.PaymentNonCash, Reason: "Test"})
+	if e != nil {
+		t.Fatal(e)
+	}
+	rest := model.NewDraft()
+	rest.Number, rest.IssueDate, rest.DueDate = "RE-2", "2026-06-30", "2026-07-14"
+	rest.FinalBilling = &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: advance.ID, Number: "AR-1", Amount: "500.00", Absorbed: "690.00"}}}
+	if rest, e = s.SaveInvoice(rest, "5000.00"); e != nil {
+		t.Fatal(e)
+	}
+	if _, e = s.Issue(rest.ID, rest, "5000.00", render); e != nil {
+		t.Fatal(e)
+	}
+	if e = s.RevokePayment(paid.ID, "Falscher Zahlungsweg"); e != nil {
+		t.Fatal(e)
+	}
+	p, e := s.InvoiceReminderProposal(advance.ID, "2026-10-26")
+	if e != nil || p.Eligible || p.Due || !strings.Contains(p.Reason, "RE-2") {
+		t.Fatalf("%+v %v", p, e)
+	}
+	all, e := s.ReminderProposals("2026-10-26")
+	if e != nil {
+		t.Fatal(e)
+	}
+	for _, p := range all {
+		if p.InvoiceID == advance.ID && (p.Eligible || p.Due) {
+			t.Fatalf("listed: %+v", p)
+		}
+	}
+}
