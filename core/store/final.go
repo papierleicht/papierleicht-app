@@ -196,6 +196,31 @@ func (s *Store) logFinalBilling(tx *sql.Tx, id string, d model.InvoiceDraft) err
 	return nil
 }
 
+// logFinalReleased writes one entry per advance that stands on its own again
+// because the invoice that took it over is gone. why says what happened to that
+// invoice, as the log shows it.
+func (s *Store) logFinalReleased(tx *sql.Tx, d model.InvoiceDraft, why, reason string) error {
+	if d.FinalBilling == nil {
+		return nil
+	}
+	for _, a := range d.FinalBilling.Advances {
+		var number string
+		err := tx.QueryRow(`SELECT number FROM invoices WHERE id=?`, a.InvoiceID).Scan(&number)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		state := map[string]string{"releasedFrom": d.Number, "received": a.Amount, "open": a.Absorbed}
+		if err = s.logChange(tx, AuditEntry{Action: AuditChanged, Object: AuditInvoice, ObjectID: a.InvoiceID,
+			Label: "Anzahlungsrechnung " + number + ": nicht mehr in Rechnung " + d.Number + " enthalten, Rechnung " + why, Reason: reason, After: stateJSON(state)}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // finalTarget reads what an issued invoice owes after the advances it took over.
 // For a final invoice that is the gross amount less what it deducts.
 func finalTarget(gross string, f *model.FinalBilling) string {

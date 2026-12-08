@@ -226,6 +226,10 @@ func (s *Store) DeleteIssuedInvoice(id, reason string, check func(model.InvoiceD
 	if err = s.logChange(tx, AuditEntry{Action: AuditDeleted, Object: AuditInvoice, ObjectID: id, Label: "Rechnung " + entry.Number, Reason: reason, Sum: deletedSum(logged.number, logged.date, logged.gross, logged.reason, logged.xml, logged.pdf)}); err != nil {
 		return entry, export, err
 	}
+	// The advances it took over are free again; the log says so at each of them.
+	if err = s.logFinalReleased(tx, d, "gelöscht", reason); err != nil {
+		return entry, export, err
+	}
 	return entry, export, tx.Commit()
 }
 
