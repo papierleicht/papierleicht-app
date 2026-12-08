@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 
@@ -430,6 +431,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 				InvoiceNumber, SellerName, Currency, DueDate, IBAN string
 				DocumentType                                       int
 				Totals                                             struct{ Gross, Due string }
+				PrecedingInvoices                                  []model.PrecedingInvoice
 			}
 		}
 		if err = json.Unmarshal(raw, &v); err != nil {
@@ -439,6 +441,9 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 			return b, errors.New("Fehlimporte können nicht zugeordnet werden.")
 		}
 		b.Credit = v.Inspection.DocumentType == 381
+		if b.Credit && len(v.Inspection.PrecedingInvoices) > 0 {
+			b.CorrectsNumber = v.Inspection.PrecedingInvoices[0].Number
+		}
 		b.DueDate = v.Inspection.DueDate
 		b.IBAN = v.Inspection.IBAN
 		b.Number = v.Inspection.InvoiceNumber
@@ -560,13 +565,107 @@ func creditSettlements(q rowQuerier, payments []Payment) (map[string]decimal.Dec
 		}
 		left, _ := decimal.NewFromString(balance(credit, payments).Remaining)
 		open, _ := decimal.NewFromString(balance(original, payments).Remaining)
-		amount := decimal.Min(left, open.Sub(settled[original.ID]))
+		amount := decimal.Min(left, open.Sub(settled[settleKey(original)]))
 		if amount.IsPositive() {
-			settled[credit.ID] = settled[credit.ID].Add(amount)
-			settled[original.ID] = settled[original.ID].Add(amount)
+			settled[settleKey(credit)] = settled[settleKey(credit)].Add(amount)
+			settled[settleKey(original)] = settled[settleKey(original)].Add(amount)
 		}
 	}
-	return settled, nil
+	return settled, receivedCreditSettlements(q, payments, settled)
+}
+
+// settleKey keeps issued and received documents apart in a settlement.
+func settleKey(b PaymentBalance) string { return meansKey(b.Direction, b.ID) }
+
+func foldedText(text string) string { return strings.ToLower(strings.Join(strings.Fields(text), " ")) }
+
+// receivedCreditSettlements nets a supplier's credit notes against the invoice
+// of the same supplier they name (BG-3), oldest first, like creditSettlements
+// for issued ones. A credit note naming no invoice, or one not received, stays
+// open as a refund.
+func receivedCreditSettlements(q rowQuerier, payments []Payment, settled map[string]decimal.Decimal) error {
+	rows, err := q.Query("SELECT id,data FROM received_invoices WHERE COALESCE(json_extract(data,'$.status'),'active')<>'misimport'")
+	if err != nil {
+		return err
+	}
+	type received struct {
+		id, supplier, number, date string
+		credit                     bool
+		preceding                  []model.PrecedingInvoice
+	}
+	var list []received
+	for rows.Next() {
+		var id string
+		var raw []byte
+		if err = rows.Scan(&id, &raw); err != nil {
+			rows.Close()
+			return err
+		}
+		var v struct {
+			Inspection struct {
+				InvoiceNumber, SellerName, IssueDate string
+				DocumentType                         int
+				PrecedingInvoices                    []model.PrecedingInvoice
+			}
+		}
+		if json.Unmarshal(raw, &v) != nil {
+			continue
+		}
+		in := v.Inspection
+		list = append(list, received{id: id, supplier: foldedText(in.SellerName), number: foldedText(in.InvoiceNumber), date: in.IssueDate, credit: in.DocumentType == 381, preceding: in.PrecedingInvoices})
+	}
+	err = rows.Err()
+	rows.Close()
+	if err != nil {
+		return err
+	}
+	originals := map[string][]string{}
+	for _, r := range list {
+		if !r.credit && r.supplier != "" && r.number != "" {
+			key := r.supplier + "\x00" + r.number
+			originals[key] = append(originals[key], r.id)
+		}
+	}
+	sort.SliceStable(list, func(i, j int) bool {
+		if list[i].date != list[j].date {
+			return list[i].date < list[j].date
+		}
+		return list[i].id < list[j].id
+	})
+	for _, r := range list {
+		if !r.credit || r.supplier == "" {
+			continue
+		}
+		var originalID string
+		for _, ref := range r.preceding {
+			if ids := originals[r.supplier+"\x00"+foldedText(ref.Number)]; len(ids) == 1 && foldedText(ref.Number) != "" {
+				originalID = ids[0]
+				break
+			}
+		}
+		if originalID == "" {
+			continue
+		}
+		credit, err := paymentTarget(q, "incoming", r.id)
+		if err != nil {
+			return err
+		}
+		original, err := paymentTarget(q, "incoming", originalID)
+		if err != nil {
+			return err
+		}
+		if original.Currency != credit.Currency {
+			continue
+		}
+		left, _ := decimal.NewFromString(balance(credit, payments).Remaining)
+		open, _ := decimal.NewFromString(balance(original, payments).Remaining)
+		amount := decimal.Min(left, open.Sub(settled[settleKey(original)]))
+		if amount.IsPositive() {
+			settled[settleKey(credit)] = settled[settleKey(credit)].Add(amount)
+			settled[settleKey(original)] = settled[settleKey(original)].Add(amount)
+		}
+	}
+	return nil
 }
 
 // settledBalance is the balance of one invoice after payments and credit notes.
@@ -575,7 +674,7 @@ func settledBalance(q rowQuerier, b PaymentBalance, payments []Payment) (Payment
 	if err != nil {
 		return b, err
 	}
-	if amount := settled[b.ID]; b.Direction == "outgoing" && amount.IsPositive() {
+	if amount := settled[settleKey(b)]; amount.IsPositive() {
 		scale, _ := model.CurrencyScale(b.Currency)
 		b.Credited = amount.StringFixed(scale)
 	}
@@ -626,7 +725,7 @@ func (s *Store) PaymentOverview() (PaymentOverview, error) {
 		if _, e = decimal.NewFromString(b.Gross); e != nil {
 			continue
 		}
-		if amount := settled[b.ID]; b.Direction == "outgoing" && amount.IsPositive() {
+		if amount := settled[settleKey(b)]; amount.IsPositive() {
 			scale, _ := model.CurrencyScale(b.Currency)
 			b.Credited = amount.StringFixed(scale)
 		}
