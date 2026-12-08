@@ -17,6 +17,7 @@
   import Icon from "../../components/Icon.svelte";
   import {
     collectable,
+    creditSetOff,
     defaultPaymentWay,
     missingOnAbsorbed,
     offsetTotal,
@@ -294,7 +295,11 @@
   // An advance another invoice took over takes a payment only to fill what that
   // invoice names as received; refunds, Skonto and instalments belong to the invoice.
   const takenOver = $derived(!!balance?.absorbedBy);
-  const recordable = $derived(!takenOver || (!!balance && missingOnAbsorbed(balance) > 0));
+  // A credit note set off against its invoice is done: no money goes either way.
+  const setOff = $derived(!!balance && creditSetOff(balance));
+  const recordable = $derived(
+    !setOff && (!takenOver || (!!balance && missingOnAbsorbed(balance) > 0)),
+  );
   // Skonto and write-offs exist for what the customer still owes on an invoice.
   const adjustable = $derived(open && !!balance && !balance.credit && collectable(balance) > 0);
   // Recording a payment is the common case; the rest sits in the "Mehr" menu.
@@ -386,7 +391,7 @@
           >
             <Icon name="plus" size={16} /> Zahlung erfassen
           </button>{/if}
-        {#if !takenOver}<MoreMenu
+        {#if !takenOver && !setOff}<MoreMenu
             items={moreItems}
             disabled={busy}
             title="Weitere Zahlungsaktionen"

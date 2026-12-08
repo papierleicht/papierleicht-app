@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { decimalInput, plainDecimal } from "./format.ts";
 import {
   collectable,
+  creditSetOff,
   defaultPaymentWay,
   invoiceBadge,
   missingOnAbsorbed,
@@ -196,4 +197,22 @@ test("an advance taken over asks for a payment only while one is missing", () =>
   assert.match(paymentDescription(missing), /3\.570,00.*als erhalten.*fehlen 1\.190,00/);
   // An invoice of its own is not held to that.
   assert.equal(missingOnAbsorbed({ ...missing, absorbedBy: "" }), 0);
+});
+
+test("a credit note set off against its invoice takes no payment", () => {
+  const credit = {
+    direction: "outgoing",
+    credit: true,
+    gross: "119.00",
+    paid: "0.00",
+    credited: "119.00",
+    remaining: "0.00",
+    overpaid: "0.00",
+    state: "verrechnet",
+    currency: "EUR",
+  };
+  assert.equal(creditSetOff(credit), true);
+  // The invoice it was set off against, and a credit note still to pay out, are not.
+  assert.equal(creditSetOff({ ...credit, credit: false }), false);
+  assert.equal(creditSetOff({ ...credit, state: "offen", remaining: "119.00" }), false);
 });
