@@ -8,7 +8,7 @@ import { unreadStep } from "./community";
 const KEY = "papierleicht.chat.seen";
 /** Check interval while the community is open to this customer. */
 export const UNREAD_EVERY = 60_000;
-/** Without access (not signed in, no plan) the app asks much more rarely. */
+/** Without a session or connection the app asks much more rarely. */
 export const UNREAD_IDLE = 10 * 60_000;
 
 export const chatUnread = writable(0);
@@ -45,10 +45,17 @@ export function setChatViewing(value: boolean) {
   if (value) chatUnread.set(0);
 }
 
-async function check(): Promise<number> {
+/** Milliseconds until the next check, or null to stop asking. */
+async function check(): Promise<number | null> {
   if (viewing) return UNREAD_EVERY;
   try {
     const answer = await ChatAPI.Unread(readMark());
+    if (answer.closed) {
+      // Not in the chat (no plan or guidelines not accepted): joining on
+      // the "Chat & Markt" page starts the checks again.
+      chatUnread.set(0);
+      return null;
+    }
     const next = unreadStep(readMark(), answer);
     if (next.mark !== readMark()) writeMark(next.mark);
     chatUnread.set(viewing ? 0 : next.count);
@@ -63,7 +70,8 @@ async function check(): Promise<number> {
 export function watchChatUnread() {
   clearTimeout(timer);
   const loop = async () => {
-    timer = setTimeout(loop, await check());
+    const wait = await check();
+    if (wait !== null) timer = setTimeout(loop, wait);
   };
   if (!started) {
     started = true;
