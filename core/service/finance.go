@@ -127,6 +127,11 @@ type taxRate struct {
 	// and the Umsatzsteuer in it, see margin.go.
 	MarginKnown           bool
 	MarginBase, MarginTax decimal.Decimal
+	// marginAt computes the group's margin anew for another amount of the
+	// group, item by item as for the invoice (see marginLines): a Skonto or
+	// write-off lowers the sale price and so the margin by its full amount,
+	// at most to zero per item (adjustment_tax.go). Nil where unknown.
+	marginAt func(basis decimal.Decimal) (base, tax decimal.Decimal)
 }
 
 // issuedTax is an issued invoice reduced to the values the report needs.
@@ -161,6 +166,10 @@ type issuedTax struct {
 	// Cancelled is the day credit notes took the invoice back in full. A final or
 	// remainder invoice then counts like any other and holds no advance any more.
 	Cancelled string
+	// IstMargin marks a correction of the margin under Ist-Versteuerung that a
+	// Skonto or a write-off leaves (adjustment_tax.go): it counts on its day
+	// like a payment, never as an invoice.
+	IstMargin bool
 }
 
 // marginCodes mark the Differenzbesteuerung (§ 25a UStG) in a tax group.
@@ -409,6 +418,11 @@ func issuedFromDocument(d store.IssuedDocument) issuedTax {
 		if v.margin(r) {
 			if base, tax, ok := draftMargin(d.Draft, r.ReasonCode, t.BasisAmount); ok {
 				r.MarginKnown, r.MarginBase, r.MarginTax = true, base.Mul(sign), tax.Mul(sign)
+				draft, code := d.Draft, r.ReasonCode
+				r.marginAt = func(basis decimal.Decimal) (decimal.Decimal, decimal.Decimal) {
+					base, tax, _ := draftMargin(draft, code, basis.Mul(sign))
+					return base.Mul(sign), tax.Mul(sign)
+				}
 			}
 		}
 		v.Rates = append(v.Rates, r)
@@ -934,6 +948,18 @@ func buildFinanceReport(in financeInput) FinanceReport {
 				}
 				e.Amount = money(tax)
 				e.Note = "anteilig " + share.Mul(decimal.NewFromInt(100)).Round(1).String() + " %"
+				outputEntries = append(outputEntries, e)
+			}
+			for _, v := range in.Issued {
+				if !v.IstMargin || !inPeriod(v.TaxDate, in.From, in.To) {
+					continue
+				}
+				e := FinanceEntry{Kind: "payment", ID: v.ID, Date: v.TaxDate, Label: invoiceLabel(v.Number, v.Partner)}
+				tax := decimal.Zero
+				for _, t := range v.Rates {
+					tax = tax.Add(addRate(t, wholeAmount))
+				}
+				e.Amount = money(tax)
 				outputEntries = append(outputEntries, e)
 			}
 			// Deliveries and services to other member states follow the

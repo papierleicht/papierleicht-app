@@ -1,8 +1,11 @@
 package service
 
 import (
+	"sort"
+
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
+	"papierleicht.de/core/store"
 	"papierleicht.de/core/taxforms"
 )
 
@@ -10,8 +13,9 @@ import (
 // (§ 17 Abs. 1 Satz 1 and Abs. 2 Nr. 1 UStG). They change nothing in the EÜR:
 // what never arrives was never income. Only under Soll-Versteuerung the tax
 // was already declared, so it is corrected in the period of the Skonto or of the
-// write-off (§ 17 Abs. 1 Satz 8 UStG). Under Ist-Versteuerung and for small
-// businesses there is nothing to correct.
+// write-off (§ 17 Abs. 1 Satz 8 UStG). Under Ist-Versteuerung only the margin
+// of a Differenzbesteuerung group is corrected (see adjustmentCorrections);
+// small businesses have nothing to correct.
 
 const adjustmentZMMessage = "Eine Ausbuchung oder ein Skonto betrifft eine Lieferung oder Leistung an einen Kunden in einem anderen EU-Land. Die Voranmeldung korrigiert die App dafür nicht. Melde die Änderung in der Zusammenfassenden Meldung und in der Voranmeldung selbst."
 
@@ -19,21 +23,40 @@ const adjustmentZMMessage = "Eine Ausbuchung oder ein Skonto betrifft eine Liefe
 // corrections of the issued invoices, dated like the entry. Groups that follow
 // the document (intra-community deliveries, § 13b services to other member
 // states) are left out, see adjustmentsWithoutCorrection.
+//
+// Under Ist-Versteuerung the tax follows the payments, which carry the
+// margin of a Differenzbesteuerung group in proportion to the price. Paid in
+// full but for a Skonto or a write-off, that leaves more margin than the sale
+// made; the entry then carries the rest of the correction for those groups
+// alone (IstMargin), dated like the entry.
 func adjustmentCorrections(in financeInput) []issuedTax {
-	if in.SmallBusiness || in.Settings.TaxBasis == "ist" {
+	if in.SmallBusiness {
 		return nil
 	}
+	ist := in.Settings.TaxBasis == "ist"
 	issued := map[string]issuedTax{}
 	for _, v := range in.Issued {
 		issued[v.ID] = v
 	}
 	var out []issuedTax
-	for _, a := range in.Overview.Adjustments {
+	// An invoice can carry several entries; each takes the margin from where
+	// the earlier ones left it.
+	adjustments := append([]store.Payment(nil), in.Overview.Adjustments...)
+	sort.SliceStable(adjustments, func(i, j int) bool {
+		if adjustments[i].Date != adjustments[j].Date {
+			return adjustments[i].Date < adjustments[j].Date
+		}
+		return adjustments[i].ID < adjustments[j].ID
+	})
+	settled := map[string]decimal.Decimal{}
+	for _, a := range adjustments {
 		v, ok := issued[a.InvoiceID]
 		amount, err := decimal.NewFromString(a.Amount)
 		if a.RevokedAt != "" || !ok || err != nil || v.Problem != "" || v.Currency != "EUR" || v.Credit || v.Advance || !v.Gross.IsPositive() {
 			continue
 		}
+		before := settled[v.ID]
+		settled[v.ID] = before.Add(amount)
 		share := amount.Div(v.Gross)
 		label := "Skonto zu "
 		if a.Method == model.PaymentWriteOff {
@@ -41,14 +64,45 @@ func adjustmentCorrections(in financeInput) []issuedTax {
 		}
 		c := issuedTax{ID: a.ID, Number: label + v.Number, Partner: v.Partner, Currency: v.Currency, Credit: true, Gross: amount.Neg(),
 			TaxDate: a.Date, IssueDate: a.Date, BuyerCountry: v.BuyerCountry, BuyerVATID: v.BuyerVATID, Treatment: v.Treatment,
-			Correction: true, CorrectsID: v.ID, Reason: model.CorrectionChange}
+			Correction: true, CorrectsID: v.ID, Reason: model.CorrectionChange, IstMargin: ist}
+		if ist {
+			c.Gross = decimal.Zero
+		}
 		for _, t := range v.Rates {
 			if v.documentDated(t) {
 				continue
 			}
 			scale := func(d decimal.Decimal) decimal.Decimal { return d.Mul(share).Round(2).Neg() }
+			marginBase, marginTax := scale(t.MarginBase), scale(t.MarginTax)
+			if t.MarginKnown && t.marginAt != nil && v.Final == nil {
+				// § 25a: the entry lowers the sale price of the group by its
+				// share of the invoice, and the margin by all of it, item by
+				// item and at most to zero (§ 25a Abs. 3, § 17 Abs. 1 UStG).
+				gross := t.Basis.Add(t.Amount)
+				cut := func(settled decimal.Decimal) decimal.Decimal { return t.Basis.Sub(gross.Mul(settled).Div(v.Gross)) }
+				base0, tax0 := t.marginAt(cut(before))
+				base1, tax1 := t.marginAt(cut(before.Add(amount)))
+				exactBase, exactTax := base1.Sub(base0), tax1.Sub(tax0)
+				if ist {
+					// The payments took the margin down in proportion
+					// (marginBase, marginTax); the entry adds what is left.
+					exactBase, exactTax = exactBase.Sub(marginBase), exactTax.Sub(marginTax)
+				}
+				marginBase, marginTax = exactBase, exactTax
+			} else if ist {
+				continue
+			}
 			t.Basis, t.Amount = scale(t.Basis), scale(t.Amount)
-			t.MarginBase, t.MarginTax = scale(t.MarginBase), scale(t.MarginTax)
+			t.MarginBase, t.MarginTax = marginBase, marginTax
+			if ist {
+				// Only the margin changes: the rest of the price, the
+				// purchase price, stays as the payments left it.
+				t.Basis, t.Amount = marginBase.Add(marginTax), decimal.Zero
+				if marginBase.IsZero() && marginTax.IsZero() {
+					continue
+				}
+				c.Gross = c.Gross.Add(t.Basis)
+			}
 			c.Rates = append(c.Rates, t)
 		}
 		if len(c.Rates) > 0 {
