@@ -437,7 +437,7 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   for (const advance of d.finalBilling?.advances ?? [])
     if (advance.number)
       references.push(
-        `Bezug: Rechnung ${esc(advance.number)}${advance.issueDate ? " vom " + germanDate(advance.issueDate) : ""}`,
+        `Bezug: Anzahlungsrechnung ${esc(advance.number)}${advance.issueDate ? " vom " + germanDate(advance.issueDate) : ""}`,
       );
   if (d.buyerReference) references.push(`Kundenreferenz: ${esc(d.buyerReference)}`);
   blocks.push(...openingBlocks(c, recipient, name, number, quote, meta, references));
