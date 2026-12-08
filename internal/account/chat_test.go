@@ -72,3 +72,41 @@ func TestChatUsesTheSessionAndExplainsErrors(t *testing.T) {
 		t.Fatalf("offline: %v", err)
 	}
 }
+
+func TestChatUnreadClosesWithoutAccess(t *testing.T) {
+	status := 200
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch status {
+		case 402:
+			writeJSON(w, 402, map[string]string{"message": "Der Community-Chat gehört zu Community Support und papierleicht Plus."})
+		case 428:
+			writeJSON(w, 428, map[string]string{"message": "Bitte stimme zuerst den Community-Richtlinien zu."})
+		case 500:
+			writeJSON(w, 500, map[string]string{"message": "Fehler"})
+		default:
+			writeJSON(w, 200, ChatUnread{Count: 2, Latest: 9})
+		}
+	}))
+	defer srv.Close()
+	pub, _, _ := ed25519.GenerateKey(nil)
+	raw, _ := json.Marshal(session{AuthToken: "tok", Email: "kunde@example.com"})
+	vault := &memVault{m: map[string]string{sessionKey: string(raw)}}
+	m, err := New(Config{ServerURL: srv.URL, PublicKey: pub, DataDir: t.TempDir(), Vault: vault})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if u, err := m.ChatUnread(ctx, 7); err != nil || u.Closed || u.Count != 2 || u.Latest != 9 {
+		t.Fatalf("member: %+v %v", u, err)
+	}
+	for _, s := range []int{402, 428} {
+		status = s
+		if u, err := m.ChatUnread(ctx, 7); err != nil || !u.Closed || u.Count != 0 {
+			t.Fatalf("%d: %+v %v", s, u, err)
+		}
+	}
+	status = 500
+	if u, err := m.ChatUnread(ctx, 7); err == nil || u.Closed {
+		t.Fatalf("server error must stay an error: %+v %v", u, err)
+	}
+}

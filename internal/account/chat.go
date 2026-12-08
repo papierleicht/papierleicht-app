@@ -213,6 +213,9 @@ type ChatUnread struct {
 	Count int `json:"count"`
 	// Latest is the newest seq; the app keeps it as its mark.
 	Latest int `json:"latest"`
+	// Closed: the customer is not in the chat (no plan, or the guidelines
+	// are not accepted). The app stops asking until they join.
+	Closed bool `json:"closed"`
 }
 
 // ChatUnread counts new messages without counting as a visit.
@@ -223,6 +226,10 @@ func (m *Manager) ChatUnread(ctx context.Context, since int) (ChatUnread, error)
 	}
 	var u ChatUnread
 	err = m.client.json(ctx, "GET", "/api/chat/unread?since="+strconv.Itoa(since), token, nil, &u)
+	switch StatusOf(err) {
+	case http.StatusPaymentRequired, http.StatusPreconditionRequired:
+		return ChatUnread{Closed: true}, nil
+	}
 	return u, chatError(err)
 }
 

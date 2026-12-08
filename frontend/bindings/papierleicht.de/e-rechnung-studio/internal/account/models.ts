@@ -100,6 +100,12 @@ export interface ChatUnread {
      * Latest is the newest seq; the app keeps it as its mark.
      */
     "latest": number;
+
+    /**
+     * Closed: the customer is not in the chat (no plan, or the guidelines
+     * are not accepted). The app stops asking until they join.
+     */
+    "closed": boolean;
 }
 
 /**
