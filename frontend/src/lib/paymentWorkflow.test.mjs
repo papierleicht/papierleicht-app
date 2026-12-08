@@ -94,6 +94,27 @@ test("a credit note says which way the money goes", () => {
   assert.match(paymentDescription({ ...credit, direction: "outgoing" }), /an den Kunden/);
   assert.match(paymentDescription({ ...credit, direction: "incoming" }), /vom Lieferanten/);
 });
+test("a settled credit note names the invoice it was set off against (#82)", () => {
+  const settled = {
+    id: "g",
+    direction: "outgoing",
+    number: "RE-2",
+    gross: "119.00",
+    paid: "0.00",
+    credited: "119.00",
+    remaining: "0.00",
+    overpaid: "0.00",
+    state: "verrechnet",
+    currency: "EUR",
+  };
+  assert.match(paymentDescription(settled), /119,00.*mit Gutschrift ausgeglichen/);
+  assert.match(
+    paymentDescription({ ...settled, credit: true, correctsNumber: "RE-1" }),
+    /119,00.*mit RE-1 verrechnet/,
+  );
+  assert.match(paymentDescription({ ...settled, credit: true }), /mit der Rechnung verrechnet/);
+});
+
 test("a written-off invoice says so, and a Skonto shows what was deducted", () => {
   const writtenOff = { ...invoice, state: "ausgebucht", remaining: "0.00", writtenOff: "600.00" };
   assert.equal(paymentTitle(writtenOff), "Ausgebucht");

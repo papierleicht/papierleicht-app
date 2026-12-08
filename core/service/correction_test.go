@@ -84,3 +84,41 @@ func TestCorrectionPreservesIssuedOriginalAndReferencesIt(t *testing.T) {
 		t.Fatal("could not delete draft", err)
 	}
 }
+
+// A list row tells a credit note from the invoice it corrects (issue #82).
+func TestInvoiceListTellsCreditNoteFromItsInvoice(t *testing.T) {
+	s := newTestService(t)
+	issued := issueNumbered(t, s, "RE-2026-12-0001")
+	correction, err := s.CreateCorrectionDraft(issued.Draft.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	credit, err := s.IssueInvoice(correction.Draft)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.store.Invoices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	kinds := map[string]string{}
+	for _, v := range list {
+		kinds[v.ID] = v.Kind + " " + v.PrecedingInvoiceNumber
+	}
+	if kinds[issued.Draft.ID] != "invoice " || kinds[credit.Draft.ID] != "credit-note RE-2026-12-0001" {
+		t.Fatalf("list kinds = %v", kinds)
+	}
+	overview, err := s.store.PaymentOverview()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range overview.Invoices {
+		want := ""
+		if b.ID == credit.Draft.ID {
+			want = "RE-2026-12-0001"
+		}
+		if b.CorrectsNumber != want {
+			t.Fatalf("%s names %q, want %q", b.Number, b.CorrectsNumber, want)
+		}
+	}
+}

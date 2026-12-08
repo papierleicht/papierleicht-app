@@ -604,6 +604,17 @@ export interface InvoiceSummary {
     "updatedAt": string;
 
     /**
+     * Kind is "invoice", "credit-note" or "corrected-invoice", so a list can tell
+     * a credit note from the invoice it corrects.
+     */
+    "kind": string;
+
+    /**
+     * PrecedingInvoiceNumber is the invoice a credit note or correction refers to.
+     */
+    "precedingInvoiceNumber"?: string;
+
+    /**
      * SentAt is the latest successful e-mail delivery or, without one, the
      * day the user marked the invoice as sent (empty if neither).
      */

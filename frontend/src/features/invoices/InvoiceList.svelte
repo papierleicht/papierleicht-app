@@ -4,6 +4,7 @@
   import type { PaymentBalance } from "../../../bindings/papierleicht.de/core/store/models";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel, statusLabel } from "../../lib/format";
+  import { listAmount, listKindLabel } from "../../lib/invoiceKind";
   let {
     invoices,
     balances = [],
@@ -24,6 +25,7 @@
 
 <div class="invoice-rows">
   {#each invoices as invoice (invoice.id)}
+    {@const kind = listKindLabel(invoice)}
     <button
       class="invoice-entry"
       class:current={Boolean(currentId) && invoice.id === currentId}
@@ -36,7 +38,7 @@
             : "Geöffnete Rechnung anzeigen"
           : invoice.status === "draft"
             ? "Entwurf bearbeiten"
-            : "Rechnung öffnen")}
+            : `${listKindLabel({ kind: invoice.kind }) || "Rechnung"} öffnen`)}
     >
       <span class="invoice-entry-title">
         <!-- A draft has no number yet; it gets one when it is issued. -->
@@ -46,7 +48,9 @@
         <small>
           <span class="entry-customer" title={invoice.customerName || undefined}>
             {invoice.customerName || "Ohne Kunde"}
-          </span>{#if invoice.sentAt}{" · "}<span
+          </span>{#if kind}{" · "}<span class="entry-kind">
+              {kind}
+            </span>{/if}{#if invoice.sentAt}{" · "}<span
               class="invoice-entry-sent"
               title={invoice.sentVia === "manual"
                 ? "Als verschickt markiert"
@@ -61,7 +65,7 @@
         </small>
       </span>
       <span class="invoice-entry-date">{dateLabel(invoice.issueDate)}</span>
-      <strong class="invoice-entry-amount">{amountLabel(invoice.gross)}</strong>
+      <strong class="invoice-entry-amount">{amountLabel(listAmount(invoice))}</strong>
       {#if balances.find((b) => b.id === invoice.id && b.direction === "outgoing")}<PaymentStatus
           balance={balances.find((b) => b.id === invoice.id && b.direction === "outgoing")!}
         />{:else}<span class="badge {invoice.status}">{statusLabel(invoice.status)}</span>{/if}
@@ -80,5 +84,9 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     vertical-align: bottom;
+  }
+  /* "Gutschrift zu RE-…" wraps as a whole, never inside the number. */
+  .entry-kind {
+    white-space: nowrap;
   }
 </style>
