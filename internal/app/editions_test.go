@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"papierleicht.de/core/extension"
 	"papierleicht.de/core/extension/notes"
@@ -348,4 +352,38 @@ func TestTheRunningEditionColorsTheDocuments(t *testing.T) {
 		t.Fatalf("colors without the edition %+v", c)
 	}
 	s.Close()
+}
+
+// fixedRelease answers every check with one release.
+type fixedRelease struct{ r *updater.Release }
+
+func (f fixedRelease) Name() string { return "fest" }
+func (f fixedRelease) Check(context.Context, updater.CheckRequest) (*updater.Release, error) {
+	return f.r, nil
+}
+func (f fixedRelease) Download(context.Context, *updater.Release, io.Writer, func(int64, int64)) error {
+	return nil
+}
+
+// A program that may only update to releases up to a day refuses the later
+// ones: the source then has no update, so the updater neither offers nor
+// installs it. Without Accept every release counts.
+func TestAcceptHidesRefusedReleases(t *testing.T) {
+	published := time.Date(2027, 12, 2, 9, 0, 0, 0, time.UTC)
+	until := time.Date(2027, 12, 1, 23, 0, 0, 0, time.UTC)
+	got, err := resolve(Options{Updates: Updates{Accept: func(version string, at time.Time) bool { return !at.After(until) }}})
+	if err != nil || got.accept == nil {
+		t.Fatalf("accept %v", err)
+	}
+	source := []updater.Provider{fixedRelease{&updater.Release{Version: "1.2.0", PublishedAt: published}}}
+	if r, err := accepting(source, got.accept)[0].Check(context.Background(), updater.CheckRequest{}); r != nil || err != nil {
+		t.Fatalf("a refused release counts as an update: %+v %v", r, err)
+	}
+	earlier := []updater.Provider{fixedRelease{&updater.Release{Version: "1.1.0", PublishedAt: until.Add(-time.Hour)}}}
+	if r, _ := accepting(earlier, got.accept)[0].Check(context.Background(), updater.CheckRequest{}); r == nil || r.Version != "1.1.0" {
+		t.Fatalf("an accepted release is missing: %+v", r)
+	}
+	if p := accepting(source, nil); p[0] != source[0] {
+		t.Fatal("without Accept the providers change")
+	}
 }

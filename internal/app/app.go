@@ -169,6 +169,7 @@ func Run(o Options) {
 	if err != nil {
 		log.Fatal(err)
 	}
+	providers = accepting(providers, setup.accept)
 	if err = app.Updater.Init(updater.Config{
 		CurrentVersion: currentVersion,
 		Providers:      providers,

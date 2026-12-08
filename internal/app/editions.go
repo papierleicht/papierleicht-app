@@ -4,8 +4,12 @@ import (
 	"context"
 	"crypto/ed25519"
 	"fmt"
+	"io"
 	"io/fs"
 	"strings"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/updater"
 
 	"papierleicht.de/core/extension"
 	"papierleicht.de/core/pdfinvoice"
@@ -50,6 +54,43 @@ type Updates struct {
 	Repository string
 	// PublicKey is the base64 Ed25519 key that signs the packages.
 	PublicKey string
+	// Accept, when set, decides whether the app offers a release it found:
+	// its version and the day it was published. A release it refuses counts
+	// as no update, and the app stays at the version it runs. A program
+	// whose license covers updates up to a day passes them here, so the
+	// updater never installs a version that program would not run.
+	Accept func(version string, published time.Time) bool
+}
+
+// acceptedOnly hides the releases accept refuses: for the updater the
+// source then has no update.
+type acceptedOnly struct {
+	updater.Provider
+	accept func(version string, published time.Time) bool
+}
+
+func (p acceptedOnly) Check(ctx context.Context, req updater.CheckRequest) (*updater.Release, error) {
+	r, err := p.Provider.Check(ctx, req)
+	if err != nil || r == nil || p.accept(r.Version, r.PublishedAt) {
+		return r, err
+	}
+	return nil, nil
+}
+
+func (p acceptedOnly) Download(ctx context.Context, r *updater.Release, dst io.Writer, onProgress func(written, total int64)) error {
+	return p.Provider.Download(ctx, r, dst, onProgress)
+}
+
+// accepting wraps the providers with accept; nil leaves them as they are.
+func accepting(providers []updater.Provider, accept func(string, time.Time) bool) []updater.Provider {
+	if accept == nil {
+		return providers
+	}
+	out := make([]updater.Provider, len(providers))
+	for i, p := range providers {
+		out[i] = acceptedOnly{Provider: p, accept: accept}
+	}
+	return out
 }
 
 // Edition is a set of modules a program brings. A module that several
@@ -314,6 +355,7 @@ type settings struct {
 	dataDir    string
 	repository string
 	updateKey  ed25519.PublicKey
+	accept     func(version string, published time.Time) bool
 }
 
 func resolve(o Options) (settings, error) {
@@ -334,5 +376,6 @@ func resolve(o Options) (settings, error) {
 	if s.updateKey, err = updatesign.ParsePublicKey(key); err != nil {
 		return s, err
 	}
+	s.accept = o.Updates.Accept
 	return s, nil
 }
