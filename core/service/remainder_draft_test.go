@@ -408,3 +408,77 @@ func TestRemainderInvoiceOfASmallBusiness(t *testing.T) {
 		t.Errorf("Kz 111 = %q, want 10000.00: %+v", got, eur.EUR.Income)
 	}
 }
+
+// remainderOver issues a Restrechnung over the given advances and a supply of
+// 10,000 € plus Umsatzsteuer.
+func remainderOver(t *testing.T, s *InvoiceService, ids ...string) model.InvoiceView {
+	t.Helper()
+	view, err := s.RemainderDraft(ids, []RemainderTotal{{Category: "S", Rate: "19", Net: "10000"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := view.Draft
+	d.DeliveryDate = "2026-06-20"
+	issued, err := s.IssueInvoice(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return issued
+}
+
+func TestPaymentTakenBackOnAnAdvanceTakenOverCanBeEnteredAgain(t *testing.T) {
+	s := receivedService(t)
+	a1 := advanceFor(t, s, "AR-1", "2026-03-02", "3000")
+	paidOn(t, s, a1.Draft.ID, "2026-03-09", "3570.00")
+	rest := remainderOver(t, s, a1.Draft.ID)
+	record := func(amount string) error {
+		_, err := s.RecordPayment(store.Payment{InvoiceID: a1.Draft.ID, Direction: "outgoing", Amount: amount, Currency: "EUR", Date: "2026-03-10", Source: "manual", Reason: "Test"})
+		return err
+	}
+	// Nothing is missing: money for the advance belongs to the remainder invoice.
+	if err := record("100.00"); err == nil || !strings.Contains(err.Error(), "Erfasse die Zahlung bei dieser Rechnung") {
+		t.Fatalf("payment on a taken over advance: %v", err)
+	}
+	overview, err := s.Payments()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range overview.Payments {
+		if p.InvoiceID == a1.Draft.ID {
+			if err = s.RevokePayment(p.ID, "Falscher Betrag"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if got := finalBalanceOf(t, s, a1.Draft.ID); got.Remaining != "3570.00" || got.AbsorbedBy != rest.Draft.Number {
+		t.Fatalf("after taking the payment back: %+v", got)
+	}
+	// No more than the remainder invoice names as received, and no refund.
+	if err = record("3600.00"); err == nil || !strings.Contains(err.Error(), "noch 3.570,00 EUR") || !strings.Contains(err.Error(), rest.Draft.Number) {
+		t.Errorf("more than was received: %v", err)
+	}
+	if err = record("-100.00"); err == nil {
+		t.Error("a refund on a taken over advance was accepted")
+	}
+	if _, err = s.RecordAdjustment("outgoing", "discount", a1.Draft.ID, "70.00", "2026-03-10", "Skonto"); err == nil {
+		t.Error("a Skonto on a taken over advance was accepted")
+	}
+	if err = record("3000.00"); err != nil {
+		t.Fatalf("entering the payment again: %v", err)
+	}
+	if got := finalBalanceOf(t, s, a1.Draft.ID); got.Remaining != "570.00" || got.Paid != "3000.00" {
+		t.Errorf("after the first part: %+v", got)
+	}
+	if err = record("570.00"); err != nil {
+		t.Fatalf("entering the rest: %v", err)
+	}
+	if got := finalBalanceOf(t, s, a1.Draft.ID); got.Remaining != "0.00" || got.State != "bezahlt" {
+		t.Errorf("after entering all of it again: %+v", got)
+	}
+	if err = record("1.00"); err == nil {
+		t.Error("a payment past what was received was accepted")
+	}
+	if owed := finalBalanceOf(t, s, rest.Draft.ID); owed.Gross != "8330.00" || owed.Paid != "0.00" {
+		t.Errorf("the remainder invoice changed: %+v", owed)
+	}
+}

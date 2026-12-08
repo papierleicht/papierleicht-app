@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/shopspring/decimal"
+
 	"papierleicht.de/core/model"
 )
 
@@ -46,8 +48,20 @@ func TestAnAdvanceGoesIntoOneIssuedInvoice(t *testing.T) {
 	if err != nil || b.AbsorbedBy != "SR-1" || b.Gross != "119.00" {
 		t.Errorf("advance target: %+v %v", b, err)
 	}
-	if _, err = s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: "10.00", Currency: "EUR", Date: "2026-07-01", Source: "manual", Reason: "Test"}); err == nil {
-		t.Error("a payment on the advance that an invoice took over")
+	// The invoice names 119.00 as received on the advance. That much can be
+	// entered on it, for a payment that was taken back; nothing beyond it.
+	pay := func(amount string) error {
+		_, err := s.AddPayment(Payment{InvoiceID: advance.ID, Direction: "outgoing", Amount: amount, Currency: "EUR", Date: "2026-07-01", Source: "manual", Reason: "Test"})
+		return err
+	}
+	if err = pay("120.00"); err == nil || !strings.Contains(err.Error(), "noch 119,00 EUR") {
+		t.Errorf("more than the invoice names as received: %v", err)
+	}
+	if err = pay("119.00"); err != nil {
+		t.Errorf("what the invoice names as received: %v", err)
+	}
+	if err = pay("10.00"); err == nil || !strings.Contains(err.Error(), "Erfasse die Zahlung bei dieser Rechnung") {
+		t.Errorf("a payment on the advance once nothing is missing: %v", err)
 	}
 	links, _, err := s.InvoiceLinks(advance.ID)
 	if err != nil || len(links.TakenOverBy) != 1 || links.TakenOverBy[0] != "SR-1" {
@@ -150,5 +164,13 @@ func TestARemainderInvoiceTakesOverAnAdvanceWithASkonto(t *testing.T) {
 	remainder := &model.FinalBilling{Mode: model.FinalModeRemainder, Advances: []model.FinalAdvance{{InvoiceID: advance.ID}}}
 	if _, err := issueFinal(t, s, "RR-1", remainder); err != nil {
 		t.Fatalf("a remainder invoice: %v", err)
+	}
+}
+
+func TestGermanAmount(t *testing.T) {
+	for amount, want := range map[string]string{"119": "119,00", "3570": "3.570,00", "1234567.5": "1.234.567,50", "0.4": "0,40"} {
+		if got := germanAmount(decimal.RequireFromString(amount), 2); got != want {
+			t.Errorf("%s = %q, want %q", amount, got, want)
+		}
 	}
 }

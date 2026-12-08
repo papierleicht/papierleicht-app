@@ -47,3 +47,13 @@ test("the read-only refusal of a module is recognised by the message of the core
   // The message stays visible like other actionable service errors.
   assert.equal(serviceErrorMessage(new Error(match[1]), "fallback"), match[1]);
 });
+
+test("the refusals for an advance invoice taken over reach the window as written", async () => {
+  const { readFileSync } = await import("node:fs");
+  const go = readFileSync(new URL("../../../core/store/payments.go", import.meta.url), "utf8");
+  const texts = [...go.matchAll(/fmt\.Errorf\("(Die Anzahlungsrechnung %s [^"]+)"/g)].map(
+    (match) => match[1],
+  );
+  assert.ok(texts.length >= 2);
+  for (const text of texts) assert.equal(serviceErrorMessage(new Error(text), "fallback"), text);
+});
