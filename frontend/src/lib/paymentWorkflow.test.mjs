@@ -9,6 +9,8 @@ import {
   paymentTitle,
   paymentDescription,
   paymentWayLabel,
+  refundOwed,
+  settledState,
   offsetTotal,
 } from "./paymentWorkflow.ts";
 const invoice = {
@@ -133,6 +135,36 @@ test("the badge of an issued invoice names a write-off instead of calling it ope
   assert.equal(invoiceBadge("issued").label, "Offen");
   assert.equal(invoiceBadge("draft").label, "Entwurf");
   assert.equal(invoiceBadge("paid", { ...invoice, state: "bezahlt" }).class, "paid");
+});
+
+test("a correction with a negative total owes the refund instead of calling it overpaid", () => {
+  const correction = {
+    id: "k",
+    direction: "outgoing",
+    number: "RK-1",
+    gross: "-119.00",
+    paid: "0.00",
+    remaining: "0.00",
+    overpaid: "119.00",
+    state: "bezahlt",
+    currency: "EUR",
+  };
+  assert.equal(refundOwed(correction), 119);
+  assert.equal(settledState(correction), false);
+  assert.equal(paymentTitle(correction), "Auszuzahlen");
+  assert.match(paymentDescription(correction), /119,00.*an den Kunden/);
+  const received = { ...correction, direction: "incoming" };
+  assert.equal(paymentTitle(received), "Erstattung offen");
+  assert.match(paymentDescription(received), /119,00.*vom Lieferanten/);
+  // Paid out, it is done like any other invoice.
+  const paidOut = { ...correction, paid: "-119.00", overpaid: "0.00" };
+  assert.equal(refundOwed(paidOut), 0);
+  assert.equal(settledState(paidOut), true);
+  assert.equal(paymentTitle(paidOut), "Bezahlt");
+  // An ordinary invoice paid too much keeps saying so.
+  const overpaid = { ...correction, gross: "100.00", paid: "119.00", overpaid: "19.00" };
+  assert.equal(refundOwed(overpaid), 0);
+  assert.match(paymentDescription(overpaid), /Überzahlung/);
 });
 
 test("an advance that an invoice took over says where its rest went", () => {

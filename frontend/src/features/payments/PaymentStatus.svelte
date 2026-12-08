@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { PaymentBalance } from "../../../bindings/papierleicht.de/core/store/models";
-  import { paymentTitle, paymentDescription } from "../../lib/paymentWorkflow";
+  import { paymentTitle, paymentDescription, settledState } from "../../lib/paymentWorkflow";
   let {
     balance,
     summary,
@@ -15,7 +15,7 @@
           title: paymentTitle(balance),
           description: paymentDescription(balance),
           overdue: balance.state === "überfällig" || balance.planNeedsReview,
-          paid: balance.state === "bezahlt" || balance.state === "verrechnet",
+          paid: settledState(balance),
         }
       : (summary ?? { title: "" }),
   );

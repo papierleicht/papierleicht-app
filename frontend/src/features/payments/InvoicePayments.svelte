@@ -26,6 +26,8 @@
     paymentTitle,
     paymentWayLabel,
     paymentWays,
+    refundOwed,
+    settledState,
   } from "../../lib/paymentWorkflow";
   import { dateLabel, decimalInput, localToday, plainDecimal } from "../../lib/format";
   import { shiftDate } from "../../lib/dateInput";
@@ -208,8 +210,10 @@
     description:
       balance && !paymentDescription(balance).endsWith(" offen") ? paymentDescription(balance) : "",
     overdue: balance?.state === "überfällig" || balance?.planNeedsReview,
-    paid: balance?.state === "bezahlt" || balance?.state === "verrechnet",
+    paid: !!balance && settledState(balance),
   });
+  // A correction with a negative total is settled by paying the money back.
+  const owesRefund = $derived(!!balance && refundOwed(balance) > 0);
   // Skonto and write-offs sit in the list with the payments, oldest first.
   const entries = $derived(
     [...history, ...adjustments].sort(
@@ -223,7 +227,13 @@
   const formNotice = $derived(cashPreview ?? cashLimit);
   // Payments settled by offset count as paid; the status says how much.
   const offset = $derived(offsetTotal(history, methods));
-  const askRefundKind = $derived(mode === "refund" && direction === "outgoing" && !balance?.credit);
+  // A negative correction already says the price went down: its refund only pays it out.
+  const askRefundKind = $derived(
+    mode === "refund" &&
+      direction === "outgoing" &&
+      !balance?.credit &&
+      !(Number(balance?.gross) < 0),
+  );
   function start(next: typeof mode) {
     mode = next;
     note = "";
@@ -361,7 +371,14 @@
         <PaymentStatus summary={status} />
       </div>
       <div class="payment-actions">
-        {#if recordable}<button
+        {#if owesRefund}<button
+            class="secondary"
+            disabled={busy}
+            aria-expanded={mode === "refund"}
+            onclick={() => start("refund")}
+          >
+            <Icon name="plus" size={16} /> Erstattung erfassen
+          </button>{:else if recordable}<button
             class="secondary"
             disabled={busy}
             aria-expanded={mode === "payment"}
