@@ -133,8 +133,29 @@ func TestBankFailureRetainsCodesWithoutPrivateBankText(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Contains(string(data), "9800") || strings.Contains(string(data), privateText) {
-		t.Fatal("last-error snapshot retained previous response or raw error")
+	if strings.Contains(string(data), privateText) {
+		t.Fatal("last-error snapshot retained the raw error")
+	}
+	// Look for the old bank code outside the timestamp only: its fraction of
+	// a second may hold the digits 9800 by chance.
+	var snapshot map[string]any
+	if err := json.Unmarshal(data, &snapshot); err != nil {
+		t.Fatal(err)
+	}
+	delete(snapshot, "time")
+	rest, err := json.Marshal(snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(rest), "9800") {
+		t.Fatal("last-error snapshot retained the previous response")
+	}
+	var later bankDiagnostic
+	if err := json.Unmarshal(data, &later); err != nil {
+		t.Fatal(err)
+	}
+	if later.Stage == "accounts_and_login" || len(later.Responses) != 0 || len(later.TANResponses) != 0 || len(later.RequestSegments) != 0 {
+		t.Fatalf("last-error snapshot kept the previous failure: %#v", later)
 	}
 	leftovers, err := filepath.Glob(filepath.Join(filepath.Dir(s.diagnosticPath), ".banking-diagnostic-*"))
 	if err != nil || len(leftovers) != 0 {
