@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createUpdateMonitor, UPDATE_INTERVAL } from "./updateMonitor.ts";
+import { announceUpdate, createUpdateMonitor, UPDATE_INTERVAL } from "./updateMonitor.ts";
 function fixture() {
   let now = 1_000_000,
     enabled = true,
@@ -132,4 +132,30 @@ test("a cached result of another app version is not shown", async () => {
   f.options.currentVersion = "1.1";
   createUpdateMonitor(f.options);
   assert.equal(f.published.length, published);
+});
+test("automatic checks announce their result, the cache and manual checks do not", async () => {
+  const f = fixture();
+  await createUpdateMonitor(f.options).tick();
+  const announced = [];
+  f.options.announce = (s) => announced.push(s);
+  const m = createUpdateMonitor(f.options);
+  assert.equal(announced.length, 0);
+  await m.tick();
+  assert.equal(announced.length, 1);
+  assert.equal(announced[0].availableVersion, "1.1");
+  await m.checkNow();
+  assert.equal(announced.length, 1);
+  f.advance(UPDATE_INTERVAL);
+  f.fail(true);
+  await m.tick();
+  assert.equal(announced.length, 1);
+});
+test("the update window opens once per start and version", () => {
+  const status = { currentVersion: "1.0", updateAvailable: true, availableVersion: "1.1" };
+  assert.equal(announceUpdate(status, "", true), true);
+  assert.equal(announceUpdate(status, "1.1", true), false);
+  assert.equal(announceUpdate({ ...status, availableVersion: "1.2" }, "1.1", true), true);
+  assert.equal(announceUpdate({ ...status, skipped: true }, "", true), false);
+  assert.equal(announceUpdate(status, "", false), false);
+  assert.equal(announceUpdate({ currentVersion: "1.1", updateAvailable: false }, "", true), false);
 });
