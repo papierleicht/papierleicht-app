@@ -127,6 +127,14 @@ func marginLines(d model.InvoiceDraft, code string, basis decimal.Decimal) (line
 	return lines, splitMargin(sum), true
 }
 
+// MarginsAt computes the positions of one Differenzbesteuerung tax group of
+// a draft and the group's margin as if the group came to basis instead of
+// what the invoice states: after a Skonto or a write-off lowered the price.
+// code and ok as in marginLines.
+func MarginsAt(d model.InvoiceDraft, code string, basis decimal.Decimal) ([]LineMargin, Margin, bool) {
+	return marginLines(d, code, basis)
+}
+
 // draftMargin computes the taxable margin of one Differenzbesteuerung tax
 // group of an invoice: per item the sale price minus the purchase price, a
 // negative margin counting as zero (see marginLines). The Umsatzsteuer is

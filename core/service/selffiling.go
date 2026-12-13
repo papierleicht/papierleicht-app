@@ -450,6 +450,11 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 			}
 			addSale(v, e, shareOf(amount.Div(v.Gross)), true)
 		}
+		for _, v := range in.Issued {
+			if v.IstMargin && inPeriod(v.TaxDate, in.From, in.To) {
+				addSale(v, taxforms.Entry{Kind: "payment", ID: v.ID, Date: v.TaxDate, Label: invoiceLabel(v.Number, v.Partner)}, wholeAmount, true)
+			}
+		}
 		addInvoices()
 	default:
 		addInvoices()
