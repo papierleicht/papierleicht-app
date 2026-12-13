@@ -1176,6 +1176,32 @@ func (s *InvoiceService) eurRecords(in financeInput, year int) ([]taxforms.Incom
 	return income, vat, expenses, assets, issues, nil
 }
 
+// eurMarginCorrections moves the tax on the margin of a Differenzbesteuerung
+// group between Zeile 15 and Zeile 17 of the Anlage EÜR when a Skonto or a
+// write-off changed the margin. The payments split themselves in proportion
+// to the price, so after a Skonto they hold more tax than the margin that is
+// left; no money moves, so the income as a whole stays. The correction is the
+// one Ist-Versteuerung puts into the Voranmeldung (IstMargin), dated like the
+// entry, and counts so whatever the tax basis.
+func eurMarginCorrections(in financeInput) []taxforms.Income {
+	asIst := in
+	asIst.Settings.TaxBasis = "ist"
+	var out []taxforms.Income
+	for _, v := range adjustmentCorrections(asIst) {
+		if !v.IstMargin || !inPeriod(v.TaxDate, in.From, in.To) {
+			continue
+		}
+		e := taxforms.Entry{Kind: "margin", ID: v.ID, Date: v.TaxDate, Label: invoiceLabel(v.Number, v.Partner)}
+		for _, t := range v.Rates {
+			if !t.MarginKnown || t.MarginTax.IsZero() {
+				continue
+			}
+			out = append(out, taxforms.Income{Entry: e, Category: t.Category, Margin: true, MarginKnown: true, MarginTax: t.MarginTax})
+		}
+	}
+	return out
+}
+
 // eurRecordsOf reads the records of the Anlage EÜR for year out of in, whose
 // period must cover the year.
 func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATMovement, []taxforms.Expense, []taxforms.Asset, []taxforms.Issue) {
@@ -1249,6 +1275,7 @@ func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATM
 		}
 		expenses = append(expenses, taxforms.Expense{Entry: e, Category: c.Category, Net: net.Mul(share).Round(2), Tax: tax.Mul(share).Round(2)})
 	}
+	income = append(income, eurMarginCorrections(in)...)
 	assets, credited := assetsOf(in)
 	for _, e := range credited {
 		issues.add("asset_credit_note", "Gutschriften zu Anschaffungen mindern deren Anschaffungskosten. Passe die Abschreibung dafür selbst an.", e)
