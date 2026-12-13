@@ -132,3 +132,28 @@ func TestGermanEngineFailureStaysUnchecked(t *testing.T) {
 		}
 	}
 }
+
+// A ZUGFeRD / Factur-X document breaks BR-CO-15 once in the FeRD rules and
+// once in the CEN rules; the user reads it once, at the higher severity.
+// Findings of different lines stay apart.
+func TestGermanShowsARepeatedFindingOnce(t *testing.T) {
+	r := German(model.ValidationResult{State: "invalid", Issues: []model.ValidationIssue{
+		{RuleID: "BR-CO-15", Stage: "rules", Severity: "error", Message: "[BR-CO-15]-Invoice total amount with VAT", Location: "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeSettlement[1]/*:SpecifiedTradeSettlementHeaderMonetarySummation[1]"},
+		{RuleID: "BR-25", Stage: "rules", Severity: "fatal", Message: "Item name is required", Location: "/*:IncludedSupplyChainTradeLineItem[1]"},
+		{RuleID: "BR-CO-15", Stage: "rules", Severity: "fatal", Message: "[BR-CO-15]-Invoice total amount with VAT", Location: "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]"},
+		{RuleID: "BR-25", Stage: "rules", Severity: "fatal", Message: "Item name is required", Location: "/*:IncludedSupplyChainTradeLineItem[2]"},
+		{RuleID: "BR-CO-16", Stage: "rules", Severity: "fatal", Message: "[BR-CO-16]-Amount due for payment", Location: "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]"},
+		{RuleID: "BR-CO-16", Stage: "rules", Severity: "error", Message: "[BR-CO-16]-Amount due for payment", Location: "/*:CrossIndustryInvoice[1]/*:SupplyChainTradeTransaction[1]/*:ApplicableHeaderTradeSettlement[1]/*:SpecifiedTradeSettlementHeaderMonetarySummation[1]"},
+	}})
+	var got []string
+	for _, i := range r.Issues {
+		got = append(got, i.RuleID+" "+i.Severity+" "+i.Field)
+	}
+	if want := "BR-CO-15 fatal lines|BR-25 fatal lines.0.name|BR-25 fatal lines.1.name|BR-CO-16 fatal lines"; strings.Join(got, "|") != want {
+		t.Fatalf("got %s, want %s", strings.Join(got, "|"), want)
+	}
+	received := GermanReceived(model.ValidationResult{State: "invalid", Issues: []model.ValidationIssue{r.Issues[0], r.Issues[0]}}, nil)
+	if len(received.Issues) != 1 {
+		t.Fatalf("received: got %+v", received.Issues)
+	}
+}
