@@ -31,6 +31,12 @@ func (s *InvoiceService) CreateCorrectionDraft(id string) (model.InvoiceView, er
 	draft.RecurringID, draft.RecurringName = "", ""
 	draft.PrepaidAmount = ""
 	draft.FinalBilling = nil
+	// Unchanged, the credit note takes the remainder invoice back; the user may
+	// mark it as a cut instead (see model.RemainderEffect).
+	draft.RemainderEffect = ""
+	if original.FinalBilling != nil && original.FinalBilling.Mode == model.FinalModeRemainder {
+		draft.RemainderEffect = model.RemainderCancel
+	}
 	draft.IssueDate = time.Now().Format("2006-01-02")
 	draft.DueDate, draft.PaymentTerms, draft.PaymentReference = "", "", ""
 	draft.PaymentTerms = "Erstattung oder Verrechnung nach Vereinbarung."

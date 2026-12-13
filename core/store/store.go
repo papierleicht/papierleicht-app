@@ -449,6 +449,9 @@ func saveInvoice(tx *sql.Tx, v model.InvoiceDraft, gross string) (model.InvoiceD
 	v.MarkedSentAt = ""
 	v.SuppliedOn, v.SuppliedRecordedAt = "", ""
 	v.FinalBilling = v.FinalBilling.Chosen()
+	if v.Kind != "credit-note" || v.CorrectsInvoiceID == "" || (v.RemainderEffect != model.RemainderCancel && v.RemainderEffect != model.RemainderReduce) {
+		v.RemainderEffect = ""
+	}
 	raw, err := encode(v)
 	if err != nil {
 		return v, err
@@ -597,6 +600,9 @@ func (s *Store) Issue(id string, draft model.InvoiceDraft, gross string, makeArt
 	}
 	draft.MarkedSentAt = ""
 	draft.SuppliedOn, draft.SuppliedRecordedAt = "", ""
+	if draft.RemainderEffect, err = creditEffect(tx, draft, gross); err != nil {
+		return draft, err
+	}
 	xml, pdf, err := makeArtifacts(draft)
 	if err != nil {
 		return draft, err

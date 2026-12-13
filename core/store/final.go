@@ -30,8 +30,14 @@ type rowsQuerier interface {
 // full, each with the day of the credit note that completed it. Such an invoice
 // stays in the books with its credit notes, but it no longer holds the advances
 // it took over.
+//
+// Since 1.5.6 a credit note on a remainder invoice carries its effect, fixed when
+// it was issued (see creditEffect): only RemainderCancel completes a
+// cancellation, RemainderReduce never does. A credit note without an effect
+// (issued earlier, or on any other invoice) completes it once the credit notes
+// reach the gross, as before.
 func cancelledInvoices(q rowsQuerier) (map[string]string, error) {
-	rows, err := q.Query(`SELECT o.id,o.gross,c.gross,c.issue_date FROM invoices c
+	rows, err := q.Query(`SELECT o.id,o.gross,c.gross,c.issue_date,COALESCE(json_extract(c.data,'$.remainderEffect'),'') FROM invoices c
 		JOIN invoices o ON o.id=json_extract(c.data,'$.correctsInvoiceId')
 		WHERE c.status<>'draft' AND o.status<>'draft' AND json_extract(c.data,'$.kind')='credit-note'
 		ORDER BY c.issue_date,c.id`)
@@ -41,8 +47,8 @@ func cancelledInvoices(q rowsQuerier) (map[string]string, error) {
 	defer rows.Close()
 	credited, out := map[string]decimal.Decimal{}, map[string]string{}
 	for rows.Next() {
-		var id, gross, credit, day string
-		if err = rows.Scan(&id, &gross, &credit, &day); err != nil {
+		var id, gross, credit, day, effect string
+		if err = rows.Scan(&id, &gross, &credit, &day, &effect); err != nil {
 			return nil, err
 		}
 		total, e1 := decimal.NewFromString(gross)
@@ -51,11 +57,79 @@ func cancelledInvoices(q rowsQuerier) (map[string]string, error) {
 			continue
 		}
 		credited[id] = credited[id].Add(amount.Abs())
-		if _, done := out[id]; !done && credited[id].GreaterThanOrEqual(total.Abs()) {
+		if _, done := out[id]; done {
+			continue
+		}
+		switch effect {
+		case model.RemainderCancel:
 			out[id] = day
+		case model.RemainderReduce:
+		default:
+			if credited[id].GreaterThanOrEqual(total.Abs()) {
+				out[id] = day
+			}
 		}
 	}
 	return out, rows.Err()
+}
+
+// creditEffect fixes what an issued credit note does to the remainder invoice it
+// corrects: it cancels the invoice only if it takes back exactly what is left of
+// it and the user did not mark it as a cut. More than what is left is always a
+// cut of the price. "" for any other credit note.
+func creditEffect(tx *sql.Tx, d model.InvoiceDraft, gross string) (string, error) {
+	if d.Kind != "credit-note" || d.CorrectsInvoiceID == "" {
+		return "", nil
+	}
+	var total string
+	var raw []byte
+	err := tx.QueryRow(`SELECT gross,data FROM invoices WHERE id=? AND status<>'draft'`, d.CorrectsInvoiceID).Scan(&total, &raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var original struct {
+		FinalBilling *model.FinalBilling `json:"finalBilling"`
+	}
+	if err = json.Unmarshal(raw, &original); err != nil {
+		return "", err
+	}
+	if original.FinalBilling == nil || original.FinalBilling.Mode != model.FinalModeRemainder {
+		return "", nil
+	}
+	rows, err := tx.Query(`SELECT gross FROM invoices WHERE status<>'draft' AND id<>?
+		AND json_extract(data,'$.kind')='credit-note' AND json_extract(data,'$.correctsInvoiceId')=?`, d.ID, d.CorrectsInvoiceID)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	credited, err := decimal.NewFromString(gross)
+	if err != nil {
+		return model.RemainderReduce, nil
+	}
+	credited = credited.Abs()
+	for rows.Next() {
+		var g string
+		if err = rows.Scan(&g); err != nil {
+			return "", err
+		}
+		if v, e := decimal.NewFromString(g); e == nil {
+			credited = credited.Add(v.Abs())
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return "", err
+	}
+	full, err := decimal.NewFromString(total)
+	if err != nil {
+		return model.RemainderReduce, nil
+	}
+	if d.RemainderEffect != model.RemainderReduce && credited.Equal(full.Abs()) {
+		return model.RemainderCancel, nil
+	}
+	return model.RemainderReduce, nil
 }
 
 // CancelledInvoices lists the issued invoices that credit notes took back in

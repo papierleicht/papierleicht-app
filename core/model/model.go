@@ -240,6 +240,12 @@ type InvoiceDraft struct {
 	// FinalBilling makes the invoice a Schlussrechnung or Restrechnung over the
 	// advance invoices it names, see FinalBilling.
 	FinalBilling *FinalBilling `json:"finalBilling,omitempty"`
+	// RemainderEffect of a credit note on a remainder invoice says whether it
+	// cancels the invoice (RemainderCancel, the advances are free again) or only
+	// lowers the price (RemainderReduce, the advances stay taken over). A draft
+	// holds the user's choice; the store fixes the effect when it issues the note.
+	// Credit notes issued before 1.5.6 have none, see store.cancelledInvoices.
+	RemainderEffect string `json:"remainderEffect,omitempty"`
 	// NumberSeries chooses the Nummernkreis of an automatic number: empty
 	// follows the customer's series, "standard" the standard one, anything
 	// else is a series template such as "RE-{JJJJ}-{NNNN}".
