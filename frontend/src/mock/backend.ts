@@ -2180,6 +2180,9 @@ const handlers: Record<string, Handler> = {
       paidAt: "",
     });
     // The credit note of a remainder invoice takes over no advances itself.
+    // Unchanged it cancels the invoice; the user may mark it as a cut instead.
+    if (source.finalBilling?.mode === "remainder") d.remainderEffect = "cancel";
+    else delete d.remainderEffect;
     delete d.finalBilling;
     return invoiceView(storeDraft(withNumber(d)));
   },

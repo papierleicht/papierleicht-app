@@ -294,7 +294,9 @@
                   Stimmt eine Restrechnung nicht, öffne sie und wähle unter „Mehr“ den Punkt
                   „Stornieren oder korrigieren“. Stornierst du sie ganz, sind ihre
                   Anzahlungsrechnungen wieder frei, und du rechnest den Rest neu ab. Korrigierst du
-                  nur einen Teil, bleiben sie abgerechnet.
+                  nur einen Teil, bleiben sie abgerechnet. Sinkt der Preis des ganzen Auftrags,
+                  wähle auf der Gutschrift „Nur mindern“: Dann bleiben die Anzahlungen abgerechnet,
+                  auch wenn die Gutschrift den ganzen Rest oder mehr zurücknimmt.
                 </p>
               </details>{/if}{/if}
           {#if kind === "invoice"}<label class="wide-setting">
