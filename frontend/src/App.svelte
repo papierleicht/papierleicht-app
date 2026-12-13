@@ -6,7 +6,7 @@
   import * as WindowAPI from "../bindings/papierleicht.de/e-rechnung-studio/internal/app/windowservice";
   import { createInvoiceActions } from "./lib/invoiceActions";
   import { createInvoicePreview } from "./lib/invoicePreview";
-  import { createUpdateMonitor } from "./lib/updateMonitor";
+  import { announceUpdate, createUpdateMonitor } from "./lib/updateMonitor";
   import { scrollPageToTop } from "./lib/scrollPage";
   import { createBackTrail } from "./lib/backTrail";
   import { watchMouseBack } from "./lib/mouseBack";
@@ -369,6 +369,10 @@
   });
   let moveAppOpen = $state(false);
   let updateDialogOpen = $state(false);
+  // An automatic check found a new version; its window opens once nothing else is open.
+  let updateDue = $state(false);
+  // The version whose window opened by itself in this start. "Später" waits for the next start.
+  let announcedVersion = "";
   // Release notes of the versions installed since the customer last saw them.
   let whatsNew = $state<VersionNotes[]>([]);
   // Whether the window after an update also offers the free month of Plus.
@@ -476,6 +480,29 @@
       updaterOpening = false;
     }
   }
+  /** Opens the update window by itself, but never over another window, the setup or running work. */
+  function showDueUpdate() {
+    if (!updateDue || !data || needsSetup || starting || busy) return;
+    if (updateDialogOpen || whatsNew.length || moveAppOpen || confirmation) return;
+    // Windows of the pages themselves (a customer, a payment …) stay in front.
+    if (document.querySelector("dialog[open]")) return;
+    updateDue = false;
+    if (!announceUpdate(updateStatus, announcedVersion, installLocation.canUpdate)) return;
+    announcedVersion = updateStatus.availableVersion ?? "";
+    updateDialogOpen = true;
+  }
+  // Retry as soon as one of the app's own windows closes.
+  $effect(() => {
+    if (
+      updateDue &&
+      !updateDialogOpen &&
+      !whatsNew.length &&
+      !moveAppOpen &&
+      !confirmation &&
+      !busy
+    )
+      showDueUpdate();
+  });
   function currentPage(): Page {
     const page: Page = { section, invoiceStep, customerId: selectedCustomerId };
     if (isEditionSection(section) && extensionPage) page.extension = extensionPage;
@@ -980,6 +1007,7 @@
     let disposed = false;
     const poll = () => {
       void monitor?.tick();
+      showDueUpdate();
     };
     // Give startup and settings loading time before the first network request.
     const startup = window.setTimeout(poll, 30_000);
@@ -1019,6 +1047,12 @@
           check: () => UpdateAPI.Check(),
           publish: (status) => {
             updateStatus = status;
+          },
+          announce: (status) => {
+            if (announceUpdate(status, announcedVersion, installLocation.canUpdate)) {
+              updateDue = true;
+              showDueUpdate();
+            }
           },
         });
       })

@@ -6,7 +6,27 @@ export type ReleaseStatus = {
   currentVersion: string;
   updateAvailable: boolean;
   availableVersion?: string;
+  skipped?: boolean;
 };
+
+/**
+ * Whether the update window opens by itself after an automatic check: once per
+ * start and version, never for a version the customer skipped, and not where
+ * the app cannot replace itself (every start already offers to move it then).
+ */
+export function announceUpdate(
+  status: ReleaseStatus,
+  announced: string,
+  canUpdate: boolean,
+): boolean {
+  return Boolean(
+    status.updateAvailable &&
+    status.availableVersion &&
+    !status.skipped &&
+    canUpdate &&
+    status.availableVersion !== announced,
+  );
+}
 
 export function createUpdateMonitor(options: {
   enabled: () => boolean;
@@ -15,6 +35,8 @@ export function createUpdateMonitor(options: {
   storage: Pick<Storage, "getItem" | "setItem">;
   check: () => Promise<ReleaseStatus>;
   publish: (status: ReleaseStatus) => void;
+  /** Gets the result of each automatic check, never the cached one. */
+  announce?: (status: ReleaseStatus) => void;
   currentVersion: string;
 }) {
   // The cached result only fills the sidebar until the first check of this
@@ -65,11 +87,14 @@ export function createUpdateMonitor(options: {
       if (stopped || inflight || !options.enabled() || !options.online()) return;
       if (lastSuccess && now - lastSuccess < UPDATE_INTERVAL) return;
       if (lastAttempt !== undefined && now - lastAttempt < RETRY_DELAY) return;
+      let status: ReleaseStatus;
       try {
-        await run();
+        status = await run();
       } catch {
         /* Network failures must never interrupt invoice work. */
+        return;
       }
+      if (!stopped && options.enabled()) options.announce?.(status);
     },
     /** A check the user asked for: runs now, also with automatic checks off, and reports errors. */
     async checkNow(): Promise<ReleaseStatus> {
