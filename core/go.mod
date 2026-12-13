@@ -8,7 +8,7 @@ require (
 	github.com/boxesandglue/boxesandglue v0.2.105
 	github.com/boxesandglue/htmlbag v0.0.106
 	github.com/google/uuid v1.6.0
-	github.com/papierleicht/go-e-rechnung-validator v0.1.0
+	github.com/papierleicht/go-e-rechnung-validator v0.2.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/zalando/go-keyring v0.2.8
 	golang.org/x/net v0.63.0
