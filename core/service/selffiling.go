@@ -410,7 +410,7 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 			}
 			sales = append(sales, taxforms.Sale{Entry: e, Category: t.Category, Percent: t.Percent,
 				Net: part(t.Basis), Tax: part(t.Amount), BuyerCountry: v.BuyerCountry, Margin: v.margin(t),
-				MarginKnown: t.MarginKnown, MarginBase: part(t.MarginBase), MarginTax: part(t.MarginTax)})
+				MarginKnown: t.MarginKnown, MarginBase: part(t.MarginBase), MarginTax: part(t.MarginTax), MarginOnly: v.MarginOnly})
 		}
 	}
 	addInvoices := func() {
@@ -430,6 +430,9 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 	}
 	for _, e := range adjustmentsWithoutCorrection(in) {
 		issues.add("adjustment_zm", adjustmentZMMessage, toTaxEntry(e))
+	}
+	for _, e := range unreadableMarginChanges(in) {
+		issues.add("margin_change_unavailable", marginChangesUnavailable, toTaxEntry(e))
 	}
 	switch {
 	case in.SmallBusiness:
@@ -1177,12 +1180,13 @@ func (s *InvoiceService) eurRecords(in financeInput, year int) ([]taxforms.Incom
 }
 
 // eurMarginCorrections moves the tax on the margin of a Differenzbesteuerung
-// group between Zeile 15 and Zeile 17 of the Anlage EÜR when a Skonto or a
-// write-off changed the margin. The payments split themselves in proportion
-// to the price, so after a Skonto they hold more tax than the margin that is
-// left; no money moves, so the income as a whole stays. The correction is the
-// one Ist-Versteuerung puts into the Voranmeldung (IstMargin), dated like the
-// entry, and counts so whatever the tax basis.
+// group between Zeile 15 and Zeile 17 of the Anlage EÜR when a Skonto, a
+// write-off or a later change of the purchase price changed the margin. The
+// payments split themselves in proportion to the price, so after a Skonto
+// they hold more tax than the margin that is left; no money moves, so the
+// income as a whole stays. The correction is the one Ist-Versteuerung puts
+// into the Voranmeldung (IstMargin), dated like the change, and counts so
+// whatever the tax basis.
 func eurMarginCorrections(in financeInput) []taxforms.Income {
 	asIst := in
 	asIst.Settings.TaxBasis = "ist"
@@ -1200,6 +1204,16 @@ func eurMarginCorrections(in financeInput) []taxforms.Income {
 		}
 	}
 	return out
+}
+
+// unreadableMarginChanges names what modules could not report as later
+// changes of purchase prices, see readMarginChanges.
+func unreadableMarginChanges(in financeInput) []FinanceEntry {
+	if in.SmallBusiness {
+		return nil
+	}
+	_, unreadable := readMarginChanges(in.MarginChanges)
+	return unreadable
 }
 
 // eurRecordsOf reads the records of the Anlage EÜR for year out of in, whose
@@ -1276,6 +1290,9 @@ func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATM
 		expenses = append(expenses, taxforms.Expense{Entry: e, Category: c.Category, Net: net.Mul(share).Round(2), Tax: tax.Mul(share).Round(2)})
 	}
 	income = append(income, eurMarginCorrections(in)...)
+	for _, e := range unreadableMarginChanges(in) {
+		issues.add("margin_change_unavailable", marginChangesUnavailable, toTaxEntry(e))
+	}
 	assets, credited := assetsOf(in)
 	for _, e := range credited {
 		issues.add("asset_credit_note", "Gutschriften zu Anschaffungen mindern deren Anschaffungskosten. Passe die Abschreibung dafür selbst an.", e)

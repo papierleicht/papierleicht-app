@@ -155,6 +155,32 @@ type Hooks struct {
 	// computed; an error leaves the module's balances out and shows an
 	// issue instead, the rest of the overview stays.
 	Liquidity func(Querier) ([]CashHolding, error)
+	// MarginChanges names later changes of the purchase price of items sold
+	// under the Differenzbesteuerung (§ 25a UStG), such as a Skonto on the
+	// purchase that came after the sale. The core corrects the margin of the
+	// issued invoice in the Voranmeldung and the Anlage EÜR on the day of the
+	// change (§ 17 Abs. 1 UStG), never by rewriting the invoice. It runs
+	// whenever the finances are computed; an error leaves the module's
+	// changes out and shows an issue instead.
+	MarginChanges func(Querier) ([]MarginChange, error)
+}
+
+// MarginChange is a change of the purchase price of one position of an
+// issued invoice under the Differenzbesteuerung, as of a day.
+type MarginChange struct {
+	// ID identifies the change within the module, for example the ID of the
+	// Skonto entry.
+	ID string
+	// InvoiceID and LineID name the issued invoice and its position.
+	InvoiceID, LineID string
+	// Date is the day of the change (YYYY-MM-DD).
+	Date string
+	// PurchaseCut is how much the purchase price of the whole position
+	// fell, with a decimal point, such as "120.00". A negative amount is a
+	// rise. The purchase price never falls below zero.
+	PurchaseCut string
+	// Label names the change for the user, for example "Skonto beim Ankauf".
+	Label string
 }
 
 // CashHolding is a balance of money outside the bank accounts, as of a day.

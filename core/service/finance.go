@@ -130,8 +130,9 @@ type taxRate struct {
 	// marginAt computes the group's margin anew for another amount of the
 	// group, item by item as for the invoice (see marginLines): a Skonto or
 	// write-off lowers the sale price and so the margin by its full amount,
-	// at most to zero per item (adjustment_tax.go). Nil where unknown.
-	marginAt func(basis decimal.Decimal) (base, tax decimal.Decimal)
+	// at most to zero per item (adjustment_tax.go). cuts lowers purchase
+	// prices by line ID, see marginLinesWith. Nil where unknown.
+	marginAt func(basis decimal.Decimal, cuts map[string]decimal.Decimal) (base, tax decimal.Decimal)
 }
 
 // issuedTax is an issued invoice reduced to the values the report needs.
@@ -167,9 +168,14 @@ type issuedTax struct {
 	// remainder invoice then counts like any other and holds no advance any more.
 	Cancelled string
 	// IstMargin marks a correction of the margin under Ist-Versteuerung that a
-	// Skonto or a write-off leaves (adjustment_tax.go): it counts on its day
-	// like a payment, never as an invoice.
+	// Skonto or a write-off leaves, or a later change of a purchase price
+	// (adjustment_tax.go): it counts on its day like a payment, never as an
+	// invoice.
 	IstMargin bool
+	// MarginOnly marks a correction that changes only the margin, not the
+	// price: a later change of a purchase price, or the rest of a Skonto
+	// under Ist-Versteuerung.
+	MarginOnly bool
 }
 
 // marginCodes mark the Differenzbesteuerung (§ 25a UStG) in a tax group.
@@ -247,6 +253,9 @@ type financeInput struct {
 	BankBalances []bankBalance
 	// Cash is what the modules report as money outside the bank accounts.
 	Cash []moduleCash
+	// MarginChanges are the later changes of purchase prices the modules
+	// report (extension.Hooks.MarginChanges).
+	MarginChanges []moduleMargin
 	// Expenses are receipts captured by hand.
 	Expenses []store.Expense
 	// Categories are the expense categories of received invoices, by ID.
@@ -343,6 +352,7 @@ func (s *InvoiceService) loadFinanceInput(from, to string) (financeInput, error)
 	if in.Incomes, err = s.store.ActiveIncomes(); err != nil {
 		return in, err
 	}
+	in.MarginChanges = s.moduleMargins()
 	in.Issued = append(in.Issued, adjustmentCorrections(in)...)
 	if in.Locks, err = s.store.PeriodLocks(); err != nil {
 		return in, err
@@ -419,8 +429,8 @@ func issuedFromDocument(d store.IssuedDocument) issuedTax {
 			if base, tax, ok := draftMargin(d.Draft, r.ReasonCode, t.BasisAmount); ok {
 				r.MarginKnown, r.MarginBase, r.MarginTax = true, base.Mul(sign), tax.Mul(sign)
 				draft, code := d.Draft, r.ReasonCode
-				r.marginAt = func(basis decimal.Decimal) (decimal.Decimal, decimal.Decimal) {
-					base, tax, _ := draftMargin(draft, code, basis.Mul(sign))
+				r.marginAt = func(basis decimal.Decimal, cuts map[string]decimal.Decimal) (decimal.Decimal, decimal.Decimal) {
+					base, tax, _ := draftMarginWith(draft, code, basis.Mul(sign), cuts)
 					return base.Mul(sign), tax.Mul(sign)
 				}
 			}
@@ -866,6 +876,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	if !in.SmallBusiness {
 		for _, e := range adjustmentsWithoutCorrection(in) {
 			issue("adjustment_zm", areaVAT, adjustmentZMMessage, e)
+		}
+		for _, e := range unreadableMarginChanges(in) {
+			issue("margin_change_unavailable", areaVAT, marginChangesUnavailable, e)
 		}
 		if r.TaxBasis == "soll" {
 			for _, v := range in.Issued {
