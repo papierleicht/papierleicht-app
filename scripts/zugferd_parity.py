@@ -52,7 +52,13 @@ def app_accepts(result):
 
 
 def app_rule_ids(result):
-    return sorted(i["ruleId"] for i in result["issues"] if i["stage"] == "rules" and i["severity"] in ("error", "fatal"))
+    return sorted({i["ruleId"] for i in result["issues"] if i["stage"] == "rules" and i["severity"] in ("error", "fatal")})
+
+
+def rule_set(ids):
+    """Mustang (from 2.27.0) runs the CEN rules next to the FeRD rules, so a broken rule can appear twice;
+    the app shows such a finding once. Compare which rules are broken."""
+    return sorted(set(ids))
 
 
 def main():
@@ -98,7 +104,7 @@ def main():
         app = json.loads(source.with_suffix(".json").read_text())
         if valid is None:
             failures.append(f"{source.name}: Mustang produced no result: {ids}")
-        elif valid != app_accepts(app) or ids != app_rule_ids(app):
+        elif valid != app_accepts(app) or rule_set(ids) != app_rule_ids(app):
             failures.append(f"{source.name}: Mustang valid={valid} {ids}; app state={app['state']} {app_rule_ids(app)}")
     for source in broken:
         valid, ids = verdicts[source]
@@ -107,7 +113,7 @@ def main():
             failures.append(f"{source.name}: Mustang produced no result: {ids}")
         elif valid or app_accepts(app):
             failures.append(f"{source.name}: broken document accepted (Mustang valid={valid}, app state={app['state']})")
-        elif ids and ids != app_rule_ids(app):
+        elif ids and rule_set(ids) != app_rule_ids(app):
             failures.append(f"{source.name}: Mustang rules {ids}; app rules {app_rule_ids(app)}")
     for source in pdfs:
         valid, ids = verdicts[source]

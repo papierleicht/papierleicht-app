@@ -76,6 +76,7 @@ func GermanReceived(result model.ValidationResult, inv *einvoice.Invoice) model.
 			issue.Message = linePrefix.FindString(issue.Message) + text
 		}
 	}
+	result.Issues = withoutRepeats(result.Issues)
 	return result
 }
 

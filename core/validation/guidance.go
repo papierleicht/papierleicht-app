@@ -366,7 +366,36 @@ func German(result model.ValidationResult) model.ValidationResult {
 			}
 		}
 	}
+	result.Issues = withoutRepeats(result.Issues)
 	return result
+}
+
+// severityRank orders severities from harmless to blocking.
+var severityRank = map[string]int{"information": 1, "warning": 2, "error": 3, "fatal": 4}
+
+// withoutRepeats keeps one of several findings that tell the same thing: a
+// ZUGFeRD / Factur-X document runs the CEN rules next to the FeRD rules, and
+// a broken rule shows up once in each set, at different places. The finding
+// kept takes the higher severity and the field one of them points to.
+func withoutRepeats(issues []model.ValidationIssue) []model.ValidationIssue {
+	type key struct{ rule, message string }
+	first := map[key]int{}
+	out := issues[:0:0]
+	for _, issue := range issues {
+		k := key{issue.RuleID, issue.Message}
+		if n, ok := first[k]; ok {
+			if severityRank[issue.Severity] > severityRank[out[n].Severity] {
+				out[n].Severity = issue.Severity
+			}
+			if out[n].Field == "" {
+				out[n].Field = issue.Field
+			}
+			continue
+		}
+		first[k] = len(out)
+		out = append(out, issue)
+	}
+	return out
 }
 
 // ruleText words a rule finding without a German explanation of its own, such
