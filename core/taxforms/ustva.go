@@ -51,6 +51,10 @@ type Sale struct {
 	Margin                bool
 	MarginKnown           bool
 	MarginBase, MarginTax decimal.Decimal
+	// MarginOnly marks a correction of the margin alone, without a price: a
+	// later change of the purchase price, or the rest of a Skonto under
+	// Ist-Versteuerung.
+	MarginOnly bool
 }
 
 // Purchase is the tax breakdown of a received invoice or captured receipt.
@@ -187,6 +191,9 @@ func BuildVATReturn(sales []Sale, purchases []Purchase, special decimal.Decimal)
 				// § 25a Abs. 5 UStG: the margin is taxed at the standard rate.
 				e := s.Entry
 				e.Note = "Marge aus Verkaufspreis " + FormatGerman(s.Net.Add(s.Tax).StringFixed(2), true) + " €"
+				if s.MarginOnly {
+					e.Note = "Berichtigung der Marge"
+				}
 				add("81", s.MarginBase, e)
 			} else if s.Margin {
 				e := s.Entry

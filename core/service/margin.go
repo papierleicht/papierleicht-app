@@ -77,6 +77,13 @@ type LineMargin struct {
 // takes every margin item. ok is false while an item of the group has no
 // purchase price.
 func marginLines(d model.InvoiceDraft, code string, basis decimal.Decimal) (lines []LineMargin, group Margin, ok bool) {
+	return marginLinesWith(d, code, basis, nil)
+}
+
+// marginLinesWith is marginLines with the purchase price of some positions
+// lowered afterwards: cuts holds, by line ID, how much the purchase price of
+// the whole position fell (negative: rose). It never falls below zero.
+func marginLinesWith(d model.InvoiceDraft, code string, basis decimal.Decimal, cuts map[string]decimal.Decimal) (lines []LineMargin, group Margin, ok bool) {
 	total := decimal.Zero
 	known := true
 	for _, l := range d.Lines {
@@ -97,6 +104,9 @@ func marginLines(d model.InvoiceDraft, code string, basis decimal.Decimal) (line
 			line.Sale = qty.Mul(price)
 			total = total.Add(line.Sale)
 			line.Purchase = qty.Mul(purchase)
+			if cut, ok := cuts[l.ID]; ok && line.Purchase.IsPositive() {
+				line.Purchase = decimal.Max(line.Purchase.Sub(cut), decimal.Zero)
+			}
 		}
 		line.Known = valid && err1 == nil && err2 == nil
 		known = known && line.Known
@@ -140,7 +150,13 @@ func MarginsAt(d model.InvoiceDraft, code string, basis decimal.Decimal) ([]Line
 // negative margin counting as zero (see marginLines). The Umsatzsteuer is
 // contained in the margin: base = margin / 1.19.
 func draftMargin(d model.InvoiceDraft, code string, basis decimal.Decimal) (base, tax decimal.Decimal, ok bool) {
-	_, group, ok := marginLines(d, code, basis)
+	return draftMarginWith(d, code, basis, nil)
+}
+
+// draftMarginWith is draftMargin with later changes of purchase prices, see
+// marginLinesWith.
+func draftMarginWith(d model.InvoiceDraft, code string, basis decimal.Decimal, cuts map[string]decimal.Decimal) (base, tax decimal.Decimal, ok bool) {
+	_, group, ok := marginLinesWith(d, code, basis, cuts)
 	if !ok {
 		return decimal.Zero, decimal.Zero, false
 	}

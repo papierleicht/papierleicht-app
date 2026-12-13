@@ -29,6 +29,11 @@ const adjustmentZMMessage = "Eine Ausbuchung oder ein Skonto betrifft eine Liefe
 // full but for a Skonto or a write-off, that leaves more margin than the sale
 // made; the entry then carries the rest of the correction for those groups
 // alone (IstMargin), dated like the entry.
+//
+// Later changes of a purchase price that modules report (in.MarginChanges)
+// change only the margin of their group, on their day, under Soll- and
+// Ist-Versteuerung alike. Entries and changes of one invoice are taken in
+// the order of their days: each starts from the margin the earlier ones left.
 func adjustmentCorrections(in financeInput) []issuedTax {
 	if in.SmallBusiness {
 		return nil
@@ -38,18 +43,73 @@ func adjustmentCorrections(in financeInput) []issuedTax {
 	for _, v := range in.Issued {
 		issued[v.ID] = v
 	}
-	var out []issuedTax
-	// An invoice can carry several entries; each takes the margin from where
-	// the earlier ones left it.
-	adjustments := append([]store.Payment(nil), in.Overview.Adjustments...)
-	sort.SliceStable(adjustments, func(i, j int) bool {
-		if adjustments[i].Date != adjustments[j].Date {
-			return adjustments[i].Date < adjustments[j].Date
+	type event struct {
+		date, id string
+		payment  *store.Payment
+		change   *marginChange
+	}
+	var events []event
+	for i := range in.Overview.Adjustments {
+		a := &in.Overview.Adjustments[i]
+		events = append(events, event{date: a.Date, id: a.ID, payment: a})
+	}
+	changes, _ := readMarginChanges(in.MarginChanges)
+	for i := range changes {
+		c := &changes[i]
+		events = append(events, event{date: c.Date, id: c.ID, change: c})
+	}
+	sort.SliceStable(events, func(i, j int) bool {
+		if events[i].date != events[j].date {
+			return events[i].date < events[j].date
 		}
-		return adjustments[i].ID < adjustments[j].ID
+		return events[i].id < events[j].id
 	})
 	settled := map[string]decimal.Decimal{}
-	for _, a := range adjustments {
+	cuts := map[string]map[string]decimal.Decimal{}
+	withCut := func(invoice, line string, cut decimal.Decimal) map[string]decimal.Decimal {
+		next := map[string]decimal.Decimal{}
+		for k, v := range cuts[invoice] {
+			next[k] = v
+		}
+		next[line] = next[line].Add(cut)
+		return next
+	}
+	var out []issuedTax
+	for _, ev := range events {
+		if c := ev.change; c != nil {
+			v, ok := issued[c.InvoiceID]
+			if !ok || v.Problem != "" || v.Currency != "EUR" || v.Credit || v.Advance || v.Final != nil || !v.Gross.IsPositive() {
+				continue
+			}
+			before, after := cuts[v.ID], withCut(v.ID, c.LineID, c.Cut)
+			cuts[v.ID] = after
+			price := settled[v.ID]
+			corr := issuedTax{ID: c.ID, Number: c.Label + " zu " + v.Number, Partner: v.Partner, Currency: v.Currency,
+				TaxDate: c.Date, IssueDate: c.Date, BuyerCountry: v.BuyerCountry, BuyerVATID: v.BuyerVATID, Treatment: v.Treatment,
+				Correction: true, CorrectsID: v.ID, Reason: model.CorrectionChange, IstMargin: ist, MarginOnly: true}
+			for _, t := range v.Rates {
+				if !t.MarginKnown || t.marginAt == nil || v.documentDated(t) {
+					continue
+				}
+				gross := t.Basis.Add(t.Amount)
+				basis := t.Basis.Sub(gross.Mul(price).Div(v.Gross))
+				base0, tax0 := t.marginAt(basis, before)
+				base1, tax1 := t.marginAt(basis, after)
+				base, tax := base1.Sub(base0), tax1.Sub(tax0)
+				if base.IsZero() && tax.IsZero() {
+					continue
+				}
+				// Only the margin changes: the price stays as invoiced.
+				t.Basis, t.Amount, t.MarginBase, t.MarginTax = base.Add(tax), decimal.Zero, base, tax
+				corr.Gross = corr.Gross.Add(t.Basis)
+				corr.Rates = append(corr.Rates, t)
+			}
+			if len(corr.Rates) > 0 {
+				out = append(out, corr)
+			}
+			continue
+		}
+		a := *ev.payment
 		v, ok := issued[a.InvoiceID]
 		amount, err := decimal.NewFromString(a.Amount)
 		if a.RevokedAt != "" || !ok || err != nil || v.Problem != "" || v.Currency != "EUR" || v.Credit || v.Advance || !v.Gross.IsPositive() {
@@ -64,7 +124,7 @@ func adjustmentCorrections(in financeInput) []issuedTax {
 		}
 		c := issuedTax{ID: a.ID, Number: label + v.Number, Partner: v.Partner, Currency: v.Currency, Credit: true, Gross: amount.Neg(),
 			TaxDate: a.Date, IssueDate: a.Date, BuyerCountry: v.BuyerCountry, BuyerVATID: v.BuyerVATID, Treatment: v.Treatment,
-			Correction: true, CorrectsID: v.ID, Reason: model.CorrectionChange, IstMargin: ist}
+			Correction: true, CorrectsID: v.ID, Reason: model.CorrectionChange, IstMargin: ist, MarginOnly: ist}
 		if ist {
 			c.Gross = decimal.Zero
 		}
@@ -80,8 +140,8 @@ func adjustmentCorrections(in financeInput) []issuedTax {
 				// item and at most to zero (§ 25a Abs. 3, § 17 Abs. 1 UStG).
 				gross := t.Basis.Add(t.Amount)
 				cut := func(settled decimal.Decimal) decimal.Decimal { return t.Basis.Sub(gross.Mul(settled).Div(v.Gross)) }
-				base0, tax0 := t.marginAt(cut(before))
-				base1, tax1 := t.marginAt(cut(before.Add(amount)))
+				base0, tax0 := t.marginAt(cut(before), cuts[v.ID])
+				base1, tax1 := t.marginAt(cut(before.Add(amount)), cuts[v.ID])
 				exactBase, exactTax := base1.Sub(base0), tax1.Sub(tax0)
 				if ist {
 					// The payments took the margin down in proportion
