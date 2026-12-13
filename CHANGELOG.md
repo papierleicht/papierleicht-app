@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.5.5](https://github.com/papierleicht/papierleicht-app/compare/v1.5.4...v1.5.5) (2026-12-13)
+
+
+### Features
+
+* **core:** let a module report a later change of a purchase price ([#146](https://github.com/papierleicht/papierleicht-app/issues/146)) ([6ac1d24](https://github.com/papierleicht/papierleicht-app/commit/6ac1d24070a8d34fabf8507b72a1dbffcf8f7db7))
+* **shell:** let a program refuse releases its license does not cover ([#147](https://github.com/papierleicht/papierleicht-app/issues/147)) ([b78adce](https://github.com/papierleicht/papierleicht-app/commit/b78adce7d797315ce7d7d337786ded89662cf82b))
+* **updates:** open the update window by itself when a new version is out ([#143](https://github.com/papierleicht/papierleicht-app/issues/143)) ([e30267f](https://github.com/papierleicht/papierleicht-app/commit/e30267f2f25184cfa256ce6261227b33b3677919))
+
+
+### Bug Fixes
+
+* **core:** lower the margin by the full Skonto or write-off ([#144](https://github.com/papierleicht/papierleicht-app/issues/144)) ([75de032](https://github.com/papierleicht/papierleicht-app/commit/75de032706651bcdaba35133547c84da2c2a369e))
+* **core:** show a finding the rules report twice only once ([#150](https://github.com/papierleicht/papierleicht-app/issues/150)) ([c1858b0](https://github.com/papierleicht/papierleicht-app/commit/c1858b02d825c26dd4f2f15942e15f19b7bfcbe2))
+* **core:** tax only the margin left in the Anlage EÜR after a Skonto ([#145](https://github.com/papierleicht/papierleicht-app/issues/145)) ([43d63e3](https://github.com/papierleicht/papierleicht-app/commit/43d63e30bf133377a7bf68318d39801d40912745))
+
+
+### Dependencies
+
+* **core:** check ZUGFeRD / Factur-X with go-e-rechnung-validator v0.2.0 ([#149](https://github.com/papierleicht/papierleicht-app/issues/149)) ([86f23ec](https://github.com/papierleicht/papierleicht-app/commit/86f23ec7da092b85ea52b086c70131a91de00749))
+
+
+### docs
+
+* **updates:** release notes for 1.5.5 ([#148](https://github.com/papierleicht/papierleicht-app/issues/148)) ([bf860e6](https://github.com/papierleicht/papierleicht-app/commit/bf860e67781c222844390ce9dc5d7b0309b8b3f5))
+
 ## [1.5.4](https://github.com/papierleicht/papierleicht-app/compare/v1.5.3...v1.5.4) (2026-12-08)
 
 
