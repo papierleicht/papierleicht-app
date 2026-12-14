@@ -7,12 +7,12 @@ require (
 	github.com/andybalholm/brotli v1.2.8 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/beevik/etree v1.8.1 // indirect
-	github.com/boxesandglue/baseline-pdf v1.1.34 // indirect
-	github.com/boxesandglue/boxesandglue v0.2.105 // indirect
+	github.com/boxesandglue/baseline-pdf v1.1.37 // indirect
+	github.com/boxesandglue/boxesandglue v0.2.109 // indirect
 	github.com/boxesandglue/gofpdi v1.0.26 // indirect
-	github.com/boxesandglue/htmlbag v0.0.106 // indirect
+	github.com/boxesandglue/htmlbag v0.0.111 // indirect
 	github.com/boxesandglue/svgreader v0.0.10 // indirect
-	github.com/boxesandglue/textshape v0.0.20 // indirect
+	github.com/boxesandglue/textshape v0.0.23 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/coder/websocket v1.8.15 // indirect
 	github.com/danieljoos/wincred v1.2.3 // indirect
@@ -46,8 +46,8 @@ require (
 	github.com/speedata/pdfdisassembler v0.0.9
 	github.com/wailsapp/wails/v3 v3.1.0
 	github.com/zalando/go-keyring v0.2.8
-	golang.org/x/sys v0.50.0
-	modernc.org/sqlite v1.63.0
+	golang.org/x/sys v0.51.0
+	modernc.org/sqlite v1.64.0
 	papierleicht.de/core v0.0.0
 )
 
