@@ -160,7 +160,10 @@ func RenderReminder(xml []byte, issuer *model.Company, buyer *model.Customer, le
 	if err != nil {
 		return nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS+reminderCSS, issuer)); err != nil {
+	if err = addDocumentFonts(fe); err != nil {
+		return nil, err
+	}
+	if err = cb.AddCSS(styled(invoiceCSS+pdfCSS+reminderCSS, issuer)); err != nil {
 		return nil, err
 	}
 	if err = cb.InitPage(); err != nil {

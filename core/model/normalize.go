@@ -62,6 +62,9 @@ func (d DocumentDesign) normalized() DocumentDesign {
 	if d.LogoPosition != LogoLeft && d.LogoPosition != LogoCenter {
 		d.LogoPosition = ""
 	}
+	if d.Font != FontOpenSans {
+		d.Font = FontStandard
+	}
 	if d.LogoScale != 0 {
 		d.LogoScale = min(max(d.LogoScale, MinLogoScale), 100)
 	}

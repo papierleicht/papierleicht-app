@@ -349,7 +349,10 @@ func renderDocumentView(view documentView, company *model.Company, doc Document)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS+documentCSS, company)); err != nil {
+	if err = addDocumentFonts(fe); err != nil {
+		return nil, nil, err
+	}
+	if err = cb.AddCSS(styled(invoiceCSS+pdfCSS+documentCSS, company)); err != nil {
 		return nil, nil, err
 	}
 	if err = cb.InitPage(); err != nil {
