@@ -2,7 +2,7 @@
  * fixed; fitInvoice scales the finished pages to the available space. */
 export const paperCSS = `
 html { background: transparent; width:210mm; }
-body { margin:0; font-family:'sans'; background:transparent; transform-origin:0 0; }
+body { margin:0; background:transparent; transform-origin:0 0; }
 * { box-sizing:border-box; }
 /* htmlbag hyphenates by default; long names need that here too. */
 .letterhead,.recipient { hyphens:auto; overflow-wrap:anywhere; }
@@ -14,8 +14,8 @@ h2 { line-height:1.45; }
 img { display:block; }
 .html-page { position:relative; width:210mm; height:297mm; padding:12mm 20mm 32mm; margin-bottom:24px; background:white; }
 .html-content { height:253mm; display:flow-root; }
-.pagefooter { position:absolute; top:264.1mm; left:20mm; right:20mm; font-family:'sans'; }
-.html-page-number { position:absolute; right:20mm; bottom:7mm; font:7pt 'sans'; color:var(--paper-muted); }
+.pagefooter { position:absolute; top:264.1mm; left:20mm; right:20mm; }
+.html-page-number { position:absolute; right:20mm; bottom:7mm; font-size:7pt; line-height:normal; color:var(--paper-muted); }
 .html-content > :first-child { margin-top:0; }
 .html-page:last-child { margin-bottom:0; }
 [data-edit] { cursor:pointer; }
@@ -122,11 +122,19 @@ export function paginateInvoice(doc: Document) {
 }
 
 const pixelsPerPoint = 96 / 72;
-/** The embedded fonts' ascent as the browser lays a line out, and where the
- * typesetter sets the first baseline below the top of a paragraph, in ems. */
-const ascent = 1.125;
-const emBox = 1.432;
-const firstBaseline = 0.786;
+/** Per typeface of the documents (core/pdfinvoice/fonts.go): its ascent as
+ * the browser lays a line out, the height of its em box there, and where the
+ * typesetter sets the first baseline below the top of a paragraph, in ems;
+ * measured against the PDF, baseline for baseline. */
+const typefaces: Record<string, { ascent: number; emBox: number; firstBaseline: number }> = {
+  sans: { ascent: 1.125, emBox: 1.432, firstBaseline: 0.786 },
+  opensans: { ascent: 1.069, emBox: 1.442, firstBaseline: 0.786 },
+};
+/** The metrics of the typeface an element is set in. */
+function typeface(element: Element) {
+  const family = element.ownerDocument.defaultView!.getComputedStyle(element).fontFamily;
+  return typefaces[family.split(",")[0].trim().replace(/["']/g, "")] ?? typefaces.sans;
+}
 
 const targetTop = (element: HTMLElement) => {
   const page = element.closest(".html-page");
@@ -157,7 +165,11 @@ function contentOffset(element: HTMLElement): number | null {
   const line = range.getClientRects()[0];
   if (!line) return null;
   const size = (node: Element) => parseFloat(doc.defaultView!.getComputedStyle(node).fontSize);
-  return target + firstBaseline * size(element) - (line.top + ascent * size(text.parentElement!));
+  return (
+    target +
+    typeface(element).firstBaseline * size(element) -
+    (line.top + typeface(text.parentElement!).ascent * size(text.parentElement!))
+  );
 }
 
 function move(element: HTMLElement, offset: number | null) {
@@ -204,6 +216,7 @@ function alignToPDF(body: HTMLElement) {
   for (const paragraph of Array.from(body.querySelectorAll<HTMLElement>("thead p[data-top]"))) {
     const style = body.ownerDocument.defaultView!.getComputedStyle(paragraph);
     const size = parseFloat(style.fontSize);
+    const { ascent, emBox, firstBaseline } = typeface(paragraph);
     const leading = (parseFloat(style.lineHeight) - emBox * size) / 2;
     move(paragraph, (firstBaseline - ascent) * size - leading);
   }

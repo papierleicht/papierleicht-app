@@ -374,6 +374,14 @@ function colored(css: string, c: Company) {
   return css.replace(/#[0-9a-f]{6}/g, (color) => colors[color] ?? color);
 }
 
+/** Mirrors `styled` in core/pdfinvoice/fonts.go. */
+function styled(css: string, c: Company) {
+  css = colored(css, c);
+  return c.design.font === "opensans"
+    ? css.replaceAll("font-family: sans;", "font-family: opensans, sans;")
+    : css;
+}
+
 /** Estimated height in mm of each flow atom; pages hold 253 mm of content. */
 function plan(atoms: number[]): number[] {
   const pages: number[] = [];
@@ -543,20 +551,34 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
   let index = 0;
   html = html.replace(/data-flow(?=[ >])/g, () => `data-flow-page="${pages[index++]}"`);
   const pageCount = Math.max(1, ...pages);
-  return `<html lang="de"><head><meta charset="utf-8"><style>${colored(invoiceCSS, c)}</style></head><body class="design-${c.design.layout ?? ""}" data-page-count="${pageCount}">${footer}${html}</body></html>`;
+  return `<html lang="de"><head><meta charset="utf-8"><style>${styled(invoiceCSS, c)}</style></head><body class="design-${c.design.layout ?? ""}" data-page-count="${pageCount}">${footer}${html}</body></html>`;
 }
 
-/** Same family as the desktop renderer, resolved to one installed locally. */
-export const previewFonts = [
-  ["sans", 400, "'Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans"],
-  [
-    "sans",
-    700,
-    "'Helvetica Neue Bold'), local('Helvetica Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold",
-  ],
-]
-  .map(
-    ([family, weight, sources]) =>
-      `@font-face{font-family:'${family}';font-weight:${weight};src:local(${sources}')}`,
-  )
-  .join("\n");
+/** Same families as the desktop renderer: the standard one resolved to one
+ * installed locally, Open Sans from the renderer's own files, loaded when a
+ * preview first needs them. */
+export async function previewFonts() {
+  const [regular, bold] = await Promise.all([
+    import("../../../core/pdfinvoice/fonts/OpenSans-Regular.ttf?inline"),
+    import("../../../core/pdfinvoice/fonts/OpenSans-Bold.ttf?inline"),
+  ]);
+  return [
+    [
+      "sans",
+      400,
+      "local('Helvetica Neue'), local('Helvetica'), local('Arial'), local('Liberation Sans')",
+    ],
+    [
+      "sans",
+      700,
+      "local('Helvetica Neue Bold'), local('Helvetica Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold')",
+    ],
+    ["opensans", 400, `url(${regular.default})`],
+    ["opensans", 700, `url(${bold.default})`],
+  ]
+    .map(
+      ([family, weight, sources]) =>
+        `@font-face{font-family:'${family}';font-weight:${weight};src:${sources}}`,
+    )
+    .join("\n");
+}
