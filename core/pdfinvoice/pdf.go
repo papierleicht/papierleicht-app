@@ -10,6 +10,7 @@ import (
 	"papierleicht.de/core/invoicexml"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/profile"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -277,6 +278,9 @@ func localImageSource(path string) template.HTMLAttr {
 
 // Bound each table row so descriptions can continue across page boundaries.
 // No text is discarded; concatenating the chunks reproduces the input exactly.
+//
+// Each chunk starts a new line on the page, so a chunk ends where a line may
+// end anyway: after a line break, else after a sentence, else after a word.
 func textChunks(text string, limit int) []string {
 	runes := []rune(text)
 	var chunks []string
@@ -293,17 +297,40 @@ func textChunks(text string, limit int) []string {
 			}
 		}
 		if split < len(runes) && newlines < 12 {
-			for i := split; i > split/2; i-- {
-				if unicode.IsSpace(runes[i-1]) {
-					split = i
-					break
-				}
-			}
+			split = chunkEnd(runes, split)
 		}
 		chunks = append(chunks, string(runes[:split]))
 		runes = runes[split:]
 	}
 	return chunks
+}
+
+// chunkEnd finds where a chunk of at most limit runes ends best, in its
+// second half: after its last line break, else after its last sentence, else
+// after its last space. Without any of them it ends at the limit.
+func chunkEnd(runes []rune, limit int) int {
+	sentence, word := 0, 0
+	for i := limit; i > limit/2; i-- {
+		r := runes[i-1]
+		if r == '\n' {
+			return i
+		}
+		if !unicode.IsSpace(r) {
+			continue
+		}
+		if word == 0 {
+			word = i
+		}
+		if sentence == 0 && i >= 2 && strings.ContainsRune(".!?", runes[i-2]) {
+			sentence = i
+		}
+	}
+	for _, end := range []int{sentence, word} {
+		if end > 0 {
+			return end
+		}
+	}
+	return limit
 }
 
 type pdfRow struct {
@@ -450,6 +477,35 @@ func isMarginSchemeInvoice(inv *einvoice.Invoice) bool {
 	return true
 }
 
+// noteRunes bounds a note row: about 25 lines in the wide column of the
+// notes, half a page.
+const noteRunes = 2000
+
+// noteChunks lays a note out in rows, one a line of the note: the user ends a
+// paragraph with a line break, and the row ends there too, so a page may end
+// between two paragraphs but never within one. The line break itself is the
+// end of the row; a trailing one would print an empty line. Empty lines open
+// the next row as line breaks, which bottomGroups turns into space above it;
+// empty lines at the end print nothing and are left out. Only a paragraph
+// longer than a row continues in the next one, after a sentence.
+func noteChunks(text string) []string {
+	var rows []string
+	blank := ""
+	for _, line := range strings.Split(text, "\n") {
+		if line == "" {
+			blank += "\n"
+			continue
+		}
+		for i, part := range textChunks(line, noteRunes) {
+			if i == 0 {
+				part, blank = blank+part, ""
+			}
+			rows = append(rows, part)
+		}
+	}
+	return rows
+}
+
 // Keep the short total block together, then allow lengthy notes to continue
 // in bounded rows. Nested tables are deliberately avoided in the PDF layout.
 type pdfBottomRow struct {
@@ -459,15 +515,25 @@ type pdfBottomRow struct {
 	// More marks a note row the next row continues: no gap between them, so a
 	// long note reads as one paragraph.
 	More bool
+	// Space is the number of empty lines above a note row. A line break that
+	// opens a paragraph prints no empty line, so the row gets the space.
+	Space int
+}
+
+// SpaceAbove is the padding of a note row for its empty lines, one line of
+// the body text (9pt, line height 1.45) each.
+func (r pdfBottomRow) SpaceAbove() string {
+	return strconv.FormatFloat(float64(r.Space)*9*1.45, 'f', 2, 64) + "pt"
 }
 
 func bottomGroups(inv *einvoice.Invoice, marginInvoice ...bool) [][]pdfBottomRow {
 	marginScheme := len(marginInvoice) > 0 && marginInvoice[0]
 	var notes []pdfBottomRow
 	add := func(caption, text string) {
-		chunks := textChunks(text, 240)
+		chunks := noteChunks(text)
 		for i, chunk := range chunks {
-			row := pdfBottomRow{Text: chunk, More: i < len(chunks)-1}
+			body := strings.TrimLeft(chunk, "\n")
+			row := pdfBottomRow{Text: body, More: i < len(chunks)-1, Space: len(chunk) - len(body)}
 			if i == 0 {
 				row.Caption = caption
 			}
