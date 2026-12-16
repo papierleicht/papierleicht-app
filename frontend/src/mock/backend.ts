@@ -356,6 +356,7 @@ function creditFor(source: InvoiceDraft, purpose: string): InvoiceDraft {
   delete d.correctionGround;
   delete d.replacesInvoiceId;
   delete d.quoteId;
+  delete d.quoteNumber;
   delete d.recurringId;
   // The credit note of a remainder invoice takes over no advances itself.
   // Unchanged it cancels the invoice; the user may mark it as a cut instead.
