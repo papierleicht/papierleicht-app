@@ -61,7 +61,7 @@ func TestBasicLineNoteIsVisibleWithoutLosingText(t *testing.T) {
 func TestNotePaginationPreservesTextAndBoundsNewlines(t *testing.T) {
 	note := strings.Repeat("Hinweis\n", 100) + "ENDE"
 	inv := &einvoice.Invoice{PaymentReference: note}
-	var got strings.Builder
+	var rows []string
 	groups := bottomGroups(inv)
 	for g, group := range groups {
 		for i, row := range group {
@@ -70,13 +70,16 @@ func TestNotePaginationPreservesTextAndBoundsNewlines(t *testing.T) {
 			if g == len(groups)-1 && row.More != (i < len(group)-1) {
 				t.Fatalf("row %d: More %v, but %d rows", i, row.More, len(group))
 			}
-			got.WriteString(row.Text)
-			if strings.Count(row.Text, "\n") > 12 || len([]rune(row.Text)) > 240 {
+			if g == len(groups)-1 {
+				rows = append(rows, row.Text)
+			}
+			if strings.Count(row.Text, "\n") > 12 || len([]rune(row.Text)) > noteRunes {
 				t.Fatal("note row can exceed page height")
 			}
 		}
 	}
-	if got.String() != note {
+	// Each row is a line of the note; the line breaks are the ends of the rows.
+	if strings.Join(rows, "\n") != note {
 		t.Fatal("payment note lost during pagination")
 	}
 }
@@ -185,5 +188,60 @@ func TestTheArticleNumberStandsOnTheLastRow(t *testing.T) {
 	}
 	if last != 2 || len(rows) <= 2 {
 		t.Fatalf("%d of %d rows", last, len(rows))
+	}
+}
+
+// The user sets the paragraphs of a note: a row ends where a line of the note
+// ends and nowhere else, and keeps an empty line between two paragraphs.
+func TestNoteRowsFollowTheParagraphsOfTheUser(t *testing.T) {
+	sentence := "Bitte überweisen Sie den Betrag mit der Rechnungsnummer als Verwendungszweck. "
+	paragraph := strings.TrimSpace(strings.Repeat(sentence, 12))
+	note := paragraph + "\nZweite Zeile.\n\nNeuer Absatz nach einer Leerzeile."
+	rows := noteChunks(note)
+	want := []string{paragraph, "Zweite Zeile.", "\nNeuer Absatz nach einer Leerzeile."}
+	if strings.Join(rows, "|") != strings.Join(want, "|") {
+		t.Fatalf("rows %q", rows)
+	}
+	for _, row := range rows {
+		if strings.HasSuffix(row, "\n") {
+			t.Errorf("row ends with a line break, which prints an empty line: %q", row)
+		}
+	}
+	if strings.Join(rows, "\n") != note {
+		t.Fatal("note text changed")
+	}
+	if noteChunks("") != nil || noteChunks("\n") != nil {
+		t.Fatal("an empty note makes rows")
+	}
+	// The empty line becomes space above the row: a line break that opens a
+	// paragraph prints none.
+	rowsOf := bottomGroups(&einvoice.Invoice{Notes: []einvoice.Note{{Text: note + "\n\n"}}})[1]
+	last := rowsOf[len(rowsOf)-1]
+	if len(rowsOf) != 3 || last.Text != "Neuer Absatz nach einer Leerzeile." || last.Space != 1 || last.SpaceAbove() != "13.05pt" || rowsOf[1].Space != 0 {
+		t.Fatalf("rows %+v", rowsOf)
+	}
+}
+
+// Only a paragraph longer than a row continues in the next row, after a
+// sentence, not within one.
+func TestLongParagraphContinuesAfterASentence(t *testing.T) {
+	sentence := "Bitte überweisen Sie den Betrag mit der Rechnungsnummer als Verwendungszweck. "
+	long := strings.TrimSpace(strings.Repeat(sentence, 40))
+	rows := bottomGroups(&einvoice.Invoice{Notes: []einvoice.Note{{Text: long}}})[1]
+	var got strings.Builder
+	for i, row := range rows {
+		got.WriteString(row.Text)
+		if i < len(rows)-1 && !strings.HasSuffix(row.Text, "Verwendungszweck. ") {
+			t.Errorf("row %d ends within a sentence: %q", i, row.Text[max(0, len(row.Text)-30):])
+		}
+	}
+	if len(rows) < 2 || got.String() != long {
+		t.Fatalf("paragraph in %d rows, text kept %v", len(rows), got.String() == long)
+	}
+	// A sentence longer than a row still ends the row after a word.
+	for _, chunk := range textChunks(strings.Repeat("Wort ", 200), 300) {
+		if !strings.HasSuffix(chunk, " ") && chunk != "Wort " {
+			t.Errorf("chunk ends within a word: %q", chunk[len(chunk)-10:])
+		}
 	}
 }
