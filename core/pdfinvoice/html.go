@@ -65,21 +65,24 @@ func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paym
 	}
 	// Only renderer-owned CSS is inserted as markup. All invoice fields continue
 	// through html/template's escaping. No user HTML is accepted.
-	style := "<head><meta charset=\"utf-8\"><style>" + colored(invoiceCSS, issuer) + "</style></head>"
+	style := "<head><meta charset=\"utf-8\"><style>" + styled(invoiceCSS, issuer) + "</style></head>"
 	return flowDocument(strings.Replace(out.String(), "<body", style+"<body", 1), &plan, false)
 }
 
-// Loaded once by the frontend; identical font bytes to htmlbag's PDF defaults.
+// Loaded once by the frontend; identical font bytes to the PDF's.
 func PreviewFonts() string {
+	type face struct {
+		family, format string
+		weight         int
+		data           []byte
+	}
+	faces := []face{{"sans", "otf", 400, texgyreherosregular.TTF}, {"sans", "otf", 700, texgyreherosbold.TTF}}
+	for _, font := range documentFonts {
+		faces = append(faces, face{font.family, "ttf", 400, font.regular}, face{font.family, "ttf", 700, font.bold})
+	}
 	var css strings.Builder
-	for _, font := range []struct {
-		family string
-		weight int
-		data   []byte
-	}{
-		{"sans", 400, texgyreherosregular.TTF}, {"sans", 700, texgyreherosbold.TTF},
-	} {
-		fmt.Fprintf(&css, "@font-face{font-family:'%s';font-weight:%d;src:url(data:font/otf;base64,%s)}\n", font.family, font.weight, base64.StdEncoding.EncodeToString(font.data))
+	for _, f := range faces {
+		fmt.Fprintf(&css, "@font-face{font-family:'%s';font-weight:%d;src:url(data:font/%s;base64,%s)}\n", f.family, f.weight, f.format, base64.StdEncoding.EncodeToString(f.data))
 	}
 	return css.String()
 }

@@ -8,6 +8,7 @@
   import {
     accents,
     defaultLogoScale,
+    fonts,
     layouts,
     logoPositions,
     minLogoScale,
@@ -131,6 +132,15 @@
           {/each}
         </div>
       </div>{/if}
+    <div class="group" role="group" aria-labelledby="{group}-font-title">
+      <h3 id="{group}-font-title">Schrift</h3>
+      <ChoiceChips
+        label="Schrift"
+        choices={fonts}
+        selected={company.design.font === "opensans" ? "opensans" : ""}
+        onselect={(id) => (company.design.font = id)}
+      />
+    </div>
     <div class="group" role="group" aria-labelledby="{group}-head-title">
       <h3 id="{group}-head-title">Kopf</h3>
       <label class="check">
@@ -260,6 +270,9 @@
     margin: 0;
   }
   .group p {
+    margin: 0;
+  }
+  .group > :global(.choice-chips) {
     margin: 0;
   }
   .layouts {

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -120,7 +121,7 @@ func TestDocumentDesigns(t *testing.T) {
 		t.Fatal("the plain design uses an accent color")
 	}
 
-	design := model.DocumentDesign{Layout: model.DesignModern, Accent: "blue", HideSender: true, LogoPosition: model.LogoLeft, LogoScale: 80}
+	design := model.DocumentDesign{Layout: model.DesignModern, Accent: "blue", HideSender: true, LogoPosition: model.LogoLeft, LogoScale: 80, Font: model.FontOpenSans}
 	preview(design)
 	issued, err := s.IssueInvoice(testDraft())
 	if err != nil {
@@ -132,6 +133,74 @@ func TestDocumentDesigns(t *testing.T) {
 	preview(model.DocumentDesign{})
 	if html, err := s.InvoiceDocumentHTML(issued.Draft); err != nil || !strings.Contains(html, `class="design-modern"`) {
 		t.Fatalf("issued preview lost its design: %v", err)
+	}
+}
+
+func TestDocumentFont(t *testing.T) {
+	s, err := NewInvoiceService(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	settings := model.AppSettings{ExportDirectory: t.TempDir()}
+	c := testCompany()
+	render := func(font string) (string, []byte) {
+		t.Helper()
+		c.Design = model.DocumentDesign{Font: font}
+		if _, err := s.SaveSettings(settings, &c); err != nil {
+			t.Fatal(err)
+		}
+		d := testDraft()
+		// A character Open Sans lacks takes the standard typeface.
+		d.Lines[0].Description = "Kurs A → Kurs B"
+		html, err := s.InvoiceDocumentHTML(d)
+		if err != nil {
+			t.Fatal(font, err)
+		}
+		xml, d, company, err := s.previewInvoiceXML(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pdf, err := pdfinvoice.RenderWithSnapshot(xml, &company, &d.Customer)
+		if err != nil {
+			t.Fatal(font, err)
+		}
+		// E_RECHNUNG_STUDIO_LOGO_TEST_OUTPUT keeps the files to look at.
+		if dir := os.Getenv("E_RECHNUNG_STUDIO_LOGO_TEST_OUTPUT"); dir != "" {
+			if err = os.WriteFile(filepath.Join(dir, "font-"+font+".pdf"), pdf, 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return html, pdf
+	}
+
+	html, pdf := render(model.FontStandard)
+	if strings.Contains(html, "opensans") || bytes.Contains(pdf, []byte("OpenSans")) {
+		t.Fatal("the standard typeface uses Open Sans")
+	}
+	html, pdf = render(model.FontOpenSans)
+	if !strings.Contains(html, "font-family: opensans, sans;") || strings.Contains(html, "font-family: sans;") {
+		t.Fatal("the preview is not set in Open Sans")
+	}
+	if !bytes.Contains(pdf, []byte("OpenSans-Regular")) || !bytes.Contains(pdf, []byte("OpenSans-Bold")) {
+		t.Fatal("the PDF does not embed Open Sans")
+	}
+	if !bytes.Contains(pdf, []byte("TeXGyreHeros")) {
+		t.Fatal("the arrow did not fall back to the standard typeface")
+	}
+	fonts := pdfinvoice.PreviewFonts()
+	for _, want := range []string{"font-family:'sans';font-weight:400", "font-family:'sans';font-weight:700", "font-family:'opensans';font-weight:400", "font-family:'opensans';font-weight:700"} {
+		if !strings.Contains(fonts, want) {
+			t.Fatalf("the preview lacks %s", want)
+		}
+	}
+
+	c.Design = model.DocumentDesign{Font: "Comic Sans"}
+	if _, err := s.SaveSettings(settings, &c); err != nil {
+		t.Fatal(err)
+	}
+	if stored, err := s.store.Company(); err != nil || stored.Design.Font != model.FontStandard {
+		t.Fatalf("an unknown typeface was kept: %+v, %v", stored.Design, err)
 	}
 }
 

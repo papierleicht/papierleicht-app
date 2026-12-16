@@ -96,8 +96,10 @@ PDF/A-3b rendering uses boxesandglue v0.2.105, htmlbag v0.0.106 (which includes
 the former csshtml) and baseline-pdf v1.1.34. Their notices and those of the PDF
 dependencies are copied to `docs/pdf-licenses/` and included in the macOS bundle.
 Embedded fonts are TeX Gyre Heros (GUST Font License), Crimson Pro (SIL OFL),
-and CamingoCode (CC BY-ND 3.0), supplied by htmlbag. Font copyright and license
-metadata and license texts are included under `docs/pdf-licenses/`.
+and CamingoCode (CC BY-ND 3.0), supplied by htmlbag. Open Sans 3.003 (SIL OFL
+1.1, regular and bold from github.com/googlefonts/opensans at 6cbc400) is
+bundled in `core/pdfinvoice/fonts/` for documents set in it. Font copyright
+and license metadata and license texts are included under `docs/pdf-licenses/`.
 
 ## PDF.js viewer
 

@@ -26,6 +26,12 @@ export const accents = [
   { id: "graphite", label: "Graphit", color: "#454c50" },
 ] as const;
 
+/** The typefaces of the renderer (core/pdfinvoice/fonts.go). */
+export const fonts = [
+  { id: "", label: "Standard" },
+  { id: "opensans", label: "Open Sans" },
+] as const;
+
 export const logoPositions = [
   { id: "left", label: "Links" },
   { id: "center", label: "Mitte" },
@@ -56,5 +62,8 @@ export function printedLogo(design: DocumentDesign, pixels: { width: number; hei
 export function designSummary(design: DocumentDesign) {
   const layout = layouts.find((item) => item.id === (design.layout ?? "")) ?? layouts[0];
   const accent = accents.find((item) => item.id === (design.accent ?? "")) ?? accents[0];
-  return layout.id === "plain" ? layout.label : `${layout.label}, ${accent.label}`;
+  const font = fonts.find((item) => item.id && item.id === design.font);
+  return [layout.label, layout.id === "plain" ? "" : accent.label, font?.label ?? ""]
+    .filter(Boolean)
+    .join(", ");
 }

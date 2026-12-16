@@ -207,7 +207,10 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 	if err != nil {
 		return nil, err
 	}
-	if err = cb.AddCSS(colored(invoiceCSS+pdfCSS, issuer)); err != nil {
+	if err = addDocumentFonts(fe); err != nil {
+		return nil, err
+	}
+	if err = cb.AddCSS(styled(invoiceCSS+pdfCSS, issuer)); err != nil {
 		return nil, err
 	}
 	if err = cb.InitPage(); err != nil {

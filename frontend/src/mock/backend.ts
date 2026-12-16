@@ -2159,7 +2159,7 @@ const handlers: Record<string, Handler> = {
       return documentHTML(stored, stored.issuerSnapshot ?? db.company);
     return documentHTML(withNumber(d), db.company);
   },
-  "InvoiceService.InvoicePreviewFonts": () => previewFonts,
+  "InvoiceService.InvoicePreviewFonts": () => previewFonts(),
   // The demo typesets no PDF: an issued invoice shows as HTML.
   "InvoiceService.IssuedInvoicePDF": () => "",
   "InvoiceService.DesignExample": (company: Company, own: boolean) =>

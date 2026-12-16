@@ -53,6 +53,8 @@ type DocumentDesign struct {
 	// LogoScale is the size of the logo in percent of the largest one,
 	// MinLogoScale to 100; 0 stands for DefaultLogoScale.
 	LogoScale int `json:"logoScale,omitempty"`
+	// Font is FontStandard or FontOpenSans.
+	Font string `json:"font,omitempty"`
 }
 
 // The values of a DocumentDesign.
@@ -64,6 +66,8 @@ const (
 	LogoCenter       = "center"
 	MinLogoScale     = 30
 	DefaultLogoScale = 65
+	FontStandard     = ""
+	FontOpenSans     = "opensans"
 )
 
 // BankAccount is an additional credit-transfer destination, never a payer account.

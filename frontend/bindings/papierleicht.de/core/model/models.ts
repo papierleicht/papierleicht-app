@@ -210,6 +210,11 @@ export interface DocumentDesign {
      * MinLogoScale to 100; 0 stands for DefaultLogoScale.
      */
     "logoScale"?: number;
+
+    /**
+     * Font is FontStandard or FontOpenSans.
+     */
+    "font"?: string;
 }
 
 /**
