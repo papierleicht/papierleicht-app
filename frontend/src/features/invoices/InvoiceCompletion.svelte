@@ -118,6 +118,8 @@
   } = $props();
   const selectedFormat = $derived(invoiceFormats.find((format) => format.id === draft.profile));
   const isXRechnung = $derived(draft.profile.startsWith("xrechnung-"));
+  // A passed check is one line in the text, not a box of its own.
+  const passed = $derived(view?.validation.state === "valid" && !previewPending);
   // Reminders follow the open balance, so they reload after payment changes.
   let paymentRevision = $state(0);
   // A write-off revoked under "Rest abrechnen" changes the payments from outside.
@@ -291,20 +293,38 @@
   {#if draft.status === "draft"}
     <header class="completion-heading">
       <div>
-        <h2>Rechnung prüfen und ausstellen</h2>
-        <p class="heading-subtitle">Abschluss</p>
-        <p>
-          {draft.automaticNumber
-            ? "Die angezeigte Rechnungsnummer ist vorläufig. Beim Ausstellen wird sie noch einmal geprüft und endgültig vergeben."
-            : "Du hast eine eigene Rechnungsnummer gewählt. Beim Ausstellen prüft die App noch einmal, dass sie frei ist."}
-          Klicke die Nummer in der Rechnung an, um einen anderen Nummernkreis oder eine eigene Nummer
-          zu wählen. Fehlende Angaben erkennt die App automatisch. Du kannst auch einen unvollständigen
-          Entwurf speichern und später weiterarbeiten.
-        </p>
+        <h2>{documentLabel(draft.kind)} prüfen und ausstellen</h2>
+        <p>Beim Ausstellen wird die {documentLabel(draft.kind)} festgeschrieben:</p>
+        <ul class="fixed-on-issue">
+          <li>
+            <strong>Nummer {draft.number || ""} und Rechnungsdatum.</strong>
+            {draft.automaticNumber
+              ? "Bis dahin ist die Nummer vorläufig, ein Klick auf sie wählt einen anderen Nummernkreis."
+              : "Die App prüft dann noch einmal, dass deine eigene Nummer frei ist."}
+          </li>
+          <li>
+            <strong>Kunde, Positionen und Beträge.</strong>
+            Danach lässt sich die {documentLabel(draft.kind)} nicht mehr bearbeiten, nur per Stornorechnung
+            oder Rechnungskorrektur ändern.
+          </li>
+          <li>
+            <strong>Die E-Rechnung.</strong>
+            {isXRechnung
+              ? "Die App speichert die XRechnung-XML und die passende PDF im Exportordner."
+              : "Die App speichert die PDF mit den eingebetteten Daten im Exportordner."}
+          </li>
+        </ul>
+        <p>Einen unvollständigen Entwurf kannst du speichern und später weitermachen.</p>
+        {#if passed}<p class="check-passed">
+            <strong>✓ Prüfung bestanden.</strong> Kontrolliere noch Empfänger, Leistungen und Beträge.
+          </p>{/if}
       </div>
-      <span class="badge {draft.status}">{statusLabel(draft.status)}</span>
     </header>
-    <ValidationReport result={view?.validation} pending={previewPending} onresolve={resolveField} />
+    {#if !passed}<ValidationReport
+        result={view?.validation}
+        pending={previewPending}
+        onresolve={resolveField}
+      />{/if}
     <TaxReview
       {draft}
       {busy}
@@ -361,15 +381,11 @@
         </button>
       </div>
       <div class="issue-action">
-        <span>
-          {previewPending
-            ? "Änderungen werden geprüft …"
-            : view?.validation.state === "valid"
-              ? isXRechnung
-                ? "Beim Ausstellen speichert die App die XRechnung-XML und die passende PDF automatisch im Exportordner."
-                : "Beim Ausstellen speichert die App die passende E-Rechnungs-PDF automatisch im Exportordner."
+        {#if !passed}<span>
+            {previewPending
+              ? "Änderungen werden geprüft …"
               : "Ergänze die oben genannten Angaben. Einen Entwurf kannst du jederzeit speichern."}
-        </span>
+          </span>{/if}
         <div class="issue-split">
           <button
             class="primary issue-button"
@@ -495,6 +511,22 @@
 </section>
 
 <style>
+  .fixed-on-issue {
+    display: grid;
+    gap: 2px;
+    margin: 6px 0 0;
+    padding-left: 20px;
+    color: var(--theme-muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .fixed-on-issue strong {
+    color: var(--theme-text);
+  }
+  .check-passed strong,
+  strong.check-passed {
+    color: var(--theme-success-text);
+  }
   .completion-hint {
     display: flex;
     flex-wrap: wrap;
