@@ -18,7 +18,7 @@
   import { Events } from "@wailsio/runtime";
   import type { Expense } from "../../../bindings/papierleicht.de/core/store/models";
   import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
-  import { treatmentLabels } from "../../lib/treatments";
+  import { splitSummary, treatmentLabel } from "../../lib/treatments";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import { fromSupplier } from "../../lib/incomes";
   import { dateLabel } from "../../lib/format";
@@ -470,7 +470,10 @@
       onsubmit={() => void restore()}
     >
       <p class="plain">
-        Eingeordnet als „{treatmentLabels[restoring.treatment.kind]}“{#if restoring.treatment.note}:
+        Eingeordnet als „{treatmentLabel(
+          restoring.treatment.kind,
+        )}“{#if restoring.treatment.parts?.length}
+          ({splitSummary(restoring.treatment.parts)}){/if}{#if restoring.treatment.note}:
           {restoring.treatment.note}{/if}. Hebst du die Einordnung auf, steht der Umsatz wieder
         unter „Zuordnen“.
       </p>

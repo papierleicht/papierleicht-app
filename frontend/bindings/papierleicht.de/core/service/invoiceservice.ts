@@ -932,6 +932,17 @@ export function SaveSettings(v: model$0.AppSettings, company: model$0.Company | 
 }
 
 /**
+ * SetBookingSplit classifies a bank booking in several parts, e.g. a debit of
+ * the tax office that collects Einkommensteuer and Umsatzsteuer at once. The
+ * parts are positive and add up to the booking; each part of Einkommen- or
+ * Gewerbesteuer names the tax year it is for. Lifting it works like for any
+ * classification (SetBookingTreatment with an empty kind).
+ */
+export function SetBookingSplit(id: string, parts: store$0.TreatmentPart[] | null, note: string): $CancellablePromise<void> {
+    return $Call.ByID(434784131, id, parts, note);
+}
+
+/**
  * SetBookingTaxYear says which year a payment classified as Einkommen- or
  * Gewerbesteuer is for. Without it the app goes by the purpose of the
  * payment and then by the booking date.

@@ -1158,11 +1158,13 @@ func tradeTaxRecords(in financeInput, year int) []taxforms.TradeTaxMovement {
 	var out []taxforms.TradeTaxMovement
 	prefix := strconv.Itoa(year) + "-"
 	for _, b := range in.Bookings {
-		if in.Treatments[b.ID].Kind != "tradetax" || b.Data.Currency != "EUR" || !strings.HasPrefix(b.Data.BookingDate, prefix) {
+		if b.Data.Currency != "EUR" || !strings.HasPrefix(b.Data.BookingDate, prefix) {
 			continue
 		}
-		e := taxforms.Entry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Gemeinde")}
-		out = append(out, taxforms.TradeTaxMovement{Entry: e, Amount: decimal.NewFromInt(b.Data.Amount).Shift(-2)})
+		for _, x := range sharesOf(b, in.Treatments[b.ID], "tradetax") {
+			e := taxforms.Entry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Gemeinde"), Note: shareNote(x, b)}
+			out = append(out, taxforms.TradeTaxMovement{Entry: e, Amount: x.Amount})
+		}
 	}
 	return out
 }
@@ -1341,14 +1343,16 @@ func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATM
 	yearPrefix := strconv.Itoa(year) + "-"
 	for _, b := range in.Bookings {
 		date := b.Data.BookingDate
-		if in.Treatments[b.ID].Kind != "vat" || b.Data.Currency != "EUR" || !inYearWithTenDays(date, year, tenDays) {
+		if b.Data.Currency != "EUR" || !inYearWithTenDays(date, year, tenDays) {
 			continue
 		}
-		e := taxforms.Entry{Kind: "booking", ID: b.ID, Date: date, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Finanzamt")}
-		if !strings.HasPrefix(date, yearPrefix) {
-			e.Note = "10-Tage-Regel: zählt für " + strconv.Itoa(year)
+		for _, x := range sharesOf(b, in.Treatments[b.ID], "vat") {
+			e := taxforms.Entry{Kind: "booking", ID: b.ID, Date: date, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Finanzamt"), Note: shareNote(x, b)}
+			if !strings.HasPrefix(date, yearPrefix) {
+				e.Note = strings.TrimPrefix(e.Note+", 10-Tage-Regel: zählt für "+strconv.Itoa(year), ", ")
+			}
+			vat = append(vat, taxforms.VATMovement{Entry: e, Amount: x.Amount})
 		}
-		vat = append(vat, taxforms.VATMovement{Entry: e, Amount: decimal.NewFromInt(b.Data.Amount).Shift(-2)})
 	}
 
 	// A payment nobody recorded leaves no other trace in the EÜR: name open

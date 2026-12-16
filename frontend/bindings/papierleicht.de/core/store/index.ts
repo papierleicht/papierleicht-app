@@ -31,5 +31,6 @@ export type {
     ReminderProposal,
     ReminderSettings,
     RestoreImpact,
+    TreatmentPart,
     VATFiling
 } from "./models.js";

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -253,9 +254,10 @@ func yearProfit(in financeInput, year int) decimal.Decimal {
 }
 
 // A year named right after the tax in the purpose of a payment, as tax
-// offices and municipalities write it: "ESt 2025", "Einkommensteuer-VZ 2026".
+// offices and municipalities write it: "ESt 2025", "Einkommensteuer-VZ 2026",
+// and as the Finanzkassen abbreviate it: "EINK.ST 4VJ.26".
 var (
-	taxYearNamed = regexp.MustCompile(`(?i)(?:est|steuer|solz|soli|kist|gewst|vz|vorausz\w*|abschlussz\w*|bescheid)\W{0,3}(?:\d\.\s?(?:vj|quartal|q)\W{0,3})?(20\d\d)\b`)
+	taxYearNamed = regexp.MustCompile(`(?i)(?:est|steuer|solz|soli|kist|gewst|eink\.?\s?st|gew\.?\s?st|ki\.?\s?st|vz|vorausz\w*|abschlussz\w*|bescheid)\W{0,3}(?:\d\.?\s?(?:vj|quartal|q)\W{0,3})?(20\d\d|\d\d)\b`)
 	anyYear      = regexp.MustCompile(`\b20\d\d\b`)
 )
 
@@ -271,7 +273,11 @@ func bookingTaxYear(b PaymentBooking, t store.BookingTreatment) int {
 		return y, y >= booked-6 && y <= booked+1
 	}
 	if m := taxYearNamed.FindStringSubmatch(b.Data.Description); m != nil {
-		if y, ok := plausible(m[1]); ok {
+		year := m[1]
+		if len(year) == 2 {
+			year = "20" + year
+		}
+		if y, ok := plausible(year); ok {
 			return y
 		}
 	}
@@ -296,18 +302,32 @@ func taxPaidFor(in financeInput, kind string, year int) (decimal.Decimal, []Fina
 	var entries []FinanceEntry
 	for _, b := range in.Bookings {
 		t := in.Treatments[b.ID]
-		if t.Kind != kind || b.Data.Currency != "EUR" || bookingTaxYear(b, t) != year {
+		if b.Data.Currency != "EUR" {
 			continue
 		}
-		amount := decimal.NewFromInt(b.Data.Amount).Shift(-2).Neg()
-		e := FinanceEntry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Bankumsatz"), Amount: money(amount)}
-		switch {
-		case amount.IsNegative():
-			e.Note = "Erstattung"
-		case yearOf(b.Data.BookingDate) != year:
-			e.Note = fmt.Sprintf("gezahlt %d", yearOf(b.Data.BookingDate))
+		for _, x := range sharesOf(b, t, kind) {
+			// A part of a split booking always names its year.
+			if x.TaxYear == 0 {
+				x.TaxYear = bookingTaxYear(b, t)
+			}
+			if x.TaxYear != year {
+				continue
+			}
+			amount := x.Amount.Neg()
+			e := FinanceEntry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Bankumsatz"), Amount: money(amount)}
+			notes := []string{}
+			if x.Split {
+				notes = append(notes, shareNote(x, b))
+			}
+			switch {
+			case amount.IsNegative():
+				notes = append(notes, "Erstattung")
+			case yearOf(b.Data.BookingDate) != year:
+				notes = append(notes, fmt.Sprintf("gezahlt %d", yearOf(b.Data.BookingDate)))
+			}
+			e.Note = strings.Join(notes, ", ")
+			sum, entries = sum.Add(amount), append(entries, e)
 		}
-		sum, entries = sum.Add(amount), append(entries, e)
 	}
 	return sum, entries
 }
@@ -327,7 +347,10 @@ func (s *InvoiceService) SetBookingTaxYear(bookingID string, year int) error {
 		if t.BookingID != bookingID {
 			continue
 		}
-		if t.Kind != "tax" && t.Kind != "tradetax" {
+		if t.Kind == store.TreatmentSplit {
+			return errors.New("Bei einem aufgeteilten Umsatz legst du das Steuerjahr je Teil fest.")
+		}
+		if !store.TaxYearKind(t.Kind) {
 			break
 		}
 		t.TaxYear = year

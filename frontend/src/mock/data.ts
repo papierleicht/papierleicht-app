@@ -794,6 +794,28 @@ function booking(
   };
 }
 
+// The month before today as the Finanzkassen write it: "NOV.26".
+const lastMonth = (() => {
+  const d = new Date();
+  d.setDate(1);
+  d.setMonth(d.getMonth() - 1);
+  const names = [
+    "JAN",
+    "FEB",
+    "MRZ",
+    "APR",
+    "MAI",
+    "JUN",
+    "JUL",
+    "AUG",
+    "SEP",
+    "OKT",
+    "NOV",
+    "DEZ",
+  ];
+  return `${names[d.getMonth()]}.${String(d.getFullYear()).slice(2)}`;
+})();
+
 export const bookings: Booking[] = [
   booking(
     "bk-1",
@@ -859,6 +881,15 @@ export const bookings: Booking[] = [
     -312.4,
     "Finanzamt Musterstadt",
     "USt-Vorauszahlung Vorquartal",
+    "DE71300000000030001501",
+  ),
+  // The tax office collects Einkommensteuer and Umsatzsteuer in one debit.
+  booking(
+    "bk-11",
+    -4,
+    -716.55,
+    "Finanzkasse Musterstadt",
+    `STEUERNR 123/456/78910 EINK.ST 4VJ.${String(year).slice(2)} 480,00EUR UMS.ST ${lastMonth} 236,55EUR`,
     "DE71300000000030001501",
   ),
 ];

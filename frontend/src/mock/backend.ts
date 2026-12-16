@@ -26,8 +26,10 @@ import type {
   InstallmentPlan,
   Payment,
   PaymentBalance,
+  BookingTreatment,
   Reminder,
   ReminderProposal,
+  TreatmentPart,
 } from "../../bindings/papierleicht.de/core/store/models";
 import type {
   BookingReview,
@@ -49,6 +51,15 @@ import { designExample } from "./designExample";
 import { awaitsInputTaxDecision, countsForInputTax } from "../lib/received";
 import { receivedAttachments } from "./attachments";
 import { desktopOnly } from "./hints";
+import { treatmentLabels } from "../lib/treatments";
+
+// What a classified booking counts as, like bookingShares in the backend:
+// the whole amount, or each part of a split booking with the booking's sign.
+function shares(t: BookingTreatment, b: Booking) {
+  if (t.kind !== "split") return [{ kind: t.kind, cents: b.data.amount, split: false }];
+  const sign = b.data.amount < 0 ? -1 : 1;
+  return (t.parts ?? []).map((p) => ({ kind: p.kind, cents: sign * cents(p.amount), split: true }));
+}
 import { inspectFile } from "./inspect";
 import { legacyMatches, migrationHandlers } from "./migration";
 import { callModule, editions } from "./editions";
@@ -824,21 +835,25 @@ function journal(from: string, to: string) {
       .filter((t) => t.kind)
       .map((t) => ({ t, b: db.bookings.find((b) => b.id === t.bookingId) }))
       .filter(({ b }) => b && inside(b.data.booking_date))
-      .map(({ t, b }) => ({
-        ...base,
-        key: `booking:${b!.id}`,
-        kind: "treatment",
-        id: b!.id,
-        bookingId: b!.id,
-        account: b!.accountId,
-        date: b!.data.booking_date,
-        partner: b!.data.counterparty_name ?? "",
-        text: t.note || b!.data.description || "",
-        group: t.kind === "vat" ? (b!.data.amount > 0 ? "in" : "out") : "other",
-        category: t.kind === "vat" ? "Umsatzsteuer (Finanzamt)" : "Sonstiges",
-        amount: fixed(b!.data.amount),
-        proof: "statement",
-      })),
+      .flatMap(({ t, b }) =>
+        shares(t, b!).map((x, i) => ({
+          ...base,
+          key: x.split ? `booking:${b!.id}#${i + 1}` : `booking:${b!.id}`,
+          kind: "treatment",
+          id: b!.id,
+          bookingId: b!.id,
+          account: b!.accountId,
+          date: b!.data.booking_date,
+          partner: b!.data.counterparty_name ?? "",
+          text:
+            (x.split ? `Teil von ${fixed(Math.abs(b!.data.amount)).replace(".", ",")} €. ` : "") +
+            (t.note || b!.data.description || ""),
+          group: x.kind === "vat" ? (x.cents > 0 ? "in" : "out") : "other",
+          category: treatmentLabels[x.kind] ?? "Sonstiges",
+          amount: fixed(x.cents),
+          proof: "statement",
+        })),
+      ),
     ...reconcile()
       .pending.filter((r) => inside(r.booking.data.booking_date))
       .map((r) => ({
@@ -1220,28 +1235,28 @@ function financeReport(from: string, to: string): FinanceReport {
       label: label(p),
       amount: fixed(-cents(p.amount)),
     }));
-  const other = db.treatments
+  // As in the backend, a split booking counts once per part.
+  const classified = db.treatments
     .filter((t) => t.kind)
-    .map((t) => db.bookings.find((b) => b.id === t.bookingId)!)
-    .filter((b) => b && inRange(b.data.booking_date))
-    .map((b) => ({
-      kind: "booking",
-      id: b.id,
-      date: b.data.booking_date,
-      label: b.data.counterparty_name || b.data.description || "Bankumsatz",
-      amount: fixed(b.data.amount),
-    }));
+    .map((t) => ({ t, b: db.bookings.find((b) => b.id === t.bookingId)! }))
+    .filter(({ b }) => b && inRange(b.data.booking_date))
+    .flatMap(({ t, b }) => shares(t, b).map((x) => ({ ...x, b })));
+  const other = classified.map(({ b, cents: amount }) => ({
+    kind: "booking",
+    id: b.id,
+    date: b.data.booking_date,
+    label: b.data.counterparty_name || b.data.description || "Bankumsatz",
+    amount: fixed(amount),
+  }));
   // As in the backend, payments to the tax office count as expenses, refunds as income.
-  const vatMovements = db.treatments
-    .filter((t) => t.kind === "vat")
-    .map((t) => db.bookings.find((b) => b.id === t.bookingId)!)
-    .filter((b) => b && inRange(b.data.booking_date))
-    .map((b) => ({
+  const vatMovements = classified
+    .filter((x) => x.kind === "vat")
+    .map(({ b, cents: amount }) => ({
       kind: "vat",
       id: b.id,
       date: b.data.booking_date,
       label: b.data.counterparty_name || b.data.description || "Finanzamt",
-      amount: fixed(b.data.amount),
+      amount: fixed(amount),
       note: "Umsatzsteuer (Finanzamt)",
     }));
   const open = overview().invoices.filter((b) => b.state !== "bezahlt" && b.state !== "ausgebucht");
@@ -2778,6 +2793,21 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.SetBookingTreatment": (id: string, kind: string, note: string) => {
     db.treatments = db.treatments.filter((t) => t.bookingId !== id);
     if (kind) db.treatments.push({ bookingId: id, kind, note, at: now() });
+  },
+  "InvoiceService.SetBookingSplit": (id: string, parts: TreatmentPart[], note: string) => {
+    const b = db.bookings.find((x) => x.id === id);
+    if (!b) throw new Error("Bankumsatz nicht gefunden.");
+    const sum = parts.reduce((total, p) => total + cents(p.amount), 0);
+    if (parts.length < 2 || sum !== Math.abs(b.data.amount))
+      throw new Error("Die Teile ergeben nicht den Betrag des Umsatzes.");
+    db.treatments = db.treatments.filter((t) => t.bookingId !== id);
+    db.treatments.push({
+      bookingId: id,
+      kind: "split",
+      note,
+      parts: parts.map((p) => ({ ...p, amount: fixed(cents(p.amount)) })),
+      at: now(),
+    });
   },
   "InvoiceService.SetBookingTaxYear": (id: string, year: number) => {
     const t = db.treatments.find((x) => x.bookingId === id);

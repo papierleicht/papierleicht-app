@@ -239,21 +239,29 @@ func buildJournal(in financeInput, categories map[string]store.ReceivedCategory)
 			continue
 		}
 		e := JournalEntry{Key: "booking:" + b.ID, ID: b.ID, BookingID: b.ID, Date: b.Data.BookingDate, Account: accountOf[b.ID], Partner: b.Data.CounterpartyName, Text: b.Data.Description, Currency: b.Data.Currency}
-		amount := decimal.NewFromInt(b.Data.Amount).Shift(-scale)
 		if t := in.Treatments[b.ID]; t.Kind != "" {
-			e.Kind, e.Group, e.Category, e.Proof = "treatment", "other", treatmentLabels[t.Kind], "statement"
+			e.Kind, e.Proof = "treatment", "statement"
 			if t.Note != "" {
 				e.Text = t.Note
 			}
-			// Only Umsatzsteuer counts in the EÜR; Gewerbesteuer never does.
-			if t.Kind == "vat" {
-				e.Group = "out"
-				if amount.IsPositive() {
-					e.Group = "in"
+			// A split booking stands once per part, so that each part counts
+			// in its own group.
+			for i, x := range bookingShares(b, t) {
+				part := e
+				part.Group, part.Category, part.Amount = "other", treatmentLabels[x.Kind], x.Amount.StringFixed(scale)
+				if x.Split {
+					part.Key = fmt.Sprintf("%s#%d", e.Key, i+1)
+					part.Text = strings.TrimSpace(shareNote(x, b) + ". " + e.Text)
 				}
+				// Only Umsatzsteuer counts in the EÜR; Gewerbesteuer never does.
+				if x.Kind == "vat" {
+					part.Group = "out"
+					if x.Amount.IsPositive() {
+						part.Group = "in"
+					}
+				}
+				out = append(out, part)
 			}
-			e.Amount = amount.StringFixed(scale)
-			out = append(out, e)
 			continue
 		}
 		left, err := bookingUnallocated(b, in.Overview.Payments, in.Incomes)

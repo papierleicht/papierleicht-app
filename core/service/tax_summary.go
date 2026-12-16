@@ -2,9 +2,9 @@ package service
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
-	"github.com/shopspring/decimal"
 	"papierleicht.de/core/taxforms"
 )
 
@@ -67,15 +67,17 @@ func nextDate(dates [][2]int, today string) string {
 func paidAs(in financeInput, kind, label, explanation string) FinanceFigure {
 	var entries []FinanceEntry
 	for _, b := range in.Bookings {
-		if in.Treatments[b.ID].Kind != kind || b.Data.Currency != "EUR" || !inPeriod(b.Data.BookingDate, in.From, in.To) {
+		if b.Data.Currency != "EUR" || !inPeriod(b.Data.BookingDate, in.From, in.To) {
 			continue
 		}
-		amount := decimal.NewFromInt(b.Data.Amount).Shift(-2).Neg()
-		e := FinanceEntry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Bankumsatz"), Amount: money(amount)}
-		if amount.IsNegative() {
-			e.Note = "Erstattung"
+		for _, x := range sharesOf(b, in.Treatments[b.ID], kind) {
+			amount := x.Amount.Neg()
+			e := FinanceEntry{Kind: "booking", ID: b.ID, Date: b.Data.BookingDate, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Bankumsatz"), Amount: money(amount), Note: shareNote(x, b)}
+			if amount.IsNegative() {
+				e.Note = strings.TrimPrefix(e.Note+", Erstattung", ", ")
+			}
+			entries = append(entries, e)
 		}
-		entries = append(entries, e)
 	}
 	return figure(label, areaLiquidity, explanation, entries)
 }
