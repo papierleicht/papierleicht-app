@@ -449,8 +449,8 @@ function cashNotice(scope: string, received: boolean, total: number, date: strin
   const way = received ? "bar erhalten" : "bar geleistet";
   const day = date.split("-").reverse().join(".");
   const general = ban
-    ? "Seit dem 10.07.2027 dürfen Unternehmen Barzahlungen über 10.000 € nach Art. 80 der Verordnung (EU) 2024/1624 weder entgegennehmen noch leisten, auch nicht verteilt auf verbundene Vorgänge. Es gibt Ausnahmen, etwa für Zahlungen zwischen Privatpersonen oder Einzahlungen in den Räumen einer Bank. Ob das Verbot für dich gilt, prüft papierleicht nicht."
-    : "Für Händler von Gütern gelten bei Barzahlungen ab 10.000 € Sorgfaltspflichten nach § 10 Abs. 6a des Geldwäschegesetzes, etwa die Identifizierung des Vertragspartners. Es gibt Ausnahmen und Besonderheiten. Ob die Pflichten für dich gelten, prüft papierleicht nicht.";
+    ? "Seit dem 10.07.2027 dürfen Unternehmen Barzahlungen über 10.000 € nach EU-Recht weder entgegennehmen noch leisten, auch nicht verteilt auf verbundene Vorgänge. Es gibt Ausnahmen, etwa für Zahlungen zwischen Privatpersonen oder Einzahlungen in den Räumen einer Bank. Ob das Verbot für dich gilt, prüft papierleicht nicht."
+    : "Für Händler von Gütern gelten bei Barzahlungen ab 10.000 € Sorgfaltspflichten nach dem Geldwäschegesetz, etwa die Identifizierung des Vertragspartners. Es gibt Ausnahmen und Besonderheiten. Ob die Pflichten für dich gelten, prüft papierleicht nicht.";
   return {
     rule: ban ? "ban" : "due-diligence",
     received,

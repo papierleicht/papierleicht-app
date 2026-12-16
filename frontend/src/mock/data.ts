@@ -618,7 +618,7 @@ export const received: ReceivedInvoice[] = [
         allowed: true,
         tax: "94.20",
         reason:
-          "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung (Abschnitt 15.3 Abs. 5 UStAE). Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders.",
+          "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders.",
       },
     },
   },
@@ -647,7 +647,7 @@ export const received: ReceivedInvoice[] = [
         tax: "285.00",
         onPayment: true,
         reason:
-          "Laut Datei ist das eine Anzahlungs-, Abschlags- oder Teilrechnung. Wird vor der Leistung gezahlt, zählt die Steuer in der Regel erst mit der Zahlung und nur für den bezahlten Anteil (Abschnitt 15.3 UStAE). Ob die Leistung schon ausgeführt ist, zeigt die Datei nicht. Die App rechnet deshalb nur erfasste Zahlungen ein. Ist die Leistung ausgeführt, entscheide im Beleg anders.",
+          "Laut Datei ist das eine Anzahlungs-, Abschlags- oder Teilrechnung. Wird vor der Leistung gezahlt, zählt die Steuer in der Regel erst mit der Zahlung und nur für den bezahlten Anteil. Ob die Leistung schon ausgeführt ist, zeigt die Datei nicht. Die App rechnet deshalb nur erfasste Zahlungen ein. Ist die Leistung ausgeführt, entscheide im Beleg anders.",
       },
     },
   },
@@ -691,7 +691,7 @@ export const received: ReceivedInvoice[] = [
       inputTax: {
         allowed: true,
         reason:
-          "Die technische Prüfung meldet nur Hinweise zu Angaben, die in der Regel keine Pflichtangaben nach § 14 UStG sind, etwa Käuferreferenz, Kontakt- oder Zahlungsangaben. Die App rechnet die Steuer deshalb ein. Ob die Rechnung inhaltlich stimmt und du die Vorsteuer abziehen darfst, prüft sie nicht.",
+          "Die technische Prüfung meldet nur Hinweise zu Angaben, die in der Regel keine Pflichtangaben einer Rechnung sind, etwa Käuferreferenz, Kontakt- oder Zahlungsangaben. Die App rechnet die Steuer deshalb ein. Ob die Rechnung inhaltlich stimmt und du die Vorsteuer abziehen darfst, prüft sie nicht.",
       },
     },
   },

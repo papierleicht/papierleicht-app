@@ -76,9 +76,9 @@ func CashRuleOn(date string) string {
 // says that papierleicht does not check whether it applies.
 func CashRuleText(rule string) (title, general string) {
 	if rule == CashRuleBan {
-		return "Barzahlung über 10.000 €", "Seit dem 10.07.2027 dürfen Unternehmen Barzahlungen über 10.000 € nach Art. 80 der Verordnung (EU) 2024/1624 weder entgegennehmen noch leisten, auch nicht verteilt auf verbundene Vorgänge. Es gibt Ausnahmen, etwa für Zahlungen zwischen Privatpersonen oder Einzahlungen in den Räumen einer Bank. Ob das Verbot für dich gilt, prüft papierleicht nicht."
+		return "Barzahlung über 10.000 €", "Seit dem 10.07.2027 dürfen Unternehmen Barzahlungen über 10.000 € nach EU-Recht weder entgegennehmen noch leisten, auch nicht verteilt auf verbundene Vorgänge. Es gibt Ausnahmen, etwa für Zahlungen zwischen Privatpersonen oder Einzahlungen in den Räumen einer Bank. Ob das Verbot für dich gilt, prüft papierleicht nicht."
 	}
-	return "Barzahlungen ab 10.000 €", "Für Händler von Gütern gelten bei Barzahlungen ab 10.000 € Sorgfaltspflichten nach § 10 Abs. 6a des Geldwäschegesetzes, etwa die Identifizierung des Vertragspartners. Es gibt Ausnahmen und Besonderheiten. Ob die Pflichten für dich gelten, prüft papierleicht nicht."
+	return "Barzahlungen ab 10.000 €", "Für Händler von Gütern gelten bei Barzahlungen ab 10.000 € Sorgfaltspflichten nach dem Geldwäschegesetz, etwa die Identifizierung des Vertragspartners. Es gibt Ausnahmen und Besonderheiten. Ob die Pflichten für dich gelten, prüft papierleicht nicht."
 }
 
 // CashCheck is what the cash on a set of documents comes to: the totals per

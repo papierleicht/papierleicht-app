@@ -349,7 +349,7 @@ func TestTradeTaxReserve(t *testing.T) {
 	if lowered := d(plain).Sub(d(r.IncomeTaxReserve.Amount)); !lowered.Equal(d("12674.16")) {
 		t.Fatalf("income tax reserve %s, without the credit %s", r.IncomeTaxReserve.Amount, plain)
 	}
-	if !strings.Contains(r.IncomeTaxReserve.Entries[len(r.IncomeTaxReserve.Entries)-1].Note, "§ 35 EStG") {
+	if !strings.Contains(r.IncomeTaxReserve.Entries[len(r.IncomeTaxReserve.Entries)-1].Note, "auf die Einkommensteuer angerechnet") {
 		t.Fatalf("entries %+v", r.IncomeTaxReserve.Entries)
 	}
 	// "Frei verfügbar" takes both reserves off the balance.

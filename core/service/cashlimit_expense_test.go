@@ -65,7 +65,7 @@ func TestExpenseCashLimitTexts(t *testing.T) {
 	if n.General != general || !strings.HasPrefix(n.Message, "Zu dieser Ausgabe hast du 12.000,00 € bar geleistet, die Schwelle von 10.000 € ist mit der Zahlung vom 01.03.2027 erreicht. ") || !strings.HasSuffix(n.Message, general) || n.Title != "Barzahlungen ab 10.000 €" {
 		t.Fatalf("due diligence %+v", n)
 	}
-	if n, err = s.ExpenseCashLimit(cashReceipt("12000.00", "2027-08-01", store.PaidCash)); err != nil || n == nil || n.Rule != CashRuleBan || !strings.Contains(n.Message, "Zu dieser Ausgabe hast du 12.000,00 € bar geleistet, mehr als 10.000 € ab der Zahlung vom 01.08.2027.") || !strings.Contains(n.Message, "Art. 80 der Verordnung (EU) 2024/1624") {
+	if n, err = s.ExpenseCashLimit(cashReceipt("12000.00", "2027-08-01", store.PaidCash)); err != nil || n == nil || n.Rule != CashRuleBan || !strings.Contains(n.Message, "Zu dieser Ausgabe hast du 12.000,00 € bar geleistet, mehr als 10.000 € ab der Zahlung vom 01.08.2027.") || !strings.Contains(n.Message, "nach EU-Recht") {
 		t.Fatalf("ban %+v %v", n, err)
 	}
 }

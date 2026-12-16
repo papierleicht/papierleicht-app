@@ -125,10 +125,10 @@ func estimator(settings store.FinanceSettings) (estimate incomeTaxEstimate, expl
 			}
 		}
 		if e.TradeCredit.IsPositive() {
-			note += ". Die Gewerbesteuer ist mit " + euros(e.TradeCredit) + " angerechnet (§ 35 EStG)"
+			note += ". Die Gewerbesteuer ist mit " + euros(e.TradeCredit) + " auf die Einkommensteuer angerechnet"
 		}
 		return e.Total().Round(2), label, note
-	}, "Eine Schätzung nach dem Einkommensteuertarif (§ 32a EStG): was der Gewinn jedes Jahres, dessen Steuer noch nicht bezahlt ist, an Einkommensteuer, Solidaritätszuschlag und Kirchensteuer zusätzlich auslöst, abzüglich der Zahlungen für dieses Jahr (als „Private Steuer“ eingeordnet). Sie rechnet mit deinen Angaben zu Veranlagung, weiteren Einkünften und Abzügen und kennt weder Kinderfreibeträge noch außergewöhnliche Belastungen oder Lohnersatzleistungen. Maßgeblich ist dein Steuerbescheid."
+	}, "Eine Schätzung nach dem Einkommensteuertarif: was der Gewinn jedes Jahres, dessen Steuer noch nicht bezahlt ist, an Einkommensteuer, Solidaritätszuschlag und Kirchensteuer zusätzlich auslöst, abzüglich der Zahlungen für dieses Jahr (als „Private Steuer“ eingeordnet). Sie rechnet mit deinen Angaben zu Veranlagung, weiteren Einkünften und Abzügen und kennt weder Kinderfreibeträge noch außergewöhnliche Belastungen oder Lohnersatzleistungen. Maßgeblich ist dein Steuerbescheid."
 }
 
 // euros writes an amount the German way, for notes.
@@ -181,7 +181,7 @@ func taxReserve(in financeInput) taxReserves {
 	trade := in.Settings.Activity == "trade"
 	rate, _ := decimal.NewFromString(in.Settings.TradeTaxRate)
 	out.TradeTax.Available = trade && rate.IsPositive()
-	out.TradeTax.Explanation = fmt.Sprintf("Gewerbesteuer auf den Gewinn jedes Jahres, dessen Steuer noch nicht bezahlt ist: der Gewinn laut EÜR, abgerundet auf volle 100 €, abzüglich des Freibetrags von 24.500 €, mal 3,5 %% Steuermesszahl, mal deinem Hebesatz von %s %% (§§ 11, 16 GewStG), abzüglich der Zahlungen für dieses Jahr (als „Gewerbesteuer“ eingeordnet). Hinzurechnungen, Kürzungen und Verlustvorträge sind nicht enthalten. Maßgeblich ist der Bescheid deiner Gemeinde.", rate.String()) + kept
+	out.TradeTax.Explanation = fmt.Sprintf("Gewerbesteuer auf den Gewinn jedes Jahres, dessen Steuer noch nicht bezahlt ist: der Gewinn laut EÜR, abgerundet auf volle 100 €, abzüglich des Freibetrags von 24.500 €, mal 3,5 %% Steuermesszahl, mal deinem Hebesatz von %s %%, abzüglich der Zahlungen für dieses Jahr (als „Gewerbesteuer“ eingeordnet). Hinzurechnungen, Kürzungen und Verlustvorträge sind nicht enthalten. Maßgeblich ist der Bescheid deiner Gemeinde.", rate.String()) + kept
 	tradeOf := func(profit decimal.Decimal) taxforms.TradeTaxEstimate {
 		if !out.TradeTax.Available {
 			return taxforms.TradeTaxEstimate{}
