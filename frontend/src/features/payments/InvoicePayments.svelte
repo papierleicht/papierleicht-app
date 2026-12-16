@@ -531,7 +531,7 @@
         {#if mode === "discount" && direction === "incoming"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den du abgezogen hast, brutto. Die App schließt
             ihn ab, ohne eine Zahlung zu erfassen. Deine Vorsteuer kürzt sie im
-            Voranmeldungszeitraum des Datums um den Anteil des Skontos (§ 17 Abs. 1 Satz 2 UStG).
+            Voranmeldungszeitraum des Datums um den Anteil des Skontos.
           </p>{:else if mode === "discount"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den der Kunde abgezogen hat, brutto. Die App
             schließt ihn ab, ohne eine Zahlung zu erfassen. Hast du Soll-Versteuerung, korrigiert
