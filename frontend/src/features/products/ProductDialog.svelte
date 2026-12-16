@@ -67,7 +67,7 @@
         <option value="S">Mit Umsatzsteuer</option><option value="Z">
           Nullsteuersatz (0 %)
         </option><option value="E">Von Umsatzsteuer befreit</option><option value="AE">
-          Steuerschuld beim Empfänger
+          Reverse Charge, Kunde zahlt
         </option><option value="K">Innergemeinschaftliche Lieferung</option><option value="G">
           Ausfuhrlieferung
         </option><option value="O">

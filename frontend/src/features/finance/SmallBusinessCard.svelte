@@ -54,11 +54,10 @@
   </div>
   <h3>Umsatzsteuer trotz Kleinunternehmerregelung</h3>
   <p>
-    Gilt für eine Leistung die Steuerschuld des Empfängers – das kann etwa Werbung bei Google oder
-    Meta, Software von Anbietern im Ausland oder Bauleistungen betreffen –, schuldest du die
-    Umsatzsteuer auch als Kleinunternehmer (§ 13b UStG). Ob das zutrifft, prüft die App nicht.
-    Erfasse solche Rechnungen mit „Reverse Charge“; die Voranmeldung erscheint dann in deinen
-    Aufgaben.
+    Gilt für eine Leistung Reverse Charge – das kann etwa Werbung bei Google oder Meta, Software von
+    Anbietern im Ausland oder Bauleistungen betreffen –, schuldest du die Umsatzsteuer auch als
+    Kleinunternehmer (§ 13b UStG). Ob das zutrifft, prüft die App nicht. Erfasse solche Rechnungen
+    mit „Reverse Charge“; die Voranmeldung erscheint dann in deinen Aufgaben.
   </p>
 </section>
 

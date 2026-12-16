@@ -68,10 +68,7 @@ test("the remainder is the supply less what came in, to the cent", () => {
 test("groups are named the way the user reads them", () => {
   assert.equal(groupLabel({ category: "S", rate: "19" }), "19 % Umsatzsteuer");
   assert.equal(groupLabel({ category: "S", rate: "7.5" }), "7,5 % Umsatzsteuer");
-  assert.equal(
-    groupLabel({ category: "AE", rate: "0" }),
-    "Steuerschuld beim Empfänger (§ 13b UStG)",
-  );
+  assert.equal(groupLabel({ category: "AE", rate: "0" }), "Reverse Charge, Kunde zahlt");
   assert.equal(groupLabel({ category: "E", rate: "0" }), "Steuerfrei");
 });
 
@@ -124,7 +121,7 @@ test("the field asks for the price of the whole order", () => {
   assert.equal(totalLabel({ category: "E", rate: "0.00" }, true), "Gesamtpreis steuerfrei, netto");
   assert.equal(
     totalLabel({ category: "AE", rate: "0.00" }, true),
-    "Gesamtpreis mit Steuerschuld beim Empfänger (§ 13b UStG), netto",
+    "Gesamtpreis mit Reverse Charge, netto",
   );
 });
 

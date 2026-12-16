@@ -143,7 +143,7 @@
       <span class="what" role="cell">
         <strong>Umsatzsteuer</strong><small>
           {setup.smallBusiness
-            ? "Als Kleinunternehmer nur bei Steuerschuld als Empfänger"
+            ? "Als Kleinunternehmer nur bei Reverse Charge"
             : "Auf deine Umsätze, minus Vorsteuer, ans Finanzamt"}
         </small>
       </span>

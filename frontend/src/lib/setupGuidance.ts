@@ -28,12 +28,11 @@ export const setupTaxGuidance: Record<
       "Die Rechnung verwendet die Steuerkategorie Nullsteuersatz. Ob du sie nutzen darfst, musst du für jeden Umsatz prüfen.",
   },
   "reverse-charge": {
-    meaning:
-      "Hier schuldet der Leistungsempfänger die Umsatzsteuer, nicht du als Rechnungssteller.",
+    meaning: "Bei Reverse Charge zahlt dein Kunde die Umsatzsteuer an das Finanzamt, nicht du.",
     example:
       "Das kann bei bestimmten gesetzlich geregelten Leistungen gelten. Dass dein Kunde ein Unternehmen ist, reicht dafür nicht.",
     effect:
-      "Keine gesonderte Umsatzsteuer; die App ergänzt einen Hinweis auf die Steuerschuldnerschaft des Leistungsempfängers.",
+      "Keine gesonderte Umsatzsteuer; die App ergänzt auf der Rechnung den vorgeschriebenen Hinweis „Steuerschuldnerschaft des Leistungsempfängers“.",
   },
   "intra-community": {
     meaning:
