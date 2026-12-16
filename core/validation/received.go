@@ -171,7 +171,7 @@ func RelaxSellerIdentifier(inspection model.ImportInspection, inv *einvoice.Invo
 	for i, issue := range issues {
 		if issue.Stage == "rules" && issue.RuleID == "BR-CO-26" && isError(issue.Severity) {
 			issues[i].Severity = "warning"
-			issues[i].Message = "Die Rechnung nennt keine Verkäuferkennung nach EN 16931 (BT-29, BT-30 oder BT-31), aber eine Steuernummer des Lieferanten. § 14 Abs. 4 UStG verlangt Steuernummer oder USt-IdNr."
+			issues[i].Message = "Die Rechnung nennt keine USt-IdNr., aber eine Steuernummer des Lieferanten. Das Gesetz verlangt eins von beiden."
 			relaxed = true
 		}
 		blocking = blocking || isError(issues[i].Severity)

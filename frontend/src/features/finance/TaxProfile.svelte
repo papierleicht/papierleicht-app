@@ -91,7 +91,7 @@
       activityLabels[setup.activity] ?? "Tätigkeit nicht festgelegt",
       setup.smallBusiness ? "Kleinunternehmer (§ 19 UStG)" : "Regelbesteuerung",
       setup.smallBusiness
-        ? "Voranmeldung nur bei Steuerschuld als Empfänger"
+        ? "Voranmeldung nur bei Reverse Charge"
         : setup.taxBasis === "ist"
           ? "Ist-Versteuerung"
           : "Soll-Versteuerung",

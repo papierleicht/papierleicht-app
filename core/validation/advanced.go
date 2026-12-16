@@ -75,7 +75,7 @@ func AdvancedIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIss
 		groups[key] = groups[key].Add(q.Mul(price).Round(2))
 	}
 	if hasOutside && hasOther {
-		add("taxTreatment", "Nicht steuerbare Umsätze (Kategorie O) brauchen eine eigene Rechnung und lassen sich nicht mit anderen Steuerkategorien kombinieren.")
+		add("taxTreatment", "Nicht steuerbare Umsätze brauchen eine eigene Rechnung und lassen sich nicht mit anderen Steuerkategorien kombinieren.")
 	}
 	adjusted := map[string]decimal.Decimal{}
 	for key, value := range groups {

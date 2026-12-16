@@ -73,7 +73,7 @@ export function remainderOpenNotice(
 /** The label of a group as the user reads it. */
 export function groupLabel(group: Pick<RemainderGroup, "category" | "rate">): string {
   if (group.category === "S") return `${group.rate.replace(".", ",")} % Umsatzsteuer`;
-  if (group.category === "AE") return "Steuerschuld beim Empfänger (§ 13b UStG)";
+  if (group.category === "AE") return "Reverse Charge, Kunde zahlt";
   return "Steuerfrei";
 }
 
@@ -118,6 +118,7 @@ export function totalLabel(
 ): string {
   if (!many) return taxed(group) ? "Gesamtpreis des Auftrags, netto" : "Gesamtpreis des Auftrags";
   if (taxed(group)) return `Gesamtpreis mit ${groupLabel(group)}, netto`;
+  if (group.category === "AE") return "Gesamtpreis mit Reverse Charge, netto";
   return `Gesamtpreis ${groupLabel(group) === "Steuerfrei" ? "steuerfrei" : `mit ${groupLabel(group)}`}, netto`;
 }
 

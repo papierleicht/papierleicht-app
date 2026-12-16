@@ -131,7 +131,7 @@ func finalGroupLabel(k finalKey) string {
 	case "S":
 		return strings.TrimSuffix(strings.TrimSuffix(k.Rate, "0"), ".0") + " % Umsatzsteuer"
 	case "AE":
-		return "Steuerschuld beim Empfänger (§ 13b UStG)"
+		return "Reverse Charge, Kunde zahlt"
 	}
 	return "Steuerbefreit"
 }

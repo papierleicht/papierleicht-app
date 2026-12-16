@@ -34,13 +34,13 @@ func explainIntraCommunityIdentifiers(result model.ValidationResult, inv *einvoi
 		case "BR-AE-02", "BR-AE-03", "BR-AE-04":
 			switch {
 			case sellerTaxMissing && buyerIdentifierMissing:
-				issue.Message = "Für diese Rechnung mit Steuerschuld beim Kunden fehlen steuerliche Kennungen auf beiden Seiten. Ergänze zuerst deine Steuernummer oder Umsatzsteuer-ID in den Unternehmensdaten und danach die Umsatzsteuer-ID deines Kunden."
+				issue.Message = "Für diese Rechnung mit Reverse Charge fehlen steuerliche Kennungen auf beiden Seiten. Ergänze zuerst deine Steuernummer oder Umsatzsteuer-ID in den Unternehmensdaten und danach die Umsatzsteuer-ID deines Kunden."
 				issue.Field = "company.taxNumber"
 			case sellerTaxMissing:
 				issue.Message = "Die Kennung deines Kunden ist vorhanden. Es fehlt noch deine Steuernummer oder Umsatzsteuer-ID. Ergänze eine dieser Angaben in den Unternehmensdaten."
 				issue.Field = "company.taxNumber"
 			case buyerIdentifierMissing:
-				issue.Message = "Deine steuerliche Kennung ist vorhanden. Für diese Rechnung mit Steuerschuld beim Kunden fehlt noch dessen Umsatzsteuer-ID oder zulässige Registerkennung. Ergänze die Umsatzsteuer-ID in den Empfängerdaten der Rechnung."
+				issue.Message = "Deine steuerliche Kennung ist vorhanden. Für diese Rechnung mit Reverse Charge fehlt noch die Umsatzsteuer-ID oder zulässige Registerkennung deines Kunden. Ergänze die Umsatzsteuer-ID in den Empfängerdaten der Rechnung."
 				issue.Field = "customer.vatId"
 			}
 		case "BR-IC-02", "BR-IC-03", "BR-IC-04":
