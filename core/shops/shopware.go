@@ -321,7 +321,7 @@ func normalizeShopware(raw shopwareOrder) Order {
 			if len(raw.Customer.VATIDs) == 1 {
 				o.Customer.VATID = strings.TrimSpace(raw.Customer.VATIDs[0])
 			} else if len(raw.Customer.VATIDs) > 1 {
-				review(&o, "Mehrere Umsatzsteuer-IDs in der Shopware-Bestellung müssen zugeordnet werden.")
+				review(&o, "Mehrere USt-IdNrn. in der Shopware-Bestellung müssen zugeordnet werden.")
 			}
 		}
 	}

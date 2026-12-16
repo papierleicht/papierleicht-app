@@ -298,10 +298,10 @@ func German(result model.ValidationResult) model.ValidationResult {
 				switch {
 				case strings.Contains(issue.Location, "BuyerTradeParty"), strings.Contains(issue.Location, "AccountingCustomerParty"):
 					issue.Field = "customer.vatId"
-					issue.Message = "Die Umsatzsteuer-ID deines Kunden braucht ein gültiges Länderkürzel am Anfang, zum Beispiel DE oder FR. Prüfe die Angabe in den Empfängerdaten."
+					issue.Message = "Die USt-IdNr. deines Kunden braucht ein gültiges Länderkürzel am Anfang, zum Beispiel DE oder FR. Prüfe die Angabe in den Empfängerdaten."
 				case strings.Contains(issue.Location, "SellerTaxRepresentativeTradeParty"), strings.Contains(issue.Location, "TaxRepresentativeParty"):
 					issue.Field = ""
-					issue.Message = "Die Umsatzsteuer-ID des Steuervertreters braucht ein gültiges Länderkürzel. Korrigiere diese Angabe in der ursprünglichen Rechnungsdatei."
+					issue.Message = "Die USt-IdNr. des Steuervertreters braucht ein gültiges Länderkürzel. Korrigiere diese Angabe in der ursprünglichen Rechnungsdatei."
 				}
 			}
 			if issue.RuleID == "PEPPOL-EN16931-R008" && strings.Contains(issue.Location, "URIUniversalCommunication") {

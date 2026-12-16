@@ -34,25 +34,25 @@ func explainIntraCommunityIdentifiers(result model.ValidationResult, inv *einvoi
 		case "BR-AE-02", "BR-AE-03", "BR-AE-04":
 			switch {
 			case sellerTaxMissing && buyerIdentifierMissing:
-				issue.Message = "Für diese Rechnung mit Reverse Charge fehlen steuerliche Kennungen auf beiden Seiten. Ergänze zuerst deine Steuernummer oder Umsatzsteuer-ID in den Unternehmensdaten und danach die Umsatzsteuer-ID deines Kunden."
+				issue.Message = "Für diese Rechnung mit Reverse Charge fehlen steuerliche Kennungen auf beiden Seiten. Ergänze zuerst deine Steuernummer oder USt-IdNr. in den Unternehmensdaten und danach die USt-IdNr. deines Kunden."
 				issue.Field = "company.taxNumber"
 			case sellerTaxMissing:
-				issue.Message = "Die Kennung deines Kunden ist vorhanden. Es fehlt noch deine Steuernummer oder Umsatzsteuer-ID. Ergänze eine dieser Angaben in den Unternehmensdaten."
+				issue.Message = "Die Kennung deines Kunden ist vorhanden. Es fehlt noch deine Steuernummer oder USt-IdNr. Ergänze eine dieser Angaben in den Unternehmensdaten."
 				issue.Field = "company.taxNumber"
 			case buyerIdentifierMissing:
-				issue.Message = "Deine steuerliche Kennung ist vorhanden. Für diese Rechnung mit Reverse Charge fehlt noch die Umsatzsteuer-ID oder zulässige Registerkennung deines Kunden. Ergänze die Umsatzsteuer-ID in den Empfängerdaten der Rechnung."
+				issue.Message = "Deine steuerliche Kennung ist vorhanden. Für diese Rechnung mit Reverse Charge fehlt noch die USt-IdNr. oder zulässige Registerkennung deines Kunden. Ergänze die USt-IdNr. in den Empfängerdaten der Rechnung."
 				issue.Field = "customer.vatId"
 			}
 		case "BR-IC-02", "BR-IC-03", "BR-IC-04":
 			switch {
 			case sellerMissing && buyerMissing:
-				issue.Message = "Für diese steuerfreie Lieferung in ein anderes EU-Land fehlen deine eigene Umsatzsteuer-ID und die deines Kunden. Ergänze zuerst deine ID in den Unternehmensdaten. Deine Steuernummer reicht dafür nicht aus."
+				issue.Message = "Für diese steuerfreie Lieferung in ein anderes EU-Land fehlen deine eigene USt-IdNr. und die deines Kunden. Ergänze zuerst deine USt-IdNr. in den Unternehmensdaten. Deine Steuernummer reicht dafür nicht aus."
 				issue.Field = "company.vatId"
 			case sellerMissing:
-				issue.Message = "Die Umsatzsteuer-ID deines Kunden ist eingetragen. Es fehlt noch deine eigene Umsatzsteuer-ID. Ergänze sie in den Unternehmensdaten. Deine Steuernummer reicht für diese steuerfreie EU-Lieferung nicht aus."
+				issue.Message = "Die USt-IdNr. deines Kunden ist eingetragen. Es fehlt noch deine eigene USt-IdNr. Ergänze sie in den Unternehmensdaten. Deine Steuernummer reicht für diese steuerfreie EU-Lieferung nicht aus."
 				issue.Field = "company.vatId"
 			case buyerMissing:
-				issue.Message = "Auf deiner Seite ist die erforderliche Kennung vorhanden. Für diese steuerfreie Lieferung in ein anderes EU-Land fehlt noch die Umsatzsteuer-ID deines Kunden auf dieser Rechnung. Ergänze sie in den Empfängerdaten der Rechnung."
+				issue.Message = "Auf deiner Seite ist die erforderliche Kennung vorhanden. Für diese steuerfreie Lieferung in ein anderes EU-Land fehlt noch die USt-IdNr. deines Kunden auf dieser Rechnung. Ergänze sie in den Empfängerdaten der Rechnung."
 				issue.Field = "customer.vatId"
 			}
 		}

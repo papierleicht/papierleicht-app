@@ -11,9 +11,9 @@ import (
 func TestIntraCommunityIdentifierGuidance(t *testing.T) {
 	for _, tc := range []struct{ name, seller, buyer, representative, field, message string }{
 		{"customer entered", "", "FR123", "", "company.vatId", "Es fehlt noch deine eigene"},
-		{"seller entered", "DE123", "", "", "customer.vatId", "fehlt noch die Umsatzsteuer-ID deines Kunden"},
+		{"seller entered", "DE123", "", "", "customer.vatId", "fehlt noch die USt-IdNr. deines Kunden"},
 		{"both missing", "", "", "", "company.vatId", "fehlen deine eigene"},
-		{"representative entered", "", "", "DE123", "customer.vatId", "fehlt noch die Umsatzsteuer-ID deines Kunden"},
+		{"representative entered", "", "", "DE123", "customer.vatId", "fehlt noch die USt-IdNr. deines Kunden"},
 		{"both present preserve unexpected failure", "DE123", "FR123", "", "customer.vatId", "Für eine innergemeinschaftliche Lieferung"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

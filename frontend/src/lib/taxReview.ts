@@ -79,7 +79,7 @@ export const taxQuestions = [
     id: "intra-community",
     question: "Ich liefere Waren in ein anderes EU-Land",
     explanation:
-      "Eine Warenlieferung in ein anderes EU-Land kann steuerfrei sein. Prüfe die Voraussetzungen, die nötige Umsatzsteuer-ID deines Kunden und die Liefernachweise. Für Dienstleistungen gelten andere Regeln.",
+      "Eine Warenlieferung in ein anderes EU-Land kann steuerfrei sein. Prüfe die Voraussetzungen, die nötige USt-IdNr. deines Kunden und die Liefernachweise. Für Dienstleistungen gelten andere Regeln.",
     source: "https://www.gesetze-im-internet.de/ustg_1980/__6a.html",
   },
   {
