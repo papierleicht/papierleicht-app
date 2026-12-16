@@ -3,12 +3,14 @@ import type {
   Customer,
   InvoiceDraft,
   Quote,
+  QuoteAdvance,
   QuoteSummary,
 } from "../../bindings/papierleicht.de/core/model/models";
 import { clone, defaultProfile, dueAfter, fillElectronicAddress, newLine } from "./invoiceDraft.ts";
 import { companyTaxTreatment, initializePositionTaxes, invoiceTaxDefaults } from "./tax.ts";
 import { invoiceFormats } from "./formats.ts";
 import { withoutModuleLinks } from "./links.ts";
+import { amountLabel } from "./format.ts";
 
 /** Quotes stay valid for 30 days unless the user chooses another date. */
 export const DEFAULT_QUOTE_DAYS = 30;
@@ -17,6 +19,7 @@ const statusLabels: Record<string, string> = {
   draft: "Entwurf",
   sent: "Offen",
   accepted: "Angenommen",
+  partial: "Teilweise abgerechnet",
   rejected: "Abgelehnt",
   expired: "Abgelaufen",
   converted: "In Rechnung umgewandelt",
@@ -29,11 +32,14 @@ export function quoteStatusLabel(status: string): string {
 /** Badge classes reuse the invoice colours: open is a warning, done is a success. */
 export function quoteBadgeClass(status: string): string {
   if (status === "sent" || status === "expired") return "issued";
-  if (status === "accepted" || status === "converted") return "paid";
+  if (status === "accepted" || status === "partial" || status === "converted") return "paid";
   return status;
 }
 
-/** "expired" is derived from the validity; the customer may still accept. */
+/**
+ * "expired" is derived from the validity; the customer may still accept. A quote
+ * with an advance ("partial") gets the invoice over its rest instead.
+ */
 export function canConvertQuote(status: string): boolean {
   return ["sent", "expired", "accepted"].includes(status);
 }
@@ -125,4 +131,41 @@ export function filterQuotes(quotes: QuoteSummary[], query: string): QuoteSummar
       .toLocaleLowerCase("de")
       .includes(q),
   );
+}
+
+/** Accepted quotes that still wait for their invoice, or for the one over the rest. */
+export function quotesToBill(quotes: QuoteSummary[]): QuoteSummary[] {
+  return quotes.filter((q) => q.status === "accepted" || q.status === "partial");
+}
+
+/** The count above the quotes to bill, like "8 Rechnungen" above the invoices. */
+export function quotesToBillLabel(count: number): string {
+  return `${count} ${count === 1 ? "Angebot" : "Angebote"} angenommen, noch nicht abgerechnet`;
+}
+
+/** The payment state of an advance invoice as its quote shows it. */
+export function advanceStateLabel(status: string): string {
+  if (status === "draft") return "Entwurf";
+  return status === "paid" ? "bezahlt" : "offen";
+}
+
+/** "Anzahlung RE-2026-0008" or, while it is a draft, "Anzahlung (Entwurf)". */
+export function advanceTitle(advance: Pick<QuoteAdvance, "number">): string {
+  return advance.number ? `Anzahlung ${advance.number}` : "Anzahlung (Entwurf)";
+}
+
+/**
+ * What a partly billed quote says in the list: its advances with their state and
+ * what is left to bill. Empty for a quote without advances.
+ */
+export function quoteBillingLine(
+  quote: Pick<QuoteSummary, "status" | "advances" | "remaining">,
+): string {
+  const advances = quote.advances ?? [];
+  if (quote.status !== "partial" || advances.length === 0) return "";
+  const states = advances.map((a) =>
+    a.number ? `${a.number} ${advanceStateLabel(a.status)}` : "Entwurf",
+  );
+  const head = `${advances.length === 1 ? "Anzahlung" : "Anzahlungen"} ${states.join(", ")}`;
+  return `${head} · noch abzurechnen ${amountLabel(quote.remaining ?? "0")}`;
 }

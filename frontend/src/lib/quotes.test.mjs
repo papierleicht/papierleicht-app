@@ -7,8 +7,14 @@ import {
   filterQuotes,
   newQuote,
   quoteBadgeClass,
+  quoteBillingLine,
   quoteStatusLabel,
+  quotesToBill,
+  quotesToBillLabel,
+  advanceStateLabel,
+  advanceTitle,
 } from "./quotes.ts";
+import { amountLabel } from "./format.ts";
 
 const company = { smallBusiness: false, exemptionReason: "", defaultTaxTreatment: "standard" };
 const base = {
@@ -90,4 +96,47 @@ test("status labels, badges, conversion and search", () => {
     filterQuotes(list, "0001").map((q) => q.customerName),
     ["Alpha"],
   );
+});
+
+test("accepted quotes wait for their billing", () => {
+  const list = [
+    { id: "a", status: "accepted" },
+    { id: "b", status: "partial" },
+    { id: "c", status: "converted" },
+    { id: "d", status: "sent" },
+  ];
+  assert.deepEqual(
+    quotesToBill(list).map((q) => q.id),
+    ["a", "b"],
+  );
+  assert.equal(quotesToBillLabel(1), "1 Angebot angenommen, noch nicht abgerechnet");
+  assert.equal(quotesToBillLabel(2), "2 Angebote angenommen, noch nicht abgerechnet");
+  assert.equal(quoteStatusLabel("partial"), "Teilweise abgerechnet");
+  assert.equal(quoteBadgeClass("partial"), "paid");
+  assert.equal(canConvertQuote("partial"), false);
+});
+
+test("a partly billed quote names its advances and what is left", () => {
+  assert.deepEqual(["draft", "issued", "paid"].map(advanceStateLabel), [
+    "Entwurf",
+    "offen",
+    "bezahlt",
+  ]);
+  assert.equal(advanceTitle({ number: "RE-2026-0008" }), "Anzahlung RE-2026-0008");
+  assert.equal(advanceTitle({ number: "" }), "Anzahlung (Entwurf)");
+  const paid = { number: "RE-2026-0008", status: "paid" };
+  assert.equal(
+    quoteBillingLine({ status: "partial", advances: [paid], remaining: "1137.04" }),
+    `Anzahlung RE-2026-0008 bezahlt · noch abzurechnen ${amountLabel("1137.04")}`,
+  );
+  assert.equal(
+    quoteBillingLine({
+      status: "partial",
+      advances: [paid, { number: "", status: "draft" }],
+      remaining: "500",
+    }),
+    `Anzahlungen RE-2026-0008 bezahlt, Entwurf · noch abzurechnen ${amountLabel("500")}`,
+  );
+  assert.equal(quoteBillingLine({ status: "accepted", advances: [], remaining: "" }), "");
+  assert.equal(quoteBillingLine({ status: "converted", advances: [paid], remaining: "" }), "");
 });
