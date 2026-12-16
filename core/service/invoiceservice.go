@@ -621,6 +621,15 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 	// not validate and render immutable artifacts at the same time.
 	s.issueMu.Lock()
 	defer s.issueMu.Unlock()
+	if d.ReplacesInvoiceID != "" && (d.Kind == "" || d.Kind == "invoice") {
+		return s.issueReplacement(d)
+	}
+	return s.issueLocked(d)
+}
+
+// issueLocked issues one document; the caller holds issueMu.
+func (s *InvoiceService) issueLocked(d model.InvoiceDraft) (model.InvoiceView, error) {
+	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	if d.ID == "" {
 		view, err := s.SaveInvoice(d)
