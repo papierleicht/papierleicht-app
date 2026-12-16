@@ -384,3 +384,39 @@ func TestDatevChecksTheSmallBusinessAccountAgainstTheFiscalYear(t *testing.T) {
 		t.Fatalf("fiscal year 2025/26 is 2025: %+v", p.Issues)
 	}
 }
+
+func TestDatevBooksIntraCommunityAcquisitionWithTaxKey(t *testing.T) {
+	in := datevInput{From: "2026-10-01", To: "2026-12-31", Created: time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), Settings: datevSettings("SKR04"), TaxBasis: "soll"}
+	in.Expenses = []store.Expense{
+		{ID: "a", Number: "B-1", Supplier: "Großhandel Luxemburg", Date: "2026-10-12", Category: "waren", Gross: "2000.00", TaxRate: store.RateIntraCommunity, FileSum: "x"},
+		{ID: "b", Number: "B-2", Supplier: "Buchversand Wien", Date: "2026-10-13", Category: "waren", Gross: "100.00", TaxRate: store.RateIntraCommunityReduced, FileSum: "y"},
+	}
+	b := buildDatevExport(in)
+	keys := map[string]string{}
+	for _, v := range b.Bookings {
+		if v.CounterAccount == "5200" {
+			keys[v.Amount.StringFixed(2)] = v.TaxKey
+		}
+	}
+	if keys["2000.00"] != "19" || keys["100.00"] != "18" {
+		t.Fatalf("bookings %+v", b.Bookings)
+	}
+	if datevIssue(b.Preview, "received_reverse_charge") != nil {
+		t.Fatal("an acquisition with tax key needs no booking by the tax advisor")
+	}
+	totals := datevTotals(in, b)
+	if len(totals.Notes) == 0 || !strings.Contains(totals.Notes[0], "Steuerschlüssel 19 oder 18") {
+		t.Fatalf("notes %+v", totals.Notes)
+	}
+
+	in.SmallBusiness = true
+	b = buildDatevExport(in)
+	for _, v := range b.Bookings {
+		if v.TaxKey != "" {
+			t.Fatalf("small business booking with BU-Schlüssel: %+v", v)
+		}
+	}
+	if datevIssue(b.Preview, "expense_acquisition_small") == nil {
+		t.Fatalf("the tax a small business owes on the acquisition must be named: %+v %+v", b.Preview.Issues, b.Bookings)
+	}
+}
