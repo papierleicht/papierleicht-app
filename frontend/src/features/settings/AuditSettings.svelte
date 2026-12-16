@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
@@ -332,7 +333,7 @@
   </section>
 
   <section class="settings-group" aria-labelledby="audit-lock-title">
-    <h2 id="audit-lock-title">Festschreibung</h2>
+    <h2 id="audit-lock-title"><Term id="festschreiben">Festschreibung</Term></h2>
     <p class="settings-help">
       Ist ein Zeitraum festgeschrieben, lassen sich seine Belege nicht mehr ändern, nur noch
       stornieren. Vermerkst du eine Steuermeldung als übermittelt, geschieht das für ihren Zeitraum
@@ -361,7 +362,7 @@
   </section>
 
   <section class="settings-group" aria-labelledby="audit-exam-title">
-    <h2 id="audit-exam-title">Betriebsprüfung</h2>
+    <h2 id="audit-exam-title"><Term id="betriebspruefung">Betriebsprüfung</Term></h2>
     <p class="settings-help">
       Das Finanzamt entscheidet, wie es auf deine Daten zugreift: Es liest selbst, lässt sich
       Auswertungen geben oder bekommt die Daten als Datei. Du gibst die Daten heraus, und zwar nur
@@ -431,7 +432,9 @@
   </section>
 
   <section class="settings-group" aria-labelledby="audit-procedure-title">
-    <h2 id="audit-procedure-title">Verfahrensdokumentation</h2>
+    <h2 id="audit-procedure-title">
+      <Term id="verfahrensdokumentation">Verfahrensdokumentation</Term>
+    </h2>
     <p class="settings-help">
       Sie beschreibt, wie du mit Belegen umgehst. Die App schreibt sie aus deinen Angaben und dem,
       was sie über sich weiß. Lies sie und ergänze, was bei dir anders läuft. Ändert sich dein

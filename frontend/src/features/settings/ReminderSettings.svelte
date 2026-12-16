@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -116,7 +117,7 @@
       {/each}
       <div class="form-grid cols-4">
         <label>
-          Verzugszinsen in % p. a. (optional)<input
+          <Term id="verzugszinsen">Verzugszinsen</Term> in % p. a. (optional)<input
             bind:value={settings.interestRate}
             inputmode="decimal"
             placeholder="leer = keine"

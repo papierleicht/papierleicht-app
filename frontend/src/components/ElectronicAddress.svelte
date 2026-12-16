@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "./Term.svelte";
   import { untrack } from "svelte";
 
   let {
@@ -35,7 +36,7 @@
 
 <div class="electronic-address">
   <label>
-    Elektronische Adresse<input
+    <Term id="elektronische-adresse">Elektronische Adresse</Term><input
       data-field={field ? field + ".endpoint" : undefined}
       bind:value={endpoint}
       {onchange}

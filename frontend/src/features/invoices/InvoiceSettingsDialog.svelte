@@ -256,8 +256,8 @@
               </p>
             </div>
             {#if working.taxTreatment === "mixed"}<p class="form-help wide-setting">
-                Steuerfall und Befreiungsgrund wählst du beim Bearbeiten der einzelnen Positionen
-                aus.
+                Steuerfall und <Term id="steuerbefreiung">Befreiungsgrund</Term> wählst du beim Bearbeiten
+                der einzelnen Positionen aus.
               </p>{/if}
             {#if working.taxTreatment.startsWith("margin-")}<p class="form-help wide-setting">
                 {invoice ? "Die Rechnung" : "Das Angebot"} weist die Umsatzsteuer nicht gesondert aus
@@ -310,7 +310,13 @@
                   {#if !format}<option value={working.profile}>
                       Nicht unterstütztes Format
                     </option>{/if}
-                </select><small>{format?.description}</small>
+                </select><small>
+                  {format?.description}{#if format?.conformance}{" "}Mehr dazu: <Term
+                      id="e-rechnung-profil"
+                    >
+                      Profil {format.conformance}
+                    </Term>.{/if}
+                </small>
               </label>{/if}
           </div>
           <AdjustmentsEditor bind:draft={working} />

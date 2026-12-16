@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
@@ -152,7 +153,7 @@
       </button>
     {/each}
   </div>{:else if loaded}<div class="empty-state">
-    <h2>Noch keine Dauerrechnung</h2>
+    <h2>Noch keine <Term id="dauerrechnung">Dauerrechnung</Term></h2>
     <p>
       Wähle eine ausgestellte Rechnung als Vorlage, etwa für Miete, Wartung oder Hosting. Die App
       legt dann zu jedem Termin einen Entwurf an, den du prüfst und ausstellst.

@@ -333,7 +333,8 @@
 
     <div class="position-table-wrap" oninput={() => (submissionError = "")}>
       {#if signedQuantities}<p class="form-help">
-          Rechnungskorrektur: negative Mengen mindern den Betrag. Einzelpreise bleiben positiv.
+          <Term id="rechnungskorrektur">Rechnungskorrektur</Term>: negative Mengen mindern den
+          Betrag. Einzelpreise bleiben positiv.
         </p>{/if}
       <table class="position-edit-table" class:per-position-tax={mixedTax}>
         <thead>

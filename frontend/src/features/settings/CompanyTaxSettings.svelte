@@ -23,9 +23,9 @@
     </span>
   </label>
   <p class="form-help">
-    Das beschreibt deinen Unternehmensstatus. Steuerbefreiungen und andere Besonderheiten einzelner
-    Leistungen legst du auf der Rechnung fest. Optionale Voreinstellungen findest du unter
-    „Rechnungsvorgaben“.
+    Das beschreibt deinen Unternehmensstatus. <Term id="steuerbefreiung">Steuerbefreiungen</Term> und
+    andere Besonderheiten einzelner Leistungen legst du auf der Rechnung fest. Optionale Voreinstellungen
+    findest du unter „Rechnungsvorgaben“.
   </p>
   {#if company.taxStatusUnclear}<p class="form-help">
       Du kannst die Einrichtung fortsetzen und Entwürfe speichern. Bevor du eine Rechnung

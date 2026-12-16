@@ -626,12 +626,17 @@
               „Ja“. Steht dort Umsatzsteuer, wähle „Nein“.
             </li>
             <li>
-              Du hast gerade angefangen? Deine Angabe steht im Fragebogen zur steuerlichen
-              Erfassung, den du an das Finanzamt geschickt hast.
+              Du hast gerade angefangen? Deine Angabe steht im <Term
+                id="fragebogen-steuerliche-erfassung"
+              >
+                Fragebogen zur steuerlichen Erfassung
+              </Term>, den du an das Finanzamt geschickt hast.
             </li>
             <li>
-              Deine Leistungen sind aus einem anderen Grund steuerfrei, etwa als Arztpraxis? Dann
-              wähle „Nein“. Die Befreiung stellst du auf der Rechnung ein.
+              Deine Leistungen sind aus einem anderen Grund <Term id="steuerbefreiung">
+                steuerfrei
+              </Term>, etwa als Arztpraxis? Dann wähle „Nein“. Die Befreiung stellst du auf der
+              Rechnung ein.
             </li>
           </ul>
           <p>Im Zweifel hilft deine Steuerberatung. Die App ersetzt sie nicht.</p>
@@ -640,7 +645,7 @@
         <p class="wizard-lead">Eine von beiden Nummern gehört in der Regel auf deine Rechnungen.</p>
         <div class="form-grid cols-2">
           <label>
-            Steuernummer<input
+            <Term id="steuernummer">Steuernummer</Term><input
               bind:value={company.taxNumber}
               placeholder="z. B. 12/345/67890"
             /><small class="form-help">
@@ -703,8 +708,11 @@
           {/each}
         </div>
         {#if ["monthly", "quarterly"].includes(taxProfile.vatPeriod)}<label class="wizard-check">
-            <input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine Dauerfristverlängerung,
-            also einen Monat mehr Zeit
+            <input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine <Term
+              id="dauerfristverlaengerung"
+            >
+              Dauerfristverlängerung
+            </Term>, also einen Monat mehr Zeit
           </label>{/if}
       {:else if step === "basis"}
         <p class="wizard-lead">

@@ -7,6 +7,16 @@
       "short": "Teure Anschaffungen setzt du verteilt über die Jahre ab, in denen du sie nutzt, nicht auf einmal."
     },
     {
+      "id": "anlagevermoegen",
+      "term": "Anlagevermögen",
+      "short": "Was dauerhaft im Betrieb bleibt, etwa Auto oder Laptop. Der Restbuchwert ist der Teil, der noch nicht abgeschrieben ist."
+    },
+    {
+      "id": "anzahlungsrechnung",
+      "term": "Anzahlungsrechnung",
+      "short": "Eine Rechnung über Geld, das du vor der Leistung bekommst. Die Umsatzsteuer darauf zählt schon mit der Zahlung."
+    },
+    {
       "id": "aufbewahrungspflicht",
       "term": "Aufbewahrungspflicht",
       "short": "Rechnungen und Belege bewahrst du 8 Jahre auf, Bücher und Abschlüsse 10 Jahre."
@@ -17,9 +27,49 @@
       "short": "Eine Forderung abschreiben, die nicht mehr bezahlt wird. Die Umsatzsteuer darauf wird berichtigt."
     },
     {
+      "id": "ausfuhrlieferung",
+      "term": "Ausfuhrlieferung",
+      "short": "Ware geht in ein Land außerhalb der EU. Ohne Umsatzsteuer, wenn du die Ausfuhr nachweisen kannst."
+    },
+    {
       "id": "bankumsatz",
       "term": "Bankumsatz",
       "short": "Eine einzelne Kontobewegung, wie sie im Online-Banking steht. Nicht dasselbe wie dein Umsatz aus Verkäufen."
+    },
+    {
+      "id": "barzahlung",
+      "term": "Barzahlung ab 10.000 €",
+      "short": "Ab 10.000 € in bar gelten für Händler besondere Pflichten, etwa den Kunden zu identifizieren. Ab Juli 2027 kommt eine EU-Obergrenze."
+    },
+    {
+      "id": "bemessungsgrundlage",
+      "term": "Bemessungsgrundlage",
+      "short": "Der Nettobetrag, auf den die Umsatzsteuer berechnet wird."
+    },
+    {
+      "id": "beraternummer",
+      "term": "Beraternummer",
+      "short": "Die Nummern deiner Kanzlei und deines Unternehmens bei DATEV. Beide bekommst du von der Kanzlei."
+    },
+    {
+      "id": "berichtigung",
+      "term": "Berichtigung",
+      "short": "Eine schon abgegebene Meldung mit geänderten Zahlen neu senden."
+    },
+    {
+      "id": "betriebsausgaben",
+      "term": "Betriebsausgaben",
+      "short": "Was dein Betrieb ausgibt (Betriebsausgaben) und einnimmt (Betriebseinnahmen). Die Ausgaben mindern deinen Gewinn."
+    },
+    {
+      "id": "betriebspruefung",
+      "term": "Betriebsprüfung",
+      "short": "Das Finanzamt prüft deine Bücher und Belege für mehrere Jahre. Die Daten musst du auf Verlangen digital bereitstellen."
+    },
+    {
+      "id": "bewirtung",
+      "term": "Bewirtung",
+      "short": "Geschäftsessen: 70 % mindern den Gewinn, die Vorsteuer zählt voll. Der Beleg braucht Anlass und Gäste."
     },
     {
       "id": "datev",
@@ -27,9 +77,24 @@
       "short": "Die Software der meisten Steuerkanzleien. Der Export übergibt deine Buchungen in ihrem Format."
     },
     {
+      "id": "dauerfristverlaengerung",
+      "term": "Dauerfristverlängerung",
+      "short": "Einen Monat mehr Zeit für jede Voranmeldung. Wer monatlich meldet, zahlt dafür eine Sondervorauszahlung."
+    },
+    {
+      "id": "dauerrechnung",
+      "term": "Dauerrechnung",
+      "short": "Eine Rechnung, die für wiederkehrende Leistungen gilt, etwa Miete. In papierleicht: ein Plan, der regelmäßig neue Entwürfe anlegt."
+    },
+    {
       "id": "differenzbesteuerung",
       "term": "Differenzbesteuerung",
       "short": "Für Händler gebrauchter Waren: Umsatzsteuer nur auf die Marge, also Verkaufs- minus Einkaufspreis."
+    },
+    {
+      "id": "durchlaufender-posten",
+      "term": "Durchlaufender Posten",
+      "short": "Geld, das du im Namen und für Rechnung eines anderen einnimmst und weitergibst. Es zählt nicht zum Gewinn."
     },
     {
       "id": "e-rechnung",
@@ -37,14 +102,74 @@
       "short": "Eine Rechnung als Datei mit Daten, die Programme lesen können. Seit 2025 müssen Unternehmen sie empfangen können."
     },
     {
+      "id": "e-rechnung-profil",
+      "term": "E-Rechnungs-Profil",
+      "short": "Wie viele Angaben eine E-Rechnung enthält. MINIMUM und BASIC WL zählen nicht als E-Rechnung, EN 16931 ist der Standard."
+    },
+    {
+      "id": "eigenbeleg",
+      "term": "Eigenbeleg",
+      "short": "Ein selbst geschriebener Beleg, wenn es keine Quittung gibt, etwa am Parkautomaten oder beim Trinkgeld."
+    },
+    {
+      "id": "eingangsrechnung",
+      "term": "Eingangsrechnung",
+      "short": "Eine Rechnung, die du von einem Lieferanten bekommst. Aus ihr ziehst du die Vorsteuer."
+    },
+    {
+      "id": "einkommensteuer",
+      "term": "Einkommensteuer",
+      "short": "Steuer auf deinen Gewinn und deine übrigen Einkünfte. Der Satz steigt mit dem Einkommen."
+    },
+    {
+      "id": "elektronische-adresse",
+      "term": "Elektronische Adresse",
+      "short": "Wohin eine E-Rechnung zugestellt wird, etwa eine E-Mail-Adresse, eine Leitweg-ID oder eine GLN, jeweils mit ihrer Adressart."
+    },
+    {
       "id": "elster",
       "term": "ELSTER",
       "short": "Das Online-Portal der Finanzverwaltung für Steuererklärungen und Meldungen."
     },
     {
+      "id": "erloeskonto",
+      "term": "Erlöskonto",
+      "short": "Erlöskonten sammeln deine Einnahmen aus Verkäufen, Aufwandskonten deine Ausgaben, jeweils nach Art getrennt."
+    },
+    {
       "id": "euer",
       "term": "EÜR",
       "short": "Einnahmen-Überschuss-Rechnung: Einnahmen minus Ausgaben, gezählt, wenn das Geld fließt. So ermitteln die meisten Selbstständigen den Gewinn."
+    },
+    {
+      "id": "festschreiben",
+      "term": "Festschreiben",
+      "short": "Buchungen und Belege eines Zeitraums sperren. Danach lassen sie sich nicht mehr ändern, nur noch mit einer neuen Buchung korrigieren."
+    },
+    {
+      "id": "fints",
+      "term": "FinTS",
+      "short": "Ein deutscher Standard, mit dem Programme Kontoumsätze und Kontostand direkt bei deiner Bank abrufen."
+    },
+    {
+      "id": "forderung",
+      "term": "Forderung",
+      "short": "Geld, das dir ein Kunde noch schuldet, etwa für eine Rechnung, die noch nicht bezahlt ist."
+    },
+    {
+      "id": "fragebogen-steuerliche-erfassung",
+      "term": "Fragebogen zur steuerlichen Erfassung",
+      "short": "Das Formular, mit dem du dich beim Finanzamt als selbstständig anmeldest. Dort wählst du auch Soll oder Ist."
+    },
+    {
+      "id": "freiberuflich",
+      "term": "Freiberuflich",
+      "short": "Freie Berufe wie Ärztinnen, Architekten oder Journalistinnen zahlen keine Gewerbesteuer und melden kein Gewerbe an."
+    },
+    {
+      "id": "freibetrag-gewerbesteuer",
+      "term": "Freibetrag bei der Gewerbesteuer",
+      "short": "Bei Einzelunternehmen und Personengesellschaften bleiben 24.500 € Gewerbeertrag im Jahr frei von Gewerbesteuer."
     },
     {
       "id": "gewerbesteuer",
@@ -82,9 +207,24 @@
       "short": "Die Umsatzsteuer zählt erst, wenn das Geld eingeht. Gilt nur auf Antrag beim Finanzamt."
     },
     {
+      "id": "kennzahl",
+      "term": "Kennzahl",
+      "short": "Die Nummer eines Feldes im ELSTER-Formular. Die App nennt sie nur dort, wo du Werte überträgst."
+    },
+    {
       "id": "kleinunternehmer",
       "term": "Kleinunternehmer",
       "short": "Bis 25.000 € Umsatz im Vorjahr und 100.000 € im laufenden Jahr ohne Umsatzsteuer abrechnen, dafür ohne Vorsteuerabzug."
+    },
+    {
+      "id": "kontenrahmen",
+      "term": "Kontenrahmen",
+      "short": "Die nummerierte Liste aller Konten der Buchhaltung. Üblich sind SKR03 und SKR04, deine Kanzlei sagt dir, welcher gilt."
+    },
+    {
+      "id": "leistung",
+      "term": "Leistung",
+      "short": "Steuerlich ist jeder Verkauf eine Leistung: Ware heißt Lieferung, Arbeit oder Dienst heißt sonstige Leistung."
     },
     {
       "id": "leistungsdatum",
@@ -97,9 +237,49 @@
       "short": "Die Adresse einer Behörde für E-Rechnungen. Du bekommst sie vom Auftraggeber."
     },
     {
+      "id": "minderung",
+      "term": "Minderung",
+      "short": "Der Preis sinkt nachträglich, etwa wegen eines Mangels. Die Rechnung bleibt gültig, die Steuer wird angepasst."
+    },
+    {
+      "id": "nicht-steuerbar",
+      "term": "Nicht steuerbar",
+      "short": "Der Umsatz fällt gar nicht unter die deutsche Umsatzsteuer, etwa eine Leistung mit Ort im Ausland oder echter Schadensersatz."
+    },
+    {
+      "id": "nullsteuersatz",
+      "term": "Nullsteuersatz",
+      "short": "0 % Umsatzsteuer für bestimmte Lieferungen, vor allem Solaranlagen auf Wohnhäusern. Vorsteuer darfst du trotzdem abziehen."
+    },
+    {
+      "id": "nummernkreis",
+      "term": "Nummernkreis",
+      "short": "Die Reihe deiner Rechnungsnummern. Jede Nummer gibt es nur einmal, mehrere Reihen nebeneinander sind erlaubt."
+    },
+    {
+      "id": "nutzungsdauer",
+      "term": "Nutzungsdauer",
+      "short": "Wie viele Jahre ein Gegenstand steuerlich genutzt wird. Auf so viele Jahre verteilst du seine Abschreibung."
+    },
+    {
       "id": "pflichtangaben",
       "term": "Pflichtangaben",
       "short": "Was auf jeder Rechnung stehen muss, etwa Steuernummer, Leistungsdatum und eine fortlaufende Nummer."
+    },
+    {
+      "id": "privatentnahme",
+      "term": "Privatentnahme",
+      "short": "Geld oder Dinge, die du privat aus dem Betrieb nimmst (Entnahme) oder hineingibst (Einlage). Den Gewinn ändern sie nicht."
+    },
+    {
+      "id": "rechnungskorrektur",
+      "term": "Rechnungskorrektur",
+      "short": "Ein Dokument, das falsche oder fehlende Angaben einer früheren Rechnung berichtigt, etwa die Anschrift, und auf sie verweist."
+    },
+    {
+      "id": "regelbesteuerung",
+      "term": "Regelbesteuerung",
+      "short": "Das Gegenteil der Kleinunternehmerregelung: Du berechnest Umsatzsteuer und ziehst Vorsteuer ab."
     },
     {
       "id": "restrechnung",
@@ -117,9 +297,24 @@
       "short": "Die Umsatzsteuer zählt im Monat der Leistung, egal wann der Kunde zahlt. Das ist der Normalfall."
     },
     {
+      "id": "sondervorauszahlung",
+      "term": "Sondervorauszahlung",
+      "short": "Ein Elftel der Vorjahressteuer, vorab gezahlt für die Dauerfristverlängerung. Sie wird im Dezember verrechnet."
+    },
+    {
+      "id": "steuerbefreiung",
+      "term": "Steuerbefreiung",
+      "short": "Die Leistung ist von der Umsatzsteuer befreit, etwa eine Heilbehandlung. Die Rechnung nennt den Grund dafür."
+    },
+    {
       "id": "steuerfall",
       "term": "Steuerfall",
       "short": "Wie die Umsatzsteuer für eine Position behandelt wird: normal, ermäßigt, befreit, Reverse Charge und andere."
+    },
+    {
+      "id": "steuernummer",
+      "term": "Steuernummer",
+      "short": "Deine Nummer beim Finanzamt. Sie gehört auf jede Rechnung, wenn keine USt-IdNr. darauf steht."
     },
     {
       "id": "stornieren",
@@ -127,9 +322,24 @@
       "short": "Eine ausgestellte Rechnung aufheben. Sie bleibt erhalten, und eine Gutschrift gleicht den Betrag aus."
     },
     {
+      "id": "tan-verfahren",
+      "term": "TAN-Verfahren",
+      "short": "Wie deine Bank Aufträge und Abrufe freigibt, etwa in der Banking-App oder mit einem Lesegerät."
+    },
+    {
+      "id": "technische-pruefung",
+      "term": "Technische Prüfung",
+      "short": "Ein Programm prüft, ob eine E-Rechnung formal stimmt. Ob ihr Inhalt richtig ist und die Vorsteuer zählt, ist eine andere Frage."
+    },
+    {
       "id": "umsatzsteuer-ausweisen",
       "term": "Umsatzsteuer ausweisen",
       "short": "Die Steuer als eigenen Betrag auf die Rechnung schreiben. Wer sie ausweist, schuldet sie dem Finanzamt."
+    },
+    {
+      "id": "umsatzsteuer-jahreserklaerung",
+      "term": "Umsatzsteuer-Jahreserklärung",
+      "short": "Fasst das ganze Jahr zusammen und gleicht die Voranmeldungen ab."
     },
     {
       "id": "umsatzsteuer-voranmeldung",
@@ -142,6 +352,26 @@
       "short": "Deine Nummer für Geschäfte mit Unternehmen in anderen EU-Ländern, etwa DE123456789."
     },
     {
+      "id": "verfahrensdokumentation",
+      "term": "Verfahrensdokumentation",
+      "short": "Beschreibt, wie du Belege erfasst, buchst und aufbewahrst, damit ein Prüfer deinen Ablauf nachvollziehen kann."
+    },
+    {
+      "id": "verrechnen",
+      "term": "Verrechnen",
+      "short": "Gegenseitige Forderungen aufrechnen, statt Geld hin und her zu überweisen."
+    },
+    {
+      "id": "verzugszinsen",
+      "term": "Verzugszinsen",
+      "short": "Zinsen, wenn ein Kunde zu spät zahlt: bei Firmen 9, bei Privatkunden 5 Prozentpunkte über dem Basiszinssatz."
+    },
+    {
+      "id": "vorauszahlungen",
+      "term": "Vorauszahlungen",
+      "short": "Vom Finanzamt oder der Gemeinde festgesetzte Raten auf die Steuer des laufenden Jahres."
+    },
+    {
       "id": "vorsteuer",
       "term": "Vorsteuer",
       "short": "Die Umsatzsteuer auf deinen Einkäufen. Du ziehst sie von der Umsatzsteuer ab, die du ans Finanzamt zahlst."
@@ -152,9 +382,34 @@
       "short": "Eine E-Rechnung als reine Datendatei (XML), vor allem für Behörden."
     },
     {
+      "id": "zahllast",
+      "term": "Zahllast",
+      "short": "Was nach Abzug der Vorsteuer ans Finanzamt geht. Ist die Vorsteuer höher, bekommst du Geld zurück."
+    },
+    {
+      "id": "zehn-tage-regel",
+      "term": "10-Tage-Regel",
+      "short": "Regelmäßige Zahlungen kurz vor oder nach Silvester zählen in der EÜR zu dem Jahr, zu dem sie gehören."
+    },
+    {
+      "id": "zuflussprinzip",
+      "term": "Zuflussprinzip",
+      "short": "In der EÜR zählt Geld in dem Jahr, in dem es tatsächlich fließt, nicht wann die Rechnung geschrieben wurde."
+    },
+    {
       "id": "zugferd",
       "term": "ZUGFeRD",
       "short": "Ein PDF mit eingebetteten Rechnungsdaten, lesbar für Mensch und Programm. Factur-X ist dasselbe Format."
+    },
+    {
+      "id": "zuordnen",
+      "term": "Zuordnen",
+      "short": "Einen Bankumsatz mit der Rechnung, Ausgabe oder Einnahme verknüpfen, zu der er gehört, damit er richtig zählt."
+    },
+    {
+      "id": "zusammenfassende-meldung",
+      "term": "Zusammenfassende Meldung",
+      "short": "Meldung ans Bundeszentralamt für Steuern über Umsätze an Unternehmen in anderen EU-Ländern."
     }
   ]
 }

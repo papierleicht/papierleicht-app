@@ -417,7 +417,10 @@
             />
           </label>
           <label>
-            Steuernummer<input data-field="company.taxNumber" bind:value={company.taxNumber} />
+            <Term id="steuernummer">Steuernummer</Term><input
+              data-field="company.taxNumber"
+              bind:value={company.taxNumber}
+            />
           </label>
         </div>
       </section>

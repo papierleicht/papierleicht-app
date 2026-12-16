@@ -263,10 +263,10 @@
                 <summary>Anzahlungen und Restrechnung</summary>
                 <p>
                   Steht die Leistung noch aus, wähle über dem Blatt bei „Art“ die
-                  Anzahlungsrechnung. Als Leistungsdatum genügt dann in der Regel der
-                  voraussichtliche Zeitpunkt oder Monat. Was geleistet wird, muss aber schon
-                  feststehen. Steht der Zahltag schon fest und weicht er vom Rechnungsdatum ab,
-                  nenne ihn zusätzlich unter „Hinweis“.
+                  <Term id="anzahlungsrechnung">Anzahlungsrechnung</Term>. Als Leistungsdatum genügt
+                  dann in der Regel der voraussichtliche Zeitpunkt oder Monat. Was geleistet wird,
+                  muss aber schon feststehen. Steht der Zahltag schon fest und weicht er vom
+                  Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“.
                 </p>
                 {#if !ist}<p>
                     Versteuerst du nach Leistung (Soll), entsteht die Umsatzsteuer einer Anzahlung
