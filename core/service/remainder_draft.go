@@ -267,6 +267,7 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	draft.PrepaidAmount, draft.SourceTaxes = "", nil
 	draft.AdvancePayment, draft.SuppliedOn, draft.SuppliedRecordedAt = false, "", ""
 	draft.CorrectsInvoiceID, draft.PrecedingInvoiceNumber, draft.PrecedingInvoiceDate, draft.CorrectionReason = "", "", "", ""
+	draft.CorrectionPurpose, draft.CorrectionGround, draft.ReplacesInvoiceID = "", "", ""
 	draft.MarkedSentAt = ""
 	draft.IssueDate = today
 	if day := suppliedOn(chosen, byID); day != "" {

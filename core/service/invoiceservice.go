@@ -485,6 +485,7 @@ func (s *InvoiceService) ValidateInvoice(d model.InvoiceDraft) (model.InvoiceVie
 func (s *InvoiceService) SaveInvoice(d model.InvoiceDraft) (model.InvoiceView, error) {
 	recordUse("rechnung_speichern")
 	d.IssuerSnapshot = nil
+	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	view, err := s.view(d, false)
 	if err != nil {

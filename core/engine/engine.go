@@ -414,15 +414,11 @@ type previewData struct {
 type previewRow struct{ Name, Description, Quantity, UnitPrice, TaxRate, Total string }
 
 func documentTitle(d model.InvoiceDraft) string {
-	switch {
-	case d.Kind == "credit-note":
-		return "Gutschrift"
-	case d.Kind == "invoice" && d.AdvancePayment:
-		return "Anzahlungsrechnung"
-	case d.Kind == "invoice" && d.FinalBilling != nil && d.FinalBilling.Mode == model.FinalModeRemainder:
-		return "Restrechnung"
+	if d.Kind == "credit-note" && d.CorrectionPurpose == "" {
+		// Saved before purposes: named by what it does to its invoice.
+		return "Rechnungskorrektur"
 	}
-	return "Rechnung"
+	return model.DocumentName(d)
 }
 
 var previewTemplate = template.Must(template.New("invoice").Funcs(template.FuncMap{"position": func(i int) int { return i + 1 }, "title": documentTitle}).Parse(`

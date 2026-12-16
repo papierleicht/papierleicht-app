@@ -232,6 +232,17 @@ type InvoiceDraft struct {
 	// CorrectionReason of a credit note or corrected invoice decides its
 	// Voranmeldungszeitraum: CorrectionChange or CorrectionReplace.
 	CorrectionReason string `json:"correctionReason,omitempty"`
+	// CorrectionPurpose is what "Stornieren oder korrigieren" was chosen for
+	// (PurposeCancel, PurposeReduce, PurposeReplace on a credit note,
+	// PurposeCharge on an invoice). It names the document; on a credit note it
+	// also sets CorrectionReason.
+	CorrectionPurpose string `json:"correctionPurpose,omitempty"`
+	// CorrectionGround says why a Rechnungskorrektur lowers the amount.
+	CorrectionGround string `json:"correctionGround,omitempty"`
+	// ReplacesInvoiceID is the invoice a new invoice replaces after "Fehler
+	// beheben": issuing it also issues the Stornorechnung of that invoice, and
+	// payments of the old invoice count for the new one.
+	ReplacesInvoiceID string `json:"replacesInvoiceId,omitempty"`
 	// AdvancePayment marks an invoice over a payment before the supply. Only the
 	// user sets it; under Soll-Versteuerung its tax then follows the payments.
 	AdvancePayment bool `json:"advancePayment,omitempty"`
@@ -355,6 +366,11 @@ type InvoiceSummary struct {
 	Kind string `json:"kind"`
 	// PrecedingInvoiceNumber is the invoice a credit note or correction refers to.
 	PrecedingInvoiceNumber string `json:"precedingInvoiceNumber,omitempty"`
+	// Purpose is the CorrectionPurpose; a credit note saved before purposes
+	// gets PurposeCancel or PurposeReduce from its amount (see LegacyPurpose).
+	Purpose string `json:"purpose,omitempty"`
+	// Name is the document's name for its reader, e.g. "Stornorechnung".
+	Name string `json:"name"`
 	// SentAt is the latest successful e-mail delivery or, without one, the
 	// day the user marked the invoice as sent (empty if neither).
 	SentAt string `json:"sentAt,omitempty"`
