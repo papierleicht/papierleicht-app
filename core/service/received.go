@@ -145,7 +145,7 @@ func receivedInvoiceXML(data []byte, kind string) ([]byte, *model.ImportInspecti
 	invoice, err := erechnung.ExtractXML(data)
 	switch {
 	case errors.Is(err, erechnung.ErrNoInvoiceXML):
-		notice := receivedNotice("PDF-NO-XML", "Keine eingebetteten Rechnungsdaten gefunden. Du kannst dieses PDF als Beleg speichern, es gilt aber nicht als strukturierte E-Rechnung. Ein PDF kann noch ausreichen, wenn du zugestimmt hast: für Leistungen bis Ende 2026, für Leistungen im Jahr 2027 nur, wenn der Aussteller im Vorjahr höchstens 800.000 € Gesamtumsatz hatte (§ 27 Abs. 38 UStG). Ob das auf diese Rechnung zutrifft, prüft die App nicht.")
+		notice := receivedNotice("PDF-NO-XML", "Keine eingebetteten Rechnungsdaten gefunden. Du kannst dieses PDF als Beleg speichern, es gilt aber nicht als strukturierte E-Rechnung. Ein PDF kann noch ausreichen, wenn du zugestimmt hast: für Leistungen bis Ende 2026, für Leistungen im Jahr 2027 nur, wenn der Aussteller im Vorjahr höchstens 800.000 € Gesamtumsatz hatte. Ob das auf diese Rechnung zutrifft, prüft die App nicht.")
 		return nil, &notice, nil
 	case errors.Is(err, erechnung.ErrMultipleInvoiceXML):
 		notice := receivedNotice("PDF-MULTIPLE-XML", "Die PDF enthält mehrere Rechnungsdateien. Eine eindeutige Prüfung ist deshalb nicht möglich.")
