@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, tick } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -230,7 +231,7 @@
         </p>
         <div class="form-grid cols-2">
           <label>
-            Beraternummer<input
+            <Term id="beraternummer">Beraternummer</Term><input
               bind:value={settings.consultantNumber}
               inputmode="numeric"
               maxlength="7"
@@ -254,7 +255,7 @@
             </select>
           </label>
           <label>
-            Kontenrahmen<select bind:value={settings.chart}>
+            <Term id="kontenrahmen">Kontenrahmen</Term><select bind:value={settings.chart}>
               <option value="SKR03">SKR03</option><option value="SKR04">SKR04</option>
             </select>
           </label>
@@ -277,9 +278,9 @@
               inputmode="numeric"
             />
           </label>
-          {#each revenueFields as field (field.key)}
+          {#each revenueFields as field, i (field.key)}
             <label>
-              {field.label}<input
+              {#if i}{field.label}{:else}<Term id="erloeskonto">{field.label}</Term>{/if}<input
                 bind:value={settings.accounts.revenue[field.key]}
                 inputmode="numeric"
               />

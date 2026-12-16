@@ -110,7 +110,9 @@
           {#each categories as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
         </select>
       </label>
-      {#if hint}<p class="form-help">{hint}</p>{/if}
+      {#if hint}<p class="form-help">
+          {hint}{#if category === "bewirtung"}{" "}Mehr dazu: <Term id="bewirtung" />.{/if}
+        </p>{/if}
       {#if category === "asset"}{#key item.id}<UsefulLifeField
             bind:years
             onchange={saveCategory}
@@ -120,7 +122,7 @@
           <Term id={assetTerm(cost)}>Was heißt das?</Term>
         </p>{/if}
       {#if pending}<p class="form-help" role="status">
-          Gib die Nutzungsdauer an. Erst dann ist die Einordnung gespeichert.
+          Gib die <Term id="nutzungsdauer">Nutzungsdauer</Term> an. Erst dann ist die Einordnung gespeichert.
         </p>{/if}
       {#if saved}<p class="form-help" role="status">Gespeichert.</p>{/if}
       {#if linked}<p>

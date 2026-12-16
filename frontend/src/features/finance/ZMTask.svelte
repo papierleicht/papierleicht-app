@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { Clipboard } from "@wailsio/runtime";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
@@ -66,16 +67,22 @@
 {#if error}<div class="alert error" role="alert">{error}</div>{/if}
 {#if zm}
   <section class="tax-card" aria-labelledby="zm-task-title">
-    <h2 id="zm-task-title">Zusammenfassende Meldung {zm.period.label}</h2>
+    <h2 id="zm-task-title">
+      <Term id="zusammenfassende-meldung">Zusammenfassende Meldung</Term>
+      {zm.period.label}
+    </h2>
     <p class="tax-muted">
       {zm.filing
         ? `Übermittelt am ${dateLabel(zm.filing.submittedOn)}`
         : `Übermitteln bis ${dateLabel(zm.period.due)} – ohne Dauerfristverlängerung`}
     </p>
     <p>
-      Wer Waren steuerfrei an Unternehmen in anderen EU-Ländern liefert oder dort Leistungen für
-      Unternehmen erbringt, meldet die Summen je Kunde an das Bundeszentralamt für Steuern (§ 18a
-      UStG). Die Summen müssen zu den Kennzahlen 41 und 21 der Voranmeldung passen.
+      Wer Waren steuerfrei an Unternehmen in anderen EU-Ländern liefert oder dort <Term
+        id="leistung"
+      >
+        Leistungen
+      </Term> für Unternehmen erbringt, meldet die Summen je Kunde an das Bundeszentralamt für Steuern
+      (§ 18a UStG). Die Summen müssen zu den Kennzahlen 41 und 21 der Voranmeldung passen.
     </p>
     <div class="tax-step">
       <span class="tax-step-no">1</span>

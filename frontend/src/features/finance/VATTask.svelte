@@ -85,7 +85,11 @@
               ? `Rechnerisch bekommst du ${amountLabel(String(-payable))} zurück`
               : `Rechnerisch zahlst du ${amountLabel(vat.return.payable)}`}
           </strong>
-          <small>Kennzahl 83, gerechnet wie ELSTER mit Bemessungsgrundlagen in vollen Euro.</small>
+          <small>
+            Kennzahl 83, gerechnet wie ELSTER mit <Term id="bemessungsgrundlage">
+              Bemessungsgrundlagen
+            </Term> in vollen Euro.
+          </small>
         </div>
       </div>
     </div>
@@ -138,8 +142,8 @@
               )}“ und wähle den Zeitraum.
             </li>
             <li>
-              Trage die Werte in die gleichnamigen Kennzahlen ein. Bei 81 und 86 rechnet ELSTER die
-              Steuer selbst.
+              Trage die Werte in die gleichnamigen <Term id="kennzahl">Kennzahlen</Term> ein. Bei 81 und
+              86 rechnet ELSTER die Steuer selbst.
             </li>
             <li>Prüfe, ob ELSTER bei Kennzahl 83 denselben Betrag zeigt, und sende ab.</li>
             {#if payable > 0}
@@ -149,9 +153,9 @@
               </li>
             {:else if payable < 0}
               <li>
-                Das Finanzamt erstattet den Überschuss, sofern es ihn nicht mit anderen Steuern
-                verrechnet. Ordne den Zahlungseingang unter „Konto & Finanzen“ als „Umsatzsteuer an
-                oder vom Finanzamt“ ein – dann zählt er in der EÜR.
+                Das Finanzamt erstattet den <Term id="zahllast">Überschuss</Term>, sofern es ihn
+                nicht mit anderen Steuern verrechnet. Ordne den Zahlungseingang unter „Konto &
+                Finanzen“ als „Umsatzsteuer an oder vom Finanzamt“ ein – dann zählt er in der EÜR.
               </li>
             {/if}
           </ol>

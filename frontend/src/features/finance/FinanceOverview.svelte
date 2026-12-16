@@ -291,8 +291,10 @@
         <PeriodPicker bind:kind bind:year bind:index />
       </header>
       <p class="hint">
-        Was im gewählten Zeitraum geflossen ist. Anschaffungen für mehrere Jahre zählen mit ihrer
-        Abschreibung. Den steuerlichen Gewinn mit 10-Tage-Regel zeigt die EÜR unter „Steuern“.
+        Was im gewählten Zeitraum <Term id="zuflussprinzip">geflossen</Term> ist. Anschaffungen für mehrere
+        Jahre zählen mit ihrer Abschreibung. Den steuerlichen Gewinn mit <Term id="zehn-tage-regel">
+          10-Tage-Regel
+        </Term> zeigt die EÜR unter „Steuern“.
       </p>
       <ResultBars
         income={report.income}
@@ -405,7 +407,7 @@
             </div>
           </fieldset>
           <fieldset>
-            <legend>Rücklage für die Einkommensteuer</legend>
+            <legend>Rücklage für die <Term id="einkommensteuer">Einkommensteuer</Term></legend>
             <div class="options">
               <label class="option">
                 <input type="radio" bind:group={reserveMode} value="tariff" />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { MAX_USEFUL_LIFE, parseUsefulLife, usefulLives } from "../../lib/expenses";
 
   let {
@@ -57,8 +58,8 @@
     </label>{/if}
 </div>
 {#if other && !years}<p class="form-help wide">
-    Für Altfälle oder wenn deine Nutzung von der AfA-Tabelle abweicht, zum Beispiel 10 Jahre für
-    einen Bürostuhl aus einem früheren Programm.
+    Für Altfälle oder wenn deine Nutzung von der <Term id="nutzungsdauer">AfA-Tabelle</Term> abweicht,
+    zum Beispiel 10 Jahre für einen Bürostuhl aus einem früheren Programm.
   </p>{/if}
 {#if invalid}<p class="form-help wide" role="status">
     Gib ganze Jahre an, 1 bis {MAX_USEFUL_LIFE}.

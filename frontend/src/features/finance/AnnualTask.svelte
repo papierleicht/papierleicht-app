@@ -248,7 +248,7 @@
               caption="Betriebseinnahmen der Anlage EÜR"
               copyable={!advisor}
             />
-            <h4>Betriebsausgaben</h4>
+            <h4><Term id="betriebsausgaben">Betriebsausgaben</Term></h4>
             <TaxFieldTable
               fields={eur.eur.expenses}
               caption="Betriebsausgaben der Anlage EÜR"
@@ -262,7 +262,7 @@
                     <th>Gekauft</th><th>Was</th><th class="num">Kosten</th><th class="num">
                       <Term id="abschreibung">Abschreibung</Term>
                       {year}
-                    </th><th class="num">Restwert</th>
+                    </th><th class="num"><Term id="anlagevermoegen">Restwert</Term></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -292,15 +292,15 @@
                 : ""} hinzu.
             </li>
             <li>
-              Trage die Werte in die Zeilen mit derselben Kennzahl ein, dazu deine Antworten auf die
-              Fragen.
+              Trage die Werte in die Zeilen mit derselben <Term id="kennzahl">Kennzahl</Term> ein, dazu
+              deine Antworten auf die Fragen.
             </li>
             {#if eur.eur.assets?.length}<li>
                 Fülle für Anschaffungen mit Abschreibung die Anlage AVEÜR aus.
               </li>{/if}
             {#if !setup.smallBusiness}<li>
-                Gib die Umsatzsteuer-Jahreserklärung ab; sie fasst deine Voranmeldungen des Jahres
-                zusammen.
+                Gib die <Term id="umsatzsteuer-jahreserklaerung">Umsatzsteuer-Jahreserklärung</Term> ab;
+                sie fasst deine Voranmeldungen des Jahres zusammen.
               </li>{/if}
             <li>Vergleiche Summen und Gewinn mit den Werten hier.</li>
           </ol>

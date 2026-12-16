@@ -171,7 +171,7 @@
 
     <div class="tax-row" role="row">
       <span class="what" role="cell">
-        <strong>Einkommensteuer</strong><small>
+        <strong><Term id="einkommensteuer">Einkommensteuer</Term></strong><small>
           Auf deinen Gewinn, mit Soli und ggf. Kirchensteuer, privat gezahlt
         </small>
       </span>
@@ -207,7 +207,8 @@
       </span>
       <span class="next" role="cell">
         {#if current && taxes.incomeTaxNext}<small>
-            Vorauszahlung {dateLabel(taxes.incomeTaxNext)}, falls festgesetzt
+            <Term id="vorauszahlungen">Vorauszahlung</Term>
+            {dateLabel(taxes.incomeTaxNext)}, falls festgesetzt
           </small>{/if}
         {#if annual}<button
             type="button"
@@ -273,9 +274,13 @@
               Vorauszahlung {dateLabel(taxes.tradeTaxNext)}, falls festgesetzt
             </small>{/if}
           <small>
-            Gewinn laut EÜR {amountLabel(taxes.profit)}: {profit > allowance
-              ? "über dem Freibetrag, Erklärung abgeben"
-              : "unter dem Freibetrag von 24.500 €"}
+            Gewinn laut EÜR {amountLabel(taxes.profit)}: {#if profit > allowance}über dem <Term
+                id="freibetrag-gewerbesteuer"
+              >
+                Freibetrag
+              </Term>, Erklärung abgeben{:else}unter dem <Term id="freibetrag-gewerbesteuer">
+                Freibetrag
+              </Term> von 24.500 €{/if}
           </small>
         </span>
       </div>

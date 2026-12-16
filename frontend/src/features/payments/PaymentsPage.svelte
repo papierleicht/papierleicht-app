@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onMount, onDestroy, tick, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
@@ -476,7 +477,7 @@
         )}“{#if restoring.treatment.parts?.length}
           ({splitSummary(restoring.treatment.parts)}){/if}{#if restoring.treatment.note}:
           {restoring.treatment.note}{/if}. Hebst du die Einordnung auf, steht der Bankumsatz wieder
-        unter „Zuordnen“.
+        unter „<Term id="zuordnen">Zuordnen</Term>“.
       </p>
       {#snippet footer()}
         <button
@@ -506,8 +507,8 @@
           Lade die Umsätze im Online-Banking als CSV herunter und wähle die Datei aus. Die App
           erkennt Spalten, Datum und Beträge selbst. Prüfe die Vorschau, bevor du den Import
           bestätigst. Verwende für dasselbe Konto immer dieselbe Kennung. Bankumsätze, die schon da
-          sind, auch aus einem anderen Exportformat oder per FinTS, erkennt die Vorschau und lässt
-          sie weg.
+          sind, auch aus einem anderen Exportformat oder per <Term id="fints">FinTS</Term>, erkennt
+          die Vorschau und lässt sie weg.
         </p>
         <Notice title="Kontoauszüge aufbewahren" role="note">
           <p>

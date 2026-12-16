@@ -573,7 +573,11 @@
             {#each categories as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
           </select>
         </label>
-        {#if chosen}<p class="form-help wide">{chosen.hint}</p>{/if}
+        {#if chosen}<p class="form-help wide">
+            {chosen.hint}{#if chosen.id === "bewirtung"}{" "}Mehr dazu: <Term
+                id="bewirtung"
+              />.{/if}
+          </p>{/if}
         <div class="field">
           <label>
             {foreign ? "Betrag in Euro (brutto)" : "Betrag laut Beleg (brutto)"}<input
@@ -698,7 +702,7 @@
             </label>{/each}
         </fieldset>
         {#if paid !== "open"}<label>
-            {paid === "offset" ? "Verrechnet am" : "Bezahlt am"}<DateField
+            {#if paid === "offset"}<Term id="verrechnen">Verrechnet</Term> am{:else}Bezahlt am{/if}<DateField
               bind:value={paidDate}
               required
               shortcuts={linked
@@ -714,7 +718,7 @@
         </label>
         {#if cashLimit}<div class="wide">
             <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}>
-              <p>{cashLimit.message}</p>
+              <p>{cashLimit.message} Mehr dazu: <Term id="barzahlung" />.</p>
               {#if canSave}<p>Du kannst die Ausgabe trotzdem speichern.</p>{/if}
             </Notice>
           </div>{/if}
@@ -751,7 +755,7 @@
                   </button>
                 </div>{:else}<p class="row row-note">
                   Noch kein offener Bankumsatz über {amountLabel(start.gross ?? "")}. Sobald er da
-                  ist, ordnest du ihn hier oder unter „Zuordnen“ zu.
+                  ist, ordnest du ihn hier oder unter „<Term id="zuordnen">Zuordnen</Term>“ zu.
                 </p>{/each}
             </div>
           </section>{/if}

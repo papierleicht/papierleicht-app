@@ -177,7 +177,7 @@
                 </button>
               </div>{:else}<p class="row row-note">
                 Noch kein offener Bankumsatz über {money(income.gross, "EUR")}. Sobald er da ist,
-                ordnest du ihn hier oder unter „Zuordnen“ zu.
+                ordnest du ihn hier oder unter „<Term id="zuordnen">Zuordnen</Term>“ zu.
               </p>{/each}
           </div>
         </section>{/if}

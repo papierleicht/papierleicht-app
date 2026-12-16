@@ -100,16 +100,19 @@
         ? `Voranmeldung ${frequencyLabels[setup.vatPeriod]}${setup.vatExtension ? " mit Dauerfristverlängerung" : ""}`
         : "",
       setup.filing === "advisor" ? "Steuerkanzlei übermittelt" : "du übermittelst selbst",
-    ]
-      .filter(Boolean)
-      .join(" · "),
+    ].filter(Boolean),
   );
 </script>
 
 {#if !editing}
   <p class="tax-profile">
     <span class="tax-muted">Steuerprofil:</span>
-    {summary} · <button class="text" onclick={edit}>Ändern</button>
+    {#each summary as part, i}{#if i}{" · "}{/if}{#if part === "Regelbesteuerung"}<Term
+          id="regelbesteuerung"
+        >
+          {part}
+        </Term>{:else}{part}{/if}{/each}
+    · <button class="text" onclick={edit}>Ändern</button>
   </p>
 {:else}
   <section class="tax-card tax-profile-form" aria-labelledby="tax-profile-title">
@@ -133,9 +136,12 @@
     <fieldset>
       <legend>Was für eine Tätigkeit hast du?</legend>
       <p class="tax-muted">
-        Danach richten sich die Anlage zur Einkommensteuer und die Gewerbesteuer. Freiberuflich sind
-        die Berufe nach § 18 EStG, etwa Ärzte, Architektinnen, Journalisten, Übersetzerinnen oder
-        Künstler; sie melden kein Gewerbe an. Was für dich gilt, steht im Schreiben des Finanzamts
+        Danach richten sich die Anlage zur Einkommensteuer und die Gewerbesteuer. <Term
+          id="freiberuflich"
+        >
+          Freiberuflich
+        </Term> sind die Berufe nach § 18 EStG, etwa Ärzte, Architektinnen, Journalisten, Übersetzerinnen
+        oder Künstler; sie melden kein Gewerbe an. Was für dich gilt, steht im Schreiben des Finanzamts
         zur steuerlichen Erfassung.
       </p>
       <label>
@@ -184,11 +190,11 @@
             {value === "yearly" ? "Gar nicht – nur die Jahreserklärung" : frequencyLabels[value]}
           </label>{/each}
         {#if vatPeriod !== "yearly"}<label>
-            <input type="checkbox" bind:checked={vatExtension} /> Dauerfristverlängerung (Abgabe einen
-            Monat später)
+            <input type="checkbox" bind:checked={vatExtension} />
+            <Term id="dauerfristverlaengerung">Dauerfristverlängerung</Term> (Abgabe einen Monat später)
           </label>{/if}
         {#if vatExtension && vatPeriod === "monthly"}<label class="stacked">
-            Festgesetzte Sondervorauszahlung (wird im Dezember abgezogen)<input
+            Festgesetzte <Term id="sondervorauszahlung">Sondervorauszahlung</Term> (wird im Dezember abgezogen)<input
               inputmode="decimal"
               bind:value={specialPrepayment}
               placeholder="0,00"

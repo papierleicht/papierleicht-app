@@ -415,7 +415,7 @@
         tone={cashLimit.rule === "ban" ? "error" : "warning"}
         title={cashLimit.title}
       >
-        <p>{cashLimit.message}</p>
+        <p>{cashLimit.message} Mehr dazu: <Term id="barzahlung" />.</p>
       </Notice>{/if}
     {#if balance.awaitingCredit}<Notice tone="warning" role="note">
         <p>
@@ -453,8 +453,9 @@
               <input type="radio" bind:group={refundKind} value="reduction" required />
               <span>
                 Nein, der Preis sinkt, etwa durch Rückgabe oder Storno<small>
-                  Die App mahnt den Betrag nicht an. Eine solche Minderung berichtigst du in der
-                  Regel mit einer Korrekturgutschrift.
+                  Die App mahnt den Betrag nicht an. Eine solche <Term id="minderung">
+                    Minderung
+                  </Term> berichtigst du in der Regel mit einer Korrekturgutschrift.
                 </small>
               </span>
             </label>
@@ -548,9 +549,9 @@
             <Term id="ist-versteuerung">Zahlung (Ist)</Term> oder bist du Kleinunternehmer, ändert sich
             in der Steuer nichts.
           </p>{:else}<p class="hint">
-            Uneinbringlich ist eine Forderung nicht schon bei verspäteter Zahlung, sondern wenn du
-            nicht mehr mit Geld rechnest, etwa bei Insolvenz, erfolgloser Vollstreckung oder wenn
-            der Kunde endgültig nicht zahlt. Das entscheidest du. Versteuerst du nach <Term
+            Uneinbringlich ist eine <Term id="forderung">Forderung</Term> nicht schon bei verspäteter
+            Zahlung, sondern wenn du nicht mehr mit Geld rechnest, etwa bei Insolvenz, erfolgloser Vollstreckung
+            oder wenn der Kunde endgültig nicht zahlt. Das entscheidest du. Versteuerst du nach <Term
               id="soll-versteuerung"
             >
               Leistung (Soll)
