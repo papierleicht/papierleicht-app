@@ -398,7 +398,7 @@ func evaluateReminderBasis(b PaymentBalance, plan InstallmentPlan, kind, issueDa
 	case err != nil || !remaining.IsPositive():
 		r.Reason = "Die Rechnung ist vollständig bezahlt."
 	case !b.Collectable().IsPositive():
-		r.Reason = "Der offene Betrag wurde erstattet und wird nicht mehr geschuldet. Mit der Korrekturgutschrift ist die Rechnung ausgeglichen."
+		r.Reason = "Der offene Betrag wurde erstattet und wird nicht mehr geschuldet. Mit der Rechnungskorrektur ist die Rechnung ausgeglichen."
 	case plan.Active:
 		b = applyPlanAt(b, plan, today)
 		r.Balance, r.Installment = b, true

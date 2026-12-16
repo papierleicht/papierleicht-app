@@ -75,7 +75,7 @@ func TestRemainderInvoiceCancelledInFullFreesItsAdvances(t *testing.T) {
 	for _, id := range []string{a1.Draft.ID, a2.Draft.ID} {
 		labels := auditLabels(t, s, id)
 		last := labels[len(labels)-1]
-		if !strings.Contains(last, "nicht mehr in Rechnung "+rest.Draft.Number+" enthalten, Rechnung storniert | Korrekturgutschrift "+credit.Draft.Number) {
+		if !strings.Contains(last, "nicht mehr in Rechnung "+rest.Draft.Number+" enthalten, Rechnung storniert | Stornorechnung "+credit.Draft.Number) {
 			t.Errorf("log of the advance: %v", labels)
 		}
 	}

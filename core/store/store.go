@@ -800,7 +800,7 @@ func (s *Store) SetPaid(id string, paid bool) error {
 			return err
 		}
 		if fullyPrepaidInvoice(v, gross) {
-			return errors.New("Laut dieser Rechnung ist schon alles bezahlt, deshalb kannst du sie nicht als offen markieren. Stimmt die Zahlung nicht, korrigiere sie unter den Zahlungsdetails oder erstelle eine Korrekturgutschrift.")
+			return errors.New("Laut dieser Rechnung ist schon alles bezahlt, deshalb kannst du sie nicht als offen markieren. Stimmt die Zahlung nicht, korrigiere sie unter den Zahlungsdetails oder erstelle eine Rechnungskorrektur.")
 		}
 	}
 	if paid {
