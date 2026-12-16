@@ -1351,8 +1351,8 @@ function financeReport(from: string, to: string): FinanceReport {
     "Umsatzsteuer",
     "ust",
     db.financeSettings.taxBasis === "ist"
-      ? "Umsatzsteuer aus den Kundenrechnungen, die du im Zeitraum bezahlt bekommen hast (Ist-Versteuerung)."
-      : "Umsatzsteuer aus deinen Kundenrechnungen, berechnet nach Rechnungsdatum (Soll-Versteuerung).",
+      ? "Umsatzsteuer aus den Kundenrechnungen, die du im Zeitraum bezahlt bekommen hast, weil du nach Zahlung versteuerst (Ist)."
+      : "Umsatzsteuer aus deinen Kundenrechnungen, berechnet nach Leistungsdatum, weil du nach Leistung versteuerst (Soll).",
     outputEntries,
   );
   const inputTax = figure(

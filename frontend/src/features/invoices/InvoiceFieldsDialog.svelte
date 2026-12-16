@@ -263,14 +263,14 @@
                   nenne ihn zusätzlich unter „Hinweis“.
                 </p>
                 {#if !ist}<p>
-                    Bei Soll-Versteuerung entsteht die Umsatzsteuer einer Anzahlung in der Regel im
-                    Zeitraum des Zahlungseingangs. Die App rechnet deshalb nur bezahlte Anteile ein,
-                    zum Datum der Zahlung. Unbezahlte Anzahlungsrechnungen zeigt sie als offenen
-                    Punkt. Ist die Leistung ausgeführt und schreibst du die Restrechnung erst
-                    später, trägst du den Tag bei der ausgestellten Anzahlungsrechnung ein. Was bis
-                    dahin nicht bezahlt ist, zählt dann im Zeitraum der Leistung. Schreibst du die
-                    Restrechnung gleich, nennt sie den Tag selbst. Das ist eine Rechenhilfe; ob eine
-                    Zahlung eine Anzahlung ist, entscheidest du.
+                    Versteuerst du nach Leistung (Soll), entsteht die Umsatzsteuer einer Anzahlung
+                    in der Regel im Zeitraum des Zahlungseingangs. Die App rechnet deshalb nur
+                    bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte Anzahlungsrechnungen
+                    zeigt sie als offenen Punkt. Ist die Leistung ausgeführt und schreibst du die
+                    Restrechnung erst später, trägst du den Tag bei der ausgestellten
+                    Anzahlungsrechnung ein. Was bis dahin nicht bezahlt ist, zählt dann im Zeitraum
+                    der Leistung. Schreibst du die Restrechnung gleich, nennt sie den Tag selbst.
+                    Das ist eine Rechenhilfe; ob eine Zahlung eine Anzahlung ist, entscheidest du.
                   </p>{/if}
                 <p>
                   Ist der Auftrag fertig, schreibst du keine neue Rechnung über den ganzen Preis.

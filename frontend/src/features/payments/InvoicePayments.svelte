@@ -534,15 +534,15 @@
             Voranmeldungszeitraum des Datums um den Anteil des Skontos.
           </p>{:else if mode === "discount"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den der Kunde abgezogen hat, brutto. Die App
-            schließt ihn ab, ohne eine Zahlung zu erfassen. Hast du Soll-Versteuerung, korrigiert
-            sie die Umsatzsteuer im Voranmeldungszeitraum des Datums. Bei Ist-Versteuerung und als
-            Kleinunternehmer ändert sich in der Steuer nichts.
+            schließt ihn ab, ohne eine Zahlung zu erfassen. Versteuerst du nach Leistung (Soll),
+            korrigiert sie die Umsatzsteuer im Voranmeldungszeitraum des Datums. Versteuerst du nach
+            Zahlung (Ist) oder bist du Kleinunternehmer, ändert sich in der Steuer nichts.
           </p>{:else}<p class="hint">
             Uneinbringlich ist eine Forderung nicht schon bei verspäteter Zahlung, sondern wenn du
             nicht mehr mit Geld rechnest, etwa bei Insolvenz, erfolgloser Vollstreckung oder wenn
-            der Kunde endgültig nicht zahlt. Das entscheidest du. Hast du Soll-Versteuerung,
-            korrigiert die App die Umsatzsteuer im Voranmeldungszeitraum des Datums. Zahlt der Kunde
-            später doch, hebe die Ausbuchung auf und erfasse die Zahlung.
+            der Kunde endgültig nicht zahlt. Das entscheidest du. Versteuerst du nach Leistung
+            (Soll), korrigiert die App die Umsatzsteuer im Voranmeldungszeitraum des Datums. Zahlt
+            der Kunde später doch, hebe die Ausbuchung auf und erfasse die Zahlung.
           </p>{/if}
         <div class="fields">
           <label>
