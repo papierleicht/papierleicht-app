@@ -72,6 +72,7 @@
   } from "./lib/actionTiles";
   import { prefetch } from "./lib/prefetch";
   import QuotesPage, { type QuoteEditor } from "./features/quotes/QuotesPage.svelte";
+  import AcceptedQuotes from "./features/quotes/AcceptedQuotes.svelte";
   import InvoiceDocument from "./features/invoices/InvoiceDocument.svelte";
   import CompanySetup from "./features/settings/CompanySetup.svelte";
   import CustomerChooser from "./features/customers/CustomerChooser.svelte";
@@ -337,6 +338,8 @@
   let receivedPage: ReceivedInvoices | undefined = $state();
   // Coming back to the open quote instead of the list.
   let quoteContinue = $state(false);
+  // A quote opened from the accepted quotes above the invoices.
+  let quoteOpenId = $state("");
   let quotesPage: { showList: () => void } | undefined = $state();
   let needsSetup = $state(false);
   // "Bei der Verbesserung helfen": count the opened area. The backend drops
@@ -2323,6 +2326,8 @@
           onstartnew={() => (quoteStartNew = false)}
           continueOpen={quoteContinue}
           oncontinued={() => (quoteContinue = false)}
+          openId={quoteOpenId}
+          onopened={() => (quoteOpenId = "")}
           tiles={invoiceTiles}
           {busy}
           {error}
@@ -2364,6 +2369,19 @@
                 revision={recurringRevision}
                 onrepeat={repeatFrom}
               />{:else}
+              <AcceptedQuotes
+                {busy}
+                {run}
+                notify={(text) => (message = text)}
+                onopeninvoice={async (id) => {
+                  await run(refreshApplicationLists);
+                  await openInvoice({ id } as InvoiceSummary);
+                }}
+                onopenquote={(id) => {
+                  quoteOpenId = id;
+                  invoiceTab = "quotes";
+                }}
+              />
               <ListHeader
                 count={documentCount(data.invoices ?? [])}
                 placeholder="Rechnungen suchen"

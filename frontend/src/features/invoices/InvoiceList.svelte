@@ -50,6 +50,8 @@
             {invoice.customerName || "Ohne Kunde"}
           </span>{#if kind}{" · "}<span class="entry-kind">
               {kind}
+            </span>{/if}{#if invoice.quoteNumber}{" · "}<span class="entry-kind">
+              aus Angebot {invoice.quoteNumber}
             </span>{/if}{#if invoice.sentAt}{" · "}<span
               class="invoice-entry-sent"
               title={invoice.sentVia === "manual"
