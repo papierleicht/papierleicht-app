@@ -1116,6 +1116,62 @@ export interface PurchaseDocument {
     "usedBy": string[] | null;
 }
 
+/**
+ * QuoteAdvanceGroup is one tax group of the advance: its share of the quote's
+ * net amount in that group and the Umsatzsteuer on it.
+ */
+export interface QuoteAdvanceGroup {
+    "category": string;
+    "rate": string;
+    "quoteNet": string;
+    "net": string;
+    "tax": string;
+    "gross": string;
+}
+
+/**
+ * QuoteAdvancePlan is what the advance invoice will state, per tax group of the
+ * quote and in total, as the invoice engine computes it.
+ */
+export interface QuoteAdvancePlan {
+    /**
+     * Description names each position, e.g. "Anzahlung 30 % gemäß Angebot
+     * AN-2026-0002 vom 10.12.2026".
+     */
+    "description": string;
+    "quoteNet": string;
+    "quoteGross": string;
+
+    /**
+     * Earlier is the gross of the advance invoices the quote has already.
+     */
+    "earlier": string;
+    "net": string;
+    "tax": string;
+    "gross": string;
+    "groups": QuoteAdvanceGroup[] | null;
+}
+
+/**
+ * QuoteAdvanceRequest is the advance the user asks for: Mode "percent" takes
+ * Value percent of the quote, "amount" a gross amount of Value. Value is a
+ * plain decimal ("30", "487.31").
+ */
+export interface QuoteAdvanceRequest {
+    "mode": string;
+    "value": string;
+}
+
+/**
+ * QuoteRemainder is what the invoice over the rest of a quote starts from: the
+ * advance invoices it deducts and the whole supply per tax group as the quote
+ * states it. The user may change the supply where the work differed.
+ */
+export interface QuoteRemainder {
+    "advances": RemainderAdvance[] | null;
+    "totals": RemainderTotal[] | null;
+}
+
 export interface Reconciliation {
     "other": OtherBooking[] | null;
 

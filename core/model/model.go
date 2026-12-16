@@ -268,7 +268,8 @@ type InvoiceDraft struct {
 	// MarkedSentAt notes that the user sent an issued invoice without the
 	// app's e-mail, e.g. by post. A sent invoice can no longer be deleted.
 	MarkedSentAt string `json:"markedSentAt,omitempty"`
-	// Set when the draft was created from a quote; display reference only.
+	// Set when the draft was created from a quote. An advance invoice with a
+	// QuoteID counts towards the billing of that quote.
 	QuoteID     string `json:"quoteId,omitempty"`
 	QuoteNumber string `json:"quoteNumber,omitempty"`
 	// Set when the draft came from a recurring invoice; RecurringID also lets
@@ -376,6 +377,8 @@ type InvoiceSummary struct {
 	SentAt string `json:"sentAt,omitempty"`
 	// SentVia is "mail" or "manual".
 	SentVia string `json:"sentVia,omitempty"`
+	// QuoteNumber is the quote the invoice was made from, if any.
+	QuoteNumber string `json:"quoteNumber,omitempty"`
 }
 
 type Bootstrap struct {

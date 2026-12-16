@@ -505,7 +505,8 @@ export interface InvoiceDraft {
     "markedSentAt"?: string;
 
     /**
-     * Set when the draft was created from a quote; display reference only.
+     * Set when the draft was created from a quote. An advance invoice with a
+     * QuoteID counts towards the billing of that quote.
      */
     "quoteId"?: string;
     "quoteNumber"?: string;
@@ -669,6 +670,11 @@ export interface InvoiceSummary {
      * SentVia is "mail" or "manual".
      */
     "sentVia"?: string;
+
+    /**
+     * QuoteNumber is the quote the invoice was made from, if any.
+     */
+    "quoteNumber"?: string;
 }
 
 export interface InvoiceView {
@@ -853,7 +859,12 @@ export interface PurchaseAssignment {
  * the invoice calculation. A quote is never an invoice and has no e-invoice XML.
  * 
  * Status is draft, sent, accepted, rejected or converted. "expired" is derived
- * from ValidUntil for sent quotes and never stored.
+ * from ValidUntil for sent quotes and never stored, and so is "partial" for an
+ * accepted quote with advance invoices (QuotePartial).
+ * 
+ * InvoiceID is the invoice that bills the whole quote or what is left of it
+ * after the advances. Advance invoices name their quote themselves
+ * (InvoiceDraft.QuoteID); a quote can have several.
  */
 export interface Quote {
     "automaticNumber"?: boolean;
@@ -868,6 +879,25 @@ export interface Quote {
     "document": InvoiceDraft;
     "createdAt": string;
     "updatedAt": string;
+}
+
+/**
+ * QuoteAdvance is an advance invoice made from a quote, as the quote shows it.
+ */
+export interface QuoteAdvance {
+    "id": string;
+
+    /**
+     * Number is empty while the advance invoice is a draft.
+     */
+    "number": string;
+    "issueDate": string;
+    "gross": string;
+
+    /**
+     * Status is "draft", "issued" (not paid in full yet) or "paid".
+     */
+    "status": string;
 }
 
 export interface QuoteSummary {
@@ -887,6 +917,17 @@ export interface QuoteSummary {
      * MailedAt is the latest successful e-mail delivery (empty if none).
      */
     "mailedAt"?: string;
+
+    /**
+     * Advances are the advance invoices made from the quote, oldest first.
+     */
+    "advances"?: QuoteAdvance[] | null;
+
+    /**
+     * Remaining is what the advances leave of the quote's gross, set while the
+     * quote is accepted and not billed in full.
+     */
+    "remaining"?: string;
 }
 
 export interface QuoteView {
@@ -900,6 +941,12 @@ export interface QuoteView {
      * InvoiceNumber names the linked invoice for display; empty while it is a draft.
      */
     "invoiceNumber"?: string;
+
+    /**
+     * Advances and Remaining as in QuoteSummary.
+     */
+    "advances"?: QuoteAdvance[] | null;
+    "remaining"?: string;
 }
 
 /**

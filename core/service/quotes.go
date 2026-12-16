@@ -19,11 +19,20 @@ import (
 
 func (s *InvoiceService) ListQuotes() ([]model.QuoteSummary, error) {
 	quotes, err := s.store.Quotes()
+	if err != nil {
+		return quotes, err
+	}
+	advances, err := s.store.QuoteAdvances("")
+	if err != nil {
+		return quotes, err
+	}
 	today := time.Now().Format(time.DateOnly)
 	for i := range quotes {
-		quotes[i].Status = model.EffectiveQuoteStatus(quotes[i].Status, quotes[i].ValidUntil, today)
+		q := &quotes[i]
+		q.Status, q.Advances, q.Remaining = withQuoteBilling(q.Status, q.Gross, advances[q.ID])
+		q.Status = model.EffectiveQuoteStatus(q.Status, q.ValidUntil, today)
 	}
-	return quotes, err
+	return quotes, nil
 }
 
 func (s *InvoiceService) PreviewQuote(q model.Quote) (model.QuoteView, error) {
@@ -86,6 +95,8 @@ func (s *InvoiceService) SetQuoteStatus(id, status string) (model.QuoteView, err
 
 // ConvertQuoteToInvoice creates an invoice draft with all positions and a
 // visible reference to the quote. The invoice is issued in the usual editor.
+// A quote with advance invoices gets the invoice over its rest instead
+// (QuoteRemainderDraft), so it refuses.
 func (s *InvoiceService) ConvertQuoteToInvoice(id string) (model.InvoiceView, error) {
 	q, err := s.store.Quote(id)
 	if err != nil {
@@ -239,6 +250,13 @@ func (s *InvoiceService) quoteView(q model.Quote) (model.QuoteView, error) {
 		return view, nil
 	}
 	view.Totals, view.LineTotals = engine.Totals(inv), engine.LineTotals(inv)
+	if q.ID != "" && q.Status != "draft" {
+		advances, err := s.store.QuoteAdvances(q.ID)
+		if err != nil {
+			return view, err
+		}
+		view.Quote.Status, view.Advances, view.Remaining = withQuoteBilling(view.Quote.Status, view.Totals.Gross, advances[q.ID])
+	}
 	view.Validation.Issues = issues
 	view.Validation.State = "valid"
 	if len(issues) > 0 {

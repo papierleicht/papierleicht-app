@@ -184,20 +184,53 @@ func (s *InvoiceService) remainderOptions(customer model.Customer, currency, fir
 // the advances received their part of it and the Skonto taken on them, one line
 // per group. The draft is
 // saved and the user completes it like any other.
+//
+// When all chosen advances come from the same accepted quote, the draft is that
+// quote's invoice over the rest, as if written from the quote.
 func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (model.InvoiceView, error) {
+	draft, err := s.remainderDraft(ids, totals)
+	if err != nil {
+		return model.InvoiceView{}, err
+	}
+	if q, ok := s.remainderQuote(ids); ok {
+		return s.quoteRemainderInvoice(q, draft)
+	}
+	return s.SaveInvoice(draft)
+}
+
+// remainderQuote is the quote all the advances come from, if it still waits
+// for the invoice over its rest.
+func (s *InvoiceService) remainderQuote(ids []string) (model.Quote, bool) {
+	quote := ""
+	for _, id := range ids {
+		d, err := s.store.Invoice(id)
+		if err != nil || d.QuoteID == "" || (quote != "" && d.QuoteID != quote) {
+			return model.Quote{}, false
+		}
+		quote = d.QuoteID
+	}
+	q, err := s.store.Quote(quote)
+	if err != nil || q.Status != "accepted" {
+		return model.Quote{}, false
+	}
+	return q, true
+}
+
+// remainderDraft builds the draft of a Restrechnung without saving it.
+func (s *InvoiceService) remainderDraft(ids []string, totals []RemainderTotal) (model.InvoiceDraft, error) {
 	if len(ids) == 0 {
-		return model.InvoiceView{}, errors.New("Wähle mindestens eine Anzahlungsrechnung.")
+		return model.InvoiceDraft{}, errors.New("Wähle mindestens eine Anzahlungsrechnung.")
 	}
 	first, err := s.store.Invoice(ids[0])
 	if err != nil {
-		return model.InvoiceView{}, err
+		return model.InvoiceDraft{}, err
 	}
 	if first.Status == "draft" || first.Kind != "invoice" || !first.AdvancePayment {
-		return model.InvoiceView{}, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
+		return model.InvoiceDraft{}, errors.New("Eine Restrechnung rechnet Anzahlungsrechnungen ab.")
 	}
 	available, byID, writeOffs, err := s.advancesOf(first.Customer, first.Currency)
 	if err != nil {
-		return model.InvoiceView{}, err
+		return model.InvoiceDraft{}, err
 	}
 	chosen, seen := []finalAdvance{}, map[string]bool{}
 	for _, id := range ids {
@@ -212,15 +245,15 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 			}
 		}
 		if !found {
-			return model.InvoiceView{}, errors.New("Eine der Anzahlungsrechnungen gehört einem anderen Kunden oder ist schon abgerechnet.")
+			return model.InvoiceDraft{}, errors.New("Eine der Anzahlungsrechnungen gehört einem anderen Kunden oder ist schon abgerechnet.")
 		}
 		if len(writeOffs[id]) > 0 {
-			return model.InvoiceView{}, fmt.Errorf("Die Anzahlungsrechnung %s ist ausgebucht. Hebe die Ausbuchung auf, wenn ihr Betrag in diese Rechnung gehört.", byID[id].Draft.Number)
+			return model.InvoiceDraft{}, fmt.Errorf("Die Anzahlungsrechnung %s ist ausgebucht. Hebe die Ausbuchung auf, wenn ihr Betrag in diese Rechnung gehört.", byID[id].Draft.Number)
 		}
 	}
 	overview, err := s.store.PaymentOverview()
 	if err != nil {
-		return model.InvoiceView{}, err
+		return model.InvoiceDraft{}, err
 	}
 	today := time.Now().Format(time.DateOnly)
 	in := finalInput{Supplied: today, Issued: today, Advances: chosen, Payments: overview.Payments}
@@ -234,16 +267,16 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	for _, t := range totals {
 		net, err := decimal.NewFromString(t.Net)
 		if err != nil || net.IsNegative() {
-			return model.InvoiceView{}, errors.New("Gib die Leistung je Steuersatz als Betrag ohne Umsatzsteuer an.")
+			return model.InvoiceDraft{}, errors.New("Gib die Leistung je Steuersatz als Betrag ohne Umsatzsteuer an.")
 		}
 		rate, err := decimal.NewFromString(t.Rate)
 		if err != nil {
-			return model.InvoiceView{}, errors.New("Der Steuersatz ist ungültig.")
+			return model.InvoiceDraft{}, errors.New("Der Steuersatz ist ungültig.")
 		}
 		got := received[finalKey{t.Category, rate.StringFixed(2)}]
 		rest := net.Sub(got.Basis)
 		if rest.IsNegative() {
-			return model.InvoiceView{}, fmt.Errorf("Bei %s %% Umsatzsteuer ist die Anzahlung höher als die Leistung.", rate.String())
+			return model.InvoiceDraft{}, fmt.Errorf("Bei %s %% Umsatzsteuer ist die Anzahlung höher als die Leistung.", rate.String())
 		}
 		if rest.IsZero() {
 			continue
@@ -252,7 +285,7 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 			Quantity: "1", Unit: "C62", UnitPrice: rest.StringFixed(2), TaxRate: rate.String(), TaxCategory: t.Category})
 	}
 	if len(lines) == 0 {
-		return model.InvoiceView{}, errors.New("Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.")
+		return model.InvoiceDraft{}, errors.New("Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.")
 	}
 
 	// Like a copy, the draft leaves the links of modules with the advance: a
@@ -279,7 +312,7 @@ func (s *InvoiceService) RemainderDraft(ids []string, totals []RemainderTotal) (
 	for _, a := range chosen {
 		draft.FinalBilling.Advances = append(draft.FinalBilling.Advances, model.FinalAdvance{InvoiceID: a.Doc.ID})
 	}
-	return s.SaveInvoice(draft)
+	return draft, nil
 }
 
 // suppliedOn is the day of the supply the advances recorded ("Leistung
