@@ -246,8 +246,8 @@
               </button>
               <p class="form-help">
                 {invoice
-                  ? "Übernimmt Steuerbehandlung und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
-                  : "Übernimmt Steuerbehandlung und Hinweis in dieses Angebot."}
+                  ? "Übernimmt Steuerfall und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
+                  : "Übernimmt Steuerfall und Hinweis in dieses Angebot."}
               </p>
             </div>
             {#if working.taxTreatment === "mixed"}<p class="form-help wide-setting">
@@ -335,10 +335,10 @@
                 </label>
               {/if}
               <label>
-                Geschäftsprozess<input
+                Geschäftsprozess (nur wenn vorgegeben)<input
                   data-field="businessProcess"
                   bind:value={working.businessProcess}
-                  placeholder="urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+                  placeholder="Leer lassen für den Standard der XRechnung"
                 />
               </label>
               {#if oncompany}<button type="button" class="text" disabled={busy} onclick={oncompany}>

@@ -198,7 +198,7 @@ func parseBankCSV(text string) ([]csvRow, error) {
 			return nil, err
 		}
 		if len(rows) == 0 {
-			return nil, errors.New("Die Datei enthält keine gebuchten Umsätze.")
+			return nil, errors.New("Die Datei enthält keine gebuchten Bankumsätze.")
 		}
 		return rows, nil
 	}

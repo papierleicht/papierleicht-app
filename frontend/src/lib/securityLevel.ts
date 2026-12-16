@@ -135,7 +135,7 @@ export function journey(input: SecurityInput & { bankConnected: boolean }): Stag
       items: [
         {
           kind: "time",
-          label: "Umsätze per Klick von der Bank, ohne CSV-Export",
+          label: "Bankumsätze per Klick von der Bank, ohne CSV-Export",
           done: input.plusActive && input.bankConnected,
         },
         {

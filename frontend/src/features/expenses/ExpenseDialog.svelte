@@ -731,7 +731,7 @@
                       {dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}{b.data
                         .description
                         ? ` · ${b.data.description}`
-                        : ""}. Das Zahlungsdatum übernimmt die App aus dem Umsatz.
+                        : ""}. Das Zahlungsdatum übernimmt die App aus dem Bankumsatz.
                     </small>
                   </div>
                   <button

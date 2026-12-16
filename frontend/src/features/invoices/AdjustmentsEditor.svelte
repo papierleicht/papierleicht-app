@@ -45,8 +45,8 @@
   open={Boolean(draft.adjustments?.length)}
 >
   <p class="form-help">
-    Nettobeträge für die gesamte Rechnung. Bei mehreren Steuersätzen legst du für jede Steuergruppe
-    einen eigenen Eintrag an.
+    Nettobeträge für die gesamte Rechnung. Gelten mehrere Steuersätze oder Steuerfälle, legst du für
+    jeden einen eigenen Eintrag an.
   </p>
   {#each draft.adjustments ?? [] as adjustment, index (adjustment.id)}
     <div class="adjustment-card">
@@ -80,7 +80,7 @@
           />
         </label>
         <label class="wide-setting">
-          Steuergruppe<select
+          Steuerfall<select
             data-field={`adjustments.${index}.taxCategory`}
             value={`${adjustment.taxCategory}|${Number(adjustment.taxRate.replace(",", "."))}`}
             onchange={(event) => selectGroup(adjustment, event.currentTarget.value)}
@@ -88,7 +88,7 @@
             {#if !groups.some((g) => g.category === adjustment.taxCategory && Number(g.rate) === Number(adjustment.taxRate.replace(",", ".")))}<option
                 value={`${adjustment.taxCategory}|${Number(adjustment.taxRate.replace(",", "."))}`}
               >
-                Steuergruppe neu auswählen
+                Steuerfall neu auswählen
               </option>{/if}
             {#each groups as group}<option value={group.key}>{group.label}</option>{/each}
           </select>

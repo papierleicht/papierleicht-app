@@ -15,7 +15,7 @@ import (
 // prepaidMessage is raised for a final invoice whose tax the app counts in part.
 // Abschnitt 15.3 Abs. 5 UStAE: from a final invoice only the tax on the remaining
 // payment is deductible, the rest stands in the down-payment invoices.
-const prepaidMessage = "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders."
+const prepaidMessage = "Eine Schlussrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Schlussrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders."
 
 // onPaymentMessage explains a document whose tax the app counts with its payments.
 // § 15 Abs. 1 Satz 1 Nr. 1 UStG and Abschnitt 15.3 UStAE: tax on a payment ahead of
@@ -133,7 +133,7 @@ func inputTaxFor(v model.ReceivedInvoice, choice *model.InputTaxChoice) received
 		return receivedInputTax{Tax: tax.Mul(share).Round(2), Share: share, OnPayment: true, Note: "Mit der Zahlung"}
 	}
 	if share.IsPositive() {
-		return receivedInputTax{Tax: tax.Mul(share).Round(2), Share: share, Remainder: true, Note: "Endrechnung: nur Steuer der Restzahlung eingerechnet"}
+		return receivedInputTax{Tax: tax.Mul(share).Round(2), Share: share, Remainder: true, Note: "Schlussrechnung: nur Steuer der Restzahlung eingerechnet"}
 	}
 	return receivedInputTax{Tax: tax, Share: one}
 }

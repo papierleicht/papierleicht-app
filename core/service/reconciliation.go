@@ -291,7 +291,7 @@ func (s *InvoiceService) AssignBookingToExpense(bookingID, expenseID string) (st
 			case err != nil || !awaitsBooking(x):
 				return zero, errors.New("Dieser Beleg ist schon bezahlt.")
 			case b.Data.Currency != "EUR" || !gross.Equal(left.Neg()):
-				return zero, fmt.Errorf("Der Umsatz über %s € passt nicht zum Beleg über %s €. Korrigiere den Beleg oder erfasse den Umsatz als eigene Ausgabe.", left.Neg().StringFixed(2), gross.StringFixed(2))
+				return zero, fmt.Errorf("Der Bankumsatz über %s € passt nicht zum Beleg über %s €. Korrigiere den Beleg oder erfasse den Bankumsatz als eigene Ausgabe.", left.Neg().StringFixed(2), gross.StringFixed(2))
 			}
 			x.PaidDate, x.PaidWith, x.BookingID = b.Data.BookingDate, store.PaidBank, b.ID
 			return s.store.SaveExpense(x, validExpenseCategory, taxforms.AssetCategory)

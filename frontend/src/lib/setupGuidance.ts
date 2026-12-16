@@ -25,7 +25,7 @@ export const setupTaxGuidance: Record<
     example:
       "Das gilt nur für Umsätze mit entsprechender gesetzlicher Grundlage – nicht pauschal, weil du keine Steuer berechnen möchtest.",
     effect:
-      "Die Rechnung verwendet die Steuerkategorie Nullsteuersatz. Ob du sie nutzen darfst, musst du für jeden Umsatz prüfen.",
+      "Die Rechnung verwendet den Steuerfall Nullsteuersatz. Ob du sie nutzen darfst, musst du für jeden Umsatz prüfen.",
   },
   "reverse-charge": {
     meaning: "Bei Reverse Charge zahlt dein Kunde die Umsatzsteuer an das Finanzamt, nicht du.",
@@ -63,7 +63,8 @@ export const setupTaxGuidance: Record<
       "Der Umsatz ist nicht steuerbar, etwa weil er nicht unter die betreffende inländische Umsatzbesteuerung fällt.",
     example:
       "Nicht steuerbar und steuerfrei sind unterschiedliche Sachverhalte. Kläre anhand deiner konkreten Leistung, was zutrifft.",
-    effect: "Die App verwendet die Kategorie nicht steuerbarer Umsatz und den passenden Hinweis.",
+    effect:
+      "Die App verwendet den Steuerfall „Nicht steuerbarer Umsatz“ und den passenden Hinweis.",
   },
   "margin-goods": {
     meaning: "Für bestimmte Gebrauchtgegenstände wendest du die Differenzbesteuerung an.",

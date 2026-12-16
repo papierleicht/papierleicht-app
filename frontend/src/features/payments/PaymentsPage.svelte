@@ -273,7 +273,8 @@
     await run(async () => {
       await API.RemovePaymentBooking(id, removeReason);
       removeBooking = "";
-      notice = "Umsatz entfernt. Das Änderungsprotokoll hält fest, was entfernt wurde und warum.";
+      notice =
+        "Bankumsatz entfernt. Das Änderungsprotokoll hält fest, was entfernt wurde und warum.";
     });
   }
   async function restore() {
@@ -282,7 +283,7 @@
     await run(async () => {
       await API.SetBookingTreatment(id, "", "Einordnung ohne Rechnung aufgehoben");
       restoringId = "";
-      notice = "Einordnung aufgehoben. Der Umsatz steht wieder unter „Zuordnen“.";
+      notice = "Einordnung aufgehoben. Der Bankumsatz steht wieder unter „Zuordnen“.";
     });
   }
   // Takes the CSV the user picked or dropped; the preview starts over.
@@ -355,7 +356,7 @@
     </p>{/if}{#if importedRows}<PlusHint
       id="bank-csv-done"
       topic="fints"
-      text={`Das waren ${importedRows} Umsätze von Hand. Mit Plus holst du sie künftig per Klick von deiner Bank.`}
+      text={`Das waren ${importedRows} Bankumsätze von Hand. Mit Plus holst du sie künftig per Klick von deiner Bank.`}
     />{/if}
   {#if expenseDraft}<ExpenseDialog
       initial={expenseDraft}
@@ -364,7 +365,7 @@
       onclose={() => (expenseDraft = null)}
       onsaved={async (saved) => {
         expenseDraft = null;
-        notice = `Als Ausgabe erfasst: ${saved.supplier}. Der Umsatz ist damit geklärt.`;
+        notice = `Als Ausgabe erfasst: ${saved.supplier}. Der Bankumsatz ist damit geklärt.`;
         await onchanged();
         await refresh();
       }}
@@ -412,7 +413,7 @@
           })}
       />{/key}{/if}
   {#if removing}<FormDialog
-      title="Umsatz entfernen"
+      title="Bankumsatz entfernen"
       description={[
         dateLabel(removing.booking.data.booking_date),
         bookingMoney(removing.booking),
@@ -428,9 +429,9 @@
     >
       <div class="dialog-stack">
         <p>
-          Für Zeilen, die doppelt oder versehentlich importiert wurden. Der Umsatz verschwindet aus
-          der App, das Änderungsprotokoll hält ihn mit Grund fest. Bleibt das Original gespeichert,
-          erkennt die Vorschau ihn bei einem späteren Import wieder als doppelt.
+          Für Zeilen, die doppelt oder versehentlich importiert wurden. Der Bankumsatz verschwindet
+          aus der App, das Änderungsprotokoll hält ihn mit Grund fest. Bleibt das Original
+          gespeichert, erkennt die Vorschau ihn bei einem späteren Import wieder als doppelt.
         </p>
         <label>
           Grund<input
@@ -447,12 +448,12 @@
           Abbrechen
         </button>
         <button class="primary" type="submit" disabled={busy || !removeReason.trim()}>
-          Umsatz entfernen
+          Bankumsatz entfernen
         </button>
       {/snippet}
     </FormDialog>{/if}
   {#if restoring}<FormDialog
-      title="Umsatz ohne Rechnung"
+      title="Bankumsatz ohne Rechnung"
       description={[
         dateLabel(restoring.booking.data.booking_date),
         bookingMoney(restoring.booking),
@@ -474,7 +475,7 @@
           restoring.treatment.kind,
         )}“{#if restoring.treatment.parts?.length}
           ({splitSummary(restoring.treatment.parts)}){/if}{#if restoring.treatment.note}:
-          {restoring.treatment.note}{/if}. Hebst du die Einordnung auf, steht der Umsatz wieder
+          {restoring.treatment.note}{/if}. Hebst du die Einordnung auf, steht der Bankumsatz wieder
         unter „Zuordnen“.
       </p>
       {#snippet footer()}
@@ -494,7 +495,7 @@
     </FormDialog>{/if}
   {#if csvOpen}<FormDialog
       title="Bankumsätze aus CSV importieren"
-      description="Für Konten ohne FinTS-Abruf: Umsätze deiner Bank als CSV-Datei einlesen."
+      description="Für Konten ohne FinTS-Abruf: Bankumsätze als CSV-Datei einlesen."
       {busy}
       {error}
       onclose={() => (csvOpen = false)}
@@ -504,7 +505,7 @@
         <p class="form-help">
           Lade die Umsätze im Online-Banking als CSV herunter und wähle die Datei aus. Die App
           erkennt Spalten, Datum und Beträge selbst. Prüfe die Vorschau, bevor du den Import
-          bestätigst. Verwende für dasselbe Konto immer dieselbe Kennung. Umsätze, die schon da
+          bestätigst. Verwende für dasselbe Konto immer dieselbe Kennung. Bankumsätze, die schon da
           sind, auch aus einem anderen Exportformat oder per FinTS, erkennt die Vorschau und lässt
           sie weg.
         </p>
@@ -517,7 +518,7 @@
         <PlusHint
           id="bank-csv"
           topic="fints"
-          text="Mit Plus rufst du Umsätze per FinTS ab – ohne CSV-Export."
+          text="Mit Plus rufst du Bankumsätze per FinTS ab – ohne CSV-Export."
         />
         <label>
           Kontokennung (IBAN)<input
@@ -573,12 +574,13 @@
         {#if preview}{@const fresh = preview.filter((b) => !b.duplicate && !b.similar).length}
           <p>
             {fresh}
-            {fresh === 1 ? "neuer Umsatz" : "neue Umsätze"} · {preview.filter((b) => b.similar)
-              .length}
+            {fresh === 1 ? "neuer Bankumsatz" : "neue Bankumsätze"} · {preview.filter(
+              (b) => b.similar,
+            ).length}
             wahrscheinlich doppelt · {preview.filter((b) => b.duplicate).length} bereits vorhanden
           </p>
           {#if preview.some((b) => b.similar)}<p class="form-help">
-              „Wahrscheinlich doppelt“: Am selben Tag gibt es schon einen Umsatz über denselben
+              „Wahrscheinlich doppelt“: Am selben Tag gibt es schon einen Bankumsatz über denselben
               Betrag mit ähnlichem Text, etwa aus einem anderen Exportformat. Diese Zeilen bleiben
               draußen. Waren es wirklich zwei Zahlungen, hake sie an.
             </p>{/if}

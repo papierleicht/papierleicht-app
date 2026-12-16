@@ -156,7 +156,7 @@
         <dd>{recipientList(to).join(", ")}</dd>
         {#if recipientList(cc).length}<dt>Kopie</dt>
           <dd>{recipientList(cc).join(", ")}</dd>{/if}
-        {#if prepared.bccSelf}<dt>BCC</dt>
+        {#if prepared.bccSelf}<dt>Blindkopie</dt>
           <dd>{prepared.from}</dd>{/if}
         {#if prepared.replyTo}<dt>Antwort an</dt>
           <dd>{prepared.replyTo}</dd>{/if}

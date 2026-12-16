@@ -1216,7 +1216,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		if f := forward[key]; f != nil {
 			amount, _ := decimal.NewFromString(e.Amount)
 			e.Amount = money(amount.Add(f.sum))
-			e.Note += fmt.Sprintf(", fortgerechnet mit %d späteren Umsätzen (%s €)", f.count, money(f.sum))
+			e.Note += fmt.Sprintf(", fortgerechnet mit %d späteren Bankumsätzen (%s €)", f.count, money(f.sum))
 			e.Date = f.last
 			day = f.last
 		} else if latest[key].manual {

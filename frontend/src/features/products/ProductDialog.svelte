@@ -63,7 +63,7 @@
           ausweist.
         </small>{/if}
     </label><label>
-      Steuerkategorie<select bind:value={product.taxCategory}>
+      Steuerfall<select bind:value={product.taxCategory}>
         <option value="S">Mit Umsatzsteuer</option><option value="Z">
           Nullsteuersatz (0 %)
         </option><option value="E">Von Umsatzsteuer befreit</option><option value="AE">

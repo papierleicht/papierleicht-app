@@ -164,7 +164,7 @@ var germanRules = map[string]guidance{
 	"BR-30":               {"Das Ende des Leistungszeitraums einer Position darf nicht vor dessen Beginn liegen.", ""},
 	"BR-45":               {"In der Steueraufschlüsselung fehlt der steuerpflichtige Nettobetrag.", ""},
 	"BR-46":               {"In der Steueraufschlüsselung fehlt der Steuerbetrag.", ""},
-	"BR-47":               {"In der Steueraufschlüsselung fehlt die Steuerkategorie.", "taxTreatment"},
+	"BR-47":               {"In der Steueraufschlüsselung fehlt der Steuerfall.", "taxTreatment"},
 	"BR-48":               {"In der Steueraufschlüsselung fehlt der Steuersatz.", "taxTreatment"},
 	"BR-49":               {"Bei den Zahlungsangaben fehlt die Zahlungsart.", "paymentMeansCode"},
 	"BR-50":               {"Für die Überweisung fehlt die Kontokennung. Ergänze deine IBAN in den Unternehmensdaten.", "company.iban"},
@@ -174,7 +174,7 @@ var germanRules = map[string]guidance{
 	"BR-CO-11":            {"Die Summe der Rechnungsnachlässe stimmt nicht mit den einzelnen Nachlässen überein.", ""},
 	"BR-CO-12":            {"Die Summe der Rechnungszuschläge stimmt nicht mit den einzelnen Zuschlägen überein.", ""},
 	"BR-CO-13":            {"Der Gesamtbetrag ohne Steuer stimmt nicht: Er muss der Positionssumme abzüglich Nachlässen und zuzüglich Zuschlägen entsprechen.", "lines"},
-	"BR-CO-14":            {"Die gesamte Umsatzsteuer stimmt nicht mit der Summe der Steuerbeträge je Steuerkategorie überein.", "taxTreatment"},
+	"BR-CO-14":            {"Die gesamte Umsatzsteuer stimmt nicht mit der Summe der Steuerbeträge je Steuerfall überein.", "taxTreatment"},
 	"BR-CO-15":            {"Der Bruttobetrag stimmt nicht mit Nettobetrag plus Umsatzsteuer überein.", "lines"},
 	"BR-CO-16":            {"Der Zahlbetrag stimmt nicht mit Bruttobetrag abzüglich bereits gezahltem Betrag und zuzüglich Rundungsbetrag überein.", ""},
 	"BR-CO-17":            {"Ein Steuerbetrag ist falsch berechnet. Er muss dem steuerpflichtigen Nettobetrag mal Steuersatz entsprechen, auf zwei Nachkommastellen gerundet.", "taxTreatment"},
@@ -298,10 +298,10 @@ func German(result model.ValidationResult) model.ValidationResult {
 				switch {
 				case strings.Contains(issue.Location, "BuyerTradeParty"), strings.Contains(issue.Location, "AccountingCustomerParty"):
 					issue.Field = "customer.vatId"
-					issue.Message = "Die Umsatzsteuer-ID deines Kunden braucht ein gültiges Länderkürzel am Anfang, zum Beispiel DE oder FR. Prüfe die Angabe in den Empfängerdaten."
+					issue.Message = "Die USt-IdNr. deines Kunden braucht ein gültiges Länderkürzel am Anfang, zum Beispiel DE oder FR. Prüfe die Angabe in den Empfängerdaten."
 				case strings.Contains(issue.Location, "SellerTaxRepresentativeTradeParty"), strings.Contains(issue.Location, "TaxRepresentativeParty"):
 					issue.Field = ""
-					issue.Message = "Die Umsatzsteuer-ID des Steuervertreters braucht ein gültiges Länderkürzel. Korrigiere diese Angabe in der ursprünglichen Rechnungsdatei."
+					issue.Message = "Die USt-IdNr. des Steuervertreters braucht ein gültiges Länderkürzel. Korrigiere diese Angabe in der ursprünglichen Rechnungsdatei."
 				}
 			}
 			if issue.RuleID == "PEPPOL-EN16931-R008" && strings.Contains(issue.Location, "URIUniversalCommunication") {

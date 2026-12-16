@@ -10,7 +10,7 @@ import (
 // The findings of a received document describe the supplier's invoice. The
 // German texts of the check speak to the issuer ("Ergänze die Käuferreferenz,
 // die dir der Empfänger mitgeteilt hat") and would send the recipient to fix it.
-// § 27 Abs. 38 UStG: until the end of 2026, and in 2027 for a small turnover, an
+// The transition rule: until the end of 2026, and in 2027 for a small turnover, an
 // invoice may still come as a PDF with the recipient's consent.
 func TestReceivedPDFWithoutInvoiceDataNamesTheTransitionRule(t *testing.T) {
 	s := receivedService(t)
@@ -22,10 +22,13 @@ func TestReceivedPDFWithoutInvoiceDataNamesTheTransitionRule(t *testing.T) {
 	if issue == nil {
 		t.Fatalf("got %+v", got.Validation)
 	}
-	for _, want := range []string{"nicht als strukturierte E-Rechnung", "Ende 2026", "800.000 €", "§ 27 Abs. 38 UStG"} {
+	for _, want := range []string{"nicht als strukturierte E-Rechnung", "Ende 2026", "800.000 €"} {
 		if !strings.Contains(issue.Message, want) {
 			t.Errorf("the notice lacks %q: %q", want, issue.Message)
 		}
+	}
+	if strings.Contains(issue.Message, "§") {
+		t.Errorf("the notice names a paragraph: %q", issue.Message)
 	}
 }
 

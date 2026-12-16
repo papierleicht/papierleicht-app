@@ -178,7 +178,7 @@
     </p>{/if}
   <p class="form-help tax-line">
     <span>
-      Steuerbehandlung: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
+      Steuerfall: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
         ? "Aus Rechnungsvorgaben"
         : draft.taxSource === "customer"
           ? "Aus Kundenvorgaben"

@@ -122,7 +122,7 @@ func (s *InvoiceService) receivedDocuments(id string) ([]einvoice.Document, erro
 	}
 	parsed, err := invoicexml.Parse(invoice)
 	if err != nil {
-		return nil, errors.New("Die Rechnungsdaten sind nicht lesbar, deshalb lassen sich die Anlagen nicht anzeigen.")
+		return nil, errors.New("Die Rechnungsdaten sind nicht lesbar, deshalb lassen sich die Anhänge nicht anzeigen.")
 	}
 	return parsed.AdditionalReferencedDocument, nil
 }
@@ -134,7 +134,7 @@ func (s *InvoiceService) receivedAttachment(id string, index int) (model.Receive
 		return model.ReceivedAttachment{}, nil, err
 	}
 	if index < 0 || index >= len(docs) || !supportingDocument(docs[index]) {
-		return model.ReceivedAttachment{}, nil, errors.New("Diese Anlage gibt es nicht.")
+		return model.ReceivedAttachment{}, nil, errors.New("Diesen Anhang gibt es nicht.")
 	}
 	if len(docs[index].AttachmentBinaryObject) == 0 {
 		return model.ReceivedAttachment{}, nil, errors.New("Zu diesem Eintrag gehört keine Datei, die Rechnung verweist nur darauf.")
@@ -166,10 +166,10 @@ func (s *InvoiceService) OpenReceivedAttachment(id string, index int) error {
 		return err
 	}
 	if !entry.Openable {
-		return errors.New("Diese Anlage wird nicht geöffnet, weil ihr Typ nicht eindeutig ist. Du kannst sie speichern und selbst prüfen.")
+		return errors.New("Dieser Anhang wird nicht geöffnet, weil sein Typ nicht eindeutig ist. Du kannst ihn speichern und selbst prüfen.")
 	}
 	if s.host == nil {
-		return errors.New("Die Anlage kannst du nur in der App öffnen.")
+		return errors.New("Den Anhang kannst du nur in der App öffnen.")
 	}
 	return openTemporaryCopy(s.host, "erechnungstudio-anlage-*"+attachmentTypes[entry.MimeType].extension, data)
 }
@@ -182,7 +182,7 @@ func (s *InvoiceService) SaveReceivedAttachment(id string, index int, path strin
 	// Never truncate an existing file, even if another process creates it after the save dialog.
 	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
-		return fmt.Errorf("Die Anlage konnte nicht gespeichert werden. Wähle einen neuen Dateinamen: %w", err)
+		return fmt.Errorf("Der Anhang konnte nicht gespeichert werden. Wähle einen neuen Dateinamen: %w", err)
 	}
 	_, err = file.Write(data)
 	if closeErr := file.Close(); err == nil {

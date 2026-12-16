@@ -2655,10 +2655,10 @@ const handlers: Record<string, Handler> = {
   },
   "InvoiceService.ReceivedAttachments": (id: string) => receivedAttachments[id] ?? [],
   "InvoiceService.OpenReceivedAttachment": () => {
-    throw desktopOnly("das Öffnen einer Anlage");
+    throw desktopOnly("das Öffnen eines Anhangs");
   },
   "InvoiceService.SaveReceivedAttachment": () => {
-    throw desktopOnly("das Speichern einer Anlage");
+    throw desktopOnly("das Speichern eines Anhangs");
   },
 
   // Payments and bank reconciliation

@@ -70,7 +70,7 @@ func TestBankCSVExplainsWhatIsWrong(t *testing.T) {
 		"Name;Wert\nA;1\n":                       "keine erkennbaren Spalten",
 		"Buchungstag;Betrag\n32.13.2026;10,00\n": "kein lesbares Datum",
 		"Buchungstag;Betrag\n12.10.2026;zehn\n":  "keinen lesbaren Betrag",
-		"Buchungstag;Betrag\n":                   "keine gebuchten Umsätze",
+		"Buchungstag;Betrag\n":                   "keine gebuchten Bankumsätze",
 	} {
 		_, err := parseBankCSV(text)
 		if err == nil || !strings.Contains(err.Error(), want) {

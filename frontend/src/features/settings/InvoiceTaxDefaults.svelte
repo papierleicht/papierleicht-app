@@ -66,7 +66,7 @@
   </p>
   {#if preset === "mixed"}
     <p class="form-help">
-      Neue Rechnungen verwenden die Steuerbehandlung je Position. Der einheitliche Steuerfall ist
+      Neue Rechnungen verwenden einen Steuerfall je Position. Der einheitliche Steuerfall ist
       deaktiviert. Steuersatz und gegebenenfalls Befreiungsgrund wählst du bei der jeweiligen
       Position. Die gesetzlichen Voraussetzungen müssen weiterhin erfüllt sein.
     </p>
@@ -112,7 +112,7 @@
     </p>
     <p>
       Hinweis auf der Rechnung: {effective === "mixed"
-        ? "Abhängig von der Steuerbehandlung der Positionen; kein einheitlicher Hinweis."
+        ? "Abhängig vom Steuerfall der Positionen; kein einheitlicher Hinweis."
         : reason
           ? `„${reason}“`
           : effective === "exempt"

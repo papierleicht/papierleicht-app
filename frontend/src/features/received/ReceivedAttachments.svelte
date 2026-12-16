@@ -31,7 +31,7 @@
       },
       (cause) => {
         if (current === id)
-          error = serviceErrorMessage(cause, "Die Anlagen lassen sich nicht lesen.");
+          error = serviceErrorMessage(cause, "Die Anhänge lassen sich nicht lesen.");
       },
     );
   });
@@ -54,17 +54,17 @@
   const save = (attachment: ReceivedAttachment) =>
     perform(async () => {
       const path = await pickFile(() =>
-        Dialogs.SaveFile({ Title: "Anlage speichern", Filename: attachment.filename }),
+        Dialogs.SaveFile({ Title: "Anhang speichern", Filename: attachment.filename }),
       );
       if (!path) return;
       await API.SaveReceivedAttachment(id, attachment.index, path);
-      message = "Anlage gespeichert.";
+      message = "Anhang gespeichert.";
     });
 </script>
 
 {#if attachments.length || error}
-  <section class="sheet-card" aria-label="Anlagen der Rechnung">
-    <h3>Anlagen der Rechnung{attachments.length ? ` (${attachments.length})` : ""}</h3>
+  <section class="sheet-card" aria-label="Anhänge der Rechnung">
+    <h3>Anhänge der Rechnung{attachments.length ? ` (${attachments.length})` : ""}</h3>
     {#if error}<p class="error" role="alert">{error}</p>{/if}
     {#if message}<p class="hint" role="status">{message}</p>{/if}
     {#if attachments.length}
@@ -103,7 +103,7 @@
         {/each}
       </ul>
       <p class="hint">
-        Ergänzende Angaben dürfen in einer Anlage stehen. Ein Link auf ein externes Ziel genügt in
+        Ergänzende Angaben dürfen in einem Anhang stehen. Ein Link auf ein externes Ziel genügt in
         der Regel nicht als Pflichtangabe.
       </p>
     {/if}
