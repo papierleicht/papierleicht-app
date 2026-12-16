@@ -545,8 +545,8 @@
             <span>
               Umsatzsteuer ist schon mit dem anderen Programm angemeldet<small>
                 {taxBasis === "ist"
-                  ? "Bei Ist-Versteuerung entsteht die Umsatzsteuer mit der Zahlung. Setz das Häkchen nur, wenn du sie früher schon angemeldet hast."
-                  : "Bei Soll-Versteuerung gehört die Umsatzsteuer in den Zeitraum der Leistung, meist also in eine frühere Voranmeldung. Nimm das Häkchen weg, wenn sie noch nicht angemeldet ist."}
+                  ? "Versteuerst du nach Zahlung (Ist), entsteht die Umsatzsteuer mit der Zahlung. Setz das Häkchen nur, wenn du sie früher schon angemeldet hast."
+                  : "Versteuerst du nach Leistung (Soll), gehört die Umsatzsteuer in den Zeitraum der Leistung, meist also in eine frühere Voranmeldung. Nimm das Häkchen weg, wenn sie noch nicht angemeldet ist."}
               </small>
             </span>
           </label>{/if}

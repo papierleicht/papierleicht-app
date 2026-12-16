@@ -1025,9 +1025,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			outputEntries = append(outputEntries, FinanceEntry{Kind: p.Entry.Kind, ID: p.Entry.ID, Date: p.Entry.Date, Label: p.Entry.Label, Amount: money(taxforms.OwedTax(p)), Note: note})
 		}
 	}
-	outputExplanation := "Umsatzsteuer aus deinen Kundenrechnungen nach Leistungsdatum (Soll-Versteuerung). Anzahlungsrechnungen zählen stattdessen mit dem Zahlungseingang, nur für den bezahlten Anteil, bis du den Tag der Leistung einträgst."
+	outputExplanation := "Umsatzsteuer aus deinen Kundenrechnungen nach Leistungsdatum, weil du nach Leistung versteuerst (Soll). Anzahlungsrechnungen zählen stattdessen mit dem Zahlungseingang, nur für den bezahlten Anteil, bis du den Tag der Leistung einträgst."
 	if r.TaxBasis == "ist" {
-		outputExplanation = "Umsatzsteuer aus Zahlungseingängen im Zeitraum (Ist-Versteuerung)."
+		outputExplanation = "Umsatzsteuer aus Zahlungseingängen im Zeitraum, weil du nach Zahlung versteuerst (Ist)."
 	}
 	var inputEntries []FinanceEntry
 	if !in.SmallBusiness {

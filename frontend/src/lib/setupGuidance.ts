@@ -36,11 +36,11 @@ export const setupTaxGuidance: Record<
   },
   "intra-community": {
     meaning:
-      "Es geht um eine innergemeinschaftliche Warenlieferung, wenn die dafür geltenden Voraussetzungen erfüllt sind.",
+      "Du lieferst Ware an ein Unternehmen in einem anderen EU-Land (innergemeinschaftliche Lieferung), und die Voraussetzungen dafür sind erfüllt.",
     example:
-      "Du lieferst Waren an ein Unternehmen in einem anderen EU-Land. Ein Kunde in der EU reicht allein nicht aus; Dienstleistungen musst du gesondert beurteilen.",
+      "Ein Kunde in der EU reicht allein nicht aus; Dienstleistungen musst du gesondert beurteilen.",
     effect:
-      "Die App verwendet den Steuerfall innergemeinschaftliche Lieferung. Prüfe die USt-IdNr. und die weiteren Voraussetzungen.",
+      "Die Rechnung ist ohne Umsatzsteuer und nennt die Steuerbefreiung. Prüfe die USt-IdNr. und die weiteren Voraussetzungen.",
   },
   export: {
     meaning:

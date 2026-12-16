@@ -15,12 +15,12 @@ import (
 // prepaidMessage is raised for a final invoice whose tax the app counts in part.
 // Abschnitt 15.3 Abs. 5 UStAE: from a final invoice only the tax on the remaining
 // payment is deductible, the rest stands in the down-payment invoices.
-const prepaidMessage = "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung (Abschnitt 15.3 Abs. 5 UStAE). Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders."
+const prepaidMessage = "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders."
 
 // onPaymentMessage explains a document whose tax the app counts with its payments.
 // § 15 Abs. 1 Satz 1 Nr. 1 UStG and Abschnitt 15.3 UStAE: tax on a payment ahead of
 // the supply counts once invoice and payment are there, and only for the part paid.
-const onPaymentMessage = "Laut Datei ist das eine Anzahlungs-, Abschlags- oder Teilrechnung. Wird vor der Leistung gezahlt, zählt die Steuer in der Regel erst mit der Zahlung und nur für den bezahlten Anteil (Abschnitt 15.3 UStAE). Ob die Leistung schon ausgeführt ist, zeigt die Datei nicht. Die App rechnet deshalb nur erfasste Zahlungen ein. Ist die Leistung ausgeführt, entscheide im Beleg anders."
+const onPaymentMessage = "Laut Datei ist das eine Anzahlungs-, Abschlags- oder Teilrechnung. Wird vor der Leistung gezahlt, zählt die Steuer in der Regel erst mit der Zahlung und nur für den bezahlten Anteil. Ob die Leistung schon ausgeführt ist, zeigt die Datei nicht. Die App rechnet deshalb nur erfasste Zahlungen ein. Ist die Leistung ausgeführt, entscheide im Beleg anders."
 
 // unpaidMessage is raised for documents and receipts that wait for a payment.
 const unpaidMessage = "Diese Anzahlungen sind laut App noch nicht voll bezahlt. Ihre Steuer zählt erst mit der Zahlung. Hast du schon gezahlt, erfasse die Zahlung. Kommt keine Zahlung mehr, entscheide im Beleg."

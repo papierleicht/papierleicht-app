@@ -210,10 +210,10 @@
                 entspricht, und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an
                 und zusätzlich den Zeitraum.
               {:else if supplyDates}
-                Als Kleinunternehmer kannst du das Leistungsdatum weglassen (§ 34a UStDV). Was du
-                einträgst, steht auf der Rechnung.
+                Als Kleinunternehmer kannst du das Leistungsdatum weglassen. Was du einträgst, steht
+                auf der Rechnung.
               {:else}
-                Ein Leistungsdatum brauchst du als Kleinunternehmer nicht (§ 34a UStDV).
+                Ein Leistungsdatum brauchst du als Kleinunternehmer nicht.
                 <button type="button" class="text" onclick={addSupplyDates}>
                   Leistungsdatum angeben
                 </button>
@@ -251,7 +251,7 @@
               nicht im Preis steckt? Nenne die Vereinbarung hier, zum Beispiel „2 % Skonto bei
               Zahlung innerhalb von 10 Tagen laut Vereinbarung vom 01.03.2026“. Ein allgemeiner
               Hinweis auf die schriftliche Vereinbarung genügt, wenn du sie bei Bedarf schnell
-              vorlegen kannst (§ 14 Abs. 4 Satz 1 Nr. 7 UStG).
+              vorlegen kannst.
             </p>
             {#if canMarkAdvance}<details class="form-help wide-setting link-toggle">
                 <summary>Anzahlungen und Restrechnung</summary>
@@ -259,20 +259,18 @@
                   Steht die Leistung noch aus, wähle über dem Blatt bei „Art“ die
                   Anzahlungsrechnung. Als Leistungsdatum genügt dann in der Regel der
                   voraussichtliche Zeitpunkt oder Monat. Was geleistet wird, muss aber schon
-                  feststehen (Abschnitt 14.8 Abs. 1 und 4 UStAE). Steht der Zahltag schon fest und
-                  weicht er vom Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“ (§ 14 Abs. 4
-                  Satz 1 Nr. 6 UStG).
+                  feststehen. Steht der Zahltag schon fest und weicht er vom Rechnungsdatum ab,
+                  nenne ihn zusätzlich unter „Hinweis“.
                 </p>
                 {#if !ist}<p>
-                    Bei Soll-Versteuerung entsteht die Umsatzsteuer einer Anzahlung in der Regel im
-                    Zeitraum des Zahlungseingangs (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG). Die App
-                    rechnet deshalb nur bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte
-                    Anzahlungsrechnungen zeigt sie als offenen Punkt. Ist die Leistung ausgeführt
-                    und schreibst du die Restrechnung erst später, trägst du den Tag bei der
-                    ausgestellten Anzahlungsrechnung ein. Was bis dahin nicht bezahlt ist, zählt
-                    dann im Zeitraum der Leistung. Schreibst du die Restrechnung gleich, nennt sie
-                    den Tag selbst. Das ist eine Rechenhilfe; ob eine Zahlung eine Anzahlung ist,
-                    entscheidest du.
+                    Versteuerst du nach Leistung (Soll), entsteht die Umsatzsteuer einer Anzahlung
+                    in der Regel im Zeitraum des Zahlungseingangs. Die App rechnet deshalb nur
+                    bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte Anzahlungsrechnungen
+                    zeigt sie als offenen Punkt. Ist die Leistung ausgeführt und schreibst du die
+                    Restrechnung erst später, trägst du den Tag bei der ausgestellten
+                    Anzahlungsrechnung ein. Was bis dahin nicht bezahlt ist, zählt dann im Zeitraum
+                    der Leistung. Schreibst du die Restrechnung gleich, nennt sie den Tag selbst.
+                    Das ist eine Rechenhilfe; ob eine Zahlung eine Anzahlung ist, entscheidest du.
                   </p>{/if}
                 <p>
                   Ist der Auftrag fertig, schreibst du keine neue Rechnung über den ganzen Preis.
@@ -285,10 +283,9 @@
                 </p>
                 <p>
                   Den Hinweis auf das Gesamtentgelt und die Anzahlungen schreibt die App selbst auf
-                  die Restrechnung (Abschnitt 14.8 Abs. 11 UStAE). Eine Schlussrechnung, die jede
-                  Anzahlung mit ihrer Steuer einzeln absetzt (Abschnitt 14.8 Abs. 10 UStAE),
-                  schreibt die App nicht. Beide Wege sind erlaubt, die Restrechnung ist der
-                  einfachere.
+                  die Restrechnung. Eine Schlussrechnung, die jede Anzahlung mit ihrer Steuer
+                  einzeln absetzt, schreibt die App nicht. Beide Wege sind erlaubt, die Restrechnung
+                  ist der einfachere.
                 </p>
                 <p>
                   Stimmt eine Restrechnung nicht, öffne sie und wähle unter „Mehr“ den Punkt

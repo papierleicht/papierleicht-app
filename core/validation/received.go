@@ -114,7 +114,7 @@ func ReceivedInputTax(result model.ValidationResult) model.InputTaxStatus {
 			return blockedInputTax(class)
 		}
 	}
-	return model.InputTaxStatus{Allowed: true, Reason: "Die technische Prüfung meldet nur Hinweise zu Angaben, die in der Regel keine Pflichtangaben nach § 14 UStG sind, etwa Käuferreferenz, Kontakt- oder Zahlungsangaben. Die App rechnet die Steuer deshalb ein. Ob die Rechnung inhaltlich stimmt und du die Vorsteuer abziehen darfst, prüft sie nicht."}
+	return model.InputTaxStatus{Allowed: true, Reason: "Die technische Prüfung meldet nur Hinweise zu Angaben, die in der Regel keine Pflichtangaben einer Rechnung sind, etwa Käuferreferenz, Kontakt- oder Zahlungsangaben. Die App rechnet die Steuer deshalb ein. Ob die Rechnung inhaltlich stimmt und du die Vorsteuer abziehen darfst, prüft sie nicht."}
 }
 
 func blockedInputTax(class string) model.InputTaxStatus {

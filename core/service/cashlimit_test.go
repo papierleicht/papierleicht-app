@@ -73,12 +73,12 @@ func TestCashLimitTexts(t *testing.T) {
 	id := cashLimitDoc(t, s, "RE-1", nil)
 	recordCash(t, s, id, "10000.00", "2027-07-09", model.PaymentCash)
 	n := cashNotice(t, s, id)
-	if n == nil || !strings.Contains(n.Message, "§ 10 Abs. 6a des Geldwäschegesetzes") || !strings.Contains(n.Message, "10.000,00 € bar erhalten") || !strings.Contains(n.Message, "09.07.2027") || !strings.Contains(n.Message, "Ausnahmen") {
+	if n == nil || !strings.Contains(n.Message, "nach dem Geldwäschegesetz") || !strings.Contains(n.Message, "10.000,00 € bar erhalten") || !strings.Contains(n.Message, "09.07.2027") || !strings.Contains(n.Message, "Ausnahmen") {
 		t.Fatalf("due diligence %+v", n)
 	}
 	recordCash(t, s, id, "0.01", "2027-07-10", model.PaymentCash)
 	n = cashNotice(t, s, id)
-	if n == nil || n.Rule != CashRuleBan || !strings.Contains(n.Message, "Art. 80 der Verordnung (EU) 2024/1624") || !strings.Contains(n.Message, "10.000,01 €") || !strings.Contains(n.Message, "Ausnahmen") {
+	if n == nil || n.Rule != CashRuleBan || !strings.Contains(n.Message, "nach EU-Recht") || !strings.Contains(n.Message, "10.000,01 €") || !strings.Contains(n.Message, "Ausnahmen") {
 		t.Fatalf("ban %+v", n)
 	}
 }

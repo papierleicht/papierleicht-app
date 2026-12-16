@@ -1037,7 +1037,7 @@ func (s *InvoiceService) ZMReturn(periodID string) (ZMReturnView, error) {
 				view.Filing = &f
 				if payableChanged(f, view.Report.Total) {
 					view.Report.Issues = append([]taxforms.Issue{{Code: "changed_after_filing", Entries: []taxforms.Entry{}, Message: fmt.Sprintf(
-						"Seit der Übermittlung am %s hat sich die Summe geändert: übermittelt %s €, jetzt %s €. Prüfe die Änderung. War die Meldung falsch, ist sie innerhalb eines Monats zu berichtigen (§ 18a Abs. 10 UStG).",
+						"Seit der Übermittlung am %s hat sich die Summe geändert: übermittelt %s €, jetzt %s €. Prüfe die Änderung. War die Meldung falsch, ist sie innerhalb eines Monats zu berichtigen.",
 						germanDate(f.SubmittedOn), taxforms.FormatGerman(f.Payable, false), taxforms.FormatGerman(view.Report.Total, false))}}, view.Report.Issues...)
 				}
 			}
