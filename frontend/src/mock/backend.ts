@@ -14,6 +14,7 @@ import type {
   InvoiceView,
   Product,
   Quote,
+  QuoteAdvance,
   QuoteSummary,
   QuoteView,
   ReceivedInvoice,
@@ -38,6 +39,10 @@ import type {
   FinanceReport,
   FinanceYear,
   PaymentBooking,
+  QuoteAdvancePlan,
+  QuoteAdvanceRequest,
+  RemainderAdvance,
+  RemainderTotal,
 } from "../../bindings/papierleicht.de/core/service/models";
 import type { Booking } from "../../bindings/papierleicht.de/e-rechnung-studio/internal/banking/models";
 import type {
@@ -225,6 +230,7 @@ function summaries(): InvoiceSummary[] {
         name: documentName(d),
         ...(d.correctionPurpose ? { purpose: d.correctionPurpose } : {}),
         ...(d.precedingInvoiceNumber ? { precedingInvoiceNumber: d.precedingInvoiceNumber } : {}),
+        ...(d.quoteNumber ? { quoteNumber: d.quoteNumber } : {}),
         ...(sent
           ? { sentAt: sent.sentAt, sentVia: "mail" }
           : d.markedSentAt
@@ -316,7 +322,7 @@ function issueOne(input: InvoiceDraft): InvoiceView {
   d.issuerSnapshot = clone(db.company);
   d.lastValidationState = "valid";
   const stored = storeIssued(d);
-  if (stored.quoteId) {
+  if (stored.quoteId && !stored.advancePayment) {
     const quote = db.quotes.find((q) => q.id === stored.quoteId);
     if (quote)
       Object.assign(quote, { status: "converted", invoiceId: stored.id, convertedAt: now() });
@@ -1213,7 +1219,16 @@ function quoteView(q: Quote): QuoteView {
     lineTotals: calc.lineTotals,
     validation,
     ...(invoice && invoice.status !== "draft" ? { invoiceNumber: invoice.number } : {}),
+    ...billingOf(q, calc.totals.gross),
   };
+}
+
+/** The billing of a sent quote for its view: the derived status goes into the quote. */
+function billingOf(q: Quote, gross: string) {
+  if (q.status === "draft") return {};
+  const { status, ...billing } = quoteBilling(q.status, gross, q.id);
+  if (status) q.status = status;
+  return billing;
 }
 
 function quoteNumber(q: Quote) {
@@ -1267,7 +1282,284 @@ function quoteSummaries(): QuoteSummary[] {
       invoiceNumber:
         db.invoices.find((d) => d.id === q.invoiceId && d.status !== "draft")?.number ?? "",
       updatedAt: q.updatedAt,
+      ...quoteBilling(q.status, calculate(q.document).totals.gross, q.id),
     }));
+}
+
+// ---- Quote billing (like core/service/quote_billing.go) --------------------
+
+/** The advance invoices made from a quote, oldest first; cancelled ones no longer count. */
+function quoteAdvances(quoteId: string): QuoteAdvance[] {
+  return db.invoices
+    .filter(
+      (d) =>
+        d.quoteId === quoteId &&
+        d.advancePayment &&
+        (d.kind || "invoice") === "invoice" &&
+        !db.invoices.some(
+          (c) => c.kind === "credit-note" && c.status !== "draft" && c.correctsInvoiceId === d.id,
+        ),
+    )
+    .sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""))
+    .map((d) => ({
+      id: d.id,
+      number: d.status === "draft" ? "" : d.number,
+      issueDate: d.issueDate,
+      gross: calculate(d).totals.gross,
+      status:
+        d.status === "draft"
+          ? "draft"
+          : balanceOf("outgoing", d.id).state === "bezahlt"
+            ? "paid"
+            : "issued",
+    }));
+}
+
+/** An accepted quote with advances is partly billed: its advances and what is left. */
+function quoteBilling(status: string, gross: string, quoteId: string) {
+  const advances = quoteAdvances(quoteId);
+  if (status === "converted" || !advances.length) return {};
+  const rest = advances.reduce((sum, a) => sum - cents(a.gross), cents(gross));
+  return {
+    status: status === "accepted" ? "partial" : status,
+    advances,
+    remaining: fixed(Math.max(0, rest)),
+  };
+}
+
+function billedQuote(id: string): Quote {
+  const q = find(db.quotes, id, "Angebot");
+  if (q.status === "converted")
+    throw new Error("Das Angebot wurde bereits in eine Rechnung umgewandelt.");
+  if (q.status !== "accepted")
+    throw new Error("Das Angebot ist noch nicht angenommen. Markiere es zuerst als angenommen.");
+  return q;
+}
+
+/** The quote's tax groups, highest rate first, amounts in cents. */
+function quoteGroups(q: Quote) {
+  return calculate(q.document).groups.sort((a, b) => b.rate - a.rate);
+}
+
+const grossOf = (net: number, rate: number) => net + Math.round((net * rate) / 100);
+
+function netFor(target: number, rate: number): number {
+  const start = Math.round((target * 100) / (100 + rate));
+  let best = start;
+  for (let step = -3; step <= 3; step++) {
+    const n = start + step;
+    if (n >= 0 && Math.abs(grossOf(n, rate) - target) < Math.abs(grossOf(best, rate) - target))
+      best = n;
+  }
+  return best;
+}
+
+function advanceNets(
+  groups: ReturnType<typeof quoteGroups>,
+  request: QuoteAdvanceRequest,
+  value: number,
+): number[] {
+  if (request.mode === "percent") return groups.map((g) => Math.round((g.basis * value) / 100));
+  const total = groups.reduce((sum, g) => sum + g.basis + g.tax, 0);
+  const amount = Math.round(value * 100);
+  // Split the cents like the gross per rate, then find the net amounts.
+  const exact = groups.map((g) => (amount * (g.basis + g.tax)) / total);
+  const targets = exact.map(Math.floor);
+  let rest = amount - targets.reduce((a, b) => a + b, 0);
+  [...exact.keys()]
+    .sort((a, b) => exact[b] - targets[b] - (exact[a] - targets[a]))
+    .forEach((i) => {
+      if (rest-- > 0) targets[i]++;
+    });
+  const nets = groups.map((g, i) => netFor(targets[i], g.rate));
+  const sum = () => nets.reduce((acc, n, i) => acc + grossOf(n, groups[i].rate), 0);
+  for (let step = 1; step <= 3 && sum() !== amount; step++)
+    for (let i = 0; i < nets.length && sum() !== amount; i++)
+      for (const sign of [1, -1]) {
+        const before = nets[i];
+        nets[i] = before + sign * step;
+        if (nets[i] >= 0 && sum() === amount) break;
+        nets[i] = before;
+      }
+  return nets;
+}
+
+function quoteAdvance(id: string, request: QuoteAdvanceRequest) {
+  const q = billedQuote(id);
+  const groups = quoteGroups(q);
+  const quoteNet = groups.reduce((sum, g) => sum + g.basis, 0);
+  const quoteGross = groups.reduce((sum, g) => sum + g.basis + g.tax, 0);
+  const value = parseAmount(request.value);
+  if (!(value > 0))
+    throw new Error(
+      request.mode === "amount"
+        ? "Gib den Betrag der Anzahlung an."
+        : "Gib den Anteil der Anzahlung in Prozent an.",
+    );
+  if (request.mode === "percent" && value > 100)
+    throw new Error("Die Anzahlung kann höchstens 100 % des Angebots sein.");
+  if (request.mode === "amount" && Math.round(value * 100) > quoteGross)
+    throw new Error("Die Anzahlung darf nicht höher sein als das Angebot.");
+  if (request.mode !== "percent" && request.mode !== "amount")
+    throw new Error("Wähle, wie hoch die Anzahlung ist.");
+  const nets = advanceNets(groups, request, value);
+  const earlier = quoteAdvances(id).reduce((sum, a) => sum + cents(a.gross), 0);
+  const label = request.mode === "percent" ? `${String(value).replace(".", ",")} % ` : "";
+  const description = `Anzahlung ${label}gemäß Angebot ${q.number} vom ${germanDate(q.document.issueDate)}`;
+  const d = clone(q.document);
+  const lines = groups.flatMap((g, i) => {
+    if (nets[i] <= 0) return [];
+    const template = (q.document.lines ?? []).find(
+      (line) => (parseAmount(line.taxRate) || 0) === g.rate,
+    );
+    return [
+      {
+        id: "",
+        productId: "",
+        name: description,
+        description:
+          groups.length > 1
+            ? g.category === "S"
+              ? `Leistungen mit ${String(g.rate).replace(".", ",")} % Umsatzsteuer`
+              : "Leistungen ohne Umsatzsteuer"
+            : "",
+        quantity: "1",
+        unit: "C62",
+        unitPrice: fixed(nets[i]),
+        taxRate: template?.taxRate ?? String(g.rate),
+        taxCategory: template?.taxCategory ?? g.category,
+        ...(template?.taxTreatment ? { taxTreatment: template.taxTreatment } : {}),
+        ...(template?.exemptionReason ? { exemptionReason: template.exemptionReason } : {}),
+      },
+    ];
+  });
+  if (!lines.length) throw new Error("Die Anzahlung ist zu klein für eine Rechnung.");
+  lines.forEach((line, i) => (line.id = String(i + 1)));
+  Object.assign(d, {
+    id: "",
+    number: "",
+    automaticNumber: true,
+    kind: "invoice",
+    status: "draft",
+    advancePayment: true,
+    issueDate: day(),
+    dueDate: addDays(day(), d.customer.paymentTermDays ?? 14),
+    paymentReference: "",
+    notes: "",
+    lines,
+    adjustments: [],
+    quoteId: q.id,
+    quoteNumber: q.number,
+    issuerSnapshot: null,
+  });
+  const calc = calculate(d);
+  if (earlier + cents(calc.totals.gross) > quoteGross)
+    throw new Error(
+      `Die Anzahlung ist höher als der Rest des Angebots. Offen sind noch ${money(quoteGross - earlier)} €.`,
+    );
+  const plan: QuoteAdvancePlan = {
+    description,
+    quoteNet: fixed(quoteNet),
+    quoteGross: fixed(quoteGross),
+    earlier: fixed(earlier),
+    net: calc.totals.net,
+    tax: calc.totals.tax,
+    gross: calc.totals.gross,
+    groups: groups.map((g) => {
+      const built = calc.groups.find((b) => b.category === g.category && b.rate === g.rate);
+      return {
+        category: g.category,
+        rate: String(g.rate),
+        quoteNet: fixed(g.basis),
+        net: fixed(built?.basis ?? 0),
+        tax: fixed(built?.tax ?? 0),
+        gross: fixed((built?.basis ?? 0) + (built?.tax ?? 0)),
+      };
+    }),
+  };
+  return { plan, draft: d };
+}
+
+/** An advance invoice as the choice of a Restrechnung shows it. */
+function remainderOption(d: InvoiceDraft): RemainderAdvance {
+  const calculation = calculate(d);
+  const gross = Number(calculation.totals.gross);
+  const received = db.payments
+    .filter((p) => p.invoiceId === d.id && p.direction === "outgoing" && !p.revokedAt)
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+  return {
+    id: d.id,
+    number: d.number,
+    issueDate: d.issueDate,
+    gross: gross.toFixed(2),
+    received: Math.min(gross, received).toFixed(2),
+    open: Math.max(0, gross - received).toFixed(2),
+    groups: calculation.groups.map((g) => ({
+      category: g.category,
+      rate: g.rate.toFixed(2),
+      basis: (g.basis / 100).toFixed(2),
+      tax: (g.tax / 100).toFixed(2),
+    })),
+  };
+}
+
+/** The positions of a Restrechnung: the supply per rate less what the advances received. */
+function remainderLines(ids: string[], totals: RemainderTotal[]) {
+  const received = new Map<string, number>();
+  for (const id of ids) {
+    const option = remainderOption(find(db.invoices, id, "Rechnung"));
+    const share = Number(option.gross) > 0 ? Number(option.received) / Number(option.gross) : 0;
+    for (const g of option.groups ?? []) {
+      const key = `${g.category}|${Number(g.rate)}`;
+      received.set(key, (received.get(key) ?? 0) + Math.round(cents(g.basis) * share));
+    }
+  }
+  const lines = totals
+    .map((t) => ({
+      t,
+      rest: cents(t.net) - (received.get(`${t.category}|${Number(t.rate)}`) ?? 0),
+    }))
+    .filter(({ rest }) => rest > 0)
+    .map(({ t, rest }, i) => ({
+      id: String(i + 1),
+      productId: "",
+      name: "Restliches Entgelt",
+      description: "Gesamtleistung abzüglich der Anzahlungen",
+      quantity: "1",
+      unit: "C62",
+      unitPrice: fixed(rest),
+      taxRate: String(Number(t.rate)),
+      taxCategory: t.category,
+    }));
+  if (!lines.length)
+    throw new Error(
+      "Die Anzahlungen decken die Leistung schon ganz. Dann bleibt keine Restrechnung.",
+    );
+  return lines;
+}
+
+function quoteRemainderAdvances(id: string): RemainderAdvance[] {
+  billedQuote(id);
+  const own = quoteAdvances(id);
+  if (own.some((a) => a.status === "draft"))
+    throw new Error(
+      "Eine Anzahlungsrechnung zu diesem Angebot ist noch ein Entwurf. Stell sie aus oder lösche sie, bevor du die Restrechnung schreibst.",
+    );
+  if (!own.length)
+    throw new Error(
+      "Das Angebot hat keine Anzahlung. Schreib die Rechnung über das ganze Angebot.",
+    );
+  const taken = new Set(
+    db.invoices
+      .filter((d) => d.status !== "draft")
+      .flatMap((d) => (d.finalBilling?.advances ?? []).map((a) => a.invoiceId)),
+  );
+  const advances = own
+    .filter((a) => !taken.has(a.id))
+    .map((a) => remainderOption(find(db.invoices, a.id, "Rechnung")));
+  if (!advances.length)
+    throw new Error("Die Anzahlungen dieses Angebots hat schon eine andere Rechnung abgerechnet.");
+  return advances;
 }
 
 // ---- Dashboard & finance --------------------------------------------------
@@ -2303,6 +2595,10 @@ const handlers: Record<string, Handler> = {
     if (d.status !== "draft")
       throw new Error("Diese Rechnung ist ausgestellt. Du kannst sie nicht mehr löschen.");
     db.invoices = db.invoices.filter((x) => x.id !== id);
+    // Like the app: deleting the invoice of a quote gives the quote back.
+    for (const q of db.quotes)
+      if (q.status === "converted" && q.invoiceId === id)
+        Object.assign(q, { status: "accepted", invoiceId: "", convertedAt: "" });
   },
   "InvoiceService.CreateCorrectionDraft": (id: string) => {
     const d = creditFor(find(db.invoices, id, "Rechnung"), "");
@@ -2369,28 +2665,7 @@ const handlers: Record<string, Handler> = {
           d.customerId === first.customerId,
       )
       .sort((a, b) => Number(b.id === id) - Number(a.id === id))
-      .map((d) => {
-        const calculation = calculate(d);
-        const gross = Number(calculation.totals.gross);
-        const received = db.payments
-          .filter((p) => p.invoiceId === d.id && p.direction === "outgoing" && !p.revokedAt)
-          .reduce((sum, p) => sum + Number(p.amount), 0);
-        const groups = calculation.groups;
-        return {
-          id: d.id,
-          number: d.number,
-          issueDate: d.issueDate,
-          gross: gross.toFixed(2),
-          received: Math.min(gross, received).toFixed(2),
-          open: Math.max(0, gross - received).toFixed(2),
-          groups: groups.map((g) => ({
-            category: g.category,
-            rate: g.rate.toFixed(2),
-            basis: (g.basis / 100).toFixed(2),
-            tax: (g.tax / 100).toFixed(2),
-          })),
-        };
-      });
+      .map(remainderOption);
   },
   "InvoiceService.RemainderDraft": (
     ids: string[],
@@ -2398,19 +2673,8 @@ const handlers: Record<string, Handler> = {
   ) => {
     const first = find(db.invoices, ids[0], "Rechnung");
     const d = clone(first);
-    const lines = totals
-      .filter((t) => Number(t.net) > 0)
-      .map((t, i) => ({
-        id: String(i + 1),
-        productId: "",
-        name: "Restliches Entgelt",
-        description: "Gesamtleistung abzüglich der Anzahlungen",
-        quantity: "1",
-        unit: "C62",
-        unitPrice: Number(t.net).toFixed(2),
-        taxRate: String(Number(t.rate)),
-        taxCategory: t.category,
-      }));
+    // Like the core: what is left after the advances received their part.
+    const lines = remainderLines(ids, totals);
     // Like the core: the day the advances recorded as supplied, the latest.
     const supplied = ids
       .map((id) => find(db.invoices, id, "Rechnung").suppliedOn ?? "")
@@ -2438,6 +2702,21 @@ const handlers: Record<string, Handler> = {
         }),
       },
     });
+    // Advances of one accepted quote: the remainder is that quote's invoice.
+    const quote = db.quotes.find((q) => q.id === first.quoteId && q.status === "accepted");
+    const same = ids.every((id) => find(db.invoices, id, "Rechnung").quoteId === first.quoteId);
+    if (quote && same) {
+      Object.assign(d, {
+        quoteId: quote.id,
+        quoteNumber: quote.number,
+        notes: `Gemäß Angebot ${quote.number} vom ${germanDate(quote.document.issueDate)}.`,
+      });
+      const stored = storeDraft(withNumber(d));
+      Object.assign(quote, { status: "converted", invoiceId: stored.id, convertedAt: now() });
+      return invoiceView(stored);
+    }
+    delete d.quoteId;
+    delete d.quoteNumber;
     return invoiceView(storeDraft(withNumber(d)));
   },
   "InvoiceService.InvoiceNumberOptions": (d: InvoiceDraft) => {
@@ -2687,6 +2966,10 @@ const handlers: Record<string, Handler> = {
   },
   "InvoiceService.SetQuoteStatus": (id: string, status: string) => {
     const q = find(db.quotes, id, "Angebot");
+    if (q.status === "accepted" && quoteAdvances(id).length)
+      throw new Error(
+        "Das Angebot hat schon eine Anzahlungsrechnung und bleibt deshalb angenommen.",
+      );
     Object.assign(q, {
       status,
       decidedAt: status === "accepted" || status === "rejected" ? now() : q.decidedAt,
@@ -2699,6 +2982,10 @@ const handlers: Record<string, Handler> = {
   },
   "InvoiceService.ConvertQuoteToInvoice": (id: string) => {
     const q = find(db.quotes, id, "Angebot");
+    if (quoteAdvances(id).length)
+      throw new Error(
+        "Das Angebot hat schon eine Anzahlung. Schreib die Restrechnung, dann zieht die App die Anzahlung ab.",
+      );
     const d = clone(q.document);
     Object.assign(d, {
       id: "",
@@ -2716,6 +3003,25 @@ const handlers: Record<string, Handler> = {
     const stored = storeDraft(withNumber(d));
     Object.assign(q, { status: "converted", invoiceId: stored.id, convertedAt: now() });
     return invoiceView(stored);
+  },
+  "InvoiceService.PlanQuoteAdvance": (id: string, request: QuoteAdvanceRequest) =>
+    quoteAdvance(id, request).plan,
+  "InvoiceService.CreateQuoteAdvance": (id: string, request: QuoteAdvanceRequest) =>
+    invoiceView(storeDraft(withNumber(quoteAdvance(id, request).draft))),
+  "InvoiceService.QuoteRemainder": (id: string) => ({
+    advances: quoteRemainderAdvances(id),
+    totals: quoteGroups(find(db.quotes, id, "Angebot")).map((g) => ({
+      category: g.category,
+      rate: String(g.rate),
+      net: fixed(g.basis),
+    })),
+  }),
+  "InvoiceService.QuoteRemainderDraft": (id: string, totals: RemainderTotal[]) => {
+    const advances = quoteRemainderAdvances(id);
+    return handlers["InvoiceService.RemainderDraft"](
+      advances.map((a) => a.id),
+      totals,
+    );
   },
 
   // Received invoices
