@@ -133,6 +133,7 @@
     invoiceFromTemplate,
     defaultProfile,
     fillElectronicAddress,
+    earlierInvoices,
   } from "./lib/invoiceDraft";
   import { invoiceFormats } from "./lib/formats";
   import { errorDetail, serviceErrorMessage } from "./lib/errors";
@@ -2669,6 +2670,14 @@
     defaultLineTax={data?.company.smallBusiness ? "small-business" : "standard"}
     signedQuantities={draft?.kind === "corrected-invoice"}
     initialIndex={editingLineIndex}
+    earlier={draft
+      ? earlierInvoices(
+          data?.invoices ?? [],
+          { id: draft.customerId, name: draft.customer.name },
+          draft.id,
+        )
+      : []}
+    loadEarlier={async (id) => (await API.OpenInvoice(id)).draft.lines ?? []}
     onsave={saveLines}
     ondirtychange={(dirty) => (dialogDirty = dirty)}
     oncancel={() => (editingLines = null)}

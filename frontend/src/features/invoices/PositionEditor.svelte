@@ -2,10 +2,15 @@
   import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
-  import type { InvoiceLine, Product } from "../../../bindings/papierleicht.de/core/model/models";
+  import type {
+    InvoiceLine,
+    InvoiceSummary,
+    Product,
+  } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import Notice from "../../components/Notice.svelte";
-  import { newLine, isBlankLine, invoiceUnits } from "../../lib/invoiceDraft";
+  import { newLine, isBlankLine, invoiceUnits, linesFromEarlier } from "../../lib/invoiceDraft";
+  import EarlierInvoiceDialog from "./EarlierInvoiceDialog.svelte";
   import { taxChoices, taxReasons } from "../../lib/tax";
   import { grossUnitPrice, netUnitPrice, roundPrice, typedPrice } from "../../lib/priceInput";
   import PurchaseSourceField from "./PurchaseSourceField.svelte";
@@ -30,6 +35,8 @@
     defaultLineTax = "standard",
     signedQuantities = false,
     initialIndex = 0,
+    earlier = [],
+    loadEarlier,
     onsave,
     ondirtychange,
     oncancel,
@@ -45,6 +52,9 @@
     defaultLineTax?: string;
     signedQuantities?: boolean;
     initialIndex?: number;
+    /** The customer's earlier invoices whose positions can be taken over. */
+    earlier?: InvoiceSummary[];
+    loadEarlier?: (id: string) => Promise<InvoiceLine[]>;
     /** The tax treatment comes along when a rate of Umsatzsteuer was entered instead of § 19. */
     onsave: (lines: InvoiceLine[], taxTreatment?: string) => void;
     ondirtychange: (dirty: boolean) => void;
@@ -85,6 +95,9 @@
   let working: InvoiceLine[] = $state([]);
   let query = $state("");
   let catalog = $state(false);
+  let fromEarlier = $state(false);
+  let earlierBusy = $state(false);
+  let earlierError = $state("");
   let submissionError = $state("");
   const initial = untrack(() => JSON.stringify(lines));
   let ready = $state(false);
@@ -136,6 +149,27 @@
     catalog = false;
     query = "";
     await focusLine(index);
+  }
+  // Takes over every position of an earlier invoice in place of empty rows.
+  async function useEarlier(item: InvoiceSummary) {
+    if (!loadEarlier || earlierBusy) return;
+    earlierBusy = true;
+    earlierError = "";
+    try {
+      const taken = linesFromEarlier(await loadEarlier(item.id), mixedTax, defaultLineTax);
+      if (!taken.length) {
+        earlierError = `Rechnung ${item.number} hat keine Positionen.`;
+        return;
+      }
+      const kept = working.filter((line) => !isBlankLine(line));
+      working = [...kept, ...taken];
+      fromEarlier = false;
+      await focusLine(kept.length);
+    } catch {
+      earlierError = `Die Positionen von Rechnung ${item.number} ließen sich nicht laden.`;
+    } finally {
+      earlierBusy = false;
+    }
   }
   function removeLine(index: number) {
     if (working.length <= 1) return;
@@ -300,9 +334,23 @@
           class="secondary"
           class:active={catalog}
           type="button"
-          onclick={() => (catalog = !catalog)}
+          onclick={() => {
+            catalog = !catalog;
+            fromEarlier = false;
+          }}
         >
           <Icon name="products" size={16} /> Aus Artikeln wählen
+        </button>{/if}
+      {#if earlier.length && loadEarlier}<button
+          class="secondary"
+          type="button"
+          onclick={() => {
+            fromEarlier = true;
+            catalog = false;
+            earlierError = "";
+          }}
+        >
+          <Icon name="invoices" size={16} /> Aus früherer Rechnung
         </button>{/if}
       <span>{working.length} {working.length === 1 ? "Position" : "Positionen"}</span>
     </div>
@@ -597,6 +645,13 @@
     </footer>
   </form>
 </dialog>
+{#if fromEarlier}<EarlierInvoiceDialog
+    invoices={earlier}
+    busy={earlierBusy}
+    error={earlierError}
+    onchoose={useEarlier}
+    onclose={() => (fromEarlier = false)}
+  />{/if}
 
 <style>
   .rate-notice {

@@ -2,6 +2,7 @@ import type {
   Address,
   Customer,
   InvoiceLine,
+  InvoiceSummary,
   InvoiceDraft,
   Product,
 } from "../../bindings/papierleicht.de/core/model/models";
@@ -174,4 +175,57 @@ export function invoiceFromTemplate(
   draft.generatedAt = "";
   draft.lastValidationState = "";
   return draft;
+}
+
+/**
+ * The customer's earlier invoices whose positions a draft can take over:
+ * issued or paid invoices of the same customer, newest first.
+ */
+export function earlierInvoices(
+  invoices: InvoiceSummary[],
+  customer: { id: string; name: string },
+  draftId = "",
+  limit = 8,
+): InvoiceSummary[] {
+  const name = customer.name.trim().toLocaleLowerCase("de");
+  return invoices
+    .filter(
+      (item) =>
+        item.id !== draftId &&
+        (item.status === "issued" || item.status === "paid") &&
+        (!item.kind || item.kind === "invoice") &&
+        (customer.id
+          ? item.customerId === customer.id
+          : !!name && item.customerName.trim().toLocaleLowerCase("de") === name),
+    )
+    .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.number.localeCompare(a.number))
+    .slice(0, limit);
+}
+
+/**
+ * Positions taken over from an earlier invoice: new ids, and nothing that
+ * belonged to that sale alone (links to records, the purchase price of an item
+ * under § 25a). A position's own tax treatment only comes along when the draft
+ * has one per position.
+ */
+export function linesFromEarlier(
+  lines: InvoiceLine[],
+  mixedTax: boolean,
+  defaultLineTax: string,
+): InvoiceLine[] {
+  return lines.map((line) => {
+    const next: InvoiceLine = { ...clone(line), id: crypto.randomUUID() };
+    delete next.links;
+    delete next.purchaseLink;
+    delete next.purchasePrice;
+    // The draft's own tax treatment decides; a position only keeps a rate.
+    if (next.taxCategory !== "Z") next.taxCategory = "S";
+    if (mixedTax) next.taxTreatment ||= defaultLineTax;
+    else {
+      delete next.taxTreatment;
+      delete next.exemptionCode;
+      delete next.exemptionReason;
+    }
+    return next;
+  });
 }
