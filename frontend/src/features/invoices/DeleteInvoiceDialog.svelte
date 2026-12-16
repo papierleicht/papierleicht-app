@@ -111,10 +111,10 @@
           {#each check.blockers ?? [] as blocker}<li>{blocker}</li>{/each}
         </ul>
         <p class="form-help">
-          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (GoBD). Storniere sie
-          stattdessen: Die App legt dafür eine Korrekturgutschrift als Entwurf an. Sie verweist auf
-          die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst du eine neue,
-          richtige Rechnung ausstellen.
+          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (Aufbewahrungspflicht,
+          GoBD). Storniere sie stattdessen: Die App legt dafür eine Korrekturgutschrift als Entwurf
+          an. Sie verweist auf die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst
+          du eine neue, richtige Rechnung ausstellen.
         </p>
       {:else if check}
         <p>
