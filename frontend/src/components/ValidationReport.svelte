@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "./Term.svelte";
   import Icon from "./Icon.svelte";
   import type { ValidationResult } from "../../bindings/papierleicht.de/core/model/models";
   import { issueClassLabels } from "../lib/received";
@@ -29,6 +30,14 @@
     incomplete: "Die Rechnungsdaten sind unvollständig",
     unsupported: "Keine bestätigte E-Rechnung",
   };
+  const heading = $derived(
+    pending
+      ? "Deine Änderungen werden geprüft …"
+      : (received && harmless && result?.state === "invalid" && "Die Prüfung meldet Hinweise") ||
+          (received && receivedTitles[result?.state || ""]) ||
+          titles[result?.state || ""] ||
+          "Die Rechnung wurde noch nicht geprüft",
+  );
 </script>
 
 <section
@@ -41,12 +50,7 @@
 >
   <header>
     <strong role="status">
-      {pending
-        ? "Deine Änderungen werden geprüft …"
-        : (received && harmless && result?.state === "invalid" && "Die Prüfung meldet Hinweise") ||
-          (received && receivedTitles[result?.state || ""]) ||
-          titles[result?.state || ""] ||
-          "Die Rechnung wurde noch nicht geprüft"}
+      {#if heading === titles.valid}Die <Term id="technische-pruefung">technische Prüfung</Term> ist bestanden{:else}{heading}{/if}
     </strong>
     {#if !pending && result?.issues?.length}<span>
         {result.issues.length}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import type { VATFiling } from "../../../bindings/papierleicht.de/core/store/models";
   import { dateLabel, localToday } from "../../lib/format";
@@ -32,7 +33,7 @@
     <button class="text" onclick={onunmark}>Vermerk „übermittelt“ entfernen</button>
   {:else}
     <label>
-      {changed ? "Berichtigung übermittelt am" : "Übermittelt am"}<DateField
+      {#if changed}<Term id="berichtigung">Berichtigung</Term> übermittelt am{:else}Übermittelt am{/if}<DateField
         bind:value={filedOn}
         max={today}
       />

@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, onDestroy, tick, untrack } from "svelte";
@@ -913,7 +914,7 @@
                   />
                 </label>
                 <label>
-                  TAN-Verfahren<input
+                  <Term id="tan-verfahren">TAN-Verfahren</Term><input
                     bind:value={connection.securityFunction}
                     list="bank-tan-methods"
                     maxlength="3"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { untrack } from "svelte";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import {
@@ -9,6 +10,7 @@
     taxReasons,
   } from "../../lib/tax";
   import { setupTaxGuidance } from "../../lib/setupGuidance";
+  import { taxCaseTerm } from "../../lib/glossary";
   let { company = $bindable() }: { company: Company } = $props();
   const preset = $derived(invoiceTaxPreset(company));
   let uniformPreset = $state(
@@ -26,6 +28,7 @@
     }
   }
   const effective = $derived(companyTaxTreatment(company));
+  const presetTerm = $derived(taxCaseTerm(preset));
   const reason = $derived(
     ["standard", "zero-rated"].includes(effective)
       ? ""
@@ -67,11 +70,16 @@
   {#if preset === "mixed"}
     <p class="form-help">
       Neue Rechnungen verwenden einen Steuerfall je Position. Der einheitliche Steuerfall ist
-      deaktiviert. Steuersatz und gegebenenfalls Befreiungsgrund wählst du bei der jeweiligen
-      Position. Die gesetzlichen Voraussetzungen müssen weiterhin erfüllt sein.
+      deaktiviert. Steuersatz und gegebenenfalls <Term id="steuerbefreiung">Befreiungsgrund</Term> wählst
+      du bei der jeweiligen Position. Die gesetzlichen Voraussetzungen müssen weiterhin erfüllt sein.
     </p>
   {:else if preset}
-    <p class="form-help">{setupTaxGuidance[preset]?.meaning} {setupTaxGuidance[preset]?.effect}</p>
+    <p class="form-help">
+      {setupTaxGuidance[preset]?.meaning}
+      {setupTaxGuidance[preset]?.effect}{#if presetTerm}{" "}Mehr dazu: <Term
+          id={presetTerm}
+        />.{/if}
+    </p>
     <p class="form-help">
       Die Auswahl verändert die Steuerberechnung und die elektronischen Rechnungsdaten – nicht nur
       den Hinweistext. Prüfe die Voraussetzungen für jede Rechnung.

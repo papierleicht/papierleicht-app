@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import Icon from "../../components/Icon.svelte";
   import LinkIcon from "@lucide/svelte/icons/link";
@@ -102,9 +103,9 @@
       </header>
       <div class="page-settings-body">
         <p>
-          Wähle den Ankaufbeleg, die Eingangsrechnung oder die Quittung, mit der du den Gegenstand
-          gekauft hast. Die App übernimmt den Betrag als Einkaufspreis; du kannst ihn danach
-          anpassen.
+          Wähle den Ankaufbeleg, die <Term id="eingangsrechnung">Eingangsrechnung</Term> oder die Quittung,
+          mit der du den Gegenstand gekauft hast. Die App übernimmt den Betrag als Einkaufspreis; du kannst
+          ihn danach anpassen.
         </p>
         <input
           type="search"

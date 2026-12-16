@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { isMail } from "../../lib/mailFile";
   import { paidLabels, yearsLabel } from "../../lib/expenses";
   import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
@@ -627,9 +628,9 @@
       {#if original && !selected.inspection.inputTax?.choice && !original.inspection.inputTax?.choice}<p
           class="form-help"
         >
-          Eine Berichtigung kann die Ursprungsrechnung ersetzen oder ergänzen. Ersetzt sie sie,
-          steht deren Vorsteuer doppelt in der Übersicht. Prüfe, welche Rechnung gilt, und
-          entscheide es unten oder in der Ursprungsrechnung.
+          Eine <Term id="rechnungskorrektur">Berichtigung</Term> kann die Ursprungsrechnung ersetzen oder
+          ergänzen. Ersetzt sie sie, steht deren Vorsteuer doppelt in der Übersicht. Prüfe, welche Rechnung
+          gilt, und entscheide es unten oder in der Ursprungsrechnung.
         </p>{/if}
     </div>
     <ReceivedAttachments id={selected.id} {pickFile} />

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "./Term.svelte";
   import { untrack, type Snippet } from "svelte";
   import type { LegacyMatch } from "../../bindings/papierleicht.de/core/service/models";
   import LegacyPicker from "../features/migration/LegacyPicker.svelte";
@@ -93,9 +94,13 @@
     if (picked) return { title: pickedLabel || "Beleg", help: "Aus deinem Altbestand" };
     if (filename) return { title: filename, help: "Wird mit dem Speichern abgelegt." };
     if (stored) return { title: stored, help: storedHelp };
-    if (savedSelf) return { title: "Eigenbeleg", help: selfProofLabel(reason) };
+    if (savedSelf) return { title: "Eigenbeleg", help: selfProofLabel(reason), self: true };
     if (!selfProof) return { title: "Noch kein Beleg", help: "Du kannst ihn später ergänzen." };
-    return { title: "Eigenbeleg", help: "Diese Buchung ist der Beleg, ohne Unterschrift." };
+    return {
+      title: "Eigenbeleg",
+      help: "Diese Buchung ist der Beleg, ohne Unterschrift.",
+      self: true,
+    };
   });
   // A saved proof can only be replaced or completed by a file.
   const takesFile = $derived(allowFile && !picked && !filename && (!!stored || savedSelf));
@@ -137,7 +142,9 @@
           {#if chosen}<Icon name="check" size={14} />{/if}
         </span>
         <div class="row-text">
-          <strong>{row.title}</strong>
+          <strong>
+            {#if row.self}<Term id="eigenbeleg">{row.title}</Term>{:else}{row.title}{/if}
+          </strong>
           <small>{row.help}</small>
         </div>
         {#if pdf && filename}<button

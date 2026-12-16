@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onMount, tick } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import Icon from "../../components/Icon.svelte";
@@ -343,7 +344,7 @@
     },
     {
       id: "small-business",
-      title: "Ja, ich nutze die Kleinunternehmerregelung (§ 19)",
+      title: "Ja, ich nutze die Kleinunternehmerregelung",
       hint: "Deine Rechnungen sind ohne Umsatzsteuer. Den nötigen Hinweis setzt die App für dich.",
     },
     {
@@ -383,7 +384,7 @@
         tax === "unknown"
           ? "Noch offen, vor der ersten Rechnung klären"
           : tax === "small-business"
-            ? "Kleinunternehmer (§ 19)"
+            ? "Kleinunternehmer"
             : "Kein Kleinunternehmer",
       ],
     },
@@ -598,8 +599,8 @@
         </div>
       {:else if step === "tax"}
         <p class="wizard-lead">
-          Kleinunternehmer schreiben keine Umsatzsteuer auf ihre Rechnungen. Das legst du beim
-          Finanzamt fest. Ein Kleingewerbe ist etwas anderes.
+          <Term id="kleinunternehmer">Kleinunternehmer</Term> schreiben keine Umsatzsteuer auf ihre Rechnungen.
+          Das legst du beim Finanzamt fest. Ein Kleingewerbe ist etwas anderes.
         </p>
         <div class="wizard-choices">
           {#each taxChoices as choice}
@@ -625,12 +626,17 @@
               „Ja“. Steht dort Umsatzsteuer, wähle „Nein“.
             </li>
             <li>
-              Du hast gerade angefangen? Deine Angabe steht im Fragebogen zur steuerlichen
-              Erfassung, den du an das Finanzamt geschickt hast.
+              Du hast gerade angefangen? Deine Angabe steht im <Term
+                id="fragebogen-steuerliche-erfassung"
+              >
+                Fragebogen zur steuerlichen Erfassung
+              </Term>, den du an das Finanzamt geschickt hast.
             </li>
             <li>
-              Deine Leistungen sind aus einem anderen Grund steuerfrei, etwa als Arztpraxis? Dann
-              wähle „Nein“. Die Befreiung stellst du auf der Rechnung ein.
+              Deine Leistungen sind aus einem anderen Grund <Term id="steuerbefreiung">
+                steuerfrei
+              </Term>, etwa als Arztpraxis? Dann wähle „Nein“. Die Befreiung stellst du auf der
+              Rechnung ein.
             </li>
           </ul>
           <p>Im Zweifel hilft deine Steuerberatung. Die App ersetzt sie nicht.</p>
@@ -639,7 +645,7 @@
         <p class="wizard-lead">Eine von beiden Nummern gehört in der Regel auf deine Rechnungen.</p>
         <div class="form-grid cols-2">
           <label>
-            Steuernummer<input
+            <Term id="steuernummer">Steuernummer</Term><input
               bind:value={company.taxNumber}
               placeholder="z. B. 12/345/67890"
             /><small class="form-help">
@@ -685,8 +691,8 @@
         </div>
       {:else if step === "vat"}
         <p class="wizard-lead">
-          Gemeint ist die Umsatzsteuer-Voranmeldung. Was für dich gilt, hat dir das Finanzamt
-          geschrieben.
+          Gemeint ist die <Term id="umsatzsteuer-voranmeldung">Umsatzsteuer-Voranmeldung</Term>. Was
+          für dich gilt, hat dir das Finanzamt geschrieben.
         </p>
         <div class="wizard-choices wizard-pair">
           {#each vatChoices as choice}
@@ -702,8 +708,11 @@
           {/each}
         </div>
         {#if ["monthly", "quarterly"].includes(taxProfile.vatPeriod)}<label class="wizard-check">
-            <input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine Dauerfristverlängerung,
-            also einen Monat mehr Zeit
+            <input type="checkbox" bind:checked={taxProfile.vatExtension} /> Ich habe eine <Term
+              id="dauerfristverlaengerung"
+            >
+              Dauerfristverlängerung
+            </Term>, also einen Monat mehr Zeit
           </label>{/if}
       {:else if step === "basis"}
         <p class="wizard-lead">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onMount } from "svelte";
   import Icon from "../../components/Icon.svelte";
@@ -111,10 +112,14 @@
           {#each check.blockers ?? [] as blocker}<li>{blocker}</li>{/each}
         </ul>
         <p class="form-help">
-          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (Aufbewahrungspflicht,
-          GoBD). Storniere sie stattdessen: Die App legt dafür eine Korrekturgutschrift als Entwurf
-          an. Sie verweist auf die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst
-          du eine neue, richtige Rechnung ausstellen.
+          Eine Rechnung, die jemand erhalten hat, muss erhalten bleiben (<Term
+            id="aufbewahrungspflicht"
+          >
+            Aufbewahrungspflicht
+          </Term>, <Term id="gobd">GoBD</Term>). <Term id="stornieren">Storniere</Term> sie stattdessen:
+          Die App legt dafür eine <Term id="gutschrift">Korrekturgutschrift</Term> als Entwurf an. Sie
+          verweist auf die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst du eine neue,
+          richtige Rechnung ausstellen.
         </p>
       {:else if check}
         <p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { InvoiceLine, Product } from "../../../bindings/papierleicht.de/core/model/models";
@@ -332,13 +333,14 @@
 
     <div class="position-table-wrap" oninput={() => (submissionError = "")}>
       {#if signedQuantities}<p class="form-help">
-          Rechnungskorrektur: negative Mengen mindern den Betrag. Einzelpreise bleiben positiv.
+          <Term id="rechnungskorrektur">Rechnungskorrektur</Term>: negative Mengen mindern den
+          Betrag. Einzelpreise bleiben positiv.
         </p>{/if}
       <table class="position-edit-table" class:per-position-tax={mixedTax}>
         <thead>
           <tr>
             <th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>{netLabel}</th><th>
-              {mixedTax ? "Steuerfall / USt." : "USt."}
+              {#if mixedTax}<Term id="steuerfall">Steuerfall</Term> / USt.{:else}USt.{/if}
             </th><th>Preis brutto</th><th aria-label="Aktion"></th>
           </tr>
         </thead>
@@ -523,7 +525,7 @@
                       onpaste={selectFilled}
                     /><span>%</span>
                   </span>{#if changeable && !charges}<small class="rate-reason">
-                      Kleinunternehmer (§ 19)
+                      Kleinunternehmer
                     </small>{/if}{:else}<span class="fixed-tax">
                     {taxTreatment.startsWith("margin-") ||
                     (mixedTax && line.taxTreatment?.startsWith("margin-"))
@@ -531,7 +533,7 @@
                       : (mixedTax ? line.taxTreatment : taxTreatment) === "zero-rated"
                         ? "0 %"
                         : (mixedTax ? line.taxTreatment : taxTreatment) === "small-business"
-                          ? "0 % (§ 19)"
+                          ? "0 % (Kleinunternehmer)"
                           : "Nicht ausgewiesen"}
                   </span>{/if}
               </td>
@@ -573,8 +575,8 @@
     {#if charges}<div class="rate-notice">
         <Notice tone="warning">
           <p>
-            {#if smallBusiness}Im Profil bist du Kleinunternehmer (§ 19 UStG). Diese Umsatzsteuer
-              schuldest du in der Regel trotzdem.{:else}Diese {quote
+            {#if smallBusiness}Im Profil bist du Kleinunternehmer. Diese Umsatzsteuer schuldest du
+              in der Regel trotzdem.{:else}Diese {quote
                 ? "Angebotspositionen"
                 : "Rechnungspositionen"}
               weisen jetzt Umsatzsteuer aus.{/if} Die Nettopreise bleiben gleich.
@@ -584,7 +586,7 @@
               type="button"
               onclick={() => (charges = false)}
             >
-              Wieder 0 % (§ 19)
+              Wieder 0 %
             </button>{/snippet}
         </Notice>
       </div>{/if}

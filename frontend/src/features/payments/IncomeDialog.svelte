@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import { onMount, tick, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -420,7 +421,9 @@
             {#each incomeKinds as k (k.id)}<option value={k.id}>{k.label}</option>{/each}
           </select>
         </label>
-        <p class="form-help wide">{hint}</p>
+        <p class="form-help wide">
+          {hint}{#if kind === "asset"}{" "}Mehr dazu: <Term id="anlagevermoegen" />.{/if}
+        </p>
       </div>
       {#key supplier}<ProofRows
           accept={incomeAccept}
@@ -481,15 +484,15 @@
                 </label>{/each}
             </fieldset>{/if}
           {#if way === "bank"}<p class="form-help wide">
-              Ist der Bankumsatz schon da, erfasse ihn unter „Zuordnen“. Kommt er später, ordnest du
-              ihn dort dieser Einnahme zu.
+              Ist der Bankumsatz schon da, erfasse ihn unter „<Term id="zuordnen">Zuordnen</Term>“.
+              Kommt er später, ordnest du ihn dort dieser Einnahme zu.
             </p>{:else if way === "offset"}<p class="form-help wide">
-              Mit einer Gegenforderung ausgeglichen, ohne Geldfluss. Die Einnahme zählt zu diesem
-              Tag wie eine bezahlte.
+              Mit einer <Term id="verrechnen">Gegenforderung</Term> ausgeglichen, ohne Geldfluss. Die
+              Einnahme zählt zu diesem Tag wie eine bezahlte.
             </p>{/if}
           {#if cashLimit}<div class="wide">
               <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}>
-                <p>{cashLimit.message}</p>
+                <p>{cashLimit.message} Mehr dazu: <Term id="barzahlung" />.</p>
                 <p>Du kannst die Einnahme trotzdem speichern.</p>
               </Notice>
             </div>{/if}

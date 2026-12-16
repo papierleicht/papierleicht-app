@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onDestroy } from "svelte";
   import { Dialogs } from "@wailsio/runtime";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
@@ -115,10 +116,13 @@
   {:else}
     <div class="offer">
       <div>
-        <h2 id="from-invoice-title">Schon eine E-Rechnung geschrieben?</h2>
+        <h2 id="from-invoice-title">
+          Schon eine <Term id="e-rechnung">E-Rechnung</Term> geschrieben?
+        </h2>
         <p class="form-help">
-          Öffne sie als ZUGFeRD-PDF oder XRechnung. Die App füllt deine Angaben daraus aus und zählt
-          die Rechnungsnummer weiter.
+          Öffne sie als <Term id="zugferd">ZUGFeRD</Term>-PDF oder <Term id="xrechnung">
+            XRechnung
+          </Term>. Die App füllt deine Angaben daraus aus und zählt die Rechnungsnummer weiter.
         </p>
       </div>
       <button type="button" class="secondary" disabled={opening} onclick={open}>

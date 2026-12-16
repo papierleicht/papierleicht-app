@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { RecurringInvoice } from "../../../bindings/papierleicht.de/core/model/models";
@@ -83,7 +84,8 @@
       class="recurring-summary"
     >
       Die Rechnung liegt vor dem Ende des Zeitraums. Steht die Leistung beim Ausstellen noch aus,
-      kannst du den Entwurf als Anzahlungsrechnung kennzeichnen. Das entscheidest du.
+      kannst du den Entwurf als <Term id="anzahlungsrechnung">Anzahlungsrechnung</Term> kennzeichnen.
+      Das entscheidest du.
     </p>{/if}
 
   {#snippet footer()}

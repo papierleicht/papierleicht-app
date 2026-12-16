@@ -76,7 +76,7 @@ test("a split must add up to the booking", () => {
   const money = (cents) => `${(cents / 100).toFixed(2).replace(".", ",")} €`;
   assert.equal(
     splitProblem([{ amount: "4194,57" }], -419457, money),
-    "Teile den Umsatz in mindestens zwei Teile.",
+    "Teile den Bankumsatz in mindestens zwei Teile.",
   );
   assert.equal(
     splitProblem([{ amount: "2910" }, { amount: "" }], -419457, money),

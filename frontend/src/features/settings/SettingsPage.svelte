@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import StatisticsChoices from "../../components/StatisticsChoices.svelte";
   import type { Company, AppSettings } from "../../../bindings/papierleicht.de/core/model/models";
   import type {
@@ -409,9 +410,17 @@
       <section class="settings-group" aria-labelledby="company-tax-ids-title">
         <h2 id="company-tax-ids-title">Steuerliche Kennungen</h2>
         <div class="form-grid cols-4">
-          <label>USt-IdNr.<input data-field="company.vatId" bind:value={company.vatId} /></label>
           <label>
-            Steuernummer<input data-field="company.taxNumber" bind:value={company.taxNumber} />
+            <Term id="ust-idnr">USt-IdNr.</Term><input
+              data-field="company.vatId"
+              bind:value={company.vatId}
+            />
+          </label>
+          <label>
+            <Term id="steuernummer">Steuernummer</Term><input
+              data-field="company.taxNumber"
+              bind:value={company.taxNumber}
+            />
           </label>
         </div>
       </section>

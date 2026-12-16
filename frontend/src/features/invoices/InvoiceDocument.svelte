@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import PaletteIcon from "@lucide/svelte/icons/palette";
   import IssuedInvoicePDF from "./IssuedInvoicePDF.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
@@ -198,8 +199,8 @@
     </div>
   {/if}
   {#if draft.recurringName && draft.status === "draft"}<p class="recurring-draft-note no-print">
-      Entwurf aus der Dauerrechnung „{draft.recurringName}“. Prüfe Positionen, Zeitraum und Datum,
-      bevor du ihn ausstellst.
+      Entwurf aus der <Term id="dauerrechnung">Dauerrechnung</Term> „{draft.recurringName}“. Prüfe
+      Positionen, Zeitraum und Datum, bevor du ihn ausstellst.
     </p>{/if}
   {#if draft.links?.length}<p class="document-links no-print">
       Verknüpft (nur intern, nicht auf {kind === "quote" ? "dem Angebot" : "der Rechnung"}): {draft.links

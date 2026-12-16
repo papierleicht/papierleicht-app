@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import Icon from "../../components/Icon.svelte";
@@ -175,9 +176,9 @@
     </header>
     <div class="page-settings-body">
       <p class="form-help">
-        Jede Nummer darf nur einmal vorkommen. Mehrere Nummernkreise, etwa je Kunde, sind erlaubt,
-        solange jede Rechnung eindeutig einem Kreis zugeordnet ist. Endgültig vergeben wird die
-        Nummer beim Ausstellen.
+        Jede Nummer darf nur einmal vorkommen. Mehrere <Term id="nummernkreis">Nummernkreise</Term>,
+        etwa je Kunde, sind erlaubt, solange jede Rechnung eindeutig einem Kreis zugeordnet ist.
+        Endgültig vergeben wird die Nummer beim Ausstellen.
       </p>
       {#if !numbering && !error}<p role="status" class="form-help">
           Nummernkreise werden geladen …

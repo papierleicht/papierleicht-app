@@ -13,11 +13,11 @@ export const setupTaxGuidance: Record<
   },
   "small-business": {
     meaning:
-      "Du wendest die Kleinunternehmerregelung nach § 19 UStG an. Das ist eine steuerliche Regelung – nicht einfach ein anderes Wort für ein kleines Unternehmen oder ein Kleingewerbe.",
+      "Du wendest die Kleinunternehmerregelung an. Das ist eine steuerliche Regelung – nicht einfach ein anderes Wort für ein kleines Unternehmen oder ein Kleingewerbe.",
     example:
       "Bei einem vereinbarten Preis von 100 € weist du keine 19 € Umsatzsteuer zusätzlich aus. Auf der Rechnung steht ein Hinweis auf die Kleinunternehmerregelung.",
     effect:
-      "Die App weist keine Umsatzsteuer gesondert aus und ergänzt den Hinweis nach § 19. Wähle diese Option nur, wenn du die Regelung tatsächlich anwendest.",
+      "Die App weist keine Umsatzsteuer gesondert aus und ergänzt den Pflichthinweis auf der Rechnung. Wähle diese Option nur, wenn du die Regelung tatsächlich anwendest.",
   },
   "zero-rated": {
     meaning:

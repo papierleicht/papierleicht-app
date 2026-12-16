@@ -95,7 +95,7 @@ export function incomeRates(kind: string, smallBusiness: boolean): { id: string;
   if (kind === "asset")
     return smallBusiness
       ? [{ id: "exempt", label: "Verkauf als Kleinunternehmer, ohne Umsatzsteuer" }]
-      : [...taxed, { id: "exempt", label: "Steuerfreier Umsatz (§ 4 UStG)" }];
+      : [...taxed, { id: "exempt", label: "Steuerfreier Umsatz" }];
   const none = {
     id: "none",
     label: "Kein Umsatz (z. B. echter Zuschuss, Schadensersatz)",
@@ -104,7 +104,7 @@ export function incomeRates(kind: string, smallBusiness: boolean): { id: string;
     return [{ id: "exempt", label: "Umsatz als Kleinunternehmer, ohne Umsatzsteuer" }, none];
   return [
     ...taxed,
-    { id: "exempt", label: "Steuerfreier Umsatz (§ 4 UStG)" },
+    { id: "exempt", label: "Steuerfreier Umsatz" },
     { id: "eu", label: "Keine, Unternehmen im EU-Ausland" },
     { id: "abroad", label: "Keine, Unternehmen außerhalb der EU" },
     none,

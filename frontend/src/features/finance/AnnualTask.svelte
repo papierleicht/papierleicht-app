@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     EURView,
@@ -202,7 +203,7 @@
       <div>
         <h3>Ergebnis</h3>
         <div class="tax-result">
-          <span>Gewinn {year} laut EÜR</span>
+          <span>Gewinn {year} laut <Term id="euer">EÜR</Term></span>
           <strong>{amountLabel(eur.eur.profit)}</strong>
           <small>
             Einnahmen {amountLabel(eur.eur.incomeTotal)} · Ausgaben {amountLabel(
@@ -247,7 +248,7 @@
               caption="Betriebseinnahmen der Anlage EÜR"
               copyable={!advisor}
             />
-            <h4>Betriebsausgaben</h4>
+            <h4><Term id="betriebsausgaben">Betriebsausgaben</Term></h4>
             <TaxFieldTable
               fields={eur.eur.expenses}
               caption="Betriebsausgaben der Anlage EÜR"
@@ -259,8 +260,9 @@
                 <thead>
                   <tr>
                     <th>Gekauft</th><th>Was</th><th class="num">Kosten</th><th class="num">
-                      Abschreibung {year}
-                    </th><th class="num">Restwert</th>
+                      <Term id="abschreibung">Abschreibung</Term>
+                      {year}
+                    </th><th class="num"><Term id="anlagevermoegen">Restwert</Term></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -290,15 +292,15 @@
                 : ""} hinzu.
             </li>
             <li>
-              Trage die Werte in die Zeilen mit derselben Kennzahl ein, dazu deine Antworten auf die
-              Fragen.
+              Trage die Werte in die Zeilen mit derselben <Term id="kennzahl">Kennzahl</Term> ein, dazu
+              deine Antworten auf die Fragen.
             </li>
             {#if eur.eur.assets?.length}<li>
                 Fülle für Anschaffungen mit Abschreibung die Anlage AVEÜR aus.
               </li>{/if}
             {#if !setup.smallBusiness}<li>
-                Gib die Umsatzsteuer-Jahreserklärung ab; sie fasst deine Voranmeldungen des Jahres
-                zusammen.
+                Gib die <Term id="umsatzsteuer-jahreserklaerung">Umsatzsteuer-Jahreserklärung</Term> ab;
+                sie fasst deine Voranmeldungen des Jahres zusammen.
               </li>{/if}
             <li>Vergleiche Summen und Gewinn mit den Werten hier.</li>
           </ol>
@@ -324,9 +326,9 @@
           {#if trade}
             <p>
               Die Gewerbesteuererklärung ist abzugeben, wenn der Gewerbeertrag {year} mehr als 24.500
-              € beträgt oder das Finanzamt sie verlangt (§ 25 GewStDV). Ausgangspunkt ist der Gewinn laut
-              EÜR, hier {amountLabel(eur.eur.profit)}; Hinzurechnungen und Kürzungen rechnet die App
-              nicht vor.
+              € beträgt oder das Finanzamt sie verlangt. Ausgangspunkt ist der Gewinn laut EÜR, hier {amountLabel(
+                eur.eur.profit,
+              )}; Hinzurechnungen und Kürzungen rechnet die App nicht vor.
             </p>
           {:else if !setup.activity}
             <p>

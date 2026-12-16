@@ -101,7 +101,7 @@ func (s *InvoiceService) SetBookingSplit(id string, parts []store.TreatmentPart,
 			sum = sum.Add(amount)
 		}
 		if !sum.Equal(whole) {
-			return errors.New("Die Teile ergeben " + germanMoney(sum) + " €, der Umsatz hat " + germanMoney(whole) + " €.")
+			return errors.New("Die Teile ergeben " + germanMoney(sum) + " €, der Bankumsatz hat " + germanMoney(whole) + " €.")
 		}
 		return s.store.SaveBookingTreatment(store.BookingTreatment{BookingID: id, Kind: store.TreatmentSplit, Parts: parts, Note: note})
 	}

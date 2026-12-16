@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onMount } from "svelte";
   import Icon from "../../components/Icon.svelte";
   import Monogram from "../../components/Monogram.svelte";
@@ -66,8 +67,8 @@
       <div>
         <h2 id="account-picker-title">Anbieter auswählen</h2>
         <p>
-          Banken mit FinTS kannst du direkt verbinden. Bei den übrigen liest du Kontoauszüge als
-          CSV-Datei ein.
+          Banken mit <Term id="fints">FinTS</Term> kannst du direkt verbinden. Bei den übrigen liest du
+          Kontoauszüge als CSV-Datei ein.
         </p>
       </div>
       <button type="button" class="picker-close" aria-label="Schließen" onclick={onclose}>

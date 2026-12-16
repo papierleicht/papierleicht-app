@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { chooseCompanyTaxStatus } from "../../lib/tax";
   let { company = $bindable() }: { company: Company } = $props();
@@ -17,12 +18,14 @@
           event.currentTarget.checked ? "small-business" : "standard",
         )}
     />
-    <span>Ich nutze die Kleinunternehmerregelung (§ 19 UStG).</span>
+    <span>
+      Ich nutze die <Term id="kleinunternehmer">Kleinunternehmerregelung</Term>.
+    </span>
   </label>
   <p class="form-help">
-    Das beschreibt deinen Unternehmensstatus. Steuerbefreiungen und andere Besonderheiten einzelner
-    Leistungen legst du auf der Rechnung fest. Optionale Voreinstellungen findest du unter
-    „Rechnungsvorgaben“.
+    Das beschreibt deinen Unternehmensstatus. <Term id="steuerbefreiung">Steuerbefreiungen</Term> und
+    andere Besonderheiten einzelner Leistungen legst du auf der Rechnung fest. Optionale Voreinstellungen
+    findest du unter „Rechnungsvorgaben“.
   </p>
   {#if company.taxStatusUnclear}<p class="form-help">
       Du kannst die Einrichtung fortsetzen und Entwürfe speichern. Bevor du eine Rechnung

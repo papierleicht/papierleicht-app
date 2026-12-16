@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import { onMount, tick, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -20,6 +21,7 @@
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
   import { encodeInvoiceFile } from "../../lib/received";
   import {
+    assetTerm,
     assetTreatment,
     attachmentAccept,
     attachmentType,
@@ -571,7 +573,11 @@
             {#each categories as c (c.id)}<option value={c.id}>{c.label}</option>{/each}
           </select>
         </label>
-        {#if chosen}<p class="form-help wide">{chosen.hint}</p>{/if}
+        {#if chosen}<p class="form-help wide">
+            {chosen.hint}{#if chosen.id === "bewirtung"}{" "}Mehr dazu: <Term
+                id="bewirtung"
+              />.{/if}
+          </p>{/if}
         <div class="field">
           <label>
             {foreign ? "Betrag in Euro (brutto)" : "Betrag laut Beleg (brutto)"}<input
@@ -682,6 +688,9 @@
           <UsefulLifeField bind:years />
           {#if split}<p class="form-help wide">
               {assetTreatment(smallBusiness ? split.net + split.tax : split.net, years)}
+              <Term id={assetTerm(smallBusiness ? split.net + split.tax : split.net)}>
+                Was heißt das?
+              </Term>
             </p>{/if}
         {/if}
 
@@ -693,7 +702,7 @@
             </label>{/each}
         </fieldset>
         {#if paid !== "open"}<label>
-            {paid === "offset" ? "Verrechnet am" : "Bezahlt am"}<DateField
+            {#if paid === "offset"}<Term id="verrechnen">Verrechnet</Term> am{:else}Bezahlt am{/if}<DateField
               bind:value={paidDate}
               required
               shortcuts={linked
@@ -709,7 +718,7 @@
         </label>
         {#if cashLimit}<div class="wide">
             <Notice tone={cashLimit.rule === "ban" ? "error" : "warning"} title={cashLimit.title}>
-              <p>{cashLimit.message}</p>
+              <p>{cashLimit.message} Mehr dazu: <Term id="barzahlung" />.</p>
               {#if canSave}<p>Du kannst die Ausgabe trotzdem speichern.</p>{/if}
             </Notice>
           </div>{/if}
@@ -722,7 +731,9 @@
             class="wide"
             aria-labelledby="expense-booking"
           >
-            <h3 id="expense-booking" class="field-title">Bankumsatz</h3>
+            <h3 id="expense-booking" class="field-title">
+              <Term id="bankumsatz">Bankumsatz</Term>
+            </h3>
             <div class="row-list">
               {#each bookings as b (b.id)}<div class="row">
                   <div class="row-text">
@@ -744,7 +755,7 @@
                   </button>
                 </div>{:else}<p class="row row-note">
                   Noch kein offener Bankumsatz über {amountLabel(start.gross ?? "")}. Sobald er da
-                  ist, ordnest du ihn hier oder unter „Zuordnen“ zu.
+                  ist, ordnest du ihn hier oder unter „<Term id="zuordnen">Zuordnen</Term>“ zu.
                 </p>{/each}
             </div>
           </section>{/if}

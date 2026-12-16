@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -159,7 +160,7 @@
         fortzusetzen. Zurück auf eine vergebene Nummer geht es nicht.
       </p>{/if}
     {#if settings.customers?.length}
-      <h3>Kunden mit eigenem Nummernkreis</h3>
+      <h3>Kunden mit eigenem <Term id="nummernkreis">Nummernkreis</Term></h3>
       <ul class="customer-series">
         {#each settings.customers as customer (customer.customerId)}
           <li>
@@ -178,8 +179,8 @@
       </ul>
     {:else}
       <p class="form-help">
-        Einen eigenen Nummernkreis für einen Kunden legst du in der Rechnung an: Klicke dort auf die
-        Rechnungsnummer und wähle „Eigene Nummer“.
+        Einen eigenen <Term id="nummernkreis">Nummernkreis</Term> für einen Kunden legst du in der Rechnung
+        an: Klicke dort auf die Rechnungsnummer und wähle „Eigene Nummer“.
       </p>
     {/if}
     <div class="settings-save">

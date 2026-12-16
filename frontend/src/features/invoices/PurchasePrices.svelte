@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import type {
     InvoiceDraft,
     Link,
@@ -46,7 +47,9 @@
 {#if lines.length}
   <section class="sheet-card purchase-prices" aria-labelledby="purchase-prices-title">
     <div class="purchase-head">
-      <h3 id="purchase-prices-title">Einkaufspreise für die Differenzbesteuerung</h3>
+      <h3 id="purchase-prices-title">
+        Einkaufspreise für die <Term id="differenzbesteuerung">Differenzbesteuerung</Term>
+      </h3>
       <p>
         {missing
           ? "Ohne Einkaufspreis fehlt die Umsatzsteuer auf deine Marge in Finanzen, Voranmeldung und EÜR."

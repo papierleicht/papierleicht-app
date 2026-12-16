@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "./components/Term.svelte";
   import { onMount, tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { Browser, Dialogs, Events } from "@wailsio/runtime";
@@ -2140,7 +2141,9 @@
     >
       {#if $auditView.open}<div class="audit-view-banner no-print" role="status">
           <span>
-            <strong>Nur-Lese-Ansicht</strong> für die Betriebsprüfung: {dateLabel($auditView.from)} bis
+            <strong>Nur-Lese-Ansicht</strong> für die <Term id="betriebspruefung">
+              Betriebsprüfung
+            </Term>: {dateLabel($auditView.from)} bis
             {dateLabel($auditView.to)}. Änderungen sind gesperrt.
           </span>
           <button type="button" class="secondary" onclick={closeAuditView}>Beenden</button>
@@ -2591,7 +2594,9 @@
                 <EntryRow
                   title={p.name}
                   subtitle={p.description}
-                  meta={data.company.smallBusiness ? "0 % USt. (§ 19)" : `${p.taxRate} % USt.`}
+                  meta={data.company.smallBusiness
+                    ? "0 % USt. (Kleinunternehmer)"
+                    : `${p.taxRate} % USt.`}
                   amount={amountLabel(p.unitPrice)}
                   tooltip="Artikel bearbeiten"
                   disabled={busy}

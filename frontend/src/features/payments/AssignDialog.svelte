@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
@@ -26,6 +27,7 @@
     suggestTreatment,
     treatmentEffect,
     treatmentKinds,
+    shortTreatmentLabels,
     treatmentLabels,
     type SplitPart,
   } from "../../lib/treatments";
@@ -177,6 +179,12 @@
   let amount = $state(untrack(() => firstAmount(chosen)));
   let note = $state("");
   let splitParts = $state<SplitPart[]>(untrack(() => firstParts(chosen)));
+  // Two treatments name a term the lexicon explains.
+  const treatmentTerms: Record<string, string> = {
+    "treatment:private": "privatentnahme",
+    "treatment:passthrough": "durchlaufender-posten",
+  };
+  const chosenTerm = $derived(chosen ? treatmentTerms[chosen.key] : undefined);
   // A tax payment is for a tax year: suggested from its purpose, decided here.
   const bookedYear = $derived(Number(booking.data.booking_date.slice(0, 4)));
   let taxYear = $state(
@@ -356,7 +364,9 @@
           <span class="chosen-mark"><Icon name="check" size={14} /></span>
           <div class="row-text">
             <strong>{chosen.title}</strong>
-            <small>{chosen.detail}</small>
+            <small>
+              {chosen.detail}{#if chosenTerm}{" "}Mehr dazu: <Term id={chosenTerm} />.{/if}
+            </small>
           </div>
           <button type="button" class="secondary" disabled={busy} onclick={() => (chosen = null)}>
             Ändern
@@ -413,8 +423,8 @@
                 {#each taxYears as y (y)}<option value={y}>{y}</option>{/each}
               </select>
               <small>
-                Vorauszahlungen sind für das laufende Jahr, eine Zahlung nach dem Bescheid meist für
-                ein früheres.
+                <Term id="vorauszahlungen">Vorauszahlungen</Term> sind für das laufende Jahr, eine Zahlung
+                nach dem Bescheid meist für ein früheres.
               </small>
             </label>
           </div>
@@ -427,8 +437,8 @@
                 data-first={i ? undefined : ""}
                 disabled={busy}
               >
-                {#each treatmentKinds(freelance) as [kind, label] (kind)}<option value={kind}>
-                    {label}
+                {#each treatmentKinds(freelance) as [kind] (kind)}<option value={kind}>
+                    {shortTreatmentLabels[kind]}
                   </option>{/each}
               </select>
               {#if hasTaxYear(part.kind)}<select

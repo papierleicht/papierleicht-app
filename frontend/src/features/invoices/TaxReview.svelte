@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { tick } from "svelte";
   import FormDialog from "../../components/FormDialog.svelte";
@@ -98,8 +99,9 @@
                   <summary>Was passiert, wenn ich nichts ändere?</summary>
                   <p>
                     Bei der üblichen Einstellung behandelt das Programm 0 % als gesetzlichen
-                    Nullsteuersatz. Wenn du zum Beispiel als Kleinunternehmer abrechnest, musst du
-                    einen anderen Grund wählen. Ausblenden ändert deine Angaben nicht.
+                    <Term id="nullsteuersatz">Nullsteuersatz</Term>. Wenn du zum Beispiel als
+                    Kleinunternehmer abrechnest, musst du einen anderen Grund wählen. Ausblenden
+                    ändert deine Angaben nicht.
                   </p>
                 </details>{/if}
             </div>
@@ -277,7 +279,7 @@
                 /><small>Steuersatz in Prozent</small>
               </label>{/if}
             {#if answer === "exempt"}<label>
-                Warum ist deine Leistung steuerfrei?<input
+                Warum ist deine Leistung <Term id="steuerbefreiung">steuerfrei</Term>?<input
                   required
                   bind:value={reason}
                   placeholder="z. B. Heilbehandlung nach § 4 Nr. 14 UStG"
