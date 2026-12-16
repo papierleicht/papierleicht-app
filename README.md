@@ -126,8 +126,8 @@ direkt über GitHub Releases; in den Einstellungen abschaltbar).
 
 Die Prüfung von XRechnung und ZUGFeRD/Factur-X ist in Go umgesetzt und läuft
 ohne Java und ohne Internet. Sie nutzt die offiziellen XSD-Schemas und
-Schematron-Regeln (KoSIT-Konfiguration für XRechnung, Factur-X 1.09.2 für
-ZUGFeRD), per SHA-256 festgeschrieben. Den Kern bildet die eigenständige
+Schematron-Regeln (KoSIT-Konfiguration für XRechnung, ZUGFeRD 2.6 / Factur-X 1.10
+für ZUGFeRD), per SHA-256 festgeschrieben. Den Kern bildet die eigenständige
 Library [go-e-rechnung-validator](https://github.com/papierleicht/go-e-rechnung-validator)
 mit dem gebündelten Regelwerk; deutsche Meldungen und die eigenen
 Schutzprüfungen der App liegen in `core/validation`.

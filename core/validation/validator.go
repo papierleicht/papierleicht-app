@@ -113,8 +113,30 @@ func (v *Validator) validate(data []byte) (translated model.ValidationResult) {
 	if issues := SupplementalIssues(inv); len(issues) > 0 {
 		result.Issues = append(result.Issues, issues...)
 		result.State = "invalid"
+		official.Issues = withoutCoveredRules(official.Issues, issues)
 	}
 	return withIssues(result, official.Issues)
+}
+
+// coveredBy names official rules that say the same as an input safeguard of
+// the app. Since ZUGFeRD 2.6 the Factur-X rules warn with BR-CO-25 where the
+// app already stops an invoice without payment terms.
+var coveredBy = map[string]string{"BR-CO-25": "APP-PAYMENT-TERMS"}
+
+// withoutCoveredRules drops the official findings a safeguard already reports.
+func withoutCoveredRules(official []erechnung.Issue, local []model.ValidationIssue) []erechnung.Issue {
+	reported := map[string]bool{}
+	for _, issue := range local {
+		reported[issue.RuleID] = true
+	}
+	out := official[:0:0]
+	for _, issue := range official {
+		if safeguard, ok := coveredBy[issue.RuleID]; ok && reported[safeguard] {
+			continue
+		}
+		out = append(out, issue)
+	}
+	return out
 }
 
 func withIssues(result model.ValidationResult, issues []erechnung.Issue) model.ValidationResult {

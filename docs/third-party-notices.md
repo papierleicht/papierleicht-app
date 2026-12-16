@@ -60,8 +60,8 @@ for EPC payment images. `speedata/barcode` is still a transitive dependency of
 ## Factur-X/ZUGFeRD validation material
 
 Rule files under `rules/facturx-*` of go-e-rechnung-validator come from the German
-ZUGFeRD 2.5.2 / Factur-X 1.09.2 information package, published by FeRD on 4 August
-2026. Source: [FeRD publications](https://www.ferd-net.de/downloads/veroeffentlichungen).
+ZUGFeRD 2.6.0 / Factur-X 1.10.0 information package, published by FeRD on 2 December
+2026 (effective 4 January 2027). Source: [FeRD download](https://www.ferd-net.de/download-zugferd).
 
 The BASIC, EN16931 and EXTENDED schema sets, compiled business-rule stylesheets
 and code databases are preserved without editing. Unused duplicate code databases
@@ -73,8 +73,8 @@ FeRD identifies Apache-2.0 as the license for the standard's technical artifacts
 (schemas and Schematron) in its [published usage terms](https://www.ferd-net.de/ueber-uns/ressourcen-1/veroeffentlichungen/haftungsausschluss-und-nutzungsrechte).
 The Apache-2.0 text is included in `docs/pdf-licenses/pdfjs-dist-Apache-2.0.txt`
 and in the offline license catalog. The upstream package also contains the
-unified specification (`Dokumentation/0_FACTUR-X 1.09.2 DE.pdf`); that specification
-is not bundled here. No project license supersedes upstream terms.
+unified specification (`Dokumentation/0_FACTUR-X 1.10.0 DE.pdf`); that specification is not
+bundled here. No project license supersedes upstream terms.
 
 ## XRechnung validation material
 

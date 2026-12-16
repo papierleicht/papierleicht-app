@@ -22,7 +22,7 @@ require (
 	github.com/knroy/go-xml v1.8.1 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/papierleicht/go-e-rechnung-validator v0.2.0 // indirect
+	github.com/papierleicht/go-e-rechnung-validator v0.3.1 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/speedata/barcode v1.1.1 // indirect
 	github.com/speedata/css v1.0.5 // indirect

@@ -22,8 +22,9 @@ func SupplementalIssues(inv *einvoice.Invoice) []model.ValidationIssue {
 			issues = append(issues, localIssue("company.bic", "APP-BIC", "Prüfe die BIC. Sie muss aus 8 oder 11 Zeichen im BIC-Format bestehen."))
 		}
 	}
-	// BR-CO-25 is absent from the bundled CII rules. Do not present this
-	// additional application requirement as an assertion from that ruleset.
+	// The app stops an invoice with an amount due and no payment terms. The
+	// official rules do not: the CEN rules for CII lack BR-CO-25, and the
+	// ZUGFeRD 2.6 rules only warn with it, which is what a credit note gets.
 	if inv.InvoiceTypeCode != 381 && inv.DuePayableAmount.IsPositive() {
 		hasTerms := false
 		for _, terms := range inv.SpecifiedTradePaymentTerms {
