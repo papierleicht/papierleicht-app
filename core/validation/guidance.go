@@ -195,7 +195,7 @@ var germanRules = map[string]guidance{
 	"BR-CO-25":            {"Es fehlen Zahlungsangaben. Ergänze ein Fälligkeitsdatum oder Zahlungsbedingungen, z. B. „Zahlbar innerhalb von 14 Tagen“, bei einer Gutschrift „Erstattung oder Verrechnung nach Vereinbarung“.", "paymentTerms"},
 	"BR-CO-26":            {"Eine Verkäuferkennung fehlt. Ergänze deine Steuernummer oder USt-IdNr. in den Unternehmensdaten. Ohne USt-IdNr. verwendet die App die Steuernummer zusätzlich als Verkäuferkennung.", "company.taxNumber"},
 	"BR-S-02":             {"Für Positionen mit Umsatzsteuer fehlt eine steuerliche Kennung des Verkäufers. Ergänze deine Steuernummer oder USt-IdNr. in den Unternehmensdaten.", "company.taxNumber"},
-	"BR-AE-02":            {"Für die Steuerschuldnerschaft des Empfängers werden steuerliche Kennungen des Verkäufers und eine USt-IdNr. oder Registerkennung des Käufers 	benötigt. Prüfe die Unternehmens- und Empfängerdaten.", "customer.vatId"},
+	"BR-AE-02":            {"Für Reverse Charge werden steuerliche Kennungen des Verkäufers und eine USt-IdNr. oder Registerkennung des Käufers benötigt. Prüfe die Unternehmens- und Empfängerdaten.", "customer.vatId"},
 }
 
 // sourceField maps the XML location of a finding to the input that produces it,

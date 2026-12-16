@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"papierleicht.de/core/einvoice"
 	"papierleicht.de/core/model"
 )
 
@@ -175,6 +176,34 @@ func TestFindingsNameNoTechnicalCodes(t *testing.T) {
 		for _, code := range codes {
 			if strings.Contains(text, code) {
 				t.Errorf("%s names %q: %s", name, code, text)
+			}
+		}
+	}
+}
+
+// One rule, one name: findings about reverse charge say "Reverse Charge", never
+// the legal term the invoice itself has to carry.
+func TestReverseChargeFindingsUseOneName(t *testing.T) {
+	old := []string{"Steuerschuldnerschaft", "Steuerschuld beim", "Steuerschuld des"}
+	texts := []string{germanRules["BR-AE-02"].message, receivedWording["BR-AE-02"]}
+	bare := &einvoice.Invoice{}
+	withSellerVAT := &einvoice.Invoice{Seller: einvoice.Party{VATaxRegistration: "DE123456789"}}
+	withBuyerVAT := &einvoice.Invoice{Buyer: einvoice.Party{VATaxRegistration: "ATU12345678"}}
+	for _, inv := range []*einvoice.Invoice{bare, withSellerVAT, withBuyerVAT} {
+		texts = append(texts, intraCommunityWording("BR-AE-02", inv))
+		explained := explainIntraCommunityIdentifiers(model.ValidationResult{Issues: []model.ValidationIssue{{Stage: "rules", RuleID: "BR-AE-02", Severity: "error"}}}, inv)
+		texts = append(texts, explained.Issues[0].Message)
+	}
+	for i, text := range texts {
+		if text == "" {
+			continue
+		}
+		if i < 2 && !strings.Contains(text, "Reverse Charge") {
+			t.Errorf("no name: %s", text)
+		}
+		for _, word := range old {
+			if strings.Contains(text, word) {
+				t.Errorf("old name %q: %s", word, text)
 			}
 		}
 	}

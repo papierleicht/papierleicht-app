@@ -46,7 +46,7 @@ func partnerAdvice(d model.InvoiceDraft) []model.ValidationIssue {
 		hint("customer.address.country", "APP-IC-COUNTRY", fmt.Sprintf("Du hast eine steuerfreie innergemeinschaftliche Lieferung gewählt, die Anschrift des Empfängers liegt aber in %s und nicht in einem anderen EU-Land. Nach Nordirland geht eine solche Lieferung nur mit einer USt-IdNr., die mit XI beginnt; für Deutschland, die Schweiz und Großbritannien passt sie nicht.", country))
 	}
 	if kinds["reverse-charge"] && country != "" && country != "DE" && !vatid.OtherMember(country) {
-		hint("customer.address.country", "APP-RC-COUNTRY", fmt.Sprintf("Für einen Kunden in %s gilt die Steuerschuld des Leistungsempfängers der EU nicht. Eine Leistung an ein Unternehmen außerhalb der EU, auch in Nordirland, ist meist im Inland nicht steuerbar. Prüfe, ob der Steuerfall „Nicht steuerbar“ passt. Die Voranmeldung führt diese Rechnung sonst in Kennzahl 45.", country))
+		hint("customer.address.country", "APP-RC-COUNTRY", fmt.Sprintf("Für einen Kunden in %s gilt Reverse Charge nach den Regeln der EU nicht. Eine Leistung an ein Unternehmen außerhalb der EU, auch in Nordirland, ist meist im Inland nicht steuerbar. Prüfe, ob der Steuerfall „Nicht steuerbar“ passt. Die Voranmeldung führt diese Rechnung sonst bei den im Inland nicht steuerbaren Umsätzen.", country))
 	}
 	if place := vatid.Territory(country, customer.Address.Postcode); place != "" && (kinds["standard"] || kinds["intra-community"] || kinds["reverse-charge"]) {
 		hint("customer.address.postcode", "APP-TERRITORY", fmt.Sprintf("%s gehört umsatzsteuerlich nicht zum Inland und nicht zur EU. Eine Lieferung dorthin kann eine Ausfuhr sein, für Leistungen gelten andere Ortsregeln. Prüfe den Steuerfall.", place))

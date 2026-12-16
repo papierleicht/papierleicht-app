@@ -51,7 +51,7 @@ var receivedWording = map[string]string{
 	"BR-S-05":  "Bei Regelbesteuerung muss der Steuersatz der Position größer als 0 sein.",
 	"BR-IC-02": "Die USt-IdNr. von Lieferant und Empfänger reichen für die innergemeinschaftliche Lieferung nicht aus.",
 	"BR-IC-12": "Für die innergemeinschaftliche Lieferung fehlt das Lieferland in der Rechnung.",
-	"BR-AE-02": "Die steuerlichen Kennungen von Lieferant und Empfänger reichen für die Steuerschuldnerschaft des Empfängers nicht aus.",
+	"BR-AE-02": "Die steuerlichen Kennungen von Lieferant und Empfänger reichen für Reverse Charge nicht aus.",
 	// The app's own checks
 	"APP-TAX-FORMAT":    "Die Steuernummer des Lieferanten hat kein gültiges Format: erwartet werden 10 oder 11 Ziffern im Landesformat (auch mit Schrägstrichen) oder 13 Ziffern im Bundesschema.",
 	"APP-IBAN":          "Die IBAN auf der Rechnung ist ungültig: Aufbau, Länge oder Prüfziffer stimmen nicht. Prüfe sie, bevor du überweist.",
@@ -140,11 +140,11 @@ func intraCommunityWording(rule string, inv *einvoice.Invoice) string {
 	case "BR-AE-02", "BR-AE-03", "BR-AE-04":
 		switch {
 		case sellerTaxMissing && buyerIdentifierMissing:
-			return "Für diese Rechnung mit Steuerschuld beim Empfänger fehlen steuerliche Kennungen auf beiden Seiten: die Steuernummer oder USt-IdNr. des Lieferanten und die USt-IdNr. oder Registerkennung des Empfängers."
+			return "Für diese Rechnung mit Reverse Charge fehlen steuerliche Kennungen auf beiden Seiten: die Steuernummer oder USt-IdNr. des Lieferanten und die USt-IdNr. oder Registerkennung des Empfängers."
 		case sellerTaxMissing:
-			return "Für diese Rechnung mit Steuerschuld beim Empfänger fehlt die Steuernummer oder USt-IdNr. des Lieferanten."
+			return "Für diese Rechnung mit Reverse Charge fehlt die Steuernummer oder USt-IdNr. des Lieferanten."
 		case buyerIdentifierMissing:
-			return "Für diese Rechnung mit Steuerschuld beim Empfänger fehlt die USt-IdNr. oder zulässige Registerkennung des Empfängers."
+			return "Für diese Rechnung mit Reverse Charge fehlt die USt-IdNr. oder zulässige Registerkennung des Empfängers."
 		}
 	case "BR-IC-02", "BR-IC-03", "BR-IC-04":
 		switch {

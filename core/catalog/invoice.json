@@ -23,7 +23,7 @@
     },
     {
       "id": "reverse-charge",
-      "label": "Steuerschuld beim Empfänger",
+      "label": "Reverse Charge, Kunde zahlt",
       "category": "AE",
       "reason": "Steuerschuldnerschaft des Leistungsempfängers",
       "code": "VATEX-EU-AE"
