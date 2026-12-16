@@ -122,7 +122,7 @@
     aria-labelledby="invoice-kind-title"
   >
     <header>
-      <h2 id="invoice-kind-title">Art des Belegs</h2>
+      <h2 id="invoice-kind-title">Rechnungsart</h2>
       <button
         type="button"
         aria-label="Schließen"

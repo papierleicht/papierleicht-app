@@ -164,7 +164,7 @@
       {#if canEdit && !documentKindFixed(draft)}<button
           type="button"
           class="text"
-          aria-label="Art des Belegs ändern"
+          aria-label="Rechnungsart ändern"
           {disabled}
           onclick={() => edit("kind")}
         >
