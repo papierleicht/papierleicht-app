@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     FinanceFigure,
@@ -227,7 +228,7 @@
     {#if trade}
       <div class="tax-row" role="row">
         <span class="what" role="cell">
-          <strong>Gewerbesteuer</strong><small>
+          <strong><Term id="gewerbesteuer">Gewerbesteuer</Term></strong><small>
             {setup.activity === "trade"
               ? "Auf den Gewerbeertrag über 24.500 €, an die Gemeinde"
               : "Nur bei einem Gewerbe; lege die Tätigkeit im Steuerprofil fest"}

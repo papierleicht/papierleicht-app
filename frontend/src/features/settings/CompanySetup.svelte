@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onMount, tick } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import Icon from "../../components/Icon.svelte";
@@ -598,8 +599,8 @@
         </div>
       {:else if step === "tax"}
         <p class="wizard-lead">
-          Kleinunternehmer schreiben keine Umsatzsteuer auf ihre Rechnungen. Das legst du beim
-          Finanzamt fest. Ein Kleingewerbe ist etwas anderes.
+          <Term id="kleinunternehmer">Kleinunternehmer</Term> schreiben keine Umsatzsteuer auf ihre Rechnungen.
+          Das legst du beim Finanzamt fest. Ein Kleingewerbe ist etwas anderes.
         </p>
         <div class="wizard-choices">
           {#each taxChoices as choice}
@@ -685,8 +686,8 @@
         </div>
       {:else if step === "vat"}
         <p class="wizard-lead">
-          Gemeint ist die Umsatzsteuer-Voranmeldung. Was für dich gilt, hat dir das Finanzamt
-          geschrieben.
+          Gemeint ist die <Term id="umsatzsteuer-voranmeldung">Umsatzsteuer-Voranmeldung</Term>. Was
+          für dich gilt, hat dir das Finanzamt geschrieben.
         </p>
         <div class="wizard-choices wizard-pair">
           {#each vatChoices as choice}

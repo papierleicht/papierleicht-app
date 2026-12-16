@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     EURView,
@@ -202,7 +203,7 @@
       <div>
         <h3>Ergebnis</h3>
         <div class="tax-result">
-          <span>Gewinn {year} laut EÜR</span>
+          <span>Gewinn {year} laut <Term id="euer">EÜR</Term></span>
           <strong>{amountLabel(eur.eur.profit)}</strong>
           <small>
             Einnahmen {amountLabel(eur.eur.incomeTotal)} · Ausgaben {amountLabel(
@@ -259,7 +260,8 @@
                 <thead>
                   <tr>
                     <th>Gekauft</th><th>Was</th><th class="num">Kosten</th><th class="num">
-                      Abschreibung {year}
+                      <Term id="abschreibung">Abschreibung</Term>
+                      {year}
                     </th><th class="num">Restwert</th>
                   </tr>
                 </thead>

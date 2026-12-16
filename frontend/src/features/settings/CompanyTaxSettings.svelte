@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import type { Company } from "../../../bindings/papierleicht.de/core/model/models";
   import { chooseCompanyTaxStatus } from "../../lib/tax";
   let { company = $bindable() }: { company: Company } = $props();
@@ -17,7 +18,9 @@
           event.currentTarget.checked ? "small-business" : "standard",
         )}
     />
-    <span>Ich nutze die Kleinunternehmerregelung (§ 19 UStG).</span>
+    <span>
+      Ich nutze die <Term id="kleinunternehmer">Kleinunternehmerregelung</Term> (§ 19 UStG).
+    </span>
   </label>
   <p class="form-help">
     Das beschreibt deinen Unternehmensstatus. Steuerbefreiungen und andere Besonderheiten einzelner

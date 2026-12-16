@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onDestroy } from "svelte";
@@ -527,21 +528,33 @@
           void saveAdjustment();
         }}
       >
-        <h4>{mode === "discount" ? "Skonto abziehen" : "Als uneinbringlich ausbuchen"}</h4>
+        <h4>
+          {#if mode === "discount"}Skonto abziehen{:else}Als uneinbringlich <Term id="ausbuchen">
+              ausbuchen
+            </Term>{/if}
+        </h4>
         {#if mode === "discount" && direction === "incoming"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den du abgezogen hast, brutto. Die App schließt
             ihn ab, ohne eine Zahlung zu erfassen. Deine Vorsteuer kürzt sie im
             Voranmeldungszeitraum des Datums um den Anteil des Skontos.
           </p>{:else if mode === "discount"}<p class="hint">
             Der Betrag ist der Teil der Rechnung, den der Kunde abgezogen hat, brutto. Die App
-            schließt ihn ab, ohne eine Zahlung zu erfassen. Versteuerst du nach Leistung (Soll),
-            korrigiert sie die Umsatzsteuer im Voranmeldungszeitraum des Datums. Versteuerst du nach
-            Zahlung (Ist) oder bist du Kleinunternehmer, ändert sich in der Steuer nichts.
+            schließt ihn ab, ohne eine Zahlung zu erfassen. Versteuerst du nach <Term
+              id="soll-versteuerung"
+            >
+              Leistung (Soll)
+            </Term>, korrigiert sie die Umsatzsteuer im Voranmeldungszeitraum des Datums.
+            Versteuerst du nach
+            <Term id="ist-versteuerung">Zahlung (Ist)</Term> oder bist du Kleinunternehmer, ändert sich
+            in der Steuer nichts.
           </p>{:else}<p class="hint">
             Uneinbringlich ist eine Forderung nicht schon bei verspäteter Zahlung, sondern wenn du
             nicht mehr mit Geld rechnest, etwa bei Insolvenz, erfolgloser Vollstreckung oder wenn
-            der Kunde endgültig nicht zahlt. Das entscheidest du. Versteuerst du nach Leistung
-            (Soll), korrigiert die App die Umsatzsteuer im Voranmeldungszeitraum des Datums. Zahlt
+            der Kunde endgültig nicht zahlt. Das entscheidest du. Versteuerst du nach <Term
+              id="soll-versteuerung"
+            >
+              Leistung (Soll)
+            </Term>, korrigiert die App die Umsatzsteuer im Voranmeldungszeitraum des Datums. Zahlt
             der Kunde später doch, hebe die Ausbuchung auf und erfasse die Zahlung.
           </p>{/if}
         <div class="fields">

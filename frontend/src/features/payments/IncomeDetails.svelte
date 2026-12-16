@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onMount, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { PaymentBooking } from "../../../bindings/papierleicht.de/core/service/models";
@@ -152,7 +153,7 @@
           </div>{/each}
       </dl>
       {#if waits && bookingsLoaded}<section aria-labelledby="income-booking">
-          <h3 id="income-booking" class="field-title">Bankumsatz</h3>
+          <h3 id="income-booking" class="field-title"><Term id="bankumsatz">Bankumsatz</Term></h3>
           <div class="row-list">
             {#each bookings as b (b.id)}<div class="row">
                 <div class="row-text">

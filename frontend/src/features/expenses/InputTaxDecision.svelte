@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     ImportInspection,
@@ -82,7 +83,7 @@
 
 <div class="input-tax-decision">
   <div class="setting-row">
-    <span class="setting-label">Vorsteuer</span>
+    <span class="setting-label"><Term id="vorsteuer">Vorsteuer</Term></span>
     <span class="setting-value">{current}</span>
     <button
       class="secondary"

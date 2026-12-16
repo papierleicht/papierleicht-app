@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import { untrack, onMount, tick } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -482,7 +483,7 @@
             <fieldset>
               <legend>Rücklage für die Gewerbesteuer</legend>
               <label class="percent">
-                Hebesatz deiner Gemeinde in %<input
+                <Term id="hebesatz">Hebesatz</Term> deiner Gemeinde in %<input
                   bind:value={tradeTaxRate}
                   inputmode="decimal"
                   placeholder="z. B. 400"

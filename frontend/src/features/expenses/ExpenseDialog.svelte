@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import DateField from "../../components/DateField.svelte";
   import { onMount, tick, untrack } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
@@ -20,6 +21,7 @@
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
   import { encodeInvoiceFile } from "../../lib/received";
   import {
+    assetTerm,
     assetTreatment,
     attachmentAccept,
     attachmentType,
@@ -682,6 +684,9 @@
           <UsefulLifeField bind:years />
           {#if split}<p class="form-help wide">
               {assetTreatment(smallBusiness ? split.net + split.tax : split.net, years)}
+              <Term id={assetTerm(smallBusiness ? split.net + split.tax : split.net)}>
+                Was heißt das?
+              </Term>
             </p>{/if}
         {/if}
 
@@ -722,7 +727,9 @@
             class="wide"
             aria-labelledby="expense-booking"
           >
-            <h3 id="expense-booking" class="field-title">Bankumsatz</h3>
+            <h3 id="expense-booking" class="field-title">
+              <Term id="bankumsatz">Bankumsatz</Term>
+            </h3>
             <div class="row-list">
               {#each bookings as b (b.id)}<div class="row">
                   <div class="row-text">

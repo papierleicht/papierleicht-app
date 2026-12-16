@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     TaxSetup,
@@ -55,7 +56,10 @@
 {#if error}<div class="alert error" role="alert">{error}</div>{/if}
 {#if vat}
   <section class="tax-card" aria-labelledby="vat-task-title">
-    <h2 id="vat-task-title">Umsatzsteuer-Voranmeldung {vat.period.label}</h2>
+    <h2 id="vat-task-title">
+      <Term id="umsatzsteuer-voranmeldung">Umsatzsteuer-Voranmeldung</Term>
+      {vat.period.label}
+    </h2>
     <p class="tax-muted">
       {vat.filing
         ? `Übermittelt am ${dateLabel(vat.filing.submittedOn)}`
@@ -114,7 +118,7 @@
             </details>
           </div>
         {:else}
-          <h3>In Mein ELSTER übertragen</h3>
+          <h3>In <Term id="elster">Mein ELSTER</Term> übertragen</h3>
           {#if (vat.return.fields?.length ?? 0) > 1}
             <TaxFieldTable
               fields={vat.return.fields}

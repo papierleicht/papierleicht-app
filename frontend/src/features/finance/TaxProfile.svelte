@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { TaxSetup } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
@@ -125,8 +126,8 @@
         zeigt mir die Werte
       </label>
       <label>
-        <input type="radio" bind:group={filing} value="advisor" /> Meine Steuerkanzlei – ich gebe ihr
-        die Daten als DATEV-Export
+        <input type="radio" bind:group={filing} value="advisor" /> Meine Steuerkanzlei – ich gebe
+        ihr die Daten als <Term id="datev">DATEV</Term>-Export
       </label>
     </fieldset>
     <fieldset>
@@ -155,12 +156,18 @@
       <fieldset>
         <legend>Wann entsteht deine Umsatzsteuer?</legend>
         <label>
-          <input type="radio" bind:group={taxBasis} value="soll" /> Mit der Leistung (Soll-Versteuerung,
-          der Normalfall)
+          <input type="radio" bind:group={taxBasis} value="soll" /> Mit der Leistung (<Term
+            id="soll-versteuerung"
+          >
+            Soll-Versteuerung
+          </Term>, der Normalfall)
         </label>
         <label>
-          <input type="radio" bind:group={taxBasis} value="ist" /> Mit der Zahlung (Ist-Versteuerung,
-          nur mit Genehmigung des Finanzamts nach § 20 UStG)
+          <input type="radio" bind:group={taxBasis} value="ist" /> Mit der Zahlung (<Term
+            id="ist-versteuerung"
+          >
+            Ist-Versteuerung
+          </Term>, nur mit Genehmigung des Finanzamts nach § 20 UStG)
         </label>
       </fieldset>
     {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     ImportInspection,
@@ -12,7 +13,7 @@
   import InputTaxNotice from "../../components/InputTaxNotice.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel } from "../../lib/format";
-  import { assetTreatment } from "../../lib/expenses";
+  import { assetTerm, assetTreatment } from "../../lib/expenses";
 
   let {
     item,
@@ -97,7 +98,7 @@
 
 {#if item.status !== "misimport"}
   <section class="sheet-card received-tax" aria-label="Steuerliche Einordnung">
-    <h3>Für Steuer und EÜR</h3>
+    <h3>Für Steuer und <Term id="euer">EÜR</Term></h3>
     {#if error}<p class="received-error" role="alert">{error}</p>{/if}
     {#if structured && !linked && !smallBusiness}<InputTaxNotice
         status={item.inspection.inputTax}
@@ -114,7 +115,10 @@
             bind:years
             onchange={saveCategory}
           />{/key}
-        <p class="form-help">{assetTreatment(cost, years)}</p>{/if}
+        <p class="form-help">
+          {assetTreatment(cost, years)}
+          <Term id={assetTerm(cost)}>Was heißt das?</Term>
+        </p>{/if}
       {#if pending}<p class="form-help" role="status">
           Gib die Nutzungsdauer an. Erst dann ist die Einordnung gespeichert.
         </p>{/if}

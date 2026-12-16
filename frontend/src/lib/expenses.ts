@@ -162,6 +162,11 @@ function splitAt(amount: number, rate: number) {
   return { net, tax: Math.round((amount - net) * 100) / 100 };
 }
 
+/** The glossary term that explains how a purchase of this net amount is deducted. */
+export function assetTerm(net: number): "gwg" | "abschreibung" {
+  return net <= GWG_LIMIT ? "gwg" : "abschreibung";
+}
+
 /** How a purchase is deducted: at once (GWG) or spread over its useful life. */
 export function assetTreatment(net: number, years: number): string {
   if (net <= GWG_LIMIT)
