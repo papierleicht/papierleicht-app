@@ -44,14 +44,14 @@ var revenueLabels = []struct {
 	{"Erlöse 19 % USt", func(r datev.RevenueAccounts) string { return r.Standard19 }},
 	{"Erlöse 7 % USt", func(r datev.RevenueAccounts) string { return r.Reduced7 }},
 	{"Erlöse 0 % (Nullsteuersatz)", func(r datev.RevenueAccounts) string { return r.ZeroRated }},
-	{"Steuerfreie Umsätze (§ 4 Nr. 8 ff.)", func(r datev.RevenueAccounts) string { return r.Exempt }},
+	{"Steuerfreie Umsätze im Inland", func(r datev.RevenueAccounts) string { return r.Exempt }},
 	{"Ausfuhrlieferungen", func(r datev.RevenueAccounts) string { return r.Export }},
 	{"Innergemeinschaftliche Lieferungen", func(r datev.RevenueAccounts) string { return r.IntraCommunity }},
-	{"§ 13b, Empfänger im Inland", func(r datev.RevenueAccounts) string { return r.ReverseCharge }},
-	{"§ 13b, Empfänger im übrigen EU-Gebiet", func(r datev.RevenueAccounts) string { return r.ReverseChargeEU }},
+	{"Reverse Charge, Kunde im Inland", func(r datev.RevenueAccounts) string { return r.ReverseCharge }},
+	{"Reverse Charge, Kunde im EU-Ausland", func(r datev.RevenueAccounts) string { return r.ReverseChargeEU }},
 	{"Nicht steuerbare Umsätze", func(r datev.RevenueAccounts) string { return r.OutOfScope }},
-	{"Kleinunternehmer (§ 19)", func(r datev.RevenueAccounts) string { return r.SmallBusiness }},
-	{"Differenzbesteuerung (§ 25a)", func(r datev.RevenueAccounts) string { return r.Margin }},
+	{"Kleinunternehmer", func(r datev.RevenueAccounts) string { return r.SmallBusiness }},
+	{"Differenzbesteuerung", func(r datev.RevenueAccounts) string { return r.Margin }},
 }
 
 // datevAccountLabels names each account of the settings by what the export

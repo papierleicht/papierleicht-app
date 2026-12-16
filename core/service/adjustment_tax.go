@@ -198,7 +198,7 @@ func adjustmentsWithoutCorrection(in financeInput) []FinanceEntry {
 	return out
 }
 
-const receivedSkontoMessage = "Du hast Skonto auf eine Eingangsrechnung abgezogen, deren Vorsteuer die App nicht einfach nach dem Rechnungsdatum einrechnet: eine Anzahlung, ein von dir festgelegter Betrag oder ein Beleg, der die Rechnung ersetzt. Die Vorsteuer ist um den Anteil des Skontos zu kürzen (§ 17 Abs. 1 Satz 2 UStG). Das rechnet die App hier nicht aus."
+const receivedSkontoMessage = "Du hast Skonto auf eine Eingangsrechnung abgezogen, deren Vorsteuer die App nicht einfach nach dem Rechnungsdatum einrechnet: eine Anzahlung, ein von dir festgelegter Betrag oder ein Beleg, der die Rechnung ersetzt. Die Vorsteuer ist um den Anteil des Skontos zu kürzen. Das rechnet die App hier nicht aus."
 
 // receivedSkonto is the correction of the Vorsteuer for a Skonto taken on a
 // received invoice: the tax groups the invoice counted, scaled to the Skonto and

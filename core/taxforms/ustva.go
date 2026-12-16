@@ -157,7 +157,7 @@ func (l issueList) sorted() []Issue {
 	return out
 }
 
-const marginMessage = "Verkäufe mit Differenzbesteuerung (§ 25a UStG) ohne Einkaufspreis sind nicht enthalten. Trage den Einkaufspreis in den Positionen der Rechnung ein, dann rechnet die App die Marge in Kennzahl 81 ein. Von Hand: Verkaufspreis minus Einkaufspreis, geteilt durch 1,19; eine negative Marge zählt mit 0."
+const marginMessage = "Verkäufe mit Differenzbesteuerung ohne Einkaufspreis sind nicht enthalten. Trage den Einkaufspreis in den Positionen der Rechnung ein, dann rechnet die App die Marge in Kennzahl 81 ein. Von Hand: Verkaufspreis minus Einkaufspreis, geteilt durch 1,19; eine negative Marge zählt mit 0."
 
 // BuildVATReturn maps sales and purchases of one period to USt 1 A.
 // special is the Sondervorauszahlung to deduct (zero if none).

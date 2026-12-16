@@ -672,8 +672,8 @@ func eurQuestions(year int, smallBusiness bool, activity string) []EURQuestion {
 		{ID: "commute", Question: "Fährst du regelmäßig zu einem eigenen Büro, Laden oder einer Werkstatt?", Answer: "Fahrten zwischen Wohnung und Betriebsstätte: " + commute + " (Zeilen 72 und 73)."},
 		{ID: "car", Question: "Nutzt du ein Fahrzeug aus dem Betriebsvermögen auch privat?", Answer: "Trage die private Nutzung als Einnahme in Zeile 20 ein: 1 % des Bruttolistenpreises je Monat (für Elektroautos weniger) oder nach Fahrtenbuch."},
 		{ID: "withdrawals", Question: "Hast du Waren oder Leistungen deines Betriebs privat genutzt?", Answer: "Trage ihren Wert in Zeile 21 ein. Geld, das du vom Konto privat nimmst, gehört nicht in die EÜR."},
-		{ID: "tradetax", Question: "Hast du Gewerbesteuer gezahlt, die nicht als Bankumsatz „Gewerbesteuer“ in der App steht?", Answer: "Trage sie in Zeile 67 in der Spalte „nicht abziehbar“ ein. Sie mindert den Gewinn nicht (§ 4 Abs. 5b EStG). Was du als Bankumsatz „Gewerbesteuer“ einordnest, steht dort schon."},
-		{ID: "investments", Question: "Hast du einen Investitionsabzugsbetrag oder Sonderabschreibungen (§ 7g EStG) genutzt?", Answer: "Beides erfasst die App nicht. Trage es in der Anlage EÜR und der Anlage AVEÜR selbst ein."},
+		{ID: "tradetax", Question: "Hast du Gewerbesteuer gezahlt, die nicht als Bankumsatz „Gewerbesteuer“ in der App steht?", Answer: "Trage sie in Zeile 67 in der Spalte „nicht abziehbar“ ein. Sie mindert den Gewinn nicht. Was du als Bankumsatz „Gewerbesteuer“ einordnest, steht dort schon."},
+		{ID: "investments", Question: "Hast du einen Investitionsabzugsbetrag oder Sonderabschreibungen genutzt?", Answer: "Beides erfasst die App nicht. Trage es in der Anlage EÜR und der Anlage AVEÜR selbst ein."},
 	}
 	if activity == "freelance" {
 		return slices.DeleteFunc(questions, func(q EURQuestion) bool { return q.ID == "tradetax" })

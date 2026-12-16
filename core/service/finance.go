@@ -1131,8 +1131,8 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	r.OutputTax = figure("Umsatzsteuer", areaVAT, outputExplanation, outputEntries)
 	r.InputTax = figure("Vorsteuer", areaVAT, "Steuer deiner Eingangsrechnungen und erfassten Belege nach Rechnungsdatum, Anzahlungen nach Zahlung, wie die App sie vorschlägt oder du sie im Beleg festgelegt hast. Ob du sie abziehen darfst, prüft die App nicht.", inputEntries)
 	if in.SmallBusiness {
-		r.OutputTax.Explanation = "Als Kleinunternehmer (§ 19 UStG) weist du keine Umsatzsteuer aus. Hier steht nur die Steuer aus Einkäufen, die du mit „Reverse Charge“ oder „Ware aus der EU“ erfasst hast, etwa Werbung oder Software von Anbietern im Ausland oder Ware aus einem anderen EU-Land."
-		r.InputTax.Explanation = "Als Kleinunternehmer (§ 19 UStG) ziehst du keine Vorsteuer ab."
+		r.OutputTax.Explanation = "Als Kleinunternehmer weist du keine Umsatzsteuer aus. Hier steht nur die Steuer aus Einkäufen, die du mit „Reverse Charge“ oder „Ware aus der EU“ erfasst hast, etwa Werbung oder Software von Anbietern im Ausland oder Ware aus einem anderen EU-Land."
+		r.InputTax.Explanation = "Als Kleinunternehmer ziehst du keine Vorsteuer ab."
 	}
 	r.OutputTaxRates = []TaxRateLine{}
 	for _, line := range rates {

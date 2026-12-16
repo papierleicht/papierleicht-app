@@ -89,7 +89,7 @@ func NormalizeDatevSettings(v DatevSettings) (DatevSettings, error) {
 	}{
 		{"Erlöse 19 %", &r.Standard19}, {"Erlöse 7 %", &r.Reduced7}, {"Erlöse 0 %", &r.ZeroRated},
 		{"Steuerfreie Erlöse", &r.Exempt}, {"Ausfuhr", &r.Export}, {"Innergemeinschaftliche Lieferung", &r.IntraCommunity},
-		{"§ 13b Inland", &r.ReverseCharge}, {"§ 13b übriges EU-Gebiet", &r.ReverseChargeEU}, {"Nicht steuerbar", &r.OutOfScope},
+		{"Reverse Charge Inland", &r.ReverseCharge}, {"Reverse Charge EU-Ausland", &r.ReverseChargeEU}, {"Nicht steuerbar", &r.OutOfScope},
 		{"Kleinunternehmer", &r.SmallBusiness}, {"Differenzbesteuerung", &r.Margin},
 		{"Aufwandskonto", &a.Expense}, {"Bankkonto", &a.Bank},
 		{"Gegenkonto für bar erhaltene Zahlungen", &a.CashReceived}, {"Gegenkonto für bar geleistete Zahlungen", &a.CashPaid},

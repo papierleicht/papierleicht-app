@@ -492,7 +492,7 @@ func revenueCase(t datevTax, doc datevDoc, r datev.RevenueAccounts) (label, acco
 		case t.ReasonCode == "VATEX-EU-F" || t.ReasonCode == "VATEX-EU-I" || t.ReasonCode == "VATEX-EU-J" || strings.HasPrefix(doc.Treatment, "margin-"):
 			return "Differenzbesteuerung", r.Margin, true
 		case doc.Treatment == "small-business" || strings.Contains(t.Reason, "§ 19") || strings.Contains(t.Reason, "§19"):
-			return "Kleinunternehmer § 19", r.SmallBusiness, true
+			return "Kleinunternehmer", r.SmallBusiness, true
 		}
 		return "steuerfrei", r.Exempt, true
 	case "G":
@@ -502,9 +502,9 @@ func revenueCase(t datevTax, doc datevDoc, r datev.RevenueAccounts) (label, acco
 	case "AE":
 		switch {
 		case doc.Country == "" || doc.Country == "DE":
-			return "§ 13b, Empfänger im Inland", r.ReverseCharge, true
+			return "Reverse Charge, Kunde im Inland", r.ReverseCharge, true
 		case euCountries[doc.Country]:
-			return "§ 13b, Empfänger im übrigen EU-Gebiet", r.ReverseChargeEU, true
+			return "Reverse Charge, Kunde im EU-Ausland", r.ReverseChargeEU, true
 		}
 		// A service for a business outside the EU is not taxable in Germany.
 		return "nicht steuerbar, Empfänger außerhalb der EU", r.OutOfScope, true
@@ -756,7 +756,7 @@ func buildDatevExport(in datevInput) datevBuild {
 				continue
 			}
 			vat := ""
-			if l.tax.Category == "K" || strings.Contains(l.label, "EU-Gebiet") {
+			if l.tax.Category == "K" || strings.Contains(l.label, "EU-Ausland") {
 				if vat = normalizeVATID(doc.VATID); vat == "" || !datev.ValidVATID(vat) {
 					vat = ""
 					e := entryOf(doc)
