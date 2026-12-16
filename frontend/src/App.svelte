@@ -937,9 +937,8 @@
       leitwegNotice = true;
     }
     draft.syntax = invoiceFormats.find((f) => f.id === draft!.profile)?.syntax || "cii";
-    // A new document for a customer is an invoice. Earlier versions stored a credit
-    // note as the customer's default; that one is ignored.
-    draft.kind = "invoice";
+    // A change of customer keeps the kind. Earlier versions stored a credit note as
+    // the customer's default; that one is ignored.
     if (data) {
       Object.assign(draft, invoiceTaxDefaults(data.company, defaults));
       if (draft.taxTreatment === "mixed")
