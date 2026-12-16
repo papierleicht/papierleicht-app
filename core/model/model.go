@@ -243,6 +243,10 @@ type InvoiceDraft struct {
 	// beheben": issuing it also issues the Stornorechnung of that invoice, and
 	// payments of the old invoice count for the new one.
 	ReplacesInvoiceID string `json:"replacesInvoiceId,omitempty"`
+	// SetOffPreceding: the customer has not paid the invoice from outside the
+	// app that a credit note corrects, so the credit is set off against it and
+	// nothing is refunded. Only for a credit note without an invoice of the app.
+	SetOffPreceding bool `json:"setOffPreceding,omitempty"`
 	// AdvancePayment marks an invoice over a payment before the supply. Only the
 	// user sets it; under Soll-Versteuerung its tax then follows the payments.
 	AdvancePayment bool `json:"advancePayment,omitempty"`

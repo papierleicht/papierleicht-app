@@ -486,6 +486,7 @@ func (s *InvoiceService) SaveInvoice(d model.InvoiceDraft) (model.InvoiceView, e
 	recordUse("rechnung_speichern")
 	d.IssuerSnapshot = nil
 	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
+	d.SetOffPreceding = model.SetsOffPreceding(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	view, err := s.view(d, false)
 	if err != nil {
@@ -630,6 +631,7 @@ func (s *InvoiceService) IssueInvoice(d model.InvoiceDraft) (model.InvoiceView, 
 // issueLocked issues one document; the caller holds issueMu.
 func (s *InvoiceService) issueLocked(d model.InvoiceDraft) (model.InvoiceView, error) {
 	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
+	d.SetOffPreceding = model.SetsOffPreceding(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	if d.ID == "" {
 		view, err := s.SaveInvoice(d)

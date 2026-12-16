@@ -77,6 +77,8 @@ type PaymentBalance struct {
 	corrects       string
 	// replaces says the credit note cancels a faulty invoice for a new one.
 	replaces bool
+	// setOff: a credit note set off against an unpaid invoice from outside the app.
+	setOff bool
 }
 
 // StateAwaitingCredit is an invoice whose whole rest was refunded as a reduction.
@@ -392,6 +394,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 			CorrectsInvoiceID       string
 			CorrectionPurpose       string
 			PrecedingInvoiceNumber  string
+			SetOffPreceding         bool
 			AdvancePayment          bool
 			FinalBilling            *model.FinalBilling
 			Customer                struct{ IBAN string }
@@ -405,6 +408,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		b.Credit = v.Kind == "credit-note"
 		b.corrects = v.CorrectsInvoiceID
 		b.replaces = v.CorrectionPurpose == model.PurposeReplace
+		b.setOff = v.SetOffPreceding && v.CorrectsInvoiceID == ""
 		if b.Credit {
 			b.CorrectsNumber = v.PrecedingInvoiceNumber
 		}
@@ -533,7 +537,7 @@ func balance(b PaymentBalance, payments []Payment) PaymentBalance {
 // oldest first. Both sides are settled by the same amount; what a credit note
 // exceeds the open invoice by stays open as money owed to the customer.
 func creditSettlements(q rowQuerier, payments []Payment) (map[string]decimal.Decimal, error) {
-	rows, err := q.Query("SELECT id FROM invoices WHERE status<>'draft' AND CAST(data AS TEXT) LIKE '%\"correctsInvoiceId\"%' ORDER BY issue_date, number")
+	rows, err := q.Query("SELECT id FROM invoices WHERE status<>'draft' AND (CAST(data AS TEXT) LIKE '%\"correctsInvoiceId\"%' OR CAST(data AS TEXT) LIKE '%\"setOffPreceding\":true%') ORDER BY issue_date, number")
 	if err != nil {
 		return nil, err
 	}
@@ -556,6 +560,14 @@ func creditSettlements(q rowQuerier, payments []Payment) (map[string]decimal.Dec
 		credit, err := paymentTarget(q, "outgoing", id)
 		if err != nil {
 			return nil, err
+		}
+		// The invoice from outside the app is not paid: the whole credit is set
+		// off against it, nothing flows back.
+		if credit.Credit && credit.setOff {
+			if left, _ := decimal.NewFromString(balance(credit, payments).Remaining); left.IsPositive() {
+				settled[settleKey(credit)] = settled[settleKey(credit)].Add(left)
+			}
+			continue
 		}
 		if !credit.Credit || credit.corrects == "" {
 			continue

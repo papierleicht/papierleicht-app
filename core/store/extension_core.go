@@ -214,6 +214,7 @@ func (c *CoreTx) SaveDraft(d model.InvoiceDraft) (model.InvoiceDraft, error) {
 	}
 	d.IssuerSnapshot = nil
 	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
+	d.SetOffPreceding = model.SetsOffPreceding(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	d, err := refreshDraftNumber(c.tx, d)
 	if err != nil {

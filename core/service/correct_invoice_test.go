@@ -184,3 +184,42 @@ func TestLegacyCreditNoteNamedByAmount(t *testing.T) {
 		t.Fatal("a part should be a Rechnungskorrektur")
 	}
 }
+
+// A correction of an invoice from outside the app: unpaid, it is set off against
+// that invoice and nothing is refunded; paid, the amount waits to be refunded.
+func TestCorrectionOfOutsideInvoice(t *testing.T) {
+	s := newTestService(t)
+	issue := func(number string, setOff bool) model.InvoiceView {
+		d := testDraft()
+		d.Number = number
+		d.Kind = "credit-note"
+		d.CorrectionPurpose = model.PurposeReduce
+		d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "ALT-2025-117", "2025-11-18"
+		d.PaymentTerms = "Wird mit Rechnung ALT-2025-117 verrechnet."
+		d.SetOffPreceding = setOff
+		view, err := s.IssueInvoice(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return view
+	}
+	unpaid := issue("RK-2026-12-0001", true)
+	if !unpaid.Draft.SetOffPreceding {
+		t.Fatal("answer lost on issue")
+	}
+	if b := purposeBalance(t, s, unpaid.Draft.ID); b.State != "verrechnet" || b.Remaining != "0.00" {
+		t.Fatalf("unpaid outside invoice: %+v", b)
+	}
+	paid := issue("RK-2026-12-0002", false)
+	if b := purposeBalance(t, s, paid.Draft.ID); b.State == "verrechnet" || b.Remaining == "0.00" {
+		t.Fatalf("paid outside invoice: %+v", b)
+	}
+	// The answer only belongs to a credit note without an invoice of the app.
+	own := issueNumbered(t, s, "RE-2026-12-0003")
+	d := testDraft()
+	d.Kind, d.CorrectsInvoiceID, d.SetOffPreceding = "credit-note", own.Draft.ID, true
+	d.PrecedingInvoiceNumber = own.Draft.Number
+	if model.SetsOffPreceding(d) {
+		t.Fatal("set-off kept on a correction of an invoice of the app")
+	}
+}

@@ -462,6 +462,13 @@ export interface InvoiceDraft {
     "replacesInvoiceId"?: string;
 
     /**
+     * SetOffPreceding: the customer has not paid the invoice from outside the
+     * app that a credit note corrects, so the credit is set off against it and
+     * nothing is refunded. Only for a credit note without an invoice of the app.
+     */
+    "setOffPreceding"?: boolean;
+
+    /**
      * AdvancePayment marks an invoice over a payment before the supply. Only the
      * user sets it; under Soll-Versteuerung its tax then follows the payments.
      */
