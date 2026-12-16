@@ -10,11 +10,8 @@ export const taxRates = [
 
 /** Rarer cases, offered below the common rates under „Sonderfälle“. */
 export const specialTaxRates = [
-  {
-    id: "reverse-charge-eu",
-    label: "Steuerschuld bei dir – Anbieter in der EU (z. B. Google, Meta)",
-  },
-  { id: "reverse-charge", label: "Steuerschuld bei dir – Anbieter außerhalb der EU" },
+  { id: "reverse-charge-eu", label: "Reverse Charge, Anbieter EU" },
+  { id: "reverse-charge", label: "Reverse Charge, außerhalb EU" },
   { id: "intra-community", label: "Ware aus der EU, 19 %" },
   { id: "intra-community-7", label: "Ware aus der EU, 7 %" },
 ] as const;
@@ -52,15 +49,19 @@ export function isReverseCharge(rate: string): boolean {
   return rate === "reverse-charge-eu" || rate === "reverse-charge";
 }
 
-/** What a reverse-charge receipt means for the Voranmeldung. */
-export function reverseChargeHint(net: number, smallBusiness: boolean): string {
+/** What a reverse-charge receipt means for the Voranmeldung, in one line and without Kennzahlen. */
+export function reverseChargeHint(net: number, rate: string, smallBusiness: boolean): string {
   const tax = (Math.round(net * 19) / 100).toLocaleString("de-DE", {
     style: "currency",
     currency: "EUR",
   });
+  const what =
+    rate === "reverse-charge-eu"
+      ? "Dienstleistung aus der EU (z. B. Google, Meta)"
+      : "Leistung von außerhalb der EU";
   return smallBusiness
-    ? `Mit dieser Wahl rechnet die App auch als Kleinunternehmer mit 19 % Umsatzsteuer (${tax}). Für diesen Zeitraum erscheint deshalb eine Umsatzsteuer-Voranmeldung unter „Steuern erledigen“.`
-    : `Bei Reverse Charge enthält die Rechnung keine Umsatzsteuer. Mit dieser Wahl meldet die App ${tax} in der Voranmeldung an und zieht denselben Betrag als Vorsteuer ab.`;
+    ? `${what}: Die App meldet ${tax} Umsatzsteuer, die du zahlst; Vorsteuer ziehst du als Kleinunternehmer nicht ab.`
+    : `${what}: Die App meldet ${tax} Umsatzsteuer und zieht denselben Betrag als Vorsteuer ab, unterm Strich 0 €.`;
 }
 
 export const paidOptions = [

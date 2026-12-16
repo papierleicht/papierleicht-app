@@ -39,8 +39,20 @@ test("reverse-charge receipts name the tax owed", () => {
   assert.equal(isReverseCharge("reverse-charge-eu"), true);
   assert.equal(isReverseCharge("reverse-charge"), true);
   assert.equal(isReverseCharge("none"), false);
-  assert.match(reverseChargeHint(500, true), /Kleinunternehmer.*95,00/);
-  assert.match(reverseChargeHint(500, false), /95,00.*Vorsteuer/);
+  assert.match(
+    reverseChargeHint(500, "reverse-charge-eu", true),
+    /Google.*95,00\s€ Umsatzsteuer, die du zahlst.*Kleinunternehmer nicht ab/,
+  );
+  assert.match(
+    reverseChargeHint(500, "reverse-charge-eu", false),
+    /Dienstleistung aus der EU.*95,00\s€ Umsatzsteuer.*Vorsteuer ab, unterm Strich 0 €/,
+  );
+  assert.match(
+    reverseChargeHint(500, "reverse-charge", false),
+    /^Leistung von außerhalb der EU: Die App meldet 95,00\s€/,
+  );
+  // Every rate stays readable in the closed field of a narrow dialog.
+  for (const r of [...taxRates, ...specialTaxRates]) assert.ok(r.label.length <= 30, r.label);
 });
 
 test("goods from another EU country are an acquisition, not § 13b", () => {

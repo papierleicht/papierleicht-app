@@ -60,7 +60,9 @@
       {vat.filing
         ? `Übermittelt am ${dateLabel(vat.filing.submittedOn)}`
         : `${payable > 0 ? "Übermitteln und zahlen" : "Übermitteln"} bis ${dateLabel(vat.period.due)}`}
-      {setup.smallBusiness ? " · nur Steuer aus Rechnungen mit „Steuerschuld bei dir“" : ""}
+      {setup.smallBusiness
+        ? " · nur Steuer aus Belegen mit „Reverse Charge“ oder „Ware aus der EU“"
+        : ""}
     </p>
     <div class="tax-step">
       <span class="tax-step-no">1</span>

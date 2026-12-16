@@ -643,7 +643,7 @@
               Als Erwerb erfassen
             </button>{/if}{/snippet}
         {#if split && isReverseCharge(taxRate)}<p class="form-help wide">
-            {reverseChargeHint(split.net, smallBusiness)}
+            {reverseChargeHint(split.net, taxRate, smallBusiness)}
             {@render acquisitionLink()}
           </p>
         {:else if suggestsIntraCommunity(category, taxRate)}<p class="form-help wide">
