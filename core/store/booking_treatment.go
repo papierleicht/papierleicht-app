@@ -54,7 +54,7 @@ func TaxYearKind(kind string) bool { return kind == "tax" || kind == "tradetax" 
 // they add up to the booking is for the caller, who knows its amount.
 func checkParts(parts []TreatmentPart) error {
 	if len(parts) < 2 || len(parts) > MaxTreatmentParts {
-		return errors.New("Teile den Umsatz in 2 bis 12 Teile auf.")
+		return errors.New("Teile den Bankumsatz in 2 bis 12 Teile auf.")
 	}
 	for i := range parts {
 		p := &parts[i]

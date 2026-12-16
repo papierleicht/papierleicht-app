@@ -132,7 +132,7 @@ export function splitProblem(
   cents: number,
   money: (cents: number) => string,
 ): string {
-  if (parts.length < 2) return "Teile den Umsatz in mindestens zwei Teile.";
+  if (parts.length < 2) return "Teile den Bankumsatz in mindestens zwei Teile.";
   const typed = parts.map((p) => typedCents(p.amount));
   if (typed.some((value) => !value)) return "Gib für jeden Teil einen Betrag ein.";
   const rest = Math.abs(cents) - typed.reduce((sum, value) => sum + value, 0);
