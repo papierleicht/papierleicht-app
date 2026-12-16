@@ -1,5 +1,6 @@
 <script lang="ts">
   import Term from "../../components/Term.svelte";
+  import { draftPurpose } from "../../lib/correction";
   import PaletteIcon from "@lucide/svelte/icons/palette";
   import IssuedInvoicePDF from "./IssuedInvoicePDF.svelte";
   import InvoiceHTML from "./InvoiceHTML.svelte";
@@ -35,6 +36,8 @@
     oneditline,
     oneditorstatechange,
     invoices = [],
+    oncorrect,
+    onchangecorrection,
   }: {
     draft: InvoiceDraft;
     company: Company;
@@ -59,6 +62,10 @@
     oneditorstatechange: (dirty: boolean) => void;
     /** Issued invoices to this customer, newest first: what a credit note may refer to. */
     invoices?: InvoiceSummary[];
+    /** "Stornieren oder korrigieren" chosen under "Rechnungsart" for an invoice of the app. */
+    oncorrect?: (invoiceId: string) => void;
+    /** "Ändern" on a correction: its own window instead of "Rechnungsart". */
+    onchangecorrection?: () => void;
   } = $props();
   let editing = $state(""),
     focusField = $state("");
@@ -149,7 +156,8 @@
                 class="text"
                 aria-label="Rechnungsart ändern"
                 {disabled}
-                onclick={() => edit("kind")}
+                onclick={() =>
+                  onchangecorrection && draftPurpose(draft) ? onchangecorrection() : edit("kind")}
               >
                 Ändern
               </button>{/if}
@@ -190,9 +198,9 @@
     >
       <span>
         {#if draft.remainderEffect === "reduce"}Wirkung: mindert den Preis, die Anzahlungen bleiben
-          abgerechnet{:else if canEdit}Wirkung: storniert die Restrechnung, wenn die Gutschrift den
-          ganzen Rest zurücknimmt. Ihre Anzahlungen sind dann wieder frei.{:else}Wirkung: storniert
-          die Restrechnung, ihre Anzahlungen sind wieder frei{/if}
+          abgerechnet{:else if canEdit}Wirkung: storniert die Restrechnung, wenn die Stornorechnung
+          den ganzen Rest zurücknimmt. Ihre Anzahlungen sind dann wieder frei.{:else}Wirkung:
+          storniert die Restrechnung, ihre Anzahlungen sind wieder frei{/if}
       </span>
       {#if canEdit}<button type="button" class="text" {disabled} onclick={toggleRemainderEffect}>
           {draft.remainderEffect === "reduce" ? "Stattdessen stornieren" : "Nur mindern"}
@@ -248,11 +256,18 @@
     {company}
     {invoices}
     {focusField}
+    oncorrect={oncorrect
+      ? (id) => {
+          editing = "";
+          oncorrect(id);
+        }
+      : undefined}
     onsave={(value) => {
       draft.kind = value.kind;
       draft.advancePayment = value.advancePayment;
       draft.precedingInvoiceNumber = value.precedingInvoiceNumber;
       draft.precedingInvoiceDate = value.precedingInvoiceDate;
+      draft.correctionPurpose = value.correctionPurpose;
       editing = "";
       onchange();
     }}
