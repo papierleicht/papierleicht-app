@@ -253,9 +253,10 @@ func yearProfit(in financeInput, year int) decimal.Decimal {
 }
 
 // A year named right after the tax in the purpose of a payment, as tax
-// offices and municipalities write it: "ESt 2025", "Einkommensteuer-VZ 2026".
+// offices and municipalities write it: "ESt 2025", "Einkommensteuer-VZ 2026",
+// and as the Finanzkassen abbreviate it: "EINK.ST 4VJ.26".
 var (
-	taxYearNamed = regexp.MustCompile(`(?i)(?:est|steuer|solz|soli|kist|gewst|vz|vorausz\w*|abschlussz\w*|bescheid)\W{0,3}(?:\d\.\s?(?:vj|quartal|q)\W{0,3})?(20\d\d)\b`)
+	taxYearNamed = regexp.MustCompile(`(?i)(?:est|steuer|solz|soli|kist|gewst|eink\.?\s?st|gew\.?\s?st|ki\.?\s?st|vz|vorausz\w*|abschlussz\w*|bescheid)\W{0,3}(?:\d\.?\s?(?:vj|quartal|q)\W{0,3})?(20\d\d|\d\d)\b`)
 	anyYear      = regexp.MustCompile(`\b20\d\d\b`)
 )
 
@@ -271,7 +272,11 @@ func bookingTaxYear(b PaymentBooking, t store.BookingTreatment) int {
 		return y, y >= booked-6 && y <= booked+1
 	}
 	if m := taxYearNamed.FindStringSubmatch(b.Data.Description); m != nil {
-		if y, ok := plausible(m[1]); ok {
+		year := m[1]
+		if len(year) == 2 {
+			year = "20" + year
+		}
+		if y, ok := plausible(year); ok {
 			return y
 		}
 	}

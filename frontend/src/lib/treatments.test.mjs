@@ -16,6 +16,10 @@ test("payments to the tax office are recognised by their purpose", () => {
   assert.equal(suggestTreatment("Stadtkasse", "GewSt 2025 Bescheid vom 03.11.2026"), "tradetax");
   assert.equal(suggestTreatment("Finanzamt Musterstadt", "Verspätungszuschlag"), "");
   assert.equal(suggestTreatment("Kunde", "Rechnung inkl. Umsatzsteuer"), "");
+  // The Finanzkassen abbreviate.
+  assert.equal(suggestTreatment("Finanzkasse Musterstadt", "STEUERNR 123 EINK.ST 4VJ.26"), "tax");
+  assert.equal(suggestTreatment("Finanzkasse Musterstadt", "STEUERNR 123 UMS.ST NOV.26"), "vat");
+  assert.equal(suggestTreatment("Stadtkasse", "GEW.ST 4.VJ.26"), "tradetax");
 });
 
 test("only Umsatzsteuer counts in the figures", () => {
@@ -38,4 +42,8 @@ test("a tax payment is suggested for the year its purpose names", () => {
   // Two years without a tax before them: the booking date decides.
   assert.equal(suggestTaxYear("Bescheid vom 15.02.2027 fuer 2025", "2027-03-01"), 2027);
   assert.equal(suggestTaxYear("Kassenzeichen 2099 4711", "2027-03-01"), 2027);
+  // The Finanzkassen write two digits.
+  assert.equal(suggestTaxYear("EINK.ST 4VJ.26 2.910,00EUR", "2026-12-15"), 2026);
+  assert.equal(suggestTaxYear("EINK.ST 25 NACHZAHLUNG", "2027-05-02"), 2025);
+  assert.equal(suggestTaxYear("ESt 12/345/67890", "2027-03-01"), 2027);
 });

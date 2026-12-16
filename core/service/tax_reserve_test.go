@@ -134,6 +134,13 @@ func TestBookingTaxYear(t *testing.T) {
 		// A number that only looks like a year is out of range.
 		{"2027-03-01", "Kassenzeichen 2099 4711", 0, 2027},
 		{"2027-03-01", "ESt 2025", 2026, 2026},
+		// The Finanzkassen abbreviate the tax and the year.
+		{"2026-12-15", "STEUERNR 123/456/78910 EINK.ST 4VJ.26 2.910,00EUR UMS.ST NOV.26 1.284,57EUR", 0, 2026},
+		{"2027-03-10", "EINK.ST 1VJ.27", 0, 2027},
+		{"2027-05-02", "EINK.ST 25 NACHZAHLUNG", 0, 2025},
+		{"2027-05-02", "GEW.ST 4.VJ.26", 0, 2026},
+		// A tax number after the tax is no year.
+		{"2027-03-01", "ESt 12/345/67890", 0, 2027},
 	} {
 		b := described("b", c.date, -100, c.purpose)
 		if got := bookingTaxYear(b, store.BookingTreatment{Kind: "tax", TaxYear: c.chosen}); got != c.want {
