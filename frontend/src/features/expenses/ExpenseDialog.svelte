@@ -23,11 +23,15 @@
     assetTreatment,
     attachmentAccept,
     attachmentType,
+    intraCommunityHint,
+    isIntraCommunity,
     isReverseCharge,
     normalizeAmount,
     paidOptions,
     reverseChargeHint,
+    specialTaxRates,
     splitGross,
+    suggestsIntraCommunity,
     taxRates,
   } from "../../lib/expenses";
   import { overAssignedHint } from "../../lib/incomes";
@@ -202,7 +206,8 @@
       fillGross(found.gross);
       filled.push("Betrag");
     }
-    if (found.taxRate && !taxChosen && !smallBusiness) {
+    // A small business deducts no input tax, but owes the tax on an acquisition.
+    if (found.taxRate && !taxChosen && (!smallBusiness || isIntraCommunity(found.taxRate))) {
       fillTax(found.taxRate);
       filled.push("Umsatzsteuer");
     }
@@ -594,6 +599,9 @@
             onchange={() => (taxChosen = true)}
           >
             {#each taxRates as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+            <optgroup label="Sonderfälle">
+              {#each specialTaxRates as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+            </optgroup>
           </select>
         </label>
         {#if foreign}<label>
@@ -621,8 +629,28 @@
             />
           </label>
           <p class="form-help beside">Der Rest des Betrags wird mit 19 % gerechnet.</p>{/if}
+        {#snippet acquisitionLink()}{#if !frozen && suggestsIntraCommunity(category, taxRate)}
+            Ware aus der EU?
+            <button
+              type="button"
+              class="text inline-link"
+              disabled={busy}
+              onclick={() => {
+                taxRate = "intra-community";
+                taxChosen = true;
+              }}
+            >
+              Als Erwerb erfassen
+            </button>{/if}{/snippet}
         {#if split && isReverseCharge(taxRate)}<p class="form-help wide">
             {reverseChargeHint(split.net, smallBusiness)}
+            {@render acquisitionLink()}
+          </p>
+        {:else if suggestsIntraCommunity(category, taxRate)}<p class="form-help wide">
+            {@render acquisitionLink()}
+          </p>
+        {:else if split && isIntraCommunity(taxRate)}<p class="form-help wide">
+            {intraCommunityHint(split.net, taxRate, smallBusiness)}
           </p>
         {:else if split}<p class="form-help wide">
             {#if smallBusiness}Kein Vorsteuerabzug als Kleinunternehmer, es zählt der volle Betrag
@@ -818,6 +846,15 @@
   textarea {
     font: inherit;
     resize: vertical;
+  }
+  /* A link inside a help line, like the shortcuts below a date. */
+  .inline-link {
+    display: inline;
+    min-height: 0;
+    height: auto;
+    padding: 0;
+    font-size: inherit;
+    font-weight: 500;
   }
   .proof-purpose {
     display: grid;

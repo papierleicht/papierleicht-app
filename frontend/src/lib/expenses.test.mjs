@@ -5,12 +5,17 @@ import {
   parseUsefulLife,
   attachmentType,
   elsterValue,
+  intraCommunityHint,
+  isIntraCommunity,
   isReverseCharge,
   normalizeAmount,
   paidLabels,
   paidOptions,
   reverseChargeHint,
+  specialTaxRates,
   splitGross,
+  suggestsIntraCommunity,
+  taxRates,
   usefulLives,
 } from "./expenses.ts";
 
@@ -36,6 +41,36 @@ test("reverse-charge receipts name the tax owed", () => {
   assert.equal(isReverseCharge("none"), false);
   assert.match(reverseChargeHint(500, true), /Kleinunternehmer.*95,00/);
   assert.match(reverseChargeHint(500, false), /95,00.*Vorsteuer/);
+});
+
+test("goods from another EU country are an acquisition, not § 13b", () => {
+  // Special cases stay out of the common list.
+  assert.equal(
+    taxRates.some((r) => isIntraCommunity(r.id) || isReverseCharge(r.id)),
+    false,
+  );
+  assert.deepEqual(
+    specialTaxRates.map((r) => r.id),
+    ["reverse-charge-eu", "reverse-charge", "intra-community", "intra-community-7"],
+  );
+  assert.deepEqual(splitGross("2000", "intra-community"), { net: 2000, tax: 0 });
+  assert.equal(isIntraCommunity("intra-community"), true);
+  assert.equal(isIntraCommunity("intra-community-7"), true);
+  assert.equal(isIntraCommunity("reverse-charge-eu"), false);
+  assert.equal(isReverseCharge("intra-community"), false);
+  assert.equal(suggestsIntraCommunity("waren", "reverse-charge-eu"), true);
+  assert.equal(suggestsIntraCommunity("asset", "reverse-charge-eu"), true);
+  assert.equal(suggestsIntraCommunity("werbung", "reverse-charge-eu"), false);
+  assert.equal(suggestsIntraCommunity("waren", "intra-community"), false);
+  assert.match(
+    intraCommunityHint(2000, "intra-community", false),
+    /USt-IdNr.*380,00\s€ Umsatzsteuer.*Vorsteuer ab, unterm Strich 0 €/,
+  );
+  assert.match(intraCommunityHint(100, "intra-community-7", false), /7,00\s€ Umsatzsteuer/);
+  assert.match(
+    intraCommunityHint(500, "intra-community", true),
+    /95,00\s€ Umsatzsteuer, die du zahlst.*Kleinunternehmer nicht ab/,
+  );
 });
 
 test("purchases explain whether they are depreciated", () => {
