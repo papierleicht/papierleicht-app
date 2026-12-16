@@ -232,7 +232,7 @@
     {#if staleBank}<PlusHint
         id="dashboard-stale-bank"
         topic="fints"
-        text="Mit Plus rufst du Umsätze und Kontostand per FinTS ab – ohne CSV-Export."
+        text="Mit Plus rufst du Bankumsätze und Kontostand per FinTS ab – ohne CSV-Export."
       />{/if}
     {#if invoices.length >= 5}<PlusHint
         id="dashboard-backup"

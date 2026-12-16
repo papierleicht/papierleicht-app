@@ -356,7 +356,7 @@ func (s *InvoiceService) SetBookingTaxYear(bookingID string, year int) error {
 		t.TaxYear = year
 		return s.store.SaveBookingTreatment(t)
 	}
-	return errors.New("Ordne den Umsatz zuerst als Steuerzahlung ein.")
+	return errors.New("Ordne den Bankumsatz zuerst als Steuerzahlung ein.")
 }
 
 // SetTaxYearSettled marks the Einkommensteuer ("income") or Gewerbesteuer

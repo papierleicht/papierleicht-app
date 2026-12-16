@@ -164,10 +164,10 @@ func (s *InvoiceService) previewPaymentCSV(account, text string, existing []Paym
 	for i, row := range rows {
 		scale, e := model.CurrencyScale(row.currency)
 		if e != nil {
-			return nil, fmt.Errorf("Die Währung „%s“ im Umsatz %d ist kein gültiger ISO-Code.", row.currency, i+1)
+			return nil, fmt.Errorf("Die Währung „%s“ im Bankumsatz %d ist kein gültiger ISO-Code.", row.currency, i+1)
 		}
 		if !row.amount.Equal(row.amount.Round(scale)) || row.amount.Shift(scale).Abs().GreaterThan(decimal.NewFromInt(9007199254740991)) {
-			return nil, fmt.Errorf("Der Betrag von Umsatz %d (%s) ist ungültig.", i+1, row.date)
+			return nil, fmt.Errorf("Der Betrag von Bankumsatz %d (%s) ist ungültig.", i+1, row.date)
 		}
 		b := PaymentBooking{AccountID: csvAccountID(account), Source: "csv", Data: BankTransaction{BookingDate: row.date, Amount: row.amount.Shift(scale).IntPart(), Currency: row.currency, CounterpartyName: row.partner, CounterpartyIBAN: row.iban, Description: row.purpose, BankReference: row.reference}}
 		identity, _ := json.Marshal([]any{b.AccountID, b.Data})

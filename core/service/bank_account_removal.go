@@ -176,7 +176,7 @@ func (s *InvoiceService) RemovePaymentBooking(id, reason string) error {
 	case gone == nil:
 		return errors.New("Der Bankumsatz wurde nicht gefunden.")
 	case gone.Source != "csv":
-		return errors.New("Per FinTS abgerufene Umsätze kommen von deiner Bank und lassen sich nicht einzeln entfernen. Blende den Umsatz stattdessen aus.")
+		return errors.New("Per FinTS abgerufene Bankumsätze kommen von deiner Bank und lassen sich nicht einzeln entfernen. Blende den Bankumsatz stattdessen aus.")
 	}
 	booking, err := json.Marshal(gone)
 	if err != nil {

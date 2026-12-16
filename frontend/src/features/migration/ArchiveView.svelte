@@ -186,7 +186,7 @@
   <p class="archive-intro">
     Hier liegt, was du aus anderen Programmen mitgebracht hast: unverändert, durchsuchbar und in
     jeder Sicherung. Der Altbestand zählt nicht in Umsatzsteuer, Ergebnis und offene Posten. Er
-    weist aber Einnahmen und Ausgaben nach, die du beim Zuordnen deiner Umsätze erfasst.
+    weist aber Einnahmen und Ausgaben nach, die du beim Zuordnen deiner Bankumsätze erfasst.
   </p>
 
   {#if total === 0}

@@ -256,7 +256,7 @@
         : !now
           ? "Gib den Betrag ein."
           : rest < 0
-            ? `Der Umsatz hat nur ${cents(left)}.`
+            ? `Der Bankumsatz hat nur ${cents(left)}.`
             : "",
   );
 
@@ -346,7 +346,7 @@
               disabled={busy}
               onclick={onremove}
             >
-              Doppelten Umsatz entfernen
+              Doppelten Bankumsatz entfernen
             </button>{/if}{/snippet}
       </Notice>{/if}
 
@@ -394,7 +394,7 @@
               />
               {#if problem}<p class="amount-note error" role="alert">{problem}</p>
               {:else if rest > 0}<p class="amount-note">
-                  Vom Umsatz bleiben {cents(rest)}. Den Rest ordnest du danach zu.
+                  Vom Bankumsatz bleiben {cents(rest)}. Den Rest ordnest du danach zu.
                 </p>{/if}
             </div>
           </div>
@@ -525,7 +525,7 @@
         </section>{/if}
       <section aria-labelledby="assign-other">
         <h3 id="assign-other" class="field-title">
-          {suggested.length || legacyMatches.length ? "Oder" : "Wozu gehört der Umsatz?"}
+          {suggested.length || legacyMatches.length ? "Oder" : "Wozu gehört der Bankumsatz?"}
         </h3>
         <div class="row-list">
           {#if others.length}<button
@@ -642,7 +642,7 @@
         disabled={busy}
         onclick={onremove}
       >
-        Umsatz entfernen
+        Bankumsatz entfernen
       </button>{/if}
     <button class="secondary" type="button" disabled={busy} onclick={onclose}>Abbrechen</button>
     {#if chosen}<button class="primary" type="submit" disabled={busy || !!problem}>

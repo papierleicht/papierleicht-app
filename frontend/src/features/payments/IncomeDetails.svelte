@@ -125,7 +125,7 @@
     void (cancelling
       ? run(
           () => API.CancelIncome(income.id, reason),
-          `${name} storniert.${income.bookingId ? " Der Umsatz steht wieder unter „Zuordnen“." : ""}`,
+          `${name} storniert.${income.bookingId ? " Der Bankumsatz steht wieder unter „Zuordnen“." : ""}`,
         )
       : onclose())}
 >
@@ -159,7 +159,7 @@
                   <strong>{b.data.counterparty_name || "Bankumsatz"}</strong>
                   <small>
                     {dateLabel(b.data.booking_date)} · {amountLabel(b.data.amount / 100)}. Das Datum
-                    übernimmt die App aus dem Umsatz.
+                    übernimmt die App aus dem Bankumsatz.
                   </small>
                 </div>
                 <button

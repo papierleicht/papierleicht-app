@@ -359,9 +359,9 @@
             <legend>Kontostände</legend>
             <p class="hint">
               Beim Bankabruf per FinTS übernimmt papierleicht den Kontostand automatisch aus den
-              Umsatzdaten. Bei CSV-Konten trägst du den Kontostand einmal mit Datum ein; später
-              importierte Umsätze rechnet papierleicht dazu. Es gilt jeweils der neuere Stand. Jede
-              Änderung speichert papierleicht mit Zeitstempel.
+              Daten deiner Bank. Bei CSV-Konten trägst du den Kontostand einmal mit Datum ein;
+              später importierte Bankumsätze rechnet papierleicht dazu. Es gilt jeweils der neuere
+              Stand. Jede Änderung speichert papierleicht mit Zeitstempel.
             </p>
             {#if balanceOutdated}<PlusHint
                 id="finance-balance"

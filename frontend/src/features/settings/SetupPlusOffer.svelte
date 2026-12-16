@@ -38,9 +38,9 @@
   <div>
     <h2>Bank automatisch verbinden</h2>
     <p>
-      Mit Plus holt die App Umsätze und Kontostand per Klick direkt von deiner Bank, über FinTS, den
-      Standard der deutschen Banken. Kein CSV-Export mehr, und Zahlungseingänge ordnest du sofort
-      deinen Rechnungen zu. PIN und TAN bleiben auf deinem Gerät.
+      Mit Plus holt die App Bankumsätze und Kontostand per Klick direkt von deiner Bank, über FinTS,
+      den Standard der deutschen Banken. Kein CSV-Export mehr, und Zahlungseingänge ordnest du
+      sofort deinen Rechnungen zu. PIN und TAN bleiben auf deinem Gerät.
     </p>
   </div>
 </aside>

@@ -158,7 +158,7 @@
   const entries = (n: number) => `${n} ${n === 1 ? "Eintrag" : "Einträge"}`;
   const count = $derived(
     group === "open"
-      ? `${shown.length} ${shown.length === 1 ? "Umsatz" : "Umsätze"} ohne Zuordnung, aus allen Jahren`
+      ? `${shown.length} ${shown.length === 1 ? "Bankumsatz" : "Bankumsätze"} ohne Zuordnung, aus allen Jahren`
       : group === "noproof"
         ? `${entries(shown.length)} ohne Beleg, aus allen Jahren`
         : [
@@ -176,7 +176,7 @@
       : group === "open"
         ? {
             title: "Alles zugeordnet",
-            text: "Eindeutige Zahlungseingänge ordnet die App automatisch zu. Nur unklare Umsätze musst du selbst prüfen.",
+            text: "Eindeutige Zahlungseingänge ordnet die App automatisch zu. Nur unklare Bankumsätze musst du selbst prüfen.",
           }
         : group === "noproof"
           ? {
@@ -310,7 +310,7 @@
             .join(" · ")}
           meta={dateLabel(row.date)}
           amount={money(row.amount, row.currency)}
-          tooltip={row.kind === "open" ? "Umsatz prüfen und zuordnen" : "Eintrag öffnen"}
+          tooltip={row.kind === "open" ? "Bankumsatz prüfen und zuordnen" : "Eintrag öffnen"}
           onclick={() => void open(row)}
         >
           {#snippet status()}<PaymentStatus
@@ -396,7 +396,7 @@
     oncancelled={() =>
       saved(
         cancelling?.bookingId
-          ? "Beleg storniert. Der Umsatz steht wieder unter „Zuordnen“."
+          ? "Beleg storniert. Der Bankumsatz steht wieder unter „Zuordnen“."
           : "Beleg storniert. Er bleibt unter „Ausgaben & Belege“ sichtbar.",
       )}
   />{/if}
