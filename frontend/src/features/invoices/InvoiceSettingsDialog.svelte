@@ -260,8 +260,8 @@
                 ein, dann rechnet die App die Umsatzsteuer auf deine Marge aus.
               </p>{/if}
             {#if working.taxTreatment === "out-of-scope"}<p class="form-help wide-setting">
-                Kategorie O wird als eigene Rechnung ausgegeben. USt-IdNrn. werden in deren XML
-                nicht übermittelt. Deine Stammdaten bleiben gespeichert.
+                Nicht steuerbare Umsätze stehen auf einer eigenen Rechnung; ihre E-Rechnung nennt
+                keine USt-IdNrn. Deine Stammdaten bleiben gespeichert.
               </p>{/if}
             {#if !["standard", "zero-rated", "mixed", "margin-goods", "margin-art", "margin-collectibles"].includes(working.taxTreatment)}<label
                 class="wide-setting"
