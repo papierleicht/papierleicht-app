@@ -14,6 +14,19 @@ export const treatmentLabels: Record<string, string> = {
   other: "Sonstiges, ohne Rechnung",
 };
 
+/** Short names for the parts of a split booking, so that each fits its field at 900 px. */
+export const shortTreatmentLabels: Record<string, string> = {
+  vat: "Umsatzsteuer",
+  tradetax: "Gewerbesteuer",
+  tax: "Private Steuer",
+  private: "Private Zahlung",
+  transfer: "Umbuchung",
+  reserve: "Rücklagen",
+  loan: "Darlehen",
+  passthrough: "Durchlaufender Posten",
+  other: "Sonstiges",
+};
+
 /** What can be chosen: the trade tax only concerns a trade. */
 export function treatmentKinds(freelance: boolean): [string, string][] {
   return Object.entries(treatmentLabels).filter(([kind]) => !(freelance && kind === "tradetax"));

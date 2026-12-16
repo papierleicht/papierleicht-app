@@ -27,6 +27,7 @@
     suggestTreatment,
     treatmentEffect,
     treatmentKinds,
+    shortTreatmentLabels,
     treatmentLabels,
     type SplitPart,
   } from "../../lib/treatments";
@@ -436,8 +437,8 @@
                 data-first={i ? undefined : ""}
                 disabled={busy}
               >
-                {#each treatmentKinds(freelance) as [kind, label] (kind)}<option value={kind}>
-                    {label}
+                {#each treatmentKinds(freelance) as [kind] (kind)}<option value={kind}>
+                    {shortTreatmentLabels[kind]}
                   </option>{/each}
               </select>
               {#if hasTaxYear(part.kind)}<select
