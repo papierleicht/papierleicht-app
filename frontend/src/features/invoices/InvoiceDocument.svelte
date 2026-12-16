@@ -11,7 +11,11 @@
   import Icon from "../../components/Icon.svelte";
   import { taxLabel } from "../../lib/tax";
   import { linkText } from "../../lib/links";
-  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
+  import type {
+    Company,
+    InvoiceDraft,
+    InvoiceSummary,
+  } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft = $bindable(),
     company,
@@ -30,6 +34,7 @@
     onchangecustomer,
     oneditline,
     oneditorstatechange,
+    invoices = [],
   }: {
     draft: InvoiceDraft;
     company: Company;
@@ -52,6 +57,8 @@
     onchangecustomer: () => void;
     oneditline: (index: number) => void;
     oneditorstatechange: (dirty: boolean) => void;
+    /** Issued invoices to this customer, newest first: what a credit note may refer to. */
+    invoices?: InvoiceSummary[];
   } = $props();
   let editing = $state(""),
     focusField = $state("");
@@ -239,6 +246,7 @@
   />{:else if editing === "kind"}<InvoiceKindDialog
     {draft}
     {company}
+    {invoices}
     {focusField}
     onsave={(value) => {
       draft.kind = value.kind;

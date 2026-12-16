@@ -36,7 +36,7 @@ const choices: DocumentKindChoice[] = [
   {
     id: "credit-note",
     label: "Gutschrift",
-    hint: "Du schreibst deinem Kunden einen Betrag gut. Für eine Rechnung aus papierleicht geht das schneller in der ausgestellten Rechnung unter „Mehr“.",
+    hint: "Du schreibst deinem Kunden einen Betrag gut, etwa einen Nachlass.",
   },
   {
     id: "corrected-invoice",

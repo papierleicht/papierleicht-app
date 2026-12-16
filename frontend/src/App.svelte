@@ -2399,6 +2399,12 @@
             onchangecustomer={showCustomerStep}
             oneditline={editLines}
             oneditorstatechange={(dirty) => (dialogDirty = dirty)}
+            invoices={earlierInvoices(
+              data.invoices ?? [],
+              { id: draft.customerId, name: draft.customer.name },
+              draft.id,
+              30,
+            )}
           />
           <InvoiceCompletion
             invoices={data.invoices ?? []}
