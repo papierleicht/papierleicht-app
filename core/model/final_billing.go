@@ -11,6 +11,16 @@ const (
 	FinalModeRemainder = "remainder"
 )
 
+// What a credit note on a remainder invoice does, see InvoiceDraft.RemainderEffect.
+// A cut of the price is no cancellation (§ 17 Abs. 1 UStG): the supply was made
+// and billed, so the advances stay with the remainder invoice.
+const (
+	// RemainderCancel takes the remainder invoice back: its advances are free again.
+	RemainderCancel = "cancel"
+	// RemainderReduce lowers the price: the advances stay taken over.
+	RemainderReduce = "reduce"
+)
+
 // FinalBilling is set on a draft by the user and completed by the service when
 // the invoice is issued. Only InvoiceID of each advance and the mode come from
 // the user; every other value is calculated from the documents and payments at

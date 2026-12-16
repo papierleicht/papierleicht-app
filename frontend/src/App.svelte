@@ -1803,7 +1803,7 @@
     rememberDraft();
     await run(refreshApplicationLists);
     message = remainder
-      ? "Korrekturentwurf erstellt. Unverändert ausgestellt storniert er die Restrechnung ganz: Ihre Anzahlungsrechnungen sind dann wieder frei."
+      ? "Korrekturentwurf erstellt. Unverändert ausgestellt storniert er die Restrechnung ganz: Ihre Anzahlungsrechnungen sind dann wieder frei. Sinkt nur der Preis, wähle über dem Blatt „Nur mindern“."
       : "Korrekturentwurf erstellt. Prüfe Positionen und Erstattungsangaben, bevor du ihn ausstellst.";
     scrollPageToTop();
   }

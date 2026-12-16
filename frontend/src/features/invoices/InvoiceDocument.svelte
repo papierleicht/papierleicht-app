@@ -63,6 +63,13 @@
     else if (part === "lines") oneditline(0);
     else editing = part;
   }
+  // A credit note on a remainder invoice either cancels it or only lowers the
+  // price; the store decides on issue (see model.RemainderEffect).
+  function toggleRemainderEffect() {
+    if (disabled || !canEdit) return;
+    draft.remainderEffect = draft.remainderEffect === "reduce" ? "cancel" : "reduce";
+    onchange();
+  }
   export function editField(field: string) {
     const part = ["disablePaymentQR", "hidePaymentQRDetails"].includes(field)
       ? "qr"
@@ -154,6 +161,19 @@
           onclick={() => edit("kind")}
         >
           Ändern
+        </button>{/if}
+    </p>{/if}
+  {#if kind === "invoice" && draft.kind === "credit-note" && draft.remainderEffect}<p
+      class="form-help tax-line"
+    >
+      <span>
+        {#if draft.remainderEffect === "reduce"}Wirkung: mindert den Preis, die Anzahlungen bleiben
+          abgerechnet{:else if canEdit}Wirkung: storniert die Restrechnung, wenn die Gutschrift den
+          ganzen Rest zurücknimmt. Ihre Anzahlungen sind dann wieder frei.{:else}Wirkung: storniert
+          die Restrechnung, ihre Anzahlungen sind wieder frei{/if}
+      </span>
+      {#if canEdit}<button type="button" class="text" {disabled} onclick={toggleRemainderEffect}>
+          {draft.remainderEffect === "reduce" ? "Stattdessen stornieren" : "Nur mindern"}
         </button>{/if}
     </p>{/if}
   <p class="form-help tax-line">
