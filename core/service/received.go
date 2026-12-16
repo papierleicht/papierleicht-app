@@ -50,7 +50,7 @@ func (s *InvoiceService) PrepareReceivedInvoice(filename, encoded string) (model
 	if kind == "pdf" {
 		preview.PDF = encoded
 	} else if preview.Inspection.Syntax == "" || preview.Inspection.Syntax == "unknown" {
-		preview.PreviewError = "Die XML-Datei lässt sich nicht als Rechnung darstellen. Prüfe den Prüfbericht und die XML-Originalansicht."
+		preview.PreviewError = "Die XML-Datei lässt sich nicht als Rechnung darstellen. Prüfe das Prüfergebnis und die XML-Originalansicht."
 	} else {
 		// Read-only visualisation of the received XML, never a replacement original.
 		pdfBytes, err := pdfinvoice.Render(data)

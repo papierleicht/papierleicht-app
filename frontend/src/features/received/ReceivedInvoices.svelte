@@ -604,7 +604,7 @@
         {/if}
         {#if selected.inspection.totals.prepaid}
           <div>
-            <dt>Bereits gezahlt (abgesetzt)</dt>
+            <dt>Bereits gezahlt (abgezogen)</dt>
             <dd>
               {paymentMoney(
                 selected.inspection.totals.prepaid,

@@ -158,7 +158,7 @@ test("an attachment is described by what it is and where it is", () => {
   const bare = { ...reference, name: "" };
   assert.equal(attachmentTitle(bare), "SN-1");
   assert.equal(attachmentSummary(bare), "Nur ein Verweis. Die Datei liegt der Rechnung nicht bei.");
-  assert.equal(attachmentTitle({ name: "", filename: "", reference: "" }), "Anlage");
+  assert.equal(attachmentTitle({ name: "", filename: "", reference: "" }), "Anhang");
 });
 
 test("a correcting document says what it is and which invoice it refers to", () => {

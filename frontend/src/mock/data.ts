@@ -618,7 +618,7 @@ export const received: ReceivedInvoice[] = [
         allowed: true,
         tax: "94.20",
         reason:
-          "Eine Endrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Endrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders.",
+          "Eine Schlussrechnung weist die Steuer der ganzen Leistung aus. Gab es Anzahlungsrechnungen, entfällt auf die Schlussrechnung in der Regel nur die Steuer der Restzahlung. Die App rechnet deshalb nur diesen Anteil ein. Gab es keine Anzahlungsrechnungen, entscheide im Beleg anders.",
       },
     },
   },

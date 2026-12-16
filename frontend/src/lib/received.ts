@@ -115,7 +115,7 @@ export function fileSizeLabel(bytes: number): string {
 }
 
 export const attachmentTitle = (a: Pick<ReceivedAttachment, "name" | "filename" | "reference">) =>
-  a.name || a.filename || a.reference || "Anlage";
+  a.name || a.filename || a.reference || "Anhang";
 
 /** The line under the title of an attachment: what it is and where it is. */
 export function attachmentSummary(a: ReceivedAttachment): string {

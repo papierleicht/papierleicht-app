@@ -127,7 +127,7 @@ func TestBrokenAttachmentDataIsReportedNotShownAsEmpty(t *testing.T) {
 	xml := documentWith(t, issuedXML(t, s, "xrechnung-cii", "cii"), "cii", supplierDocuments()[0])
 	xml = strings.Replace(xml, base64.StdEncoding.EncodeToString(attachmentPDF), "INVALID!!!BASE64", 1)
 	id := importDocument(t, s, "lieferant.xml", []byte(xml))
-	if got, err := s.ReceivedAttachments(id); err == nil || got != nil || !strings.Contains(err.Error(), "Anlagen") {
+	if got, err := s.ReceivedAttachments(id); err == nil || got != nil || !strings.Contains(err.Error(), "Anhänge") {
 		t.Fatalf("got %+v %v", got, err)
 	}
 }
