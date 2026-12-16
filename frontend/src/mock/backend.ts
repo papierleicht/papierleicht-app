@@ -2168,7 +2168,10 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.IssueInvoice": issue,
   "InvoiceService.OpenInvoice": (id: string) => {
     const d = clone(find(db.invoices, id, "Rechnung"));
-    return invoiceView(d.status === "draft" ? withNumber(d) : d);
+    if (d.status === "draft") return invoiceView(withNumber(d));
+    // Like the app, an invoice paid in full is "paid", as the list says too.
+    if (d.status === "issued" && balanceOf("outgoing", d.id).state === "bezahlt") d.status = "paid";
+    return invoiceView(d);
   },
   "InvoiceService.DeleteDraft": (id: string) => {
     const d = find(db.invoices, id, "Rechnung");
