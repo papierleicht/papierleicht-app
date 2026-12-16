@@ -234,3 +234,15 @@ test("a credit note set off against its invoice takes no payment", () => {
   assert.equal(creditSetOff({ ...credit, credit: false }), false);
   assert.equal(creditSetOff({ ...credit, state: "offen", remaining: "119.00" }), false);
 });
+
+test("an invoice paid with the payment of the invoice it replaces reads as paid", () => {
+  const replaced = {
+    state: "verrechnet",
+    credit: false,
+    credited: "1071.00",
+    currency: "EUR",
+    replacesNumber: "RE-2026-0008",
+  };
+  assert.equal(paymentTitle(replaced), "Bezahlt");
+  assert.match(paymentDescription(replaced), /1\.071,00.*aus der Zahlung auf RE-2026-0008/);
+});

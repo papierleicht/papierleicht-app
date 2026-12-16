@@ -717,6 +717,10 @@ function balanceOf(direction: string, id: string): PaymentBalance {
   const overdue = (plan?.rates ?? [])
     .filter((rate) => rate.date < day())
     .reduce((sum, rate) => sum + cents(rate.amount), 0);
+  const replacing =
+    direction === "outgoing" && !creditNote
+      ? db.invoices.find((d) => d.id === id && d.replacesInvoiceId)
+      : undefined;
   return {
     id,
     direction,
@@ -724,6 +728,7 @@ function balanceOf(direction: string, id: string): PaymentBalance {
     ...party,
     credited: credited ? fixed(credited) : undefined,
     correctsNumber: creditNote?.precedingInvoiceNumber || undefined,
+    replacesNumber: replacing?.precedingInvoiceNumber || undefined,
     paid: fixed(paid),
     adjusted: adjusted ? fixed(adjusted) : undefined,
     writtenOff: writtenOff ? fixed(writtenOff) : undefined,

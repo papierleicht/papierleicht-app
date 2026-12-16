@@ -74,6 +74,9 @@ type PaymentBalance struct {
 	AbsorbedByID string `json:"absorbedById,omitempty"`
 	// CorrectsNumber is the invoice a credit note refers to, as it names it.
 	CorrectsNumber string `json:"correctsNumber,omitempty"`
+	// ReplacesNumber is the faulty invoice an invoice replaces ("Fehler
+	// beheben"); what was paid on that one counts for this one.
+	ReplacesNumber string `json:"replacesNumber,omitempty"`
 	corrects       string
 	// replaces says the credit note cancels a faulty invoice for a new one.
 	replaces bool
@@ -395,6 +398,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 			CorrectionPurpose       string
 			PrecedingInvoiceNumber  string
 			SetOffPreceding         bool
+			ReplacesInvoiceID       string
 			AdvancePayment          bool
 			FinalBilling            *model.FinalBilling
 			Customer                struct{ IBAN string }
@@ -411,6 +415,8 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		b.setOff = v.SetOffPreceding && v.CorrectsInvoiceID == ""
 		if b.Credit {
 			b.CorrectsNumber = v.PrecedingInvoiceNumber
+		} else if v.ReplacesInvoiceID != "" {
+			b.ReplacesNumber = v.PrecedingInvoiceNumber
 		}
 		// A final invoice owes what is left after the advances it deducts. An
 		// advance a later invoice took over stands at what it had received then:

@@ -159,6 +159,9 @@ func TestCorrectInvoiceReplacePaidInvoice(t *testing.T) {
 			t.Fatalf("%s remaining %s, want %s", b.Number, b.Remaining, want)
 		}
 	}
+	if b := purposeBalance(t, s, issued.Draft.ID); b.ReplacesNumber != original.Draft.Number {
+		t.Fatalf("replacement names %q", b.ReplacesNumber)
+	}
 	// Issuing again must not cancel twice.
 	if _, err = s.CorrectInvoice(original.Draft.ID, model.PurposeReplace, ""); err == nil {
 		t.Fatal("a cancelled invoice was offered again")
