@@ -5,11 +5,12 @@
   import Tabs from "../../components/Tabs.svelte";
   import ListHeader from "../../components/ListHeader.svelte";
   import EntryRow from "../../components/EntryRow.svelte";
-  import InvoiceList from "../invoices/InvoiceList.svelte";
   import QuoteList from "../quotes/QuoteList.svelte";
   import { filterQuotes } from "../../lib/quotes";
   import { usableAsTemplate } from "../../lib/invoiceKind";
   import { untrack } from "svelte";
+  import CopyIcon from "@lucide/svelte/icons/copy";
+  import { amountLabel, dateLabel } from "../../lib/format";
   import type {
     InvoiceSummary,
     Customer,
@@ -43,7 +44,9 @@
   const tabs = $derived([
     { id: "existing", label: "Gespeicherte Kunden" },
     { id: "new", label: "Neuer Kunde" },
-    ...(ontemplate || onquotetemplate ? [{ id: "template", label: "Aus Vorlage" }] : []),
+    // Invoices start again from "Wie zuletzt" on the customer or "Erneut schreiben"
+    // on an invoice; quotes keep their list of earlier quotes.
+    ...(onquotetemplate ? [{ id: "template", label: "Aus Vorlage" }] : []),
   ] as { id: Mode; label: string }[]);
   let mode = $state<Mode>(untrack(() => (customers.length ? "existing" : "new")));
   const write = $derived(kind === "invoice" ? "Rechnung schreiben" : "Angebot schreiben");
@@ -57,22 +60,32 @@
         .includes(query.toLocaleLowerCase("de").trim()),
     ),
   );
-  const templates = $derived(
-    invoices.filter(
-      (invoice) =>
-        ["issued", "paid"].includes(invoice.status) &&
-        usableAsTemplate(invoice) &&
-        `${invoice.number} ${invoice.customerName} ${invoice.issueDate}`
-          .toLocaleLowerCase("de")
-          .includes(templateQuery.trim().toLocaleLowerCase("de")),
-    ),
-  );
   const quoteTemplates = $derived(
     filterQuotes(
       quotes.filter((quote) => quote.status !== "draft"),
       templateQuery,
     ),
   );
+  // The newest invoice of each customer that can be written again.
+  const lastInvoice = $derived.by(() => {
+    const last = new Map<string, InvoiceSummary>();
+    for (const invoice of invoices) {
+      if (!invoice.customerId || !["issued", "paid"].includes(invoice.status)) continue;
+      if (!usableAsTemplate(invoice)) continue;
+      const known = last.get(invoice.customerId);
+      if (
+        !known ||
+        invoice.issueDate > known.issueDate ||
+        (invoice.issueDate === known.issueDate && invoice.number > known.number)
+      )
+        last.set(invoice.customerId, invoice);
+    }
+    return last;
+  });
+  const lastLine = (invoice?: InvoiceSummary) =>
+    invoice
+      ? `Zuletzt ${invoice.number} vom ${dateLabel(invoice.issueDate)} · ${amountLabel(invoice.gross)}`
+      : "";
   const address = (c: Customer) =>
     [c.address.street, [c.address.postcode, c.address.city].filter(Boolean).join(" ")]
       .filter(Boolean)
@@ -90,15 +103,28 @@
       bind:query
     />
     {#if matches.length}<div class="invoice-rows customer-rows">
-        {#each matches as c (c.id)}<EntryRow
-            title={c.name}
-            subtitle={address(c)}
-            tooltip="{write}: {c.name}"
-            disabled={busy}
-            onclick={() => onchoose(c)}
-          >
-            {#snippet status()}<span class="choose-label">{write}</span>{/snippet}
-          </EntryRow>{/each}
+        {#each matches as c (c.id)}{@const last =
+            kind === "invoice" && ontemplate ? lastInvoice.get(c.id) : undefined}
+          <div class="customer-row">
+            <EntryRow
+              title={c.name}
+              subtitle={address(c)}
+              detail={lastLine(last)}
+              tooltip="{write}: {c.name}"
+              disabled={busy}
+              onclick={() => onchoose(c)}
+            >
+              {#snippet status()}<span class="choose-label">{write}</span>{/snippet}
+            </EntryRow>{#if last}<button
+                type="button"
+                class="secondary again"
+                disabled={busy}
+                title="Neue Rechnung wie {last.number}, mit heutigem Datum"
+                onclick={() => ontemplate?.(last)}
+              >
+                <CopyIcon size={14} aria-hidden="true" /> Wie zuletzt
+              </button>{/if}
+          </div>{/each}
       </div>{:else}<div class="empty-state">
         <h2>{customers.length ? "Keine Treffer" : "Noch keine Kunden gespeichert"}</h2>
         <p>
@@ -212,25 +238,6 @@
             : "Sobald du ein Angebot abgeschlossen hast, kannst du es hier als Vorlage verwenden."}
         </p>
       </div>{/if}
-  {:else}
-    <ListHeader
-      count="{templates.length} {templates.length === 1 ? 'Rechnung' : 'Rechnungen'}"
-      placeholder="Rechnungen suchen"
-      bind:query={templateQuery}
-    />
-    {#if templates.length && ontemplate}<InvoiceList
-        invoices={templates}
-        onopen={ontemplate}
-        actionLabel="Als Vorlage verwenden"
-        {busy}
-      />{:else}<div class="empty-state">
-        <h2>{templateQuery ? "Keine Treffer" : "Noch keine Vorlage"}</h2>
-        <p>
-          {templateQuery
-            ? "Keine ausgestellte Rechnung passt zu deiner Suche."
-            : "Sobald du eine Rechnung ausgestellt hast, kannst du sie hier als Vorlage für eine neue verwenden."}
-        </p>
-      </div>{/if}
   {/if}
 </section>
 
@@ -277,6 +284,31 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow: hidden;
+  }
+  /* Customers have no date or amount: the name takes their columns. */
+  .customer-rows :global(.invoice-entry) {
+    grid-template-columns: minmax(0, 1fr) auto auto auto 16px;
+  }
+  /* "Wie zuletzt" sits beside the row, never inside its button. */
+  .customer-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--theme-border);
+  }
+  .customer-row:last-child {
+    border-bottom: 0;
+  }
+  .customer-row > :global(.invoice-entry) {
+    flex: 1 1 auto;
+    border-bottom: 0;
+  }
+  .again {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+    margin-right: 16px;
+    white-space: nowrap;
   }
   .choose-label {
     justify-self: end;

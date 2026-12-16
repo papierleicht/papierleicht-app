@@ -7,6 +7,8 @@ import {
   newCustomer,
   newLine,
   isBlankLine,
+  earlierInvoices,
+  linesFromEarlier,
 } from "./invoiceDraft.ts";
 import { amountLabel, dateLabel } from "./format.ts";
 
@@ -187,4 +189,64 @@ test("a prepaid shop invoice template resets payment terms and restores the cust
       expected,
     );
   }
+});
+
+test("earlier invoices of the customer: issued or paid invoices, newest first", () => {
+  const item = (id, extra) => ({
+    id,
+    number: id,
+    customerId: "c1",
+    customerName: "Café Morgenrot",
+    issueDate: "2026-11-01",
+    status: "issued",
+    gross: "100",
+    kind: "invoice",
+    ...extra,
+  });
+  const invoices = [
+    item("A", { issueDate: "2026-10-01", status: "paid" }),
+    item("B", { issueDate: "2026-12-01" }),
+    item("C", { status: "draft" }),
+    item("D", { kind: "credit-note" }),
+    item("E", { customerId: "c2", customerName: "Andere GmbH" }),
+    item("F", { issueDate: "2026-11-15" }),
+  ];
+  assert.deepEqual(
+    earlierInvoices(invoices, { id: "c1", name: "Café Morgenrot" }, "F").map((i) => i.id),
+    ["B", "A"],
+  );
+  assert.deepEqual(
+    earlierInvoices(invoices, { id: "", name: " café morgenrot " }).map((i) => i.id),
+    ["B", "F", "A"],
+  );
+  assert.deepEqual(earlierInvoices(invoices, { id: "", name: "" }), []);
+});
+
+test("positions from an earlier invoice get new ids and leave that sale behind", () => {
+  const source = {
+    ...newLine(),
+    id: "old",
+    name: "Wartung",
+    unitPrice: "80.00",
+    taxCategory: "AE",
+    purchasePrice: "50",
+    purchaseLink: { kind: "received", id: "r1" },
+    links: [{ kind: "expense", id: "e1" }],
+    attributes: [{ name: "Farbe", value: "Blau" }],
+    taxTreatment: "reverse-charge",
+    exemptionReason: "Steuerschuldnerschaft des Leistungsempfängers",
+  };
+  const [plain] = linesFromEarlier([source], false, "standard");
+  assert.notEqual(plain.id, "old");
+  assert.equal(plain.name, "Wartung");
+  assert.equal(plain.unitPrice, "80.00");
+  assert.equal(plain.taxCategory, "S");
+  assert.deepEqual(plain.attributes, [{ name: "Farbe", value: "Blau" }]);
+  for (const key of ["purchasePrice", "purchaseLink", "links", "taxTreatment", "exemptionReason"])
+    assert.equal(key in plain, false, key);
+  const [mixed] = linesFromEarlier([{ ...newLine(), name: "Teil" }], true, "small-business");
+  assert.equal(mixed.taxTreatment, "small-business");
+  const [kept] = linesFromEarlier([source], true, "standard");
+  assert.equal(kept.taxTreatment, "reverse-charge");
+  assert.equal(source.id, "old");
 });

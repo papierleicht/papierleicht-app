@@ -1,6 +1,5 @@
 <script lang="ts">
   import Term from "../../components/Term.svelte";
-  import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import DateField from "../../components/DateField.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
@@ -59,18 +58,6 @@
     const days = paymentDaysBetween(working.issueDate, working.dueDate);
     if (days !== undefined) working.customer.paymentTermDays = days;
   }
-  // Only Soll-Versteuerung ties the tax of an advance to the payment.
-  let ist = $state(false);
-  onMount(() => {
-    if (kind !== "invoice" || company.smallBusiness) return;
-    API.TaxSetup().then(
-      (setup) => (ist = setup.taxBasis === "ist"),
-      () => {},
-    );
-  });
-  const canMarkAdvance = $derived(
-    kind === "invoice" && !company.smallBusiness && working.kind !== "credit-note",
-  );
   // The sheet names the planned day on every advance invoice, so the field does too.
   const advance = $derived(
     kind === "invoice" && working.kind !== "credit-note" && !!working.advancePayment,
@@ -86,6 +73,36 @@
     ),
   );
   let dates: HTMLElement | undefined = $state();
+  // Shows what a due date reads like on the sheet instead of a fixed term that
+  // may contradict it.
+  const termsExample = $derived.by(() => {
+    const [y, m, d] = (working.dueDate || "").split("-");
+    return y && m && d
+      ? `Zum Beispiel: Zahlbar ohne Abzug bis ${d}.${m}.${y}.`
+      : "Zum Beispiel: Zahlbar ohne Abzug innerhalb von 14 Tagen.";
+  });
+  // A period is rare: it shows when set, asked for or chosen with "+ Zeitraum angeben".
+  let period = $state(
+    untrack(
+      () =>
+        !!(draft.periodStart || draft.periodEnd) ||
+        focusField === "periodStart" ||
+        focusField === "periodEnd",
+    ),
+  );
+  let periodStart: HTMLElement | undefined = $state();
+  async function addPeriod() {
+    period = true;
+    await tick();
+    periodStart?.querySelector<HTMLElement>("input, button")?.focus();
+  }
+  // The country of delivery only matters for customers abroad; a stored value stays visible.
+  const home = untrack(() => company.address?.country || "DE");
+  const deliveryCountry = $derived(
+    !!working.deliveryCountry ||
+      focusField === "deliveryCountry" ||
+      (working.customer.address.country || home) !== home,
+  );
   async function addSupplyDates() {
     supplyDates = true;
     await tick();
@@ -204,27 +221,31 @@
                 shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
               />
             </label>
-            <label>
-              Leistung von<DateField data-field="periodStart" bind:value={working.periodStart} />
-            </label><label>
-              Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} />
-            </label>
+            {#if period}<label bind:this={periodStart}>
+                Leistung von<DateField data-field="periodStart" bind:value={working.periodStart} />
+              </label><label>
+                Leistung bis<DateField data-field="periodEnd" bind:value={working.periodEnd} />
+              </label>{:else}<button
+                type="button"
+                class="text add-period wide-setting"
+                onclick={addPeriod}
+              >
+                + Zeitraum angeben
+              </button>{/if}
           {/if}
-          {#if kind === "invoice"}<p class="form-help wide-setting">
-              {#if !supplyDateOptional(working)}
-                Das Leistungsdatum ist eine <Term id="pflichtangaben">Pflichtangabe</Term>, auch
-                wenn es dem Rechnungsdatum entspricht, und steht immer auf der Rechnung. Bei
-                mehreren Tagen gib den letzten an und zusätzlich den Zeitraum.
-              {:else if supplyDates}
-                Als <Term id="kleinunternehmer">Kleinunternehmer</Term> kannst du das Leistungsdatum weglassen.
-                Was du einträgst, steht auf der Rechnung.
-              {:else}
-                Ein Leistungsdatum brauchst du als Kleinunternehmer nicht.
-                <button type="button" class="text" onclick={addSupplyDates}>
-                  Leistungsdatum angeben
-                </button>
-              {/if}
-            </p>
+          {#if kind === "invoice"}{#if supplyDateOptional(working)}<p
+                class="form-help wide-setting"
+              >
+                {#if supplyDates}
+                  Als <Term id="kleinunternehmer">Kleinunternehmer</Term> kannst du das Leistungsdatum
+                  weglassen. Was du einträgst, steht auf der Rechnung.
+                {:else}
+                  Ein Leistungsdatum brauchst du als Kleinunternehmer nicht.
+                  <button type="button" class="text" onclick={addSupplyDates}>
+                    Leistungsdatum angeben
+                  </button>
+                {/if}
+              </p>{/if}
             <label>
               Fällig am<DateField
                 data-field="dueDate"
@@ -232,14 +253,14 @@
                 onchange={updateTerm}
               />
             </label>
-            <label>
-              Lieferland<input
-                maxlength="2"
-                data-field="deliveryCountry"
-                bind:value={working.deliveryCountry}
-                placeholder={working.customer.address.country}
-              />
-            </label>{/if}
+            {#if deliveryCountry}<label>
+                Lieferland<input
+                  maxlength="2"
+                  data-field="deliveryCountry"
+                  bind:value={working.deliveryCountry}
+                  placeholder={working.customer.address.country}
+                />
+              </label>{/if}{/if}
           <label class="wide-setting">
             Kundenreferenz<input data-field="buyerReference" bind:value={working.buyerReference} />
           </label>
@@ -250,58 +271,12 @@
             Zahlungsbedingungen<textarea
               data-field="paymentTerms"
               bind:value={working.paymentTerms}
-              placeholder="Zahlbar innerhalb von 14 Tagen"></textarea>
+              placeholder={termsExample}></textarea>
           </label>
           {#if kind === "invoice"}<p class="form-help wide-setting">
-              Hast du mit deinem Kunden im Voraus Skonto, Rabatt oder Bonus vereinbart, der noch
-              nicht im Preis steckt? Nenne die Vereinbarung hier, zum Beispiel „2 % Skonto bei
-              Zahlung innerhalb von 10 Tagen laut Vereinbarung vom 01.03.2026“. Ein allgemeiner
-              Hinweis auf die schriftliche Vereinbarung genügt, wenn du sie bei Bedarf schnell
-              vorlegen kannst.
-            </p>
-            {#if canMarkAdvance}<details class="form-help wide-setting link-toggle">
-                <summary>Anzahlungen und Restrechnung</summary>
-                <p>
-                  Steht die Leistung noch aus, wähle über dem Blatt bei „Art“ die
-                  <Term id="anzahlungsrechnung">Anzahlungsrechnung</Term>. Als Leistungsdatum genügt
-                  dann in der Regel der voraussichtliche Zeitpunkt oder Monat. Was geleistet wird,
-                  muss aber schon feststehen. Steht der Zahltag schon fest und weicht er vom
-                  Rechnungsdatum ab, nenne ihn zusätzlich unter „Hinweis“.
-                </p>
-                {#if !ist}<p>
-                    Versteuerst du nach Leistung (Soll), entsteht die Umsatzsteuer einer Anzahlung
-                    in der Regel im Zeitraum des Zahlungseingangs. Die App rechnet deshalb nur
-                    bezahlte Anteile ein, zum Datum der Zahlung. Unbezahlte Anzahlungsrechnungen
-                    zeigt sie als offenen Punkt. Ist die Leistung ausgeführt und schreibst du die
-                    Restrechnung erst später, trägst du den Tag bei der ausgestellten
-                    Anzahlungsrechnung ein. Was bis dahin nicht bezahlt ist, zählt dann im Zeitraum
-                    der Leistung. Schreibst du die Restrechnung gleich, nennt sie den Tag selbst.
-                    Das ist eine Rechenhilfe; ob eine Zahlung eine Anzahlung ist, entscheidest du.
-                  </p>{/if}
-                <p>
-                  Ist der Auftrag fertig, schreibst du keine neue Rechnung über den ganzen Preis.
-                  Öffne eine ausgestellte Anzahlungsrechnung und wähle „Rest abrechnen“. Dort wählst
-                  du die Anzahlungen und trägst den Preis des ganzen Auftrags ohne Umsatzsteuer ein.
-                  Die App legt daraus eine Restrechnung an: Sie nennt nur den Rest und die Steuer
-                  darauf. Bezahlte Anzahlungen und ein Skonto darauf zieht sie ab. Was von einer
-                  Anzahlung noch offen ist, steckt im Rest, und dein Kunde zahlt es mit der
-                  Restrechnung.
-                </p>
-                <p>
-                  Den Hinweis auf das Gesamtentgelt und die Anzahlungen schreibt die App selbst auf
-                  die Restrechnung. Eine Schlussrechnung, die jede Anzahlung mit ihrer Steuer
-                  einzeln absetzt, schreibt die App nicht. Beide Wege sind erlaubt, die Restrechnung
-                  ist der einfachere.
-                </p>
-                <p>
-                  Stimmt eine Restrechnung nicht, öffne sie und wähle unter „Mehr“ den Punkt
-                  „Stornieren oder korrigieren“. Stornierst du sie ganz, sind ihre
-                  Anzahlungsrechnungen wieder frei, und du rechnest den Rest neu ab. Korrigierst du
-                  nur einen Teil, bleiben sie abgerechnet. Sinkt der Preis des ganzen Auftrags,
-                  wähle auf der Gutschrift „Nur mindern“: Dann bleiben die Anzahlungen abgerechnet,
-                  auch wenn die Gutschrift den ganzen Rest oder mehr zurücknimmt.
-                </p>
-              </details>{/if}{/if}
+              Skonto oder Rabatt vereinbart? Hier nennen, z. B. „2 % Skonto bei Zahlung innerhalb
+              von 10 Tagen“.
+            </p>{/if}
           {#if kind === "invoice"}<label class="wide-setting">
               Zahlungsreferenz/Verwendungszweck<input
                 data-field="paymentReference"
@@ -332,6 +307,10 @@
 </dialog>
 
 <style>
+  .add-period {
+    justify-self: start;
+    padding: 0;
+  }
   .form-help button.text {
     padding: 0;
     font-size: inherit;

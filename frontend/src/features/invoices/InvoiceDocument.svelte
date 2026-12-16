@@ -11,7 +11,11 @@
   import Icon from "../../components/Icon.svelte";
   import { taxLabel } from "../../lib/tax";
   import { linkText } from "../../lib/links";
-  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
+  import type {
+    Company,
+    InvoiceDraft,
+    InvoiceSummary,
+  } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft = $bindable(),
     company,
@@ -30,6 +34,7 @@
     onchangecustomer,
     oneditline,
     oneditorstatechange,
+    invoices = [],
   }: {
     draft: InvoiceDraft;
     company: Company;
@@ -52,10 +57,21 @@
     onchangecustomer: () => void;
     oneditline: (index: number) => void;
     oneditorstatechange: (dirty: boolean) => void;
+    /** Issued invoices to this customer, newest first: what a credit note may refer to. */
+    invoices?: InvoiceSummary[];
   } = $props();
   let editing = $state(""),
     focusField = $state("");
   const canEdit = $derived(editable ?? draft.status === "draft");
+  // The tax case only shows when it does not come from the defaults.
+  const deviatingTax = $derived(draft.taxSource !== "company");
+  const taxSourceLabel = $derived(
+    draft.taxSource === "customer"
+      ? "Aus Kundenvorgaben"
+      : kind === "invoice"
+        ? "Nur für diese Rechnung"
+        : "Nur für dieses Angebot",
+  );
   function edit(part: string) {
     if (disabled || !canEdit) return;
     focusField = "";
@@ -120,26 +136,38 @@
   }
 </script>
 
-<!-- Invoices and quotes share this editor: the same hint, settings, tax line and
-     clickable document. -->
+<!-- Invoices and quotes share this editor: one toolbar above the clickable
+     document. It names the kind and, only where it differs from the defaults,
+     the tax case; the number is changed on the sheet itself. -->
 {#if canEdit}
   <div class="document-edit-help no-print">
-    <span class="document-edit-hint">
-      <Icon name="edit" size={15} />
-      <span class="hint-long">Klicke einen Abschnitt an, um ihn zu bearbeiten.</span>
-      <span class="hint-short">Zum Bearbeiten anklicken</span>
-    </span>
+    {#if kind === "invoice" || deviatingTax}<span class="document-facts">
+        {#if kind === "invoice"}<span class="document-fact">
+            <span>Art: {documentKindLine(draft)}</span>
+            {#if !documentKindFixed(draft)}<button
+                type="button"
+                class="text"
+                aria-label="Rechnungsart ändern"
+                {disabled}
+                onclick={() => edit("kind")}
+              >
+                Ändern
+              </button>{/if}
+          </span>{/if}
+        {#if deviatingTax}<span class="document-fact">
+            <span>Steuerfall: {taxLabel(draft.taxTreatment)} · {taxSourceLabel}</span>
+            <button
+              type="button"
+              class="text"
+              aria-label="Steuerfall ändern"
+              {disabled}
+              onclick={onedittax}
+            >
+              Ändern
+            </button>
+          </span>{/if}
+      </span>{/if}
     <span class="document-edit-actions">
-      {#if kind === "invoice"}<button
-          class="text"
-          {disabled}
-          title="Nummernkreis wählen oder eigene Nummer vergeben"
-          onclick={() => edit("number")}
-        >
-          <Icon name="edit" size={16} />
-          Nr. {draft.number || "—"}
-          <span class="number-mode">{draft.automaticNumber ? "automatisch" : "eigene"}</span>
-        </button>{/if}
       {#if oneditdesign}<button class="text" {disabled} onclick={oneditdesign}>
           <PaletteIcon size={16} aria-hidden="true" />
           Design
@@ -152,17 +180,10 @@
   </div>
 {/if}
 <div class="document-stage">
-  {#if kind === "invoice"}<p class="form-help tax-line kind-line">
+  {#if !canEdit && kind === "invoice" && documentKindLine(draft) !== "Rechnung"}<p
+      class="form-help tax-line kind-line"
+    >
       <span>Art: {documentKindLine(draft)}</span>
-      {#if canEdit && !documentKindFixed(draft)}<button
-          type="button"
-          class="text"
-          aria-label="Art des Belegs ändern"
-          {disabled}
-          onclick={() => edit("kind")}
-        >
-          Ändern
-        </button>{/if}
     </p>{/if}
   {#if kind === "invoice" && draft.kind === "credit-note" && draft.remainderEffect}<p
       class="form-help tax-line"
@@ -177,20 +198,6 @@
           {draft.remainderEffect === "reduce" ? "Stattdessen stornieren" : "Nur mindern"}
         </button>{/if}
     </p>{/if}
-  <p class="form-help tax-line">
-    <span>
-      Steuerfall: {taxLabel(draft.taxTreatment)} · {draft.taxSource === "company"
-        ? "Aus Rechnungsvorgaben"
-        : draft.taxSource === "customer"
-          ? "Aus Kundenvorgaben"
-          : kind === "invoice"
-            ? "Nur für diese Rechnung"
-            : "Nur für dieses Angebot"}
-    </span>
-    {#if canEdit}<button type="button" class="text" {disabled} onclick={onedittax}>
-        Ändern
-      </button>{/if}
-  </p>
   {#if canEdit && kind === "invoice" && draft.disablePaymentQR}
     <div class="qr-settings-action no-print">
       <button type="button" class="text" {disabled} onclick={() => edit("qr")}>
@@ -239,6 +246,7 @@
   />{:else if editing === "kind"}<InvoiceKindDialog
     {draft}
     {company}
+    {invoices}
     {focusField}
     onsave={(value) => {
       draft.kind = value.kind;
@@ -274,36 +282,40 @@
     color: var(--theme-muted);
     overflow-wrap: anywhere;
   }
-  /* Hint and actions share one row down to the 900px minimum window; below
-     about 720px of row width the hint switches to its short form. */
+  /* Kind and tax case on the left, the document actions on the right; they
+     wrap onto two lines in a narrow window instead of squeezing. */
   .document-edit-help {
-    flex-wrap: nowrap;
-    container-type: inline-size;
+    flex-wrap: wrap;
+    gap: 8px 20px;
   }
-  .document-edit-hint {
+  .document-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 20px;
+    min-width: 0;
+    color: var(--theme-muted);
+    font-size: 13px;
+  }
+  .document-fact {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
     min-width: 0;
   }
-  .hint-long,
-  .hint-short {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .document-fact > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
-  .hint-short {
-    display: none;
-  }
-  @container (max-width: 720px) {
-    .hint-long {
-      display: none;
-    }
-    .hint-short {
-      display: inline;
-    }
+  .document-fact > button {
+    flex: none;
   }
   .document-edit-actions {
     display: inline-flex;
     flex: none;
+    flex-wrap: wrap;
     gap: 16px;
+    margin-left: auto;
   }
   /* "Ändern" stays at the end of the first line when a long tax label wraps. */
   .document-stage > .tax-line {
@@ -319,14 +331,6 @@
   }
   .tax-line > button {
     flex: none;
-  }
-  .number-mode {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--theme-surface-muted);
-    color: var(--theme-muted);
-    font-size: 11px;
-    font-weight: 500;
   }
   .qr-settings-action {
     max-width: 210mm;

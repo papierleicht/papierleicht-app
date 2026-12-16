@@ -420,6 +420,10 @@ body {
   background: var(--theme-warning-bg);
   color: var(--theme-warning-text);
 }
+.app-shell .badge.overdue {
+  background: var(--theme-error-bg);
+  color: var(--theme-error-text);
+}
 .app-shell .badge.paid {
   background: var(--theme-success-bg);
   color: var(--theme-success-text);

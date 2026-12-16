@@ -80,6 +80,13 @@
     working.taxSource = "manual";
   }
   const format = $derived(invoiceFormats.find((f) => f.id === working.profile));
+  // The overview names only what the open section does not show anyway, and the
+  // format only where it differs from the usual PDF with embedded data.
+  let advancedOpen = $state(false);
+  const otherFormat = $derived(invoice && working.profile !== "facturx-en16931");
+  const overview = $derived(
+    !advancedOpen || (invoice && working.kind !== "invoice") || !!working.adjustments?.length,
+  );
   const xrechnung = $derived(working.profile.startsWith("xrechnung-"));
   function revealField(field: HTMLElement | null) {
     let parent = field?.parentElement;
@@ -155,29 +162,26 @@
     </header>
     <div class="page-settings-body">
       <fieldset class="dialog-fields" disabled={busy}>
-        <dl class="invoice-settings-summary">
-          <div>
-            <dt>Abrechnung</dt>
-            <dd>{taxLabel(working.taxTreatment)}</dd>
-          </div>
-          {#if invoice}<div>
-              <dt>Ausgabe</dt>
-              <dd>
-                {working.profile === "facturx-en16931"
-                  ? "E-Rechnung als PDF"
-                  : format?.label || working.profile}
-              </dd>
-            </div>{/if}
-          {#if invoice && working.kind !== "invoice"}<div>
-              <dt>Beleg</dt>
-              <dd>{documentLabel(working.kind)}</dd>
-            </div>{/if}
-          {#if working.adjustments?.length}<div>
-              <dt>Rabatte / Zuschläge</dt>
-              <dd>{working.adjustments.length} Einträge</dd>
-            </div>{/if}
-        </dl>
+        {#if overview}<dl class="invoice-settings-summary">
+            {#if !advancedOpen}<div>
+                <dt>Steuerfall</dt>
+                <dd>{taxLabel(working.taxTreatment)}</dd>
+              </div>
+              {#if otherFormat}<div>
+                  <dt>Ausgabe</dt>
+                  <dd>{format?.label || working.profile}</dd>
+                </div>{/if}{/if}
+            {#if invoice && working.kind !== "invoice"}<div>
+                <dt>Beleg</dt>
+                <dd>{documentLabel(working.kind)}</dd>
+              </div>{/if}
+            {#if working.adjustments?.length}<div>
+                <dt>Rabatte / Zuschläge</dt>
+                <dd>{working.adjustments.length} Einträge</dd>
+              </div>{/if}
+          </dl>{/if}
         <SettingSection
+          bind:open={advancedOpen}
           title="Erweiterte Einstellungen"
           summary={invoice
             ? "Steuerfall, Rabatte, Zahlungsart und E-Rechnungsformat"
@@ -225,35 +229,36 @@
             <div class="wide-setting">
               <p class="form-help">
                 {working.taxSource === "company"
-                  ? "Aus den Profilvorgaben übernommen."
-                  : working.taxSource === "customer"
-                    ? "Abweichende Kundenvorgabe übernommen."
-                    : invoice
-                      ? "Auf dieser Rechnung festgelegt."
-                      : "Auf diesem Angebot festgelegt."} Aktuelle Profilvorgabe: {taxLabel(
-                  invoiceTaxDefaults(company).taxTreatment,
-                )}.{#if caseTerm}{" "}Mehr dazu: <Term id={caseTerm} />.{/if}
+                  ? "Aus deinen Rechnungsvorgaben."
+                  : `${
+                      working.taxSource === "customer"
+                        ? "Abweichende Kundenvorgabe übernommen."
+                        : invoice
+                          ? "Auf dieser Rechnung festgelegt."
+                          : "Auf diesem Angebot festgelegt."
+                    } Deine Rechnungsvorgabe: ${taxLabel(invoiceTaxDefaults(company).taxTreatment)}.`}{#if caseTerm}{" "}Mehr
+                  dazu: <Term id={caseTerm} />.{/if}
               </p>
-              <button
-                type="button"
-                class="text"
-                disabled={busy}
-                onclick={() => {
-                  Object.assign(working, invoiceTaxDefaults(company));
-                  if (working.taxTreatment === "mixed")
-                    initializePositionTaxes(
-                      working,
-                      company.smallBusiness ? "small-business" : "standard",
-                    );
-                }}
-              >
-                Profilvorgaben übernehmen
-              </button>
-              <p class="form-help">
-                {invoice
-                  ? "Übernimmt Steuerfall und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
-                  : "Übernimmt Steuerfall und Hinweis in dieses Angebot."}
-              </p>
+              {#if working.taxSource !== "company"}<button
+                  type="button"
+                  class="text"
+                  disabled={busy}
+                  onclick={() => {
+                    Object.assign(working, invoiceTaxDefaults(company));
+                    if (working.taxTreatment === "mixed")
+                      initializePositionTaxes(
+                        working,
+                        company.smallBusiness ? "small-business" : "standard",
+                      );
+                  }}
+                >
+                  Rechnungsvorgaben übernehmen
+                </button>
+                <p class="form-help">
+                  {invoice
+                    ? "Übernimmt Steuerfall und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach deinen Rechnungsvorgaben."
+                    : "Übernimmt Steuerfall und Hinweis in dieses Angebot."}
+                </p>{/if}
             </div>
             {#if working.taxTreatment === "mixed"}<p class="form-help wide-setting">
                 Steuerfall und <Term id="steuerbefreiung">Befreiungsgrund</Term> wählst du beim Bearbeiten
@@ -371,6 +376,12 @@
 </dialog>
 
 <style>
+  /* With the overview hidden, the open section starts the dialog without a rule above. */
+  .dialog-fields > :global(.setting-section:first-child) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
   .position-tax-toggle {
     display: flex;
     align-items: center;

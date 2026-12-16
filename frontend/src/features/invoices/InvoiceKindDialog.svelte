@@ -12,11 +12,17 @@
     refersToInvoice,
     type DocumentKind,
   } from "../../lib/invoiceKind";
+  import { amountLabel, dateLabel } from "../../lib/format";
   import { onDestroy, onMount, untrack } from "svelte";
-  import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
+  import type {
+    Company,
+    InvoiceDraft,
+    InvoiceSummary,
+  } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft,
     company,
+    invoices = [],
     focusField = "",
     onsave,
     ondirtychange,
@@ -24,6 +30,8 @@
   }: {
     draft: InvoiceDraft;
     company: Company;
+    /** Issued invoices to this customer, newest first. */
+    invoices?: InvoiceSummary[];
     focusField?: string;
     onsave: (draft: InvoiceDraft) => void;
     ondirtychange: (dirty: boolean) => void;
@@ -39,6 +47,35 @@
     })),
   );
   const initial = untrack(() => JSON.stringify(working));
+  // A credit note picks the invoice it belongs to from the customer's issued
+  // invoices; only one from outside the app needs its number typed. Issuing
+  // then links the two as "Stornieren oder korrigieren" does.
+  const OTHER = "other";
+  const NONE = "";
+  let reference = $state(
+    untrack(() => {
+      const number = (draft.precedingInvoiceNumber ?? "").trim();
+      if (!number) return NONE;
+      const match = invoices.find(
+        (item) =>
+          item.number === number &&
+          (!draft.precedingInvoiceDate || item.issueDate === draft.precedingInvoiceDate),
+      );
+      return match ? match.id : OTHER;
+    }),
+  );
+  function pickReference(value: string) {
+    const fromList = invoices.some((item) => item.id === reference);
+    reference = value;
+    const item = invoices.find((entry) => entry.id === value);
+    if (item) {
+      working.precedingInvoiceNumber = item.number;
+      working.precedingInvoiceDate = item.issueDate;
+    } else if (value === NONE || fromList) {
+      working.precedingInvoiceNumber = "";
+      working.precedingInvoiceDate = "";
+    }
+  }
   const kind = $derived(documentKind(working));
   const choices = documentKindChoices();
   // Only Soll-Versteuerung ties the tax of an advance to the payment; a
@@ -46,8 +83,10 @@
   let basis = $state<"" | "soll" | "ist">("");
   onMount(() => {
     dialog.showModal();
+    const field =
+      focusField === "precedingInvoiceNumber" && pickFromList ? "precedingInvoice" : focusField;
     (
-      (focusField && dialog.querySelector<HTMLElement>(`[data-field="${focusField}"]`)) ||
+      (field && dialog.querySelector<HTMLElement>(`[data-field="${field}"]`)) ||
       dialog.querySelector<HTMLElement>("input[type=radio]:checked")
     )?.focus();
     if (company.smallBusiness) return;
@@ -56,6 +95,7 @@
       () => {},
     );
   });
+  const pickFromList = $derived(kind === "credit-note" && invoices.length > 0);
   function choose(id: DocumentKind) {
     applyDocumentKind(working, id);
   }
@@ -82,7 +122,7 @@
     aria-labelledby="invoice-kind-title"
   >
     <header>
-      <h2 id="invoice-kind-title">Art des Belegs</h2>
+      <h2 id="invoice-kind-title">Rechnungsart</h2>
       <button
         type="button"
         aria-label="Schließen"
@@ -117,7 +157,29 @@
         {/each}
       </div>
       {#if kind === "advance" && basis}<p class="form-help">{advanceKindHint(basis)}</p>{/if}
-      {#if refersToInvoice(kind, working)}
+      {#if pickFromList}
+        <div class="form-grid kind-reference">
+          <label>
+            Zu Rechnung<select
+              data-field="precedingInvoice"
+              value={reference}
+              onchange={(event) => pickReference(event.currentTarget.value)}
+            >
+              <option value={NONE}>Ohne Bezug</option>
+              {#each invoices as item (item.id)}
+                <option value={item.id}>
+                  {item.number} vom {dateLabel(item.issueDate)} · {amountLabel(item.gross)}
+                </option>
+              {/each}
+              <option value={OTHER}>Andere Rechnung, nicht in papierleicht …</option>
+            </select>
+          </label>
+        </div>
+        {#if reference !== NONE && reference !== OTHER}<p class="form-help">
+            Die Rechnung bleibt unverändert. Beim Ausstellen wird die Gutschrift mit ihr verrechnet.
+          </p>{/if}
+      {/if}
+      {#if refersToInvoice(kind, working) && (!pickFromList || reference === OTHER)}
         <div class="form-grid cols-2">
           <label>
             Ursprüngliche Rechnungsnummer<input
@@ -136,6 +198,9 @@
             {#if kind === "corrected-invoice"}
               Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
               Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert erhalten.
+            {:else if kind === "credit-note" && pickFromList}
+              Nummer und Datum der Rechnung, die nicht in papierleicht steht. Sie bleibt
+              unverändert.
             {:else if kind === "credit-note"}
               Gehört die Gutschrift zu einer Rechnung, nenne ihre Nummer und ihr Datum. Die
               ursprüngliche Rechnung bleibt unverändert erhalten.
@@ -164,5 +229,8 @@
   }
   .invoice-kind-dialog .form-help {
     margin: 0;
+  }
+  .kind-reference {
+    max-width: 30rem;
   }
 </style>

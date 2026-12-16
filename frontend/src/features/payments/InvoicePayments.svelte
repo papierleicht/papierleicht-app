@@ -374,7 +374,12 @@
     <div class="payment-heading">
       <div>
         <h3>{direction === "incoming" ? "Bezahlung" : "Zahlungseingang"}</h3>
-        <PaymentStatus summary={status} />
+        <!-- An outgoing invoice names its state once, at the top of the page. -->
+        {#if direction === "incoming"}<PaymentStatus
+            summary={status}
+          />{:else if status.description}<p class="payment-note">
+            {status.description}
+          </p>{/if}
       </div>
       <div class="payment-actions">
         {#if owesRefund}<button

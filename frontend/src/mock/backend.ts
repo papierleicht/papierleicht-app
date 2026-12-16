@@ -241,6 +241,26 @@ function newDraft(): InvoiceDraft {
   return d;
 }
 
+function referencedInvoice(d: InvoiceDraft): InvoiceDraft | undefined {
+  const number = (d.precedingInvoiceNumber ?? "").trim();
+  if (!number) return undefined;
+  const name = (value: string) => value.trim().toLocaleLowerCase("de");
+  const found = db.invoices.filter(
+    (c) =>
+      c.id !== d.id &&
+      c.status !== "draft" &&
+      (c.kind || "invoice") === "invoice" &&
+      c.number === number &&
+      (c.customerId && d.customerId
+        ? c.customerId === d.customerId
+        : name(c.customer.name) === name(d.customer.name)) &&
+      (!d.precedingInvoiceDate || c.issueDate === d.precedingInvoiceDate) &&
+      (c.currency || "EUR") === (d.currency || "EUR") &&
+      (!c.finalBilling || c.finalBilling.mode === "remainder"),
+  );
+  return found.length === 1 ? found[0] : undefined;
+}
+
 function issue(input: InvoiceDraft): InvoiceView {
   const view = invoiceView(withNumber(clone(input)));
   if (view.validation.state !== "valid")
@@ -256,6 +276,12 @@ function issue(input: InvoiceDraft): InvoiceView {
     d.number = `RE-${yearOf(d.issueDate)}-${String(db.counters.invoice).padStart(4, "0")}`;
   }
   d.paymentReference = input.paymentReference || d.number;
+  // Like the app (referencedInvoice): a credit note naming an issued invoice of
+  // the same customer is set off against it, as one from "Stornieren oder korrigieren".
+  if (d.kind === "credit-note" && !d.correctsInvoiceId) {
+    const original = referencedInvoice(d);
+    if (original) d.correctsInvoiceId = original.id;
+  }
   delete d.markedSentAt;
   d.status = "issued";
   d.issuedAt = now();
@@ -2168,7 +2194,10 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.IssueInvoice": issue,
   "InvoiceService.OpenInvoice": (id: string) => {
     const d = clone(find(db.invoices, id, "Rechnung"));
-    return invoiceView(d.status === "draft" ? withNumber(d) : d);
+    if (d.status === "draft") return invoiceView(withNumber(d));
+    // Like the app, an invoice paid in full is "paid", as the list says too.
+    if (d.status === "issued" && balanceOf("outgoing", d.id).state === "bezahlt") d.status = "paid";
+    return invoiceView(d);
   },
   "InvoiceService.DeleteDraft": (id: string) => {
     const d = find(db.invoices, id, "Rechnung");

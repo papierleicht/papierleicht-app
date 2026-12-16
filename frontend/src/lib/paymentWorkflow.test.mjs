@@ -132,10 +132,25 @@ test("the badge of an issued invoice names a write-off instead of calling it ope
     label: "Ausgebucht",
     class: "settled",
   });
-  assert.equal(invoiceBadge("issued", invoice).label, "Offen");
+  assert.equal(invoiceBadge("issued", invoice).label, "Teilweise bezahlt");
   assert.equal(invoiceBadge("issued").label, "Offen");
   assert.equal(invoiceBadge("draft").label, "Entwurf");
   assert.equal(invoiceBadge("paid", { ...invoice, state: "bezahlt" }).class, "paid");
+});
+
+test("the badge of an issued invoice names its payment state", () => {
+  assert.deepEqual(invoiceBadge("issued", { ...invoice, state: "überfällig" }), {
+    label: "Überfällig",
+    class: "overdue",
+  });
+  assert.deepEqual(invoiceBadge("issued", { ...invoice, state: "teilbezahlt" }), {
+    label: "Teilweise bezahlt",
+    class: "issued",
+  });
+  assert.deepEqual(
+    invoiceBadge("issued", { ...invoice, state: "bezahlt", remaining: "0.00", overpaid: "0" }),
+    { label: "Bezahlt", class: "paid" },
+  );
 });
 
 test("a correction with a negative total owes the refund instead of calling it overpaid", () => {
