@@ -184,7 +184,7 @@
     {
       "id": "gutschrift",
       "term": "Gutschrift",
-      "short": "In papierleicht eine Korrektur, die eine Rechnung ganz oder teilweise zurücknimmt. Im Steuerrecht auch: Der Kunde rechnet für dich ab."
+      "short": "Eine Abrechnung, die dein Kunde oder eine Plattform für deine Leistung ausstellt. Im Alltag auch Stornorechnung oder Rechnungskorrektur."
     },
     {
       "id": "gwg",
@@ -274,7 +274,7 @@
     {
       "id": "rechnungskorrektur",
       "term": "Rechnungskorrektur",
-      "short": "Ein Dokument, das falsche oder fehlende Angaben einer früheren Rechnung berichtigt, etwa die Anschrift, und auf sie verweist."
+      "short": "Mindert den Betrag einer früheren Rechnung, etwa nach Nachlass oder Rückgabe, und verweist auf sie."
     },
     {
       "id": "regelbesteuerung",
@@ -319,7 +319,7 @@
     {
       "id": "stornieren",
       "term": "Stornieren",
-      "short": "Eine ausgestellte Rechnung aufheben. Sie bleibt erhalten, und eine Gutschrift gleicht den Betrag aus."
+      "short": "Eine ausgestellte Rechnung aufheben. Sie bleibt erhalten, und eine Stornorechnung gleicht den Betrag aus."
     },
     {
       "id": "tan-verfahren",
