@@ -326,9 +326,9 @@
           {#if trade}
             <p>
               Die Gewerbesteuererklärung ist abzugeben, wenn der Gewerbeertrag {year} mehr als 24.500
-              € beträgt oder das Finanzamt sie verlangt (§ 25 GewStDV). Ausgangspunkt ist der Gewinn laut
-              EÜR, hier {amountLabel(eur.eur.profit)}; Hinzurechnungen und Kürzungen rechnet die App
-              nicht vor.
+              € beträgt oder das Finanzamt sie verlangt. Ausgangspunkt ist der Gewinn laut EÜR, hier {amountLabel(
+                eur.eur.profit,
+              )}; Hinzurechnungen und Kürzungen rechnet die App nicht vor.
             </p>
           {:else if !setup.activity}
             <p>

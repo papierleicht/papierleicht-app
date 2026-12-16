@@ -525,7 +525,7 @@
                       onpaste={selectFilled}
                     /><span>%</span>
                   </span>{#if changeable && !charges}<small class="rate-reason">
-                      Kleinunternehmer (§ 19)
+                      Kleinunternehmer
                     </small>{/if}{:else}<span class="fixed-tax">
                     {taxTreatment.startsWith("margin-") ||
                     (mixedTax && line.taxTreatment?.startsWith("margin-"))
@@ -533,7 +533,7 @@
                       : (mixedTax ? line.taxTreatment : taxTreatment) === "zero-rated"
                         ? "0 %"
                         : (mixedTax ? line.taxTreatment : taxTreatment) === "small-business"
-                          ? "0 % (§ 19)"
+                          ? "0 % (Kleinunternehmer)"
                           : "Nicht ausgewiesen"}
                   </span>{/if}
               </td>
@@ -575,8 +575,8 @@
     {#if charges}<div class="rate-notice">
         <Notice tone="warning">
           <p>
-            {#if smallBusiness}Im Profil bist du Kleinunternehmer (§ 19 UStG). Diese Umsatzsteuer
-              schuldest du in der Regel trotzdem.{:else}Diese {quote
+            {#if smallBusiness}Im Profil bist du Kleinunternehmer. Diese Umsatzsteuer schuldest du
+              in der Regel trotzdem.{:else}Diese {quote
                 ? "Angebotspositionen"
                 : "Rechnungspositionen"}
               weisen jetzt Umsatzsteuer aus.{/if} Die Nettopreise bleiben gleich.
@@ -586,7 +586,7 @@
               type="button"
               onclick={() => (charges = false)}
             >
-              Wieder 0 % (§ 19)
+              Wieder 0 %
             </button>{/snippet}
         </Notice>
       </div>{/if}

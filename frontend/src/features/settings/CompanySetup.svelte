@@ -344,7 +344,7 @@
     },
     {
       id: "small-business",
-      title: "Ja, ich nutze die Kleinunternehmerregelung (§ 19)",
+      title: "Ja, ich nutze die Kleinunternehmerregelung",
       hint: "Deine Rechnungen sind ohne Umsatzsteuer. Den nötigen Hinweis setzt die App für dich.",
     },
     {
@@ -384,7 +384,7 @@
         tax === "unknown"
           ? "Noch offen, vor der ersten Rechnung klären"
           : tax === "small-business"
-            ? "Kleinunternehmer (§ 19)"
+            ? "Kleinunternehmer"
             : "Kein Kleinunternehmer",
       ],
     },

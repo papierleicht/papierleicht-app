@@ -22,7 +22,7 @@ test("review distinguishes unresolved zero, special rates and invalid inputs", (
     result.map((x) => x.index),
     [0, 1, 4, 5, 6, 7, 8],
   );
-  assert.match(result.find((x) => x.rate === 5.5).message, /§ 24/);
+  assert.match(result.find((x) => x.rate === 5.5).message, /Land- und Forstwirtschaft/);
   assert.match(result.find((x) => x.rate === 16).message, /2020/);
   assert.deepEqual(taxReviewItems(draft([line("0")], { taxTreatment: "small-business" })), []);
   assert.deepEqual(

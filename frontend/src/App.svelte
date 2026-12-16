@@ -2594,7 +2594,9 @@
                 <EntryRow
                   title={p.name}
                   subtitle={p.description}
-                  meta={data.company.smallBusiness ? "0 % USt. (§ 19)" : `${p.taxRate} % USt.`}
+                  meta={data.company.smallBusiness
+                    ? "0 % USt. (Kleinunternehmer)"
+                    : `${p.taxRate} % USt.`}
                   amount={amountLabel(p.unitPrice)}
                   tooltip="Artikel bearbeiten"
                   disabled={busy}

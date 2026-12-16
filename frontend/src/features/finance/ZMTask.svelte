@@ -81,8 +81,8 @@
         id="leistung"
       >
         Leistungen
-      </Term> für Unternehmen erbringt, meldet die Summen je Kunde an das Bundeszentralamt für Steuern
-      (§ 18a UStG). Die Summen müssen zu den Kennzahlen 41 und 21 der Voranmeldung passen.
+      </Term> für Unternehmen erbringt, meldet die Summen je Kunde an das Bundeszentralamt für Steuern.
+      Sie müssen zu den Lieferungen und Leistungen in die EU passen, die du in der Voranmeldung meldest.
     </p>
     <div class="tax-step">
       <span class="tax-step-no">1</span>
@@ -164,8 +164,8 @@
               Trage je Zeile das Land, die USt-IdNr. ohne Länderkürzel, die Summe und die Art ein.
             </li>
             <li>
-              Sende die Meldung ab. Erkennst du später einen Fehler, ist sie innerhalb eines Monats
-              zu berichtigen (§ 18a Abs. 10 UStG).
+              Sende die Meldung ab. Erkennst du später einen Fehler, berichtigst du sie innerhalb
+              eines Monats.
             </li>
           </ol>
           <div class="tax-actions">

@@ -20,7 +20,7 @@ export function taxReviewItems(draft: InvoiceDraft) {
       ];
     if ([7, 19].includes(rate)) return [];
     const message = [5.5, 7.8].includes(rate)
-      ? "Dieser Steuersatz ist für bestimmte Betriebe in der Land- und Forstwirtschaft vorgesehen (§ 24 UStG). Prüfe, ob er für deine Leistung und deren Datum gilt. Der passende Durchschnittssatz muss auf der Rechnung stehen."
+      ? "Dieser Steuersatz ist für bestimmte Betriebe in der Land- und Forstwirtschaft vorgesehen. Prüfe, ob er für deine Leistung und deren Datum gilt. Der passende Durchschnittssatz muss auf der Rechnung stehen."
       : [5, 16].includes(rate)
         ? "5 % und 16 % galten allgemein von Juli bis Dezember 2020. Geht es um eine Leistung aus dieser Zeit? Bei einer Korrektur solltest du auch die ursprüngliche Rechnung prüfen."
         : "Dieser Steuersatz ist in Deutschland unüblich. Prüfe, ob er zu deiner Leistung passt. Bei älteren Leistungen oder Leistungen im Ausland können andere Steuersätze gelten.";

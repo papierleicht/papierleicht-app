@@ -86,9 +86,8 @@
               : `Rechnerisch zahlst du ${amountLabel(vat.return.payable)}`}
           </strong>
           <small>
-            Kennzahl 83, gerechnet wie ELSTER mit <Term id="bemessungsgrundlage">
-              Bemessungsgrundlagen
-            </Term> in vollen Euro.
+            Gerechnet wie ELSTER, mit <Term id="bemessungsgrundlage">Bemessungsgrundlagen</Term> in vollen
+            Euro.
           </small>
         </div>
       </div>

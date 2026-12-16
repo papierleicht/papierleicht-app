@@ -19,7 +19,7 @@
         )}
     />
     <span>
-      Ich nutze die <Term id="kleinunternehmer">Kleinunternehmerregelung</Term> (§ 19 UStG).
+      Ich nutze die <Term id="kleinunternehmer">Kleinunternehmerregelung</Term>.
     </span>
   </label>
   <p class="form-help">

@@ -60,7 +60,7 @@
       </select>
     </label><label>
       USt. %<input bind:value={product.taxRate} />{#if smallBusiness}<small class="own-rate">
-          Zurzeit gilt 0 % (Kleinunternehmer, § 19). Dieser Satz zählt, sobald du Umsatzsteuer
+          Zurzeit gilt 0 %, weil du Kleinunternehmer bist. Dieser Satz zählt, sobald du Umsatzsteuer
           ausweist.
         </small>{/if}
     </label><label>

@@ -90,7 +90,7 @@
   const summary = $derived(
     [
       activityLabels[setup.activity] ?? "Tätigkeit nicht festgelegt",
-      setup.smallBusiness ? "Kleinunternehmer (§ 19 UStG)" : "Regelbesteuerung",
+      setup.smallBusiness ? "Kleinunternehmer" : "Regelbesteuerung",
       setup.smallBusiness
         ? "Voranmeldung nur bei Reverse Charge"
         : setup.taxBasis === "ist"
@@ -140,9 +140,8 @@
           id="freiberuflich"
         >
           Freiberuflich
-        </Term> sind die Berufe nach § 18 EStG, etwa Ärzte, Architektinnen, Journalisten, Übersetzerinnen
-        oder Künstler; sie melden kein Gewerbe an. Was für dich gilt, steht im Schreiben des Finanzamts
-        zur steuerlichen Erfassung.
+        </Term> sind etwa Ärzte, Architektinnen, Journalisten, Übersetzerinnen oder Künstler; sie melden
+        kein Gewerbe an. Was für dich gilt, steht im Schreiben des Finanzamts zur steuerlichen Erfassung.
       </p>
       <label>
         <input type="radio" bind:group={activity} value="trade" /> Gewerbe – mit Gewerbeanmeldung, Anlage
@@ -173,7 +172,7 @@
             id="ist-versteuerung"
           >
             Ist-Versteuerung
-          </Term>, nur mit Genehmigung des Finanzamts nach § 20 UStG)
+          </Term>, nur mit Genehmigung des Finanzamts)
         </label>
       </fieldset>
     {/if}

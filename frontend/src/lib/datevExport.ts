@@ -5,14 +5,14 @@ export const revenueFields: { key: keyof RevenueAccounts; label: string }[] = [
   { key: "standard19", label: "Erlöse 19 % USt" },
   { key: "reduced7", label: "Erlöse 7 % USt" },
   { key: "zeroRated", label: "Erlöse 0 % (Nullsteuersatz)" },
-  { key: "exempt", label: "Steuerfreie Umsätze (§ 4 Nr. 8 ff.)" },
+  { key: "exempt", label: "Steuerfreie Umsätze im Inland" },
   { key: "export", label: "Ausfuhrlieferungen" },
   { key: "intraCommunity", label: "Innergemeinschaftliche Lieferungen" },
-  { key: "reverseCharge", label: "§ 13b, Empfänger im Inland" },
-  { key: "reverseChargeEU", label: "§ 13b, Empfänger im übrigen EU-Gebiet" },
+  { key: "reverseCharge", label: "Reverse Charge, Kunde im Inland" },
+  { key: "reverseChargeEU", label: "Reverse Charge, Kunde im EU-Ausland" },
   { key: "outOfScope", label: "Nicht steuerbare Umsätze" },
-  { key: "smallBusiness", label: "Kleinunternehmer (§ 19)" },
-  { key: "margin", label: "Differenzbesteuerung (§ 25a)" },
+  { key: "smallBusiness", label: "Kleinunternehmer" },
+  { key: "margin", label: "Differenzbesteuerung" },
 ];
 
 /** Checklist severities as reported by the backend. */

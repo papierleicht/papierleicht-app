@@ -313,10 +313,13 @@
     />
     {#if chargesAsSmallBusiness(draft, smallBusiness)}<aside class="completion-hint">
         <p>
-          Diese Rechnung weist Umsatzsteuer aus, im Profil bist du aber Kleinunternehmer (§ 19
-          UStG). Die <Term id="umsatzsteuer-ausweisen">ausgewiesene Steuer</Term> schuldest du in der
-          Regel dem Finanzamt. Prüfe, ob dein Status noch stimmt und ob du dafür eine Voranmeldung abgeben
-          musst. Die App rechnet diese Steuer erst ein, wenn du den Status änderst.
+          Diese Rechnung weist Umsatzsteuer aus, im Profil bist du aber Kleinunternehmer. Die <Term
+            id="umsatzsteuer-ausweisen"
+          >
+            ausgewiesene Steuer
+          </Term> schuldest du in der Regel dem Finanzamt. Prüfe, ob dein Status noch stimmt und ob du
+          dafür eine Voranmeldung abgeben musst. Die App rechnet diese Steuer erst ein, wenn du den Status
+          änderst.
         </p>
         <button class="secondary" disabled={busy} onclick={onstatus}>Status prüfen</button>
       </aside>{/if}
