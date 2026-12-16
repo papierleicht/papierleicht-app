@@ -127,6 +127,12 @@ export interface BookingTreatment {
      * when the user said so; 0 leaves it to the purpose and the booking date.
      */
     "taxYear"?: number;
+
+    /**
+     * Parts are the shares of a split booking (Kind TreatmentSplit), else
+     * empty.
+     */
+    "parts"?: TreatmentPart[] | null;
     "at": string;
 }
 
@@ -803,6 +809,17 @@ export interface RestoreImpact {
      */
     "modules": string[] | null;
     "modulesMissing": string[] | null;
+}
+
+/**
+ * TreatmentPart is one share of a split booking. Amount is positive, in
+ * euros with at most two decimals; it carries the sign of the booking.
+ * TaxYear says which year a share of Einkommen- or Gewerbesteuer is for.
+ */
+export interface TreatmentPart {
+    "kind": string;
+    "amount": string;
+    "taxYear"?: number;
 }
 
 /**

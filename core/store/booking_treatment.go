@@ -4,7 +4,17 @@ import (
 	"encoding/json"
 	"errors"
 	"strings"
+
+	"github.com/shopspring/decimal"
 )
+
+// TreatmentSplit is the kind of a booking the user split on several kinds,
+// e.g. a debit of the tax office that collects Einkommensteuer and
+// Umsatzsteuer at once. Its Parts say how.
+const TreatmentSplit = "split"
+
+// MaxTreatmentParts bounds the parts of a split booking.
+const MaxTreatmentParts = 12
 
 type BookingTreatment struct {
 	BookingID string `json:"bookingId"`
@@ -12,8 +22,58 @@ type BookingTreatment struct {
 	Note      string `json:"note"`
 	// TaxYear is the year a payment of Einkommen- or Gewerbesteuer is for,
 	// when the user said so; 0 leaves it to the purpose and the booking date.
+	TaxYear int `json:"taxYear,omitempty"`
+	// Parts are the shares of a split booking (Kind TreatmentSplit), else
+	// empty.
+	Parts []TreatmentPart `json:"parts,omitempty"`
+	At    string          `json:"at"`
+}
+
+// TreatmentPart is one share of a split booking. Amount is positive, in
+// euros with at most two decimals; it carries the sign of the booking.
+// TaxYear says which year a share of Einkommen- or Gewerbesteuer is for.
+type TreatmentPart struct {
+	Kind    string `json:"kind"`
+	Amount  string `json:"amount"`
 	TaxYear int    `json:"taxYear,omitempty"`
-	At      string `json:"at"`
+}
+
+// treatmentKind reports a kind a booking or a part of it can be classified as.
+func treatmentKind(kind string) bool {
+	switch kind {
+	case "reserve", "transfer", "private", "tax", "vat", "tradetax", "loan", "passthrough", "other":
+		return true
+	}
+	return false
+}
+
+// TaxYearKind reports a kind whose payments are for a tax year.
+func TaxYearKind(kind string) bool { return kind == "tax" || kind == "tradetax" }
+
+// checkParts validates the parts of a split booking on their own; whether
+// they add up to the booking is for the caller, who knows its amount.
+func checkParts(parts []TreatmentPart) error {
+	if len(parts) < 2 || len(parts) > MaxTreatmentParts {
+		return errors.New("Teile den Umsatz in 2 bis 12 Teile auf.")
+	}
+	for i := range parts {
+		p := &parts[i]
+		if !treatmentKind(p.Kind) {
+			return errors.New("Wähle für jeden Teil eine gültige Einordnung aus.")
+		}
+		amount, err := decimal.NewFromString(strings.TrimSpace(p.Amount))
+		if err != nil || !amount.IsPositive() || !amount.Equal(amount.Round(2)) {
+			return errors.New("Gib für jeden Teil einen Betrag über 0 € mit höchstens zwei Nachkommastellen an.")
+		}
+		p.Amount = amount.StringFixed(2)
+		switch {
+		case !TaxYearKind(p.Kind):
+			p.TaxYear = 0
+		case p.TaxYear < 2000 || p.TaxYear > 2100:
+			return errors.New("Wähle für jeden Steuerteil ein gültiges Steuerjahr.")
+		}
+	}
+	return nil
 }
 
 // BookingTreatments includes restored entries (empty Kind), so that restoring a
@@ -39,15 +99,20 @@ func (s *Store) BookingTreatments() ([]BookingTreatment, error) {
 	return out, rows.Err()
 }
 func (s *Store) SaveBookingTreatment(t BookingTreatment) error {
-	switch t.Kind {
-	case "", "reserve", "transfer", "private", "tax", "vat", "tradetax", "loan", "passthrough", "other":
-	default:
+	switch {
+	case t.Kind == TreatmentSplit:
+		if err := checkParts(t.Parts); err != nil {
+			return err
+		}
+	case t.Kind != "" && !treatmentKind(t.Kind):
 		return errors.New("Wähle eine gültige Einordnung aus.")
+	default:
+		t.Parts = nil
 	}
 	if len(t.Note) > 2000 || strings.TrimSpace(t.BookingID) == "" {
 		return errors.New("Gib den Umsatz und eine gültige Notiz an.")
 	}
-	if t.Kind != "tax" && t.Kind != "tradetax" {
+	if !TaxYearKind(t.Kind) {
 		t.TaxYear = 0
 	}
 	tx, err := s.db.Begin()

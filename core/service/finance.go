@@ -597,6 +597,7 @@ var expensePaidNotes = map[string]string{store.PaidBank: "per Bank", store.PaidC
 var treatmentLabels = map[string]string{
 	"reserve": "Rücklage", "transfer": "Umbuchung", "private": "Privat",
 	"tax": "Private Steuer", "vat": "Umsatzsteuer (Finanzamt)", "tradetax": "Gewerbesteuer", "loan": "Darlehen", "passthrough": "Kaution oder durchlaufender Posten", "other": "Sonstiges",
+	store.TreatmentSplit: "Aufgeteilt",
 }
 
 func buildFinanceReport(in financeInput) FinanceReport {
@@ -756,12 +757,20 @@ func buildFinanceReport(in financeInput) FinanceReport {
 				issue("foreign_currency", areaPayments, "Zahlungen in Fremdwährung sind in keiner Summe enthalten.", e)
 				continue
 			}
-			other = append(other, e)
-			switch t.Kind {
-			case "vat":
-				vatMovements = append(vatMovements, e)
-			case "tax":
-				taxPayments = append(taxPayments, e)
+			// A split booking stands once per part, each with its own kind.
+			for _, x := range bookingShares(b, t) {
+				part := e
+				part.Amount, part.Note = money(x.Amount), treatmentLabels[x.Kind]
+				if x.Split {
+					part.Note += ", " + shareNote(x, b)
+				}
+				other = append(other, part)
+				switch x.Kind {
+				case "vat":
+					vatMovements = append(vatMovements, part)
+				case "tax":
+					taxPayments = append(taxPayments, part)
+				}
 			}
 			continue
 		}
