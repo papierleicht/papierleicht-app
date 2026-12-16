@@ -78,6 +78,7 @@ import {
 import { emit } from "./events";
 import { paymentMoney } from "../lib/paymentWorkflow";
 import { supplyDateOptional } from "../lib/tax";
+import { documentName } from "../lib/correction";
 import { applyStress, stressMode } from "./stress";
 import appVersion from "../../../version.txt?raw";
 
@@ -221,6 +222,8 @@ function summaries(): InvoiceSummary[] {
         gross,
         updatedAt: d.updatedAt,
         kind: d.kind || "invoice",
+        name: documentName(d),
+        ...(d.correctionPurpose ? { purpose: d.correctionPurpose } : {}),
         ...(d.precedingInvoiceNumber ? { precedingInvoiceNumber: d.precedingInvoiceNumber } : {}),
         ...(sent
           ? { sentAt: sent.sentAt, sentVia: "mail" }

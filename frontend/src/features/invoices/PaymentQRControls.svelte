@@ -40,7 +40,8 @@
   </div>
   <p class="qr-note">
     Gilt für Rechnungsansicht und PDF. Den QR-Code gibt es nur bei SEPA-Überweisungen in EUR mit
-    passendem Betrag und vollständigen Zahlungsdaten, nicht bei Gutschriften.
+    passendem Betrag und vollständigen Zahlungsdaten, nicht bei Stornorechnungen und
+    Rechnungskorrekturen.
   </p>
   {#if !hasIBAN}
     <p id={hintId} class="qr-hint">

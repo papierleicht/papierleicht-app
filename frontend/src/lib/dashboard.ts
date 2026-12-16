@@ -44,8 +44,8 @@ export function dashboardTasks(summary: DashboardSummary, drafts: number): Dashb
   });
   add(summary.refundsToCredit, {
     id: "refunds",
-    title: `${count(summary.refundsToCredit, "Erstattung", "Erstattungen")} ohne Gutschrift`,
-    detail: "Bis zur Korrekturgutschrift bleibt die Umsatzsteuer der Rechnung unverändert",
+    title: `${count(summary.refundsToCredit, "Erstattung", "Erstattungen")} ohne Rechnungskorrektur`,
+    detail: "Bis zur Rechnungskorrektur bleibt die Umsatzsteuer der Rechnung unverändert",
     target: "invoices",
     urgent: false,
   });

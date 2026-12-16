@@ -45,13 +45,38 @@ test("the line names the kind and the invoice the document belongs to", () => {
   assert.equal(documentKindLine({ kind: "invoice" }), "Rechnung");
   assert.equal(documentKindLine({ kind: "invoice", advancePayment: true }), "Anzahlungsrechnung");
   assert.equal(
-    documentKindLine({ kind: "credit-note", precedingInvoiceNumber: "RE-7" }),
-    "Gutschrift zu Rechnung RE-7",
+    documentKindLine({
+      kind: "credit-note",
+      correctionPurpose: "cancel",
+      precedingInvoiceNumber: "RE-7",
+    }),
+    "Stornorechnung zu Rechnung RE-7",
   );
-  assert.equal(documentKindLine({ kind: "credit-note" }), "Gutschrift");
+  assert.equal(
+    documentKindLine({
+      kind: "credit-note",
+      correctionPurpose: "reduce",
+      correctionGround: "return",
+      precedingInvoiceNumber: "RE-7",
+    }),
+    "Rechnungskorrektur zu Rechnung RE-7 · Grund: Rückgabe",
+  );
+  assert.equal(documentKindLine({ kind: "credit-note" }), "Rechnungskorrektur");
+  assert.equal(
+    documentKindLine({
+      kind: "invoice",
+      correctionPurpose: "charge",
+      precedingInvoiceNumber: "RE-7",
+    }),
+    "Nachberechnung zu Rechnung RE-7",
+  );
+  assert.equal(
+    documentKindLine({ kind: "invoice", replacesInvoiceId: "x", precedingInvoiceNumber: "RE-7" }),
+    "Ersetzt Rechnung RE-7",
+  );
   assert.equal(
     documentKindLine({ kind: "corrected-invoice", precedingInvoiceNumber: "RE-7" }),
-    "Rechnungskorrektur zu Rechnung RE-7",
+    "Berichtigte Rechnung zu Rechnung RE-7",
   );
   const remainder = {
     kind: "invoice",
@@ -88,13 +113,17 @@ test("the hint for an advance names only the user's own way of taxing", () => {
 test("a list row names a credit note and the invoice it belongs to (#82)", () => {
   assert.equal(listKindLabel({ kind: "invoice", precedingInvoiceNumber: "RE-1" }), "");
   assert.equal(
-    listKindLabel({ kind: "credit-note", precedingInvoiceNumber: "RE-2026-12-0001" }),
-    "Gutschrift zu RE-2026-12-0001",
+    listKindLabel({
+      kind: "credit-note",
+      name: "Stornorechnung",
+      precedingInvoiceNumber: "RE-2026-12-0001",
+    }),
+    "Stornorechnung zu RE-2026-12-0001",
   );
-  assert.equal(listKindLabel({ kind: "credit-note" }), "Gutschrift");
+  assert.equal(listKindLabel({ kind: "credit-note" }), "Rechnungskorrektur");
   assert.equal(
     listKindLabel({ kind: "corrected-invoice", precedingInvoiceNumber: "A-7" }),
-    "Rechnungskorrektur zu A-7",
+    "Berichtigte Rechnung zu A-7",
   );
   assert.equal(listAmount({ kind: "credit-note", gross: "119.00" }), "-119");
   assert.equal(listAmount({ kind: "invoice", gross: "119.00" }), "119.00");
@@ -104,18 +133,26 @@ test("a list row names a credit note and the invoice it belongs to (#82)", () =>
 test("credit notes are counted apart from invoices", () => {
   assert.equal(documentCount([]), "0 Rechnungen");
   assert.equal(documentCount([{ kind: "invoice" }]), "1 Rechnung");
-  assert.equal(documentCount([{ kind: "credit-note" }]), "1 Gutschrift");
   assert.equal(
-    documentCount([{ kind: "invoice" }, { kind: "invoice" }, { kind: "credit-note" }, {}]),
-    "3 Rechnungen, 1 Gutschrift",
+    documentCount([{ kind: "credit-note", name: "Stornorechnung" }]),
+    "1 Stornorechnung",
+  );
+  assert.equal(
+    documentCount([
+      { kind: "invoice" },
+      { kind: "invoice", name: "Nachberechnung" },
+      { kind: "credit-note", name: "Stornorechnung" },
+      {},
+    ]),
+    "3 Rechnungen, 1 Stornorechnung",
   );
   assert.equal(
     documentCount([
       { kind: "corrected-invoice" },
-      { kind: "credit-note" },
-      { kind: "credit-note" },
+      { kind: "credit-note", name: "Rechnungskorrektur" },
+      { kind: "credit-note", name: "Rechnungskorrektur" },
     ]),
-    "2 Gutschriften, 1 Rechnungskorrektur",
+    "2 Rechnungskorrekturen, 1 Berichtigte Rechnung",
   );
 });
 

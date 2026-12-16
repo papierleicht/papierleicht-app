@@ -46,7 +46,7 @@ test("urgent tasks come first and use singular and plural", () => {
 test("a refund without credit note becomes a calm task", () => {
   const [task] = dashboardTasks({ ...empty, refundsToCredit: 1 }, 0);
   assert.equal(task.id, "refunds");
-  assert.equal(task.title, "1 Erstattung ohne Gutschrift");
+  assert.equal(task.title, "1 Erstattung ohne Rechnungskorrektur");
   assert.ok(!task.urgent);
 });
 

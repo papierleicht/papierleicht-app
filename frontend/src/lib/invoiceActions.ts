@@ -1,6 +1,6 @@
 import type { InvoiceDraft, InvoiceView } from "../../bindings/papierleicht.de/core/model/models";
 import { clone } from "./invoiceDraft.ts";
-import { documentLabel } from "./tax.ts";
+import { documentName } from "./correction.ts";
 
 type Options = {
   state: () => {
@@ -50,7 +50,7 @@ export function createInvoiceActions(options: Options) {
       options.accept(result);
       options.exported(result.export.pdfPath);
       options.message(
-        `${documentLabel(result.draft.kind)} ${result.draft.number} ausgestellt. ${result.export.error ? "Der Export hat nicht geklappt. Wiederhole ihn bitte." : "Das PDF liegt im Exportordner."}`,
+        `${documentName(result.draft)} ${result.draft.number} ausgestellt. ${result.export.error ? "Der Export hat nicht geklappt. Wiederhole ihn bitte." : "Das PDF liegt im Exportordner."}`,
       );
       if (result.export.error) options.error(result.export.error);
       await options.showCompletion();

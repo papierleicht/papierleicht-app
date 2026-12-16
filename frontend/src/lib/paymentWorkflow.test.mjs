@@ -43,7 +43,7 @@ test("a refunded reduction asks for the credit note, not for the money", () => {
     remaining: "19.00",
     awaitingCredit: "19.00",
   };
-  assert.equal(paymentTitle(refunded), "Gutschrift fehlt");
+  assert.equal(paymentTitle(refunded), "Rechnungskorrektur fehlt");
   assert.match(paymentDescription(refunded), /19,00.*erstattet/);
 });
 test("the collectable amount leaves out refunds waiting for a credit note", () => {
@@ -110,7 +110,10 @@ test("a settled credit note names the invoice it was set off against (#82)", () 
     state: "verrechnet",
     currency: "EUR",
   };
-  assert.match(paymentDescription(settled), /119,00.*mit Gutschrift ausgeglichen/);
+  assert.match(
+    paymentDescription(settled),
+    /119,00.*mit Stornorechnung oder Rechnungskorrektur ausgeglichen/,
+  );
   assert.match(
     paymentDescription({ ...settled, credit: true, correctsNumber: "RE-1" }),
     /119,00.*mit RE-1 verrechnet/,
