@@ -78,11 +78,11 @@ func TestCompanyLogoOnPreviewPDFAndIssuedSnapshot(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		pdf, err := pdfinvoice.RenderWithSnapshot(xml, &company, &previewDraft.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+		pdf, err := pdfinvoice.RenderWithSnapshot(xml, &company, &previewDraft.Customer, pdfinvoice.Options{Enabled: true})
 		if err != nil {
 			t.Fatal(err)
 		}
-		html, err := pdfinvoice.HTML(xml, &company, &previewDraft.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+		html, err := pdfinvoice.HTML(xml, &company, &previewDraft.Customer, pdfinvoice.Options{Enabled: true})
 		if err != nil {
 			t.Fatal(err)
 		}

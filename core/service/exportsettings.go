@@ -171,11 +171,7 @@ func (s *InvoiceService) ExportIssuedInvoice(id string) (result model.InvoiceExp
 	if err != nil {
 		return result, err
 	}
-	prefix := "Rechnung-"
-	if draft.Kind == "credit-note" {
-		prefix = "Gutschrift-"
-	}
-	name := prefix + exportFilename(draft.Number)
+	name := fileName(s.store.DocumentName(draft), draft.Number)
 	result.PDFPath, err = exportArtifact(settings.ExportDirectory, name, ".pdf", result.PDFPath, pdf)
 	if err != nil {
 		return result, err

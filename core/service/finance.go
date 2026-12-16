@@ -674,7 +674,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 			label = "Zahlung zu " + invoiceLabel(inv.Number, inv.Partner)
 			if inv.Credit {
 				amount = amount.Neg()
-				label = "Auszahlung zu Gutschrift " + invoiceLabel(inv.Number, inv.Partner)
+				label = "Erstattung zu " + invoiceLabel(inv.Number, inv.Partner)
 			}
 		} else {
 			rec := received[p.InvoiceID]

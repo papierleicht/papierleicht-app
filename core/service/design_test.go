@@ -42,7 +42,7 @@ func TestDocumentDesigns(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			pdf, err := pdfinvoice.RenderWithSnapshot(xml, &company, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+			pdf, err := pdfinvoice.RenderWithSnapshot(xml, &company, &d.Customer, pdfinvoice.Options{Enabled: true})
 			if err != nil {
 				t.Fatal(err)
 			}

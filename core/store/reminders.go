@@ -386,7 +386,7 @@ func evaluateReminderBasis(b PaymentBalance, plan InstallmentPlan, kind, issueDa
 	remaining, err := decimal.NewFromString(b.Remaining)
 	switch {
 	case kind == "credit-note":
-		r.Reason = "Für Gutschriften werden keine Zahlungserinnerungen erstellt."
+		r.Reason = "Für Stornorechnungen und Rechnungskorrekturen werden keine Zahlungserinnerungen erstellt."
 	case b.AbsorbedBy != "":
 		// What was unpaid is part of that invoice; a payment taken back since is
 		// entered again on the advance, not asked for.
@@ -394,7 +394,7 @@ func evaluateReminderBasis(b PaymentBalance, plan InstallmentPlan, kind, issueDa
 	case err == nil && !remaining.IsPositive() && b.State == StateWrittenOff:
 		r.Reason = "Die Forderung ist ausgebucht."
 	case err == nil && !remaining.IsPositive() && b.State == "verrechnet":
-		r.Reason = "Die Rechnung ist durch eine Gutschrift ausgeglichen."
+		r.Reason = "Die Rechnung ist durch eine Stornorechnung oder Rechnungskorrektur ausgeglichen."
 	case err != nil || !remaining.IsPositive():
 		r.Reason = "Die Rechnung ist vollständig bezahlt."
 	case !b.Collectable().IsPositive():

@@ -123,8 +123,11 @@ type datevDoc struct {
 	// SelfProof marks a receipt that is its own proof.
 	SelfProof bool
 	Credit    bool
-	Taxes     []datevTax
-	Problem   string
+	// Name names an issued correction, e.g. "Stornorechnung"; empty for one
+	// issued before these names, which keeps "Gutschrift" in its booking text.
+	Name    string
+	Taxes   []datevTax
+	Problem string
 	// Advance and CorrectsID: see issuedTax.
 	Advance    bool
 	CorrectsID string
@@ -412,7 +415,7 @@ func issuedDatevDoc(d store.IssuedDocument) datevDoc {
 	v := datevDoc{Kind: "issued", ID: d.Draft.ID, Number: d.Draft.Number, Date: d.Draft.IssueDate, Partner: d.Draft.Customer.Name,
 		VATID: d.Draft.Customer.VATID, Country: strings.ToUpper(strings.TrimSpace(d.Draft.Customer.Address.Country)),
 		Currency: firstNonEmpty(d.Draft.Currency, "EUR"), Treatment: d.Draft.TaxTreatment, Profile: d.Draft.Profile, Credit: d.Draft.Kind == "credit-note",
-		Advance: advanceDraft(d.Draft), CorrectsID: d.Draft.CorrectsInvoiceID}
+		Advance: advanceDraft(d.Draft), CorrectsID: d.Draft.CorrectsInvoiceID, Name: sheetTitle(d.Draft)}
 	if v.Advance && !v.Credit {
 		v.SuppliedOn = d.Draft.SuppliedOn
 	}
@@ -740,7 +743,7 @@ func buildDatevExport(in datevInput) datevBuild {
 		if doc.Credit {
 			side = "H"
 			if !doc.IsReversal {
-				text = "Gutschrift " + text
+				text = firstNonEmpty(doc.Name, "Gutschrift") + " " + text
 			}
 		}
 		if !counted[doc.ID] && !doc.IsReversal {

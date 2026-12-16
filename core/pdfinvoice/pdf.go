@@ -105,19 +105,24 @@ func Render(xml []byte) ([]byte, error) {
 // RenderWithSnapshot supplements BASIC's readable presentation with the contact
 // and bank detail fields its XML schema does not support. Issued snapshots, never current
 // settings, are passed here. Financial data always comes from the validated XML.
-func RenderWithSnapshot(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR ...PaymentQROptions) ([]byte, error) {
-	var options PaymentQROptions
+func RenderWithSnapshot(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR ...Options) ([]byte, error) {
+	var options Options
 	if len(paymentQR) > 0 {
 		options = paymentQR[0]
 	}
 	return renderWithPlan(xml, issuer, buyer, nil, options, nil)
 }
 
-type PaymentQROptions struct {
+// Options of an invoice document: the payment QR code and the title.
+type Options struct {
 	Enabled     bool
 	HideDetails bool
 	// Example replaces the payment data of the QR code by a note.
 	Example bool
+	// Title names the document instead of its type code, e.g. "Stornorechnung"
+	// or "Rechnungskorrektur" for a credit note (type 381). Empty keeps the name
+	// the XML suggests.
+	Title string
 }
 
 type invoiceTemplateData struct {
@@ -133,7 +138,7 @@ type invoiceTemplateData struct {
 
 // A plan-only pass uses the same typesetter and shipout as export, but skips
 // final font embedding and PDF serialization. No canvas or PDF parsing is needed.
-func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, plan *pagePlan, paymentQR PaymentQROptions, quote *QuoteDetails) ([]byte, error) {
+func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, plan *pagePlan, paymentQR Options, quote *QuoteDetails) ([]byte, error) {
 	renderMu.Lock()
 	defer renderMu.Unlock()
 	inv, err := presentationInvoice(xml, issuer, buyer)
@@ -171,7 +176,7 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 	if err = invoiceTemplate.Execute(&html, invoiceTemplateData{
 		Invoice: inv, Rows: layoutRows(inv.InvoiceLines, marginScheme), BottomGroups: bottomGroups(inv, marginScheme),
 		MarginScheme: marginScheme, PaymentQR: localImageSource(qrPath), HidePaymentQRDetails: paymentQR.HideDetails,
-		Opening: openingOf(inv, head, quote), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
+		Opening: openingOf(inv, head, quote, paymentQR.Title), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
 	}); err != nil {
 		return nil, err
 	}
@@ -191,7 +196,11 @@ func renderWithPlan(xml []byte, issuer *model.Company, buyer *model.Customer, pl
 		}
 	}
 	fe.Doc.Format = document.FormatPDFA3b
-	fe.Doc.Title = "Rechnung " + inv.InvoiceNumber
+	name := paymentQR.Title
+	if name == "" {
+		name = title(inv, nil)
+	}
+	fe.Doc.Title = name + " " + inv.InvoiceNumber
 	fe.Doc.Author = inv.Seller.Name
 	fe.Doc.Creator = creatorName
 	if _, err = fe.Doc.LoadSRGBColorprofile(); err != nil {

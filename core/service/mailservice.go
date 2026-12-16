@@ -192,11 +192,7 @@ func germanAmount(value, currency string) string {
 }
 
 func (s *MailService) invoiceAttachments(d model.InvoiceDraft, includePDF bool) ([]mail.Attachment, error) {
-	prefix := "Rechnung-"
-	if d.Kind == "credit-note" {
-		prefix = "Gutschrift-"
-	}
-	name := prefix + exportFilename(d.Number)
+	name := fileName(s.invoices.store.DocumentName(d), d.Number)
 	attachments := []mail.Attachment{}
 	if strings.HasPrefix(d.Profile, "xrechnung-") {
 		xml, err := s.invoices.store.Artifact(d.ID, "cii-xml")

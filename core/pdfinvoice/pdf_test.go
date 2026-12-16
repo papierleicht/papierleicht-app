@@ -117,12 +117,12 @@ func TestRemainderInvoiceRefersToItsAdvances(t *testing.T) {
 	refs := []einvoice.ReferencedDocument{{ID: "AR-1", Date: date}, {ID: "AR-2"}}
 	party := einvoice.Party{PostalAddress: &einvoice.PostalAddress{}}
 	remainder := &einvoice.Invoice{InvoiceTypeCode: 380, Seller: party, Buyer: party, InvoiceReferencedDocument: refs, Notes: []einvoice.Note{{Text: "Restrechnung. Gesamtentgelt ohne Umsatzsteuer 10.000,00 EUR"}}}
-	got := openingOf(remainder, documentHead{}, nil).References
+	got := openingOf(remainder, documentHead{}, nil, "").References
 	if want := []string{"Bezug: Anzahlungsrechnung AR-1 vom 02.03.2026", "Bezug: Anzahlungsrechnung AR-2"}; !slices.Equal(got, want) {
 		t.Errorf("remainder references %q, want %q", got, want)
 	}
 	credit := &einvoice.Invoice{InvoiceTypeCode: 381, Seller: party, Buyer: party, InvoiceReferencedDocument: refs[:1]}
-	if got := openingOf(credit, documentHead{}, nil).References; len(got) != 1 || got[0] != "Bezug: Rechnung AR-1 vom 02.03.2026" {
+	if got := openingOf(credit, documentHead{}, nil, "").References; len(got) != 1 || got[0] != "Bezug: Rechnung AR-1 vom 02.03.2026" {
 		t.Errorf("credit note references %q", got)
 	}
 }

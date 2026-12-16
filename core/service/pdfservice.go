@@ -48,7 +48,7 @@ func (s *InvoiceService) renderInvoicePDF(xml []byte, draft model.InvoiceDraft) 
 	if s.validator.Validate(xml).State != "valid" {
 		return nil, errors.New("Die gespeicherte E-Rechnung besteht die Prüfung nicht. Der PDF-Export wurde deshalb abgebrochen.")
 	}
-	data, err := pdfinvoice.RenderWithSnapshot(xml, draft.IssuerSnapshot, &draft.Customer, pdfinvoice.PaymentQROptions{Enabled: !draft.DisablePaymentQR, HideDetails: draft.HidePaymentQRDetails})
+	data, err := pdfinvoice.RenderWithSnapshot(xml, draft.IssuerSnapshot, &draft.Customer, pdfinvoice.Options{Enabled: !draft.DisablePaymentQR, HideDetails: draft.HidePaymentQRDetails, Title: sheetTitle(draft)})
 	if err != nil {
 		return nil, fmt.Errorf("Die E-Rechnungs-PDF konnte nicht erstellt werden: %w", err)
 	}
@@ -146,4 +146,18 @@ func (s *InvoiceService) previewInvoiceXML(d model.InvoiceDraft) ([]byte, model.
 		return nil, d, c, err
 	}
 	return xml, d, c, nil
+}
+
+// sheetTitle names a document on its sheet when its type code says too little:
+// a credit note is a Stornorechnung or a Rechnungskorrektur, an invoice may be
+// a Nachberechnung, and a 384 is a Berichtigte Rechnung. Empty keeps the name
+// of the type code, as documents issued before these names had it.
+func sheetTitle(d model.InvoiceDraft) string {
+	switch {
+	case d.Kind == "corrected-invoice":
+		return model.DocumentName(d)
+	case d.CorrectionPurpose != "":
+		return model.DocumentName(d)
+	}
+	return ""
 }

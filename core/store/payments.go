@@ -876,7 +876,7 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	}
 	if IsAdjustment(p) {
 		if target.Credit {
-			return p, errors.New("Für eine Gutschrift gibt es kein Skonto und keine Ausbuchung.")
+			return p, errors.New("Für eine Stornorechnung oder Rechnungskorrektur gibt es kein Skonto und keine Ausbuchung.")
 		}
 		open, err := settledBalance(tx, target, payments)
 		if err != nil {

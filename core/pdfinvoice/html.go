@@ -16,11 +16,11 @@ import (
 // HTML uses the exact escaped template, XML amounts, snapshot enrichment and
 // layout styles used by the PDF exporter. A typesetting-only pass supplies the
 // authoritative page assignment without finalizing or parsing a PDF file.
-func HTML(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR PaymentQROptions) (string, error) {
+func HTML(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR Options) (string, error) {
 	return documentHTML(xml, issuer, buyer, paymentQR, nil)
 }
 
-func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR PaymentQROptions, quote *QuoteDetails) (string, error) {
+func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paymentQR Options, quote *QuoteDetails) (string, error) {
 	inv, err := presentationInvoice(xml, issuer, buyer)
 	if err != nil {
 		return "", err
@@ -58,7 +58,7 @@ func documentHTML(xml []byte, issuer *model.Company, buyer *model.Customer, paym
 	err = invoiceTemplate.Execute(&out, invoiceTemplateData{
 		Invoice: inv, Rows: layoutRows(inv.InvoiceLines, margin), BottomGroups: bottomGroups(inv, margin),
 		MarginScheme: margin, PaymentQR: qrSource, HidePaymentQRDetails: paymentQR.HideDetails,
-		Opening: openingOf(inv, head, quote), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
+		Opening: openingOf(inv, head, quote, paymentQR.Title), FooterCountry: footerCountry(head, inv.Seller.PostalAddress.CountryID),
 	})
 	if err != nil {
 		return "", err

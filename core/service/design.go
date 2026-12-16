@@ -24,7 +24,7 @@ func (s *InvoiceService) DesignExample(company model.Company, own bool) (string,
 	if err != nil {
 		return "", err
 	}
-	return pdfinvoice.HTML(xml, &issuer, &draft.Customer, pdfinvoice.PaymentQROptions{Enabled: true, Example: true})
+	return pdfinvoice.HTML(xml, &issuer, &draft.Customer, pdfinvoice.Options{Enabled: true, Example: true})
 }
 
 func (s *InvoiceService) designExample(company model.Company, own bool) ([]byte, model.InvoiceDraft, model.Company, error) {
