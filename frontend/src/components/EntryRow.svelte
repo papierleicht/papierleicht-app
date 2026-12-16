@@ -4,6 +4,7 @@
   let {
     title,
     subtitle = "",
+    detail = "",
     meta = "",
     amount = "",
     status,
@@ -13,6 +14,8 @@
   }: {
     title: string;
     subtitle?: string;
+    /** A second quiet line under the subtitle, e.g. the last invoice of a customer. */
+    detail?: string;
     /** The narrow column after the title, usually a date. */
     meta?: string;
     amount?: string;
@@ -30,6 +33,7 @@
   <span class="invoice-entry-title">
     <strong class="entry-clamp" {title}>{title}</strong>
     {#if subtitle}<small class="entry-clamp" title={subtitle}>{subtitle}</small>{/if}
+    {#if detail}<small class="entry-clamp" title={detail}>{detail}</small>{/if}
   </span>
   <span class="invoice-entry-date">{meta}</span>
   <strong class="invoice-entry-amount">{amount}</strong>

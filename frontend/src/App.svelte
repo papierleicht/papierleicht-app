@@ -1749,15 +1749,17 @@
     if (
       hasUnsavedChanges() &&
       !(await confirmDiscard(
-        "Ungespeicherte Änderungen verwerfen und diese Rechnung als Vorlage verwenden?",
+        "Ungespeicherte Änderungen verwerfen und eine neue Rechnung wie diese schreiben?",
       ))
     )
       return;
     await createTemplateDraft(item.id);
   }
   async function createTemplateDraft(id: string) {
+    let sourceNumber = "";
     const result = await run(async () => {
       const source = await API.OpenInvoice(id);
+      sourceNumber = source.draft.number;
       return API.SaveInvoice(invoiceFromTemplate(source.draft));
     });
     if (!result) return;
@@ -1767,7 +1769,7 @@
     invoiceStep = "document";
     prospectiveCustomer = newCustomer();
     restoreSettings();
-    message = `Neuer Entwurf aus der Vorlage erstellt. Prüfe ${
+    message = `Neue Rechnung wie ${sourceNumber || "die frühere"}, mit heutigem Datum. Prüfe ${
       supplyDateOptional(result.draft) ? "Positionen" : "Leistungsdatum, Leistungszeitraum"
     } und Zahlungsbedingungen.`;
     await run(refreshApplicationLists);
@@ -2338,7 +2340,7 @@
               else void showInvoiceList();
             }}
             title={draft?.customer.name ? "Anderen Kunden wählen" : "Neue Rechnung"}
-            description="An wen geht die Rechnung? Wähle einen gespeicherten Kunden, lege einen neuen an oder nimm eine frühere Rechnung als Vorlage."
+            description="An wen geht die Rechnung? Wähle einen gespeicherten Kunden oder lege einen neuen an."
             disabled={navigationLocked || navigationPending}
           />
           <CustomerChooser
