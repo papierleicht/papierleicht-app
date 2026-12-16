@@ -65,19 +65,21 @@ export function paymentTitle(balance: PaymentBalance): string {
   return balance.state === "teilbezahlt" ? "Teilweise bezahlt" : "Offen";
 }
 /**
- * The badge of an invoice: its status, unless nothing is owed any more although it
- * was not paid, or another invoice took over what was open.
+ * The badge of an invoice: for an issued one its payment state (Offen, Überfällig,
+ * Teilweise bezahlt, Bezahlt), or what settled it without a payment.
  */
 export function invoiceBadge(
   status: string,
   balance?: PaymentBalance,
 ): { label: string; class: string } {
-  if (
-    status === "issued" &&
-    (balance?.absorbedBy || balance?.state === "ausgebucht" || balance?.state === "verrechnet")
-  )
+  if (status !== "issued" || !balance) return { label: statusLabel(status), class: status };
+  // An issued invoice names how far it is paid, so the header and the list agree.
+  if (balance.absorbedBy || balance.state === "ausgebucht" || balance.state === "verrechnet")
     return { label: paymentTitle(balance), class: "settled" };
-  return { label: statusLabel(status), class: status };
+  if (settledState(balance)) return { label: paymentTitle(balance), class: "paid" };
+  if (balance.state === "überfällig" || balance.planNeedsReview)
+    return { label: paymentTitle(balance), class: "overdue" };
+  return { label: paymentTitle(balance), class: "issued" };
 }
 export function paymentDescription(balance: PaymentBalance): string {
   if (balance.absorbedBy)

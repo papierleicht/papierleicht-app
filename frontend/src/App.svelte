@@ -1,5 +1,6 @@
 <script lang="ts">
   import Term from "./components/Term.svelte";
+  import CopyIcon from "@lucide/svelte/icons/copy";
   import { onMount, tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { Browser, Dialogs, Events } from "@wailsio/runtime";
@@ -112,7 +113,7 @@
   import ReceivedInvoices from "./features/received/ReceivedInvoices.svelte";
   import { encodeInvoiceFile } from "./lib/received";
   import { amountLabel, statusLabel, dateLabel } from "./lib/format";
-  import { documentCount } from "./lib/invoiceKind";
+  import { documentCount, usableAsTemplate } from "./lib/invoiceKind";
   import { invoiceBadge } from "./lib/paymentWorkflow";
   import {
     chooseTaxTreatment,
@@ -2367,18 +2368,25 @@
                 </span><button class="primary" disabled={busy || !unsaved} onclick={saveDraft}>
                   <Icon name="save" size={16} />
                   {busy ? "Wird gespeichert …" : "Speichern"}
-                </button>{:else if draft?.id && draft.kind !== "credit-note"}<ReminderButton
-                  invoiceID={draft.id}
-                  revision={[view, reminderSeen, reminderSent]}
-                  busy={busy || paymentsBusy}
-                  ondone={(text) => {
-                    message = text;
-                    reminderSent++;
-                    void run(refreshApplicationLists);
-                  }}
-                  onerror={(text) => (error = text)}
-                  onsettings={openMailSettings}
-                />{/if}
+                </button>{:else if draft?.id}{#if usableAsTemplate(draft)}<button
+                    class="secondary"
+                    disabled={busy}
+                    title="Neue Rechnung mit heutigem Datum, gleichem Kunden, Positionen und Konditionen"
+                    onclick={useInvoiceAsTemplate}
+                  >
+                    <CopyIcon size={16} aria-hidden="true" /> Erneut schreiben
+                  </button>{/if}{#if draft.kind !== "credit-note"}<ReminderButton
+                    invoiceID={draft.id}
+                    revision={[view, reminderSeen, reminderSent]}
+                    busy={busy || paymentsBusy}
+                    ondone={(text) => {
+                      message = text;
+                      reminderSent++;
+                      void run(refreshApplicationLists);
+                    }}
+                    onerror={(text) => (error = text)}
+                    onsettings={openMailSettings}
+                  />{/if}{/if}
             {/snippet}
           </PageHeader>
           <InvoiceDocument
@@ -2421,7 +2429,6 @@
             onreminder={() => reminderSeen++}
             reminderRevision={reminderSent}
             {draft}
-            badge={draftBadge}
             {view}
             {busy}
             {previewPending}
@@ -2436,7 +2443,6 @@
             {exportPDF}
             {exportXML}
             {createCorrection}
-            {useInvoiceAsTemplate}
             {repeatInvoice}
             applyTaxReview={(updated) => {
               draft = updated;

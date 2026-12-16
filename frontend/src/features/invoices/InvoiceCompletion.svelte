@@ -24,12 +24,11 @@
   import MoreMenu, { type MoreMenuItem } from "../../components/MoreMenu.svelte";
   import FileDownIcon from "@lucide/svelte/icons/file-down";
   import FileCodeIcon from "@lucide/svelte/icons/file-code";
-  import CopyIcon from "@lucide/svelte/icons/copy";
   import RepeatIcon from "@lucide/svelte/icons/repeat";
   import ReceiptTextIcon from "@lucide/svelte/icons/receipt-text";
   import TrashIcon from "@lucide/svelte/icons/trash";
   import { invoiceFormats } from "../../lib/formats";
-  import { amountLabel, dateLabel, statusLabel } from "../../lib/format";
+  import { amountLabel, dateLabel } from "../../lib/format";
   import { chargesAsSmallBusiness, reverseChargeHint } from "../../lib/taxReview";
   import { sentAtLabel } from "../../lib/mail";
   import { correctionReasons, documentLabel } from "../../lib/tax";
@@ -42,7 +41,6 @@
     onreminder = () => {},
     reminderRevision = 0,
     draft,
-    badge = { label: statusLabel(draft.status), class: draft.status },
     view,
     busy,
     previewPending,
@@ -57,7 +55,6 @@
     exportPDF,
     exportXML,
     createCorrection,
-    useInvoiceAsTemplate,
     repeatInvoice,
     applyTaxReview,
     markSent,
@@ -81,8 +78,6 @@
     /** Changes when one was recorded from the top row. */
     reminderRevision?: number;
     draft: InvoiceDraft;
-    /** What the badge of the issued invoice says. */
-    badge?: { label: string; class: string };
     view: InvoiceView | null;
     busy: boolean;
     previewPending: boolean;
@@ -97,7 +92,6 @@
     exportPDF: () => void;
     exportXML: () => void;
     createCorrection: () => void;
-    useInvoiceAsTemplate: () => void;
     repeatInvoice: () => void;
     applyTaxReview: (draft: InvoiceDraft) => void;
     /** Notes or withdraws that the invoice was sent outside the app. */
@@ -198,13 +192,6 @@
       disabled: !view?.xml,
       onclick: () => exportXML(),
     },
-    {
-      id: "template",
-      icon: CopyIcon,
-      label: "Als Vorlage verwenden",
-      hint: "Neue Rechnung mit heutigem Datum, Kunde, Positionen und Konditionen.",
-      onclick: useInvoiceAsTemplate,
-    },
     ...(draft.kind === "invoice"
       ? [
           {
@@ -220,10 +207,7 @@
             id: "correction",
             icon: ReceiptTextIcon,
             label: "Stornieren oder korrigieren",
-            hint:
-              draft.finalBilling?.mode === "remainder"
-                ? "Legt eine Korrekturgutschrift als Entwurf an. Stornierst du die Restrechnung ganz, sind ihre Anzahlungsrechnungen wieder frei. Sinkt nur der Preis, bleiben sie abgerechnet."
-                : "Legt eine Korrekturgutschrift als Entwurf an, mit Bezug auf diese Rechnung, ganz oder teilweise.",
+            hint: "Ganz stornieren, Betrag mindern, mehr berechnen oder Fehler beheben.",
             onclick: createCorrection,
           },
         ]
@@ -408,17 +392,17 @@
           <h2>
             {documentLabel(draft.kind)} ausgestellt
           </h2>
-          <p role="status">{draft.number} · Endgültig gespeichert</p>
         </div>
-        <span class="badge {badge.class}">{badge.label}</span>
       </header>
       <div class="issued-downloads">
         <div>
-          <h3>{selectedFormat?.label ?? "E-Rechnung exportieren"}</h3>
           <p>
             {isXRechnung
-              ? "Die XRechnung-XML ist bereit für den Versand oder das Rechnungsportal. Die zusätzlich erzeugte PDF enthält dieselbe XML als Anhang."
-              : "Die PDF, die beim Ausstellen erzeugt wurde, enthält die eingebetteten Rechnungsdaten und ist bereit für den Versand."}
+              ? "XRechnung-XML, bereit für den Versand oder das Rechnungsportal. Die PDF enthält dieselbe XML als Anhang."
+              : `E-Rechnung im Format ${selectedFormat?.label ?? "ZUGFeRD"}, als PDF bereit für den Versand.`}
+            {#if view?.validation.state === "valid"}<strong class="check-passed">
+                ✓ Prüfung bestanden.
+              </strong>{/if}
           </p>
         </div>
         <div class="document-actions">
@@ -466,16 +450,7 @@
           </p>{/if}
       </div>
     </div>
-    {#if view?.validation.state === "valid"}<div class="detail-list">
-        <details>
-          <summary>
-            <span class="detail-title">Technische Prüfung</span><span class="detail-state good">
-              Bestanden
-            </span>
-          </summary>
-          <p>Die gespeicherte E-Rechnung entspricht den unterstützten Format- und Rechenregeln.</p>
-        </details>
-      </div>{:else}<ValidationReport result={view?.validation} />{/if}
+    {#if view?.validation.state !== "valid"}<ValidationReport result={view?.validation} />{/if}
     <PurchasePrices {draft} {busy} onsave={savePurchasePrices} />
     <Slot name="invoice.view.aside" props={{ invoice: draft, totals: view?.totals ?? null }} />
     {#key revokeRevision}<InvoicePayments
