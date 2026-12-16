@@ -14,7 +14,7 @@
   import ProofRows from "../../components/ProofRows.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
-  import { normalizeAmount } from "../../lib/expenses";
+  import { isIntraCommunity, normalizeAmount } from "../../lib/expenses";
   import { encodeInvoiceFile } from "../../lib/received";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import {
@@ -163,7 +163,14 @@
       );
       filled.push("Datum");
     }
-    if (found.taxRate && found.taxRate !== "none" && !taxRate && !smallBusiness) {
+    // An acquisition from another EU country is a purchase, never an income.
+    if (
+      found.taxRate &&
+      found.taxRate !== "none" &&
+      !isIntraCommunity(found.taxRate) &&
+      !taxRate &&
+      !smallBusiness
+    ) {
       fill(
         found.taxRate,
         () => taxRate,

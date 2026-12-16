@@ -47,10 +47,13 @@ var (
 	taxLabel    = regexp.MustCompile(`(?i)\b(ust|mwst|umsatzsteuer|mehrwertsteuer|vat)\b`)
 	taxPercent  = regexp.MustCompile(`\b(19|7)(?:[.,]0{1,2})?\s?%`)
 	noTaxLabel  = regexp.MustCompile(`(?i)(§\s*19\s*(abs\.\s*1\s*)?ustg|kleinunternehmer)`)
-	postalLine  = regexp.MustCompile(`^(?:D-)?(\d{5})\s+\p{L}`)
-	legalForm   = regexp.MustCompile(`\b(GmbH|UG|AG|e\.\s?K\.|GbR|KG|OHG|SE|e\.\s?V\.|eG|Ltd\.?|Limited|Inc\.?|B\.V\.|S\.à r\.l\.|S\.a\.r\.l\.)(\W|$)`)
-	textVATID   = regexp.MustCompile(`\b(DE\s?\d{9}|AT\s?U\d{8}|IE\s?\d[0-9A-Z]{6,7}|NL\s?\d{9}B\d{2}|LU\s?\d{8}|FR\s?[0-9A-Z]{2}\d{9})\b`)
-	textIBAN    = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?:\s?[0-9A-Z]{4}){3,7}(?:\s?[0-9A-Z]{1,3})?\b`)
+	// A supplier in another member state names its tax-free delivery, often
+	// in its own language or by the article of the VAT directive.
+	intraCommunityLabel = regexp.MustCompile(`(?i)(innergemeinschaftliche[nr]?\s+lieferung|intra[-\s]?community\s+(supply|supplies|delivery)|\bart(\.|ikel|icle)?\s*138\b|livraison\s+intracommunautaire|cessione\s+intracomunitaria|entrega\s+intracomunitaria|intracommunautaire\s+levering)`)
+	postalLine          = regexp.MustCompile(`^(?:D-)?(\d{5})\s+\p{L}`)
+	legalForm           = regexp.MustCompile(`\b(GmbH|UG|AG|e\.\s?K\.|GbR|KG|OHG|SE|e\.\s?V\.|eG|Ltd\.?|Limited|Inc\.?|B\.V\.|S\.à r\.l\.|S\.a\.r\.l\.)(\W|$)`)
+	textVATID           = regexp.MustCompile(`\b(DE\s?\d{9}|AT\s?U\d{8}|IE\s?\d[0-9A-Z]{6,7}|NL\s?\d{9}B\d{2}|LU\s?\d{8}|FR\s?[0-9A-Z]{2}\d{9})\b`)
+	textIBAN            = regexp.MustCompile(`\b[A-Z]{2}\d{2}(?:\s?[0-9A-Z]{4}){3,7}(?:\s?[0-9A-Z]{1,3})?\b`)
 	// A space may group thousands or part two columns: "1 119,00".
 	spacedAmount = regexp.MustCompile(`(?:^|[^\d.,])\d{1,3}(?: \d{3})+[.,]\d{2}(?:\D|$)`)
 	negative     = regexp.MustCompile(`[-−]\s?\d[\d.,]*[.,]\d{2}(?:\D|$)`)
@@ -126,6 +129,11 @@ func suggestFromText(lines []string, own model.Company) TextSuggestion {
 	}
 	out.TaxRate = textTaxRate(clean, gross)
 	out.Side = textSide(clean, own)
+	// The receipt of a goods delivery from another member state: the tax is
+	// owed by the buyer. On an own invoice the words describe the sale.
+	if out.Side != "outgoing" && textIntraCommunity(clean) {
+		out.TaxRate = store.RateIntraCommunity
+	}
 	out.Partner = textPartner(clean, own, out.Side)
 	return out
 }
@@ -258,6 +266,15 @@ func textTaxRate(lines []string, gross decimal.Decimal) string {
 		}
 	}
 	return ""
+}
+
+func textIntraCommunity(lines []string) bool {
+	for _, l := range lines {
+		if intraCommunityLabel.MatchString(l) {
+			return true
+		}
+	}
+	return false
 }
 
 func splitForText(gross decimal.Decimal, rate string) (decimal.Decimal, decimal.Decimal, error) {

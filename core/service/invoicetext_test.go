@@ -51,6 +51,25 @@ Gesamtbetrag 22,60 €
 Invoice number: INV-9
 Invoice date 2025-10-02
 Total due $1,234.50`, TextSuggestion{Number: "INV-9", Date: "2025-10-02", Gross: "1234.50"}},
+		"intra-community": {`Grossiste Exemple S.à r.l., 1 Rue Test, L-1234 Luxembourg
+TVA LU12345678
+Studio Beispiel
+Weg 1
+10115 Berlin
+USt-IdNr. DE123456789
+Invoice number: F-2026-31
+Invoice date 2026-08-20
+Total due 2,000.00 EUR
+Exempt intra-community supply, Art. 138 Directive 2006/112/EC
+IBAN LU28 0019 4006 4475 0000`,
+			TextSuggestion{Number: "F-2026-31", Date: "2026-08-20", Partner: "Grossiste Exemple S.à r.l.", Gross: "2000.00", TaxRate: "intra-community", Side: "incoming"}},
+		"own intra-community delivery": {`Studio Beispiel · Weg 1 · 10115 Berlin
+Rechnung Nr. RE-2026-40
+Rechnungsdatum: 03.08.2026
+Steuerfreie innergemeinschaftliche Lieferung
+Gesamtbetrag 500,00 €
+IBAN DE02 1203 0000 0000 2020 51`,
+			TextSuggestion{Number: "RE-2026-40", Date: "2026-08-03", Gross: "500.00", Side: "outgoing"}},
 		"nothing": {"Hallo\nWelt 99.99.2025", TextSuggestion{}},
 	} {
 		if got := suggestFromText(strings.Split(c.text, "\n"), own); got != c.want {
