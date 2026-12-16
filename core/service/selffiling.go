@@ -501,9 +501,12 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 		if !inPeriod(date, in.From, in.To) {
 			continue
 		}
-		if reverse {
+		switch {
+		case store.IntraCommunityRate(x.TaxRate):
+			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "K", Percent: decimal.NewFromInt(store.IntraCommunityPercent(x.TaxRate)), Net: net, NoInputTax: in.SmallBusiness})
+		case reverse:
 			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "AE", Net: net, EU: x.TaxRate == store.RateReverseChargeEU, NoInputTax: in.SmallBusiness})
-		} else {
+		default:
 			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "S", Net: net, Tax: tax})
 		}
 	}

@@ -120,9 +120,32 @@ const (
 	RateReverseChargeOther = "reverse-charge"
 )
 
-// ReverseChargeRate reports a receipt on which the business owes the tax.
+// Receipts for goods a supplier in another EU country delivered tax-free
+// (innergemeinschaftlicher Erwerb, § 1a UStG), by the German rate of the
+// goods. Like § 13b they show no VAT; the business owes it itself.
+const (
+	RateIntraCommunity        = "intra-community"
+	RateIntraCommunityReduced = "intra-community-7"
+)
+
+// ReverseChargeRate reports a receipt on which the business owes the tax:
+// § 13b or an intra-community acquisition.
 func ReverseChargeRate(rate string) bool {
-	return rate == RateReverseChargeEU || rate == RateReverseChargeOther
+	return rate == RateReverseChargeEU || rate == RateReverseChargeOther || IntraCommunityRate(rate)
+}
+
+// IntraCommunityRate reports a receipt for an intra-community acquisition.
+func IntraCommunityRate(rate string) bool {
+	return rate == RateIntraCommunity || rate == RateIntraCommunityReduced
+}
+
+// IntraCommunityPercent is the German rate of an intra-community acquisition:
+// 7 for RateIntraCommunityReduced, 19 otherwise.
+func IntraCommunityPercent(rate string) int64 {
+	if rate == RateIntraCommunityReduced {
+		return 7
+	}
+	return 19
 }
 
 // RateMixed marks a receipt with 19 % and 7 % items, e.g. a restaurant bill
@@ -140,7 +163,7 @@ func SplitMixed(gross, reduced decimal.Decimal) (decimal.Decimal, decimal.Decima
 // SplitGross returns net and tax of a gross amount at rate ("none" = no VAT).
 func SplitGross(gross decimal.Decimal, rate string) (decimal.Decimal, decimal.Decimal, error) {
 	switch rate {
-	case "none", "0", RateReverseChargeEU, RateReverseChargeOther:
+	case "none", "0", RateReverseChargeEU, RateReverseChargeOther, RateIntraCommunity, RateIntraCommunityReduced:
 		return gross, decimal.Zero, nil
 	case "19", "7":
 		pct := decimal.RequireFromString(rate)
@@ -206,6 +229,11 @@ func (s *Store) saveExpense(tx *sql.Tx, e Expense, validCategory func(string) bo
 		e.ReducedGross = ""
 	}
 	e.Gross, e.Net, e.Tax = gross.StringFixed(2), net.StringFixed(2), tax.StringFixed(2)
+	// The tax on an intra-community acquisition arises with the invoice, not
+	// with a payment ahead of the delivery (§ 13 Abs. 1 Nr. 6 UStG).
+	if IntraCommunityRate(e.TaxRate) {
+		e.Advance = false
+	}
 	if e.Category == asset {
 		if e.Years < 1 || e.Years > 50 {
 			return e, errors.New("Gib die Nutzungsdauer in Jahren an (1 bis 50).")
