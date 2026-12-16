@@ -135,7 +135,7 @@ func TestCorrectInvoiceReplacePaidInvoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := draft.Draft
-	if d.Kind != "invoice" || d.ReplacesInvoiceID != original.Draft.ID || len(d.Lines) != len(original.Draft.Lines) {
+	if d.Kind != "invoice" || d.ReplacesInvoiceID != original.Draft.ID || len(d.Lines) != len(original.Draft.Lines) || d.PaymentTerms != original.Draft.PaymentTerms {
 		t.Fatalf("draft = %+v", d)
 	}
 	d.Customer.Address.Street = "Richtige Straße 1"

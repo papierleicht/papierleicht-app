@@ -151,7 +151,8 @@ func followingInvoice(original model.InvoiceDraft) model.InvoiceDraft {
 	draft := creditFor(original)
 	draft.Kind, draft.CorrectsInvoiceID, draft.RemainderEffect = "invoice", "", ""
 	draft.AdvancePayment, draft.SuppliedOn, draft.SuppliedRecordedAt = false, "", ""
-	draft.PaymentTerms = ""
+	// Same customer, same terms; only the due date moves with today.
+	draft.PaymentTerms = original.PaymentTerms
 	draft.MarkedSentAt = ""
 	draft.AutomaticNumber = true
 	if original.DueDate != "" && original.IssueDate != "" {
