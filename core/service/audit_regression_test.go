@@ -282,9 +282,11 @@ func TestIntraCommunityDeliveryCountryOverride(t *testing.T) {
 }
 
 // Since ZUGFeRD 2.6 the Factur-X rules warn with BR-CO-25 when payment terms
-// are missing, also on a credit note. It is issued once terms are added.
+// are missing. An invoice shows the app's own stop once, not both findings; a
+// credit note gets the rule's warning. Neither is issued until terms are added.
 func TestMissingPaymentTermsFindings(t *testing.T) {
 	for _, tc := range []struct{ kind, state, rule, absent string }{
+		{"invoice", "invalid", "APP-PAYMENT-TERMS", "BR-CO-25"},
 		{"credit-note", "warning", "BR-CO-25", "APP-PAYMENT-TERMS"},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
