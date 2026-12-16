@@ -95,10 +95,18 @@ const (
 	CorrectionReplace = "replace"
 )
 
-// NormalizeCorrectionReason keeps a supported reason on corrections only.
+// NormalizeCorrectionReason keeps a supported reason on corrections only. A
+// purpose decides it: a faulty invoice replaced keeps the period of the supply,
+// a cancellation or a reduction counts when the amount changes.
 func NormalizeCorrectionReason(d InvoiceDraft) string {
 	if d.Kind != "credit-note" && d.Kind != "corrected-invoice" {
 		return ""
+	}
+	if purpose, _ := NormalizeCorrectionPurpose(d); purpose != "" {
+		if purpose == PurposeReplace {
+			return CorrectionReplace
+		}
+		return CorrectionChange
 	}
 	if d.CorrectionReason == CorrectionChange || d.CorrectionReason == CorrectionReplace {
 		return d.CorrectionReason

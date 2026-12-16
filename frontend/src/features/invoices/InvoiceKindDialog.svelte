@@ -1,5 +1,6 @@
 <script lang="ts">
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
+  import * as MigrationAPI from "../../../bindings/papierleicht.de/core/service/migrationservice";
   import DateField from "../../components/DateField.svelte";
   import Icon from "../../components/Icon.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
@@ -18,6 +19,7 @@
     Company,
     InvoiceDraft,
     InvoiceSummary,
+    LegacyDocument,
   } from "../../../bindings/papierleicht.de/core/model/models";
   let {
     draft,
@@ -25,6 +27,7 @@
     invoices = [],
     focusField = "",
     onsave,
+    oncorrect,
     ondirtychange,
     oncancel,
   }: {
@@ -34,6 +37,8 @@
     invoices?: InvoiceSummary[];
     focusField?: string;
     onsave: (draft: InvoiceDraft) => void;
+    /** "Weiter" with an invoice of the app: the window "Stornieren oder korrigieren" takes over. */
+    oncorrect?: (invoiceId: string) => void;
     ondirtychange: (dirty: boolean) => void;
     oncancel: () => void;
   } = $props();
@@ -52,6 +57,7 @@
   // then links the two as "Stornieren oder korrigieren" does.
   const OTHER = "other";
   const NONE = "";
+  const LEGACY = "legacy:";
   let reference = $state(
     untrack(() => {
       const number = (draft.precedingInvoiceNumber ?? "").trim();
@@ -65,12 +71,14 @@
     }),
   );
   function pickReference(value: string) {
-    const fromList = invoices.some((item) => item.id === reference);
+    const fromList = reference !== NONE && reference !== OTHER;
     reference = value;
-    const item = invoices.find((entry) => entry.id === value);
+    const item =
+      invoices.find((entry) => entry.id === value) ??
+      legacy.find((entry) => LEGACY + entry.id === value);
     if (item) {
       working.precedingInvoiceNumber = item.number;
-      working.precedingInvoiceDate = item.issueDate;
+      working.precedingInvoiceDate = "issueDate" in item ? item.issueDate : item.date;
     } else if (value === NONE || fromList) {
       working.precedingInvoiceNumber = "";
       working.precedingInvoiceDate = "";
@@ -95,9 +103,51 @@
       () => {},
     );
   });
-  const pickFromList = $derived(kind === "credit-note" && invoices.length > 0);
+  // Invoices taken over from the old program ("Umzug & Altbestand") of this
+  // customer, by name: the archive knows no customer number of the app.
+  let legacy = $state<LegacyDocument[]>([]);
+  onMount(() => {
+    const name = draft.customer?.name?.trim();
+    if (!name) return;
+    MigrationAPI.Archive({ year: "", direction: "outgoing", source: "", query: name }).then(
+      (docs) => {
+        const folded = name.toLocaleLowerCase("de");
+        legacy = (docs ?? []).filter(
+          (d) =>
+            d.number &&
+            d.kind !== "credit-note" &&
+            d.partner.trim().toLocaleLowerCase("de") === folded,
+        );
+        const number = (draft.precedingInvoiceNumber ?? "").trim();
+        const match = legacy.find((d) => d.number === number);
+        if (reference === OTHER && match) reference = LEGACY + match.id;
+      },
+      () => {},
+    );
+  });
+  // A Berichtigte Rechnung is only for invoices from outside the app.
+  const own = $derived(kind === "corrected-invoice" ? [] : invoices);
+  const pickFromList = $derived(
+    (kind === "credit-note" || kind === "corrected-invoice") && own.length + legacy.length > 0,
+  );
+  // An invoice of the app goes on to the window, which asks what should happen.
+  const goesOn = $derived(
+    kind === "credit-note" && !!oncorrect && invoices.some((item) => item.id === reference),
+  );
   function choose(id: DocumentKind) {
     applyDocumentKind(working, id);
+    // A correction starts at the newest invoice; a Berichtigte Rechnung never
+    // names one of the app.
+    if (id === "credit-note" && reference === NONE && invoices[0]) pickReference(invoices[0].id);
+    if (id === "corrected-invoice" && invoices.some((item) => item.id === reference))
+      pickReference(NONE);
+  }
+  function invoiceOption(item: InvoiceSummary): string {
+    const state = item.status === "paid" ? " · bezahlt" : "";
+    return `${item.number} vom ${dateLabel(item.issueDate)} · ${amountLabel(item.gross)}${state}`;
+  }
+  function legacyOption(item: LegacyDocument): string {
+    return `${item.number}${item.date ? ` vom ${dateLabel(item.date)}` : ""}${item.gross ? ` · ${amountLabel(item.gross)}` : ""}`;
   }
   $effect(() => ondirtychange(JSON.stringify(working) !== initial));
   onDestroy(() => ondirtychange(false));
@@ -117,7 +167,15 @@
     class="modal page-settings invoice-kind-dialog"
     onsubmit={(event) => {
       event.preventDefault();
-      onsave(working);
+      if (goesOn) oncorrect?.(reference);
+      else {
+        // A credit note to an invoice from outside the app lowers its amount.
+        if (working.kind === "credit-note" && !working.correctionPurpose)
+          working.correctionPurpose = "reduce";
+        if (working.kind !== "credit-note" && working.correctionPurpose !== "charge")
+          working.correctionPurpose = "";
+        onsave(working);
+      }
     }}
     aria-labelledby="invoice-kind-title"
   >
@@ -141,6 +199,7 @@
         data-field="kind"
       >
         {#each choices as choice (choice.id)}
+          {#if choice.id === "corrected-invoice"}<p class="kind-group">Sonderfall</p>{/if}
           <label class="choice-row" class:selected={kind === choice.id}>
             <input
               type="radio"
@@ -154,32 +213,47 @@
               <small>{choice.hint}</small>
             </span>
           </label>
+          {#if kind === choice.id && pickFromList}
+            <div class="kind-reference">
+              <label>
+                Zu Rechnung<select
+                  data-field="precedingInvoice"
+                  value={reference}
+                  onchange={(event) => pickReference(event.currentTarget.value)}
+                >
+                  {#if kind !== "credit-note"}<option value={NONE}>Bitte wählen</option>{/if}
+                  {#if own.length && legacy.length}<optgroup label="In papierleicht">
+                      {#each own as item (item.id)}<option value={item.id}>
+                          {invoiceOption(item)}
+                        </option>{/each}
+                    </optgroup><optgroup label="Altbestand">
+                      {#each legacy as item (item.id)}<option value={LEGACY + item.id}>
+                          {legacyOption(item)}
+                        </option>{/each}
+                    </optgroup>{:else}
+                    {#each own as item (item.id)}<option value={item.id}>
+                        {invoiceOption(item)}
+                      </option>{/each}
+                    {#each legacy as item (item.id)}<option value={LEGACY + item.id}>
+                        {legacyOption(item)}
+                      </option>{/each}
+                  {/if}
+                  <option value={OTHER}>Andere Rechnung, nicht in papierleicht …</option>
+                </select>
+              </label>
+              {#if reference === OTHER}<p class="form-help">
+                  Liegt sie noch im alten Programm? Übernimm sie unter „Umzug & Altbestand“, dann
+                  kannst du sie hier wählen.
+                </p>{:else if kind === "credit-note"}<p class="form-help">
+                  Danach wählst du: ganz stornieren, Betrag mindern, mehr berechnen oder Fehler
+                  beheben.
+                </p>{/if}
+            </div>
+          {/if}
         {/each}
       </div>
       {#if kind === "advance" && basis}<p class="form-help">{advanceKindHint(basis)}</p>{/if}
-      {#if pickFromList}
-        <div class="form-grid kind-reference">
-          <label>
-            Zu Rechnung<select
-              data-field="precedingInvoice"
-              value={reference}
-              onchange={(event) => pickReference(event.currentTarget.value)}
-            >
-              <option value={NONE}>Ohne Bezug</option>
-              {#each invoices as item (item.id)}
-                <option value={item.id}>
-                  {item.number} vom {dateLabel(item.issueDate)} · {amountLabel(item.gross)}
-                </option>
-              {/each}
-              <option value={OTHER}>Andere Rechnung, nicht in papierleicht …</option>
-            </select>
-          </label>
-        </div>
-        {#if reference !== NONE && reference !== OTHER}<p class="form-help">
-            Die Rechnung bleibt unverändert. Beim Ausstellen wird die Gutschrift mit ihr verrechnet.
-          </p>{/if}
-      {/if}
-      {#if refersToInvoice(kind, working) && (!pickFromList || reference === OTHER)}
+      {#if refersToInvoice(kind, working) && (!pickFromList || reference === OTHER) && !goesOn}
         <div class="form-grid cols-2">
           <label>
             Ursprüngliche Rechnungsnummer<input
@@ -198,12 +272,9 @@
             {#if kind === "corrected-invoice"}
               Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
               Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert erhalten.
-            {:else if kind === "credit-note" && pickFromList}
+            {:else if kind === "credit-note"}
               Nummer und Datum der Rechnung, die nicht in papierleicht steht. Sie bleibt
               unverändert.
-            {:else if kind === "credit-note"}
-              Gehört die Gutschrift zu einer Rechnung, nenne ihre Nummer und ihr Datum. Die
-              ursprüngliche Rechnung bleibt unverändert erhalten.
             {:else}
               Die Rechnung nennt diese frühere Rechnung als Bezug. Leere die Nummer, wenn sie keinen
               hat.
@@ -216,7 +287,7 @@
       <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
         class="primary"
       >
-        Übernehmen
+        {goesOn ? "Weiter" : "Übernehmen"}
       </button>
     </footer>
   </form>
@@ -231,6 +302,18 @@
     margin: 0;
   }
   .kind-reference {
+    display: grid;
+    gap: 6px;
     max-width: 30rem;
+    margin: 0 0 4px 30px;
+  }
+  .kind-reference label {
+    display: grid;
+    gap: var(--ui-label-gap);
+  }
+  .kind-group {
+    margin: 8px 0 0;
+    color: var(--theme-muted);
+    font-size: var(--ui-label-font-size);
   }
 </style>

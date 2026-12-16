@@ -64,7 +64,7 @@ func TestSupportedFormatsWithLineAttributes(t *testing.T) {
 				}
 				// The PDF, and the view of a received e-invoice, read them
 				// from the XML.
-				html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.PaymentQROptions{})
+				html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.Options{})
 				if err != nil || !strings.Contains(html, "Seriennummer: SN-2026-0042") || !strings.Contains(html, "Farbe: Blau &amp; Grün &lt;matt&gt;") {
 					t.Fatalf("attributes missing from the page: %v", err)
 				}
@@ -152,7 +152,7 @@ func TestLineAttributesInThePDF(t *testing.T) {
 		if err != nil || v.Validation.State != "valid" {
 			t.Fatalf("%s: %v %+v", name, err, v.Validation)
 		}
-		html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.PaymentQROptions{})
+		html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +176,7 @@ func TestLineAttributesInThePDF(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.PaymentQROptions{})
+	html, err := pdfinvoice.HTML([]byte(v.XML), nil, nil, pdfinvoice.Options{})
 	if err != nil || strings.Contains(html, `<p class="attributes"`) {
 		t.Fatalf("an invoice without attributes shows some: %v", err)
 	}

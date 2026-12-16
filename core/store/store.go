@@ -528,23 +528,66 @@ func (s *Store) Invoices() ([]model.InvoiceSummary, error) {
 
 // readInvoiceSummaries lists every invoice and draft, newest first.
 func readInvoiceSummaries(q rowQuerier) ([]model.InvoiceSummary, error) {
-	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),''),COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice'),COALESCE(json_extract(data,'$.precedingInvoiceNumber'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
+	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),''),COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice'),COALESCE(json_extract(data,'$.precedingInvoiceNumber'),''),COALESCE(json_extract(data,'$.correctionPurpose'),''),COALESCE(json_extract(data,'$.correctsInvoiceId'),''),COALESCE(json_extract(data,'$.advancePayment'),0),COALESCE(json_extract(data,'$.finalBilling.mode'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	out := []model.InvoiceSummary{}
+	correcting := []string{}
+	flags := [][2]bool{}
 	for rows.Next() {
 		var v model.InvoiceSummary
-		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt, &v.Kind, &v.PrecedingInvoiceNumber); err != nil {
+		var corrects, finalMode string
+		var advance bool
+		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt, &v.Kind, &v.PrecedingInvoiceNumber, &v.Purpose, &corrects, &advance, &finalMode); err != nil {
 			return nil, err
 		}
 		if v.SentAt != "" {
 			v.SentVia = "manual"
 		}
+		correcting = append(correcting, corrects)
+		flags = append(flags, [2]bool{advance, finalMode == model.FinalModeRemainder})
 		out = append(out, v)
 	}
-	return out, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	gross := map[string]string{}
+	for _, v := range out {
+		gross[v.ID] = v.Gross
+	}
+	for i := range out {
+		v := &out[i]
+		if v.Kind == "credit-note" && v.Purpose == "" {
+			v.Purpose = model.LegacyPurpose(v.Gross, gross[correcting[i]])
+		}
+		v.Name = model.KindName(v.Kind, v.Purpose, flags[i][0], flags[i][1])
+	}
+	return out, nil
+}
+
+// DocumentName names an issued or draft document as the lists do: a credit
+// note saved before purposes by its amount.
+func (s *Store) DocumentName(d model.InvoiceDraft) string {
+	if d.Kind == "credit-note" && d.CorrectionPurpose == "" {
+		var gross, original string
+		_ = s.db.QueryRow(`SELECT gross FROM invoices WHERE id=?`, d.ID).Scan(&gross)
+		_ = s.db.QueryRow(`SELECT gross FROM invoices WHERE id=?`, d.CorrectsInvoiceID).Scan(&original)
+		d.CorrectionPurpose = model.LegacyPurpose(gross, original)
+	}
+	return model.DocumentName(d)
+}
+
+// ReplacingCancellation is the issued Stornorechnung that cancels an invoice
+// for the one replacing it ("Fehler beheben"), empty if there is none yet.
+func (s *Store) ReplacingCancellation(invoiceID string) (string, error) {
+	var id string
+	err := s.db.QueryRow(`SELECT id FROM invoices WHERE status<>'draft' AND json_extract(data,'$.kind')='credit-note' AND json_extract(data,'$.correctsInvoiceId')=? AND json_extract(data,'$.correctionPurpose')='replace' ORDER BY created_at LIMIT 1`, invoiceID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return id, err
 }
 
 func (s *Store) Artifact(invoiceID, kind string) ([]byte, error) {

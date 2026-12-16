@@ -15,10 +15,10 @@ type QuoteDetails struct {
 
 // RenderQuote creates the quote PDF with the same typesetter and logo as invoices.
 func RenderQuote(xml []byte, issuer *model.Company, buyer *model.Customer, quote QuoteDetails) ([]byte, error) {
-	return renderWithPlan(xml, issuer, buyer, nil, PaymentQROptions{}, &quote)
+	return renderWithPlan(xml, issuer, buyer, nil, Options{}, &quote)
 }
 
 // QuoteHTML is the preview counterpart of RenderQuote with the same page plan.
 func QuoteHTML(xml []byte, issuer *model.Company, buyer *model.Customer, quote QuoteDetails) (string, error) {
-	return documentHTML(xml, issuer, buyer, PaymentQROptions{}, &quote)
+	return documentHTML(xml, issuer, buyer, Options{}, &quote)
 }

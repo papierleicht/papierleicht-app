@@ -31,7 +31,7 @@
   import { amountLabel, dateLabel } from "../../lib/format";
   import { chargesAsSmallBusiness, reverseChargeHint } from "../../lib/taxReview";
   import { sentAtLabel } from "../../lib/mail";
-  import { correctionReasons, documentLabel } from "../../lib/tax";
+  import { documentName, draftPurpose } from "../../lib/correction";
   import Slot from "../../editions/Slot.svelte";
   let {
     onpaymentschange = async () => {},
@@ -55,6 +55,7 @@
     exportPDF,
     exportXML,
     createCorrection,
+    onchangecorrection,
     repeatInvoice,
     applyTaxReview,
     markSent,
@@ -92,6 +93,8 @@
     exportPDF: () => void;
     exportXML: () => void;
     createCorrection: () => void;
+    /** "Ändern" on the line of a correction: the window "Stornieren oder korrigieren". */
+    onchangecorrection?: () => void;
     repeatInvoice: () => void;
     applyTaxReview: (draft: InvoiceDraft) => void;
     /** Notes or withdraws that the invoice was sent outside the app. */
@@ -216,11 +219,32 @@
       id: "delete",
       icon: TrashIcon,
       danger: true,
-      label: `${documentLabel(draft.kind)} löschen …`,
+      label: `${documentName(draft)} löschen …`,
       hint: "Nur solange du sie niemandem geschickt hast. Die Nummer bleibt gesperrt.",
       onclick: deleteIssued,
     },
   ]);
+  // One line on what a correction does to its invoice and the money.
+  const correctionLine = $derived.by(() => {
+    const number = draft.precedingInvoiceNumber ?? "";
+    const day = draft.precedingInvoiceDate ? ` vom ${dateLabel(draft.precedingInvoiceDate)}` : "";
+    const done = draft.status !== "draft";
+    if (draft.kind === "invoice" && draft.replacesInvoiceId)
+      return done
+        ? `Ersetzt Rechnung ${number}${day}. Sie ist storniert, ihre Zahlungen gelten für diese Rechnung.`
+        : `Ersetzt Rechnung ${number}${day}. Beim Ausstellen wird sie storniert, ihre Zahlungen gelten dann für diese Rechnung.`;
+    const name = documentName(draft);
+    const head =
+      draft.kind === "invoice" && draft.correctionPurpose !== "charge"
+        ? `Bezug: Rechnung ${number}${day}.`
+        : `${name} zu Rechnung ${number}${day}.`;
+    if (draft.kind !== "credit-note")
+      return done ? head : `${head} Die Rechnung ${number} bleibt unverändert.`;
+    const money = (draft.paymentTerms ?? "").trim();
+    return done
+      ? `${head} Die ursprüngliche Rechnung bleibt unverändert erhalten.`
+      : `${head} ${money}`;
+  });
 </script>
 
 <section
@@ -248,37 +272,21 @@
         : "Die Anzahlungsrechnungen bleiben unverändert erhalten."}
     </p>{/if}
   {#if draft.precedingInvoiceNumber}<p class="correction-reference">
-      Korrektur zu Rechnung {draft.precedingInvoiceNumber} vom {dateLabel(
-        draft.precedingInvoiceDate ?? "",
-      )}. {draft.status === "draft"
-        ? "Die Korrektur gilt erst, wenn du sie ausstellst."
-        : "Die ursprüngliche Rechnung bleibt unverändert erhalten."}
+      <span>{correctionLine}</span>
+      {#if draft.status === "draft" && onchangecorrection && draftPurpose(draft)}<button
+          type="button"
+          class="text"
+          disabled={busy}
+          onclick={onchangecorrection}
+        >
+          Ändern
+        </button>{/if}
     </p>{/if}
-  {#if draft.status === "draft" && draft.kind === "credit-note" && draft.precedingInvoiceNumber}
-    <div class="correction-reason" role="radiogroup" aria-labelledby="correction-reason-title">
-      <strong id="correction-reason-title">Warum korrigierst du die Rechnung?</strong>
-      {#each correctionReasons as reason (reason.id)}
-        <label>
-          <input
-            type="radio"
-            name="correction-reason"
-            value={reason.id}
-            checked={draft.correctionReason === reason.id}
-            onchange={() => applyTaxReview({ ...draft, correctionReason: reason.id })}
-          /><span>{reason.label}<small>{reason.effect}</small></span>
-        </label>
-      {/each}
-      {#if !draft.correctionReason}<small>
-          Ohne Auswahl zählt eine <Term id="gutschrift">Gutschrift</Term> über den vollen Betrag im ursprünglichen
-          Zeitraum, eine teilweise im Zeitraum der Gutschrift.
-        </small>{/if}
-    </div>
-  {/if}
   {#if draft.status === "draft"}
     <header class="completion-heading">
       <div>
-        <h2>{documentLabel(draft.kind)} prüfen und ausstellen</h2>
-        <p>Beim Ausstellen wird die {documentLabel(draft.kind)} festgeschrieben:</p>
+        <h2>{documentName(draft)} prüfen und ausstellen</h2>
+        <p>Beim Ausstellen wird die {documentName(draft)} festgeschrieben:</p>
         <ul class="fixed-on-issue">
           <li>
             <strong>Nummer {draft.number || ""} und Rechnungsdatum.</strong>
@@ -288,7 +296,7 @@
           </li>
           <li>
             <strong>Kunde, Positionen und Beträge.</strong>
-            Danach lässt sich die {documentLabel(draft.kind)} nicht mehr bearbeiten, nur per Stornorechnung
+            Danach lässt sich die {documentName(draft)} nicht mehr bearbeiten, nur per Stornorechnung
             oder Rechnungskorrektur ändern.
           </li>
           <li>
@@ -376,7 +384,7 @@
             onclick={() => issue()}
             disabled={busy || previewPending || view?.validation.state !== "valid"}
           >
-            {issuing ? "Wird ausgestellt …" : documentLabel(draft.kind) + " verbindlich ausstellen"}
+            {issuing ? "Wird ausgestellt …" : documentName(draft) + " verbindlich ausstellen"}
           </button>
           <ExportMenu
             disabled={busy || previewPending || view?.validation.state !== "valid"}
@@ -390,7 +398,7 @@
       <header class="issued-heading">
         <div>
           <h2>
-            {documentLabel(draft.kind)} ausgestellt
+            {documentName(draft)} ausgestellt
           </h2>
         </div>
       </header>

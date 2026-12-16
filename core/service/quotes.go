@@ -102,6 +102,7 @@ func (s *InvoiceService) ConvertQuoteToInvoice(id string) (model.InvoiceView, er
 		d.Profile, d.Syntax = "facturx-en16931", "cii"
 	}
 	d.CorrectsInvoiceID, d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "", "", ""
+	d.CorrectionPurpose, d.CorrectionGround, d.ReplacesInvoiceID = "", "", ""
 	d.IssueDate, d.DeliveryDate, d.PaymentReference = today, today, ""
 	if model.SupplyDateOptional(d) {
 		d.DeliveryDate = ""
@@ -302,6 +303,7 @@ func quoteInvoiceDraft(q model.Quote) model.InvoiceDraft {
 	d.Profile, d.Syntax = "facturx-en16931", "cii"
 	d.DueDate, d.PaymentReference = "", ""
 	d.CorrectsInvoiceID, d.PrecedingInvoiceNumber, d.PrecedingInvoiceDate = "", "", ""
+	d.CorrectionPurpose, d.CorrectionGround, d.ReplacesInvoiceID = "", "", ""
 	d.DisablePaymentQR = true
 	return d
 }

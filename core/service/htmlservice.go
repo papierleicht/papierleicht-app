@@ -18,14 +18,14 @@ func (s *InvoiceService) InvoiceDocumentHTML(d model.InvoiceDraft) (string, erro
 			if err != nil {
 				return "", err
 			}
-			return pdfinvoice.HTML(xml, stored.IssuerSnapshot, &stored.Customer, pdfinvoice.PaymentQROptions{Enabled: !stored.DisablePaymentQR, HideDetails: stored.HidePaymentQRDetails})
+			return pdfinvoice.HTML(xml, stored.IssuerSnapshot, &stored.Customer, pdfinvoice.Options{Enabled: !stored.DisablePaymentQR, HideDetails: stored.HidePaymentQRDetails, Title: sheetTitle(stored)})
 		}
 	}
 	xml, draft, company, err := s.previewInvoiceXML(d)
 	if err != nil {
 		return "", err
 	}
-	return pdfinvoice.HTML(xml, &company, &draft.Customer, pdfinvoice.PaymentQROptions{Enabled: !draft.DisablePaymentQR, HideDetails: draft.HidePaymentQRDetails})
+	return pdfinvoice.HTML(xml, &company, &draft.Customer, pdfinvoice.Options{Enabled: !draft.DisablePaymentQR, HideDetails: draft.HidePaymentQRDetails, Title: sheetTitle(draft)})
 }
 
 func (s *InvoiceService) InvoicePreviewFonts() string { return pdfinvoice.PreviewFonts() }

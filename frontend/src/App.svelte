@@ -124,6 +124,14 @@
     supplyDateOptional,
   } from "./lib/tax";
   import {
+    documentName,
+    draftPurpose,
+    groundLabel,
+    notCancelled,
+    type CorrectionPurpose,
+  } from "./lib/correction";
+  import CorrectionDialog from "./features/invoices/CorrectionDialog.svelte";
+  import {
     clone,
     DEFAULT_PAYMENT_DAYS,
     newCustomer,
@@ -1796,19 +1804,90 @@
     message = "Dauerrechnung gespeichert. Du findest sie unter „Dauerrechnungen“.";
     await runRecurringInvoices();
   }
+  // "Stornieren oder korrigieren": the window over an issued invoice. It starts
+  // a correction, or changes the purpose of the draft of one (draftId).
+  let correcting = $state<{
+    invoice: InvoiceDraft;
+    balance?: PaymentBalance;
+    current: CorrectionPurpose | "";
+    ground: string;
+    draftId: string;
+  } | null>(null);
+  async function openCorrection(
+    sourceId: string,
+    current: CorrectionPurpose | "" = "",
+    ground = "",
+    draftId = "",
+  ) {
+    if (busy) return;
+    const source = await run(() => API.OpenInvoice(sourceId));
+    if (!source) return;
+    const payments = (await run(() => API.Payments())) ?? paymentOverview;
+    if (payments) paymentOverview = payments;
+    correcting = {
+      invoice: source.draft,
+      balance: payments?.invoices?.find((b) => b.direction === "outgoing" && b.id === sourceId),
+      current,
+      ground,
+      draftId,
+    };
+  }
   async function createCorrection() {
     if (!draft?.id || draft.status === "draft" || busy) return;
-    const remainder = draft.finalBilling?.mode === "remainder";
-    const result = await run(() => API.CreateCorrectionDraft(draft!.id));
+    await openCorrection(draft.id);
+  }
+  // From "Rechnungsart" in a new draft: an empty draft gives way to the correction.
+  async function startCorrection(sourceId: string) {
+    const empty =
+      draft?.status === "draft" && !(draft.lines ?? []).some((line) => line.name?.trim());
+    await openCorrection(sourceId, "", "", empty && draft?.id ? draft.id : "");
+  }
+  // "Ändern" on the line "Art" of a correction: the same window, its purpose marked.
+  async function changeCorrection() {
+    if (!draft) return;
+    const sourceId =
+      draft.correctsInvoiceId ||
+      draft.replacesInvoiceId ||
+      (data?.invoices ?? []).find(
+        (item) => item.kind === "invoice" && item.number === draft!.precedingInvoiceNumber,
+      )?.id;
+    // A correction of an invoice from outside the app has no window: "Rechnungsart".
+    if (!sourceId) return invoiceDocument?.editField("kind");
+    await openCorrection(sourceId, draftPurpose(draft), draft.correctionGround ?? "", draft.id);
+  }
+  async function chooseCorrection(purpose: CorrectionPurpose, ground: string) {
+    if (!correcting) return;
+    const { invoice, current, draftId } = correcting;
+    // The same purpose keeps the positions; only the ground changes.
+    if (current && purpose === current && draft) {
+      if (purpose === "reduce" && ground !== draft.correctionGround) {
+        const before = groundLabel(draft.correctionGround);
+        draft.correctionGround = ground;
+        if (before && draft.notes)
+          draft.notes = draft.notes.replace(`: ${before}.`, `: ${groundLabel(ground)}.`);
+        schedulePreview();
+      }
+      correcting = null;
+      return;
+    }
+    const result = await run(() => API.CorrectInvoice(invoice.id, purpose, ground));
     if (!result) return;
+    if (draftId) await run(() => API.DeleteDraft(draftId));
+    correcting = null;
     draft = result.draft;
     view = result;
     exportedPDF = "";
     rememberDraft();
     await run(refreshApplicationLists);
-    message = remainder
-      ? "Korrekturentwurf erstellt. Unverändert ausgestellt storniert er die Restrechnung ganz: Ihre Anzahlungsrechnungen sind dann wieder frei. Sinkt nur der Preis, wähle über dem Blatt „Nur mindern“."
-      : "Korrekturentwurf erstellt. Prüfe Positionen und Erstattungsangaben, bevor du ihn ausstellst.";
+    message = {
+      cancel:
+        invoice.finalBilling?.mode === "remainder"
+          ? "Stornorechnung angelegt. Ausgestellt storniert sie die Restrechnung ganz: Ihre Anzahlungsrechnungen sind dann wieder frei."
+          : "Stornorechnung angelegt. Prüfe sie und stelle sie aus.",
+      reduce: "Rechnungskorrektur angelegt. Lass nur stehen, was dein Kunde weniger zahlt.",
+      charge: "Nachberechnung angelegt. Trage ein, was du zusätzlich berechnest.",
+      replace: `Neue Rechnung mit den Angaben von ${invoice.number} angelegt. Behebe den Fehler. Beim Ausstellen wird ${invoice.number} storniert.`,
+    }[purpose];
     scrollPageToTop();
   }
   // The file is written and read by the app itself: with all originals it can
@@ -2357,9 +2436,7 @@
           <PageHeader
             back={leadsBack(localBackPage) ? "Zurück" : "Alle Rechnungen"}
             onback={leadsBack(localBackPage) ? goBack : showInvoiceList}
-            title={draft.number
-              ? `${documentLabel(draft.kind)} ${draft.number}`
-              : documentLabel(draft.kind)}
+            title={draft.number ? `${documentName(draft)} ${draft.number}` : documentName(draft)}
             badge={draftBadge.label}
             badgeClass={draftBadge.class}
             disabled={navigationLocked || navigationPending}
@@ -2409,12 +2486,17 @@
             onchangecustomer={showCustomerStep}
             oneditline={editLines}
             oneditorstatechange={(dirty) => (dialogDirty = dirty)}
-            invoices={earlierInvoices(
+            invoices={notCancelled(
+              earlierInvoices(
+                data.invoices ?? [],
+                { id: draft.customerId, name: draft.customer.name },
+                draft.id,
+                30,
+              ),
               data.invoices ?? [],
-              { id: draft.customerId, name: draft.customer.name },
-              draft.id,
-              30,
             )}
+            oncorrect={(id) => void startCorrection(id)}
+            onchangecorrection={() => void changeCorrection()}
           />
           <InvoiceCompletion
             invoices={data.invoices ?? []}
@@ -2445,6 +2527,7 @@
             {exportPDF}
             {exportXML}
             {createCorrection}
+            onchangecorrection={() => void changeCorrection()}
             {repeatInvoice}
             applyTaxReview={(updated) => {
               draft = updated;
@@ -2459,6 +2542,15 @@
             onstatus={() => resolveField("company.taxStatusUnclear")}
             deleteIssued={() => (deletingInvoice = true)}
           />
+          {#if correcting}<CorrectionDialog
+              invoice={correcting.invoice}
+              balance={correcting.balance}
+              current={correcting.current}
+              currentGround={correcting.ground}
+              {busy}
+              onchoose={(purpose, ground) => void chooseCorrection(purpose, ground)}
+              onclose={() => (correcting = null)}
+            />{/if}
           {#if deletingInvoice && draft.id}<DeleteInvoiceDialog
               invoiceId={draft.id}
               kind={draft.kind}

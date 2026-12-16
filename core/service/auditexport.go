@@ -256,6 +256,7 @@ func amount(v fmt.Stringer) string {
 
 func decimalText(s string) string { return gdpdu.Amount(s) }
 
+// kindLabels name documents issued before CorrectionPurpose as they were then.
 var kindLabels = map[string]string{"invoice": "Rechnung", "credit-note": "Gutschrift", "corrected-invoice": "Rechnungskorrektur"}
 
 func kindLabel(kind string) string {
@@ -322,7 +323,7 @@ func (r auditRecords) tables(files fileNames) []gdpdu.Table {
 		if d.Status == "paid" {
 			status = "bezahlt"
 		}
-		invoices.Rows = append(invoices.Rows, []string{d.ID, d.Number, kindLabel(d.Kind), status, gdpdu.Day(d.IssueDate), gdpdu.Day(firstNonEmpty(d.DeliveryDate, d.PeriodEnd)), gdpdu.Day(d.DueDate),
+		invoices.Rows = append(invoices.Rows, []string{d.ID, d.Number, firstNonEmpty(sheetTitle(d), kindLabel(d.Kind)), status, gdpdu.Day(d.IssueDate), gdpdu.Day(firstNonEmpty(d.DeliveryDate, d.PeriodEnd)), gdpdu.Day(d.DueDate),
 			d.CustomerID, d.Customer.Name, d.Customer.VATID, firstNonEmpty(d.Currency, "EUR"), net, tax, gross, d.IssuedAt, d.PaidAt, d.MarkedSentAt, d.CorrectsInvoiceID, d.CorrectionReason,
 			path("invoice-pdf:" + d.ID), sum("invoice-pdf:" + d.ID), path("invoice-xml:" + d.ID), sum("invoice-xml:" + d.ID)})
 		if rec.Invoice != nil {

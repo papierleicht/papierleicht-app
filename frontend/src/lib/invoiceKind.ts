@@ -1,3 +1,4 @@
+import { documentName, draftPurpose, groundLabel } from "./correction.ts";
 import type { InvoiceDraft } from "../../bindings/papierleicht.de/core/model/models";
 
 /**
@@ -15,7 +16,8 @@ export interface DocumentKindChoice {
 type KindDraft = Pick<
   InvoiceDraft,
   "kind" | "advancePayment" | "finalBilling" | "precedingInvoiceNumber"
->;
+> &
+  Partial<Pick<InvoiceDraft, "correctionPurpose" | "correctionGround" | "replacesInvoiceId">>;
 
 export function documentKind(draft: Pick<InvoiceDraft, "kind" | "advancePayment">): DocumentKind {
   if (draft.kind === "credit-note" || draft.kind === "corrected-invoice") return draft.kind;
@@ -35,13 +37,13 @@ const choices: DocumentKindChoice[] = [
   },
   {
     id: "credit-note",
-    label: "Gutschrift",
-    hint: "Du schreibst deinem Kunden einen Betrag gut, etwa einen Nachlass.",
+    label: "Stornieren oder korrigieren",
+    hint: "Zu einer ausgestellten Rechnung. Oft auch Gutschrift genannt.",
   },
   {
     id: "corrected-invoice",
-    label: "Rechnungskorrektur",
-    hint: "Ändert eine frühere Rechnung und nennt ihre Nummer. Gedacht für Rechnungen, die nicht in papierleicht stehen.",
+    label: "Berichtigte Rechnung",
+    hint: "Nur wenn dein Kunde ausdrücklich eine berichtigte Rechnung verlangt, etwa eine Behörde.",
   },
 ];
 
@@ -93,24 +95,39 @@ export function documentKindLine(draft: KindDraft): string {
     const numbers = (draft.finalBilling.advances ?? []).map((a) => a.number).filter(Boolean);
     return numbers.length ? `Restrechnung zu ${numbers.join(", ")}` : "Restrechnung";
   }
-  const label = choices.find((c) => c.id === documentKind(draft))?.label ?? "Rechnung";
-  return draft.kind !== "invoice" && draft.precedingInvoiceNumber
-    ? `${label} zu Rechnung ${draft.precedingInvoiceNumber}`
-    : label;
+  const number = draft.precedingInvoiceNumber;
+  if (draft.kind === "invoice" && draft.replacesInvoiceId && number)
+    return `Ersetzt Rechnung ${number}`;
+  const label = documentName(draft);
+  if (!number || (draft.kind === "invoice" && draft.correctionPurpose !== "charge")) return label;
+  const ground =
+    draft.kind === "credit-note" && draftPurpose(draft) === "reduce"
+      ? groundLabel(draft.correctionGround)
+      : "";
+  return `${label} zu Rechnung ${number}${ground ? ` · Grund: ${ground}` : ""}`;
 }
 
-type ListedDocument = { kind?: string; precedingInvoiceNumber?: string };
+/** A list row: name is what the app calls it, e.g. "Stornorechnung". */
+type ListedDocument = { kind?: string; name?: string; precedingInvoiceNumber?: string };
 
-const listNames: Record<string, [string, string]> = {
-  invoice: ["Rechnung", "Rechnungen"],
-  "credit-note": ["Gutschrift", "Gutschriften"],
-  "corrected-invoice": ["Rechnungskorrektur", "Rechnungskorrekturen"],
+const plurals: Record<string, string> = {
+  Rechnung: "Rechnungen",
+  Stornorechnung: "Stornorechnungen",
+  Rechnungskorrektur: "Rechnungskorrekturen",
+  "Berichtigte Rechnung": "Berichtigte Rechnungen",
 };
+
+// Invoices of every sort count as invoices; corrections by their own name.
+function listName(item: ListedDocument): string {
+  if (item.kind === "credit-note") return item.name || "Rechnungskorrektur";
+  if (item.kind === "corrected-invoice") return "Berichtigte Rechnung";
+  return "Rechnung";
+}
 
 /** What a list row says about a document that is not an ordinary invoice. */
 export function listKindLabel(item: ListedDocument): string {
   if (item.kind !== "credit-note" && item.kind !== "corrected-invoice") return "";
-  const label = listNames[item.kind][0];
+  const label = listName(item);
   return item.precedingInvoiceNumber ? `${label} zu ${item.precedingInvoiceNumber}` : label;
 }
 
@@ -121,19 +138,19 @@ export function listAmount(item: ListedDocument & { gross: string }): string {
     : item.gross;
 }
 
-/** "3 Rechnungen" or "3 Rechnungen, 1 Gutschrift": credit notes are not counted as invoices. */
+/** "3 Rechnungen" or "3 Rechnungen, 1 Stornorechnung": corrections are not counted as invoices. */
 export function documentCount(items: ListedDocument[]): string {
   const counts = new Map<string, number>();
   for (const item of items) {
-    const kind = item.kind && listNames[item.kind] ? item.kind : "invoice";
-    counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    const name = listName(item);
+    counts.set(name, (counts.get(name) ?? 0) + 1);
   }
-  if (!items.length) counts.set("invoice", 0);
-  return Object.keys(listNames)
-    .filter((kind) => counts.has(kind))
-    .map((kind) => {
-      const n = counts.get(kind)!;
-      return `${n} ${listNames[kind][n === 1 ? 0 : 1]}`;
+  if (!items.length) counts.set("Rechnung", 0);
+  return Object.keys(plurals)
+    .filter((name) => counts.has(name))
+    .map((name) => {
+      const n = counts.get(name)!;
+      return `${n} ${n === 1 ? name : plurals[name]}`;
     })
     .join(", ");
 }

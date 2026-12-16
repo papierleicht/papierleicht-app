@@ -124,9 +124,9 @@ func TestHTMLPreviewComparisonFixtures(t *testing.T) {
 			}
 			for i := 0; i < runs; i++ {
 				if kind == "html" {
-					html, err = pdfinvoice.HTML(xml, &c, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+					html, err = pdfinvoice.HTML(xml, &c, &d.Customer, pdfinvoice.Options{Enabled: true})
 				} else {
-					pdf, err = pdfinvoice.RenderWithSnapshot(xml, &c, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+					pdf, err = pdfinvoice.RenderWithSnapshot(xml, &c, &d.Customer, pdfinvoice.Options{Enabled: true})
 				}
 				if err != nil {
 					t.Fatal(err)
@@ -167,11 +167,11 @@ func TestLongPartyNamesKeepTheDocumentLayout(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		pdf, err := pdfinvoice.RenderWithSnapshot(xml, &c, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+		pdf, err := pdfinvoice.RenderWithSnapshot(xml, &c, &d.Customer, pdfinvoice.Options{Enabled: true})
 		if err != nil || !strings.HasPrefix(string(pdf), "%PDF") {
 			t.Fatalf("PDF not rendered: %v", err)
 		}
-		html, err := pdfinvoice.HTML(xml, &c, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: true})
+		html, err := pdfinvoice.HTML(xml, &c, &d.Customer, pdfinvoice.Options{Enabled: true})
 		if err != nil {
 			t.Fatal(err)
 		}

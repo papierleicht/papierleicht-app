@@ -174,6 +174,17 @@ export function ConvertQuoteToInvoice(id: string): $CancellablePromise<model$0.I
 }
 
 /**
+ * CorrectInvoice starts what "Stornieren oder korrigieren" was chosen for:
+ * a Stornorechnung (PurposeCancel), a Rechnungskorrektur with its ground
+ * (PurposeReduce), a Nachberechnung (PurposeCharge) or the invoice that
+ * replaces a faulty one (PurposeReplace). Each is a draft; the original stays
+ * as it is until the new document is issued.
+ */
+export function CorrectInvoice(id: string, purpose: string, ground: string): $CancellablePromise<model$0.InvoiceView> {
+    return $Call.ByID(2630700223, id, purpose, ground);
+}
+
+/**
  * CreateCorrectionDraft creates a separate credit note referencing the original.
  * The original remains issued; only issuing the new document makes the correction final.
  */

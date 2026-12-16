@@ -213,6 +213,7 @@ func (c *CoreTx) SaveDraft(d model.InvoiceDraft) (model.InvoiceDraft, error) {
 		return d, errors.New("the service has not set the store's rules")
 	}
 	d.IssuerSnapshot = nil
+	d.CorrectionPurpose, d.CorrectionGround = model.NormalizeCorrectionPurpose(d)
 	d.CorrectionReason = model.NormalizeCorrectionReason(d)
 	d, err := refreshDraftNumber(c.tx, d)
 	if err != nil {

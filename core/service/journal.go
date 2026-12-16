@@ -167,7 +167,7 @@ func buildJournal(in financeInput, categories map[string]store.ReceivedCategory)
 			v := issued[p.InvoiceID]
 			e.Number, e.Partner, e.Category = v.Number, v.Partner, "Kundenrechnung"
 			if v.Credit {
-				amount, e.Category = amount.Neg(), "Gutschrift an Kunden"
+				amount, e.Category = amount.Neg(), "Erstattung an Kunden"
 			}
 		} else {
 			v := received[p.InvoiceID]

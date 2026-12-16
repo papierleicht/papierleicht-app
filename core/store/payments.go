@@ -75,6 +75,8 @@ type PaymentBalance struct {
 	// CorrectsNumber is the invoice a credit note refers to, as it names it.
 	CorrectsNumber string `json:"correctsNumber,omitempty"`
 	corrects       string
+	// replaces says the credit note cancels a faulty invoice for a new one.
+	replaces bool
 }
 
 // StateAwaitingCredit is an invoice whose whole rest was refunded as a reduction.
@@ -388,6 +390,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		var v struct {
 			Kind, Currency, DueDate string
 			CorrectsInvoiceID       string
+			CorrectionPurpose       string
 			PrecedingInvoiceNumber  string
 			AdvancePayment          bool
 			FinalBilling            *model.FinalBilling
@@ -401,6 +404,7 @@ func paymentTarget(q rowQuerier, direction, id string) (PaymentBalance, error) {
 		b.IBAN = v.Customer.IBAN
 		b.Credit = v.Kind == "credit-note"
 		b.corrects = v.CorrectsInvoiceID
+		b.replaces = v.CorrectionPurpose == model.PurposeReplace
 		if b.Credit {
 			b.CorrectsNumber = v.PrecedingInvoiceNumber
 		}
@@ -569,6 +573,35 @@ func creditSettlements(q rowQuerier, payments []Payment) (map[string]decimal.Dec
 		if amount.IsPositive() {
 			settled[settleKey(credit)] = settled[settleKey(credit)].Add(amount)
 			settled[settleKey(original)] = settled[settleKey(original)].Add(amount)
+		}
+		// A Stornorechnung of a faulty invoice passes what was paid on it to the
+		// invoice that replaces it ("Fehler beheben"): no money flows back.
+		if !credit.replaces {
+			continue
+		}
+		rest := left.Sub(decimal.Max(amount, decimal.Zero))
+		if !rest.IsPositive() {
+			continue
+		}
+		var replacementID string
+		err = q.QueryRow("SELECT id FROM invoices WHERE status<>'draft' AND json_extract(data,'$.replacesInvoiceId')=? ORDER BY created_at LIMIT 1", credit.corrects).Scan(&replacementID)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		replacement, err := paymentTarget(q, "outgoing", replacementID)
+		if err != nil {
+			return nil, err
+		}
+		if replacement.Currency != credit.Currency {
+			continue
+		}
+		due, _ := decimal.NewFromString(balance(replacement, payments).Remaining)
+		if passed := decimal.Min(rest, due.Sub(settled[settleKey(replacement)])); passed.IsPositive() {
+			settled[settleKey(credit)] = settled[settleKey(credit)].Add(passed)
+			settled[settleKey(replacement)] = settled[settleKey(replacement)].Add(passed)
 		}
 	}
 	return settled, receivedCreditSettlements(q, payments, settled)
@@ -843,7 +876,7 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 	}
 	if IsAdjustment(p) {
 		if target.Credit {
-			return p, errors.New("Für eine Gutschrift gibt es kein Skonto und keine Ausbuchung.")
+			return p, errors.New("Für eine Stornorechnung oder Rechnungskorrektur gibt es kein Skonto und keine Ausbuchung.")
 		}
 		open, err := settledBalance(tx, target, payments)
 		if err != nil {

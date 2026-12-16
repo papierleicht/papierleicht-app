@@ -5,6 +5,7 @@
  * stylesheet, so the preview looks like the desktop app's. The page plan is an
  * estimate; the desktop app takes it from the PDF typesetter.
  */
+import { documentName } from "../lib/correction";
 import invoiceCSS from "../../../core/pdfinvoice/invoice.css?raw";
 import catalog from "../../../core/catalog/invoice.json" with { type: "json" };
 import type {
@@ -201,13 +202,9 @@ const units: Record<string, string> = {
   LS: "Pauschale",
 };
 
+// Like the app: the name of the document, not of its type code.
 function title(d: InvoiceDraft, quote: boolean) {
-  if (quote) return "Angebot";
-  if (d.kind === "credit-note") return "Gutschrift";
-  if (d.kind === "corrected-invoice") return "Rechnungskorrektur";
-  if (d.advancePayment) return "Anzahlungsrechnung";
-  if (d.finalBilling?.mode === "remainder") return "Restrechnung";
-  return "Rechnung";
+  return quote ? "Angebot" : documentName(d);
 }
 
 function paymentLabel(code: string) {

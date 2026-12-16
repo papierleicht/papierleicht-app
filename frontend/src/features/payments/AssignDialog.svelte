@@ -377,7 +377,7 @@
             <label class="amount">
               <span>
                 {chosen.invoice.credit
-                  ? "Betrag für diese Gutschrift"
+                  ? "Betrag für diese Erstattung"
                   : "Betrag für diese Rechnung"}
               </span>
               <span class="amount-field">

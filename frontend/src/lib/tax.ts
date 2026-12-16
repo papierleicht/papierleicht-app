@@ -54,27 +54,12 @@ export function supplyDateOptional(draft: InvoiceDraft): boolean {
   );
 }
 
-/** Why an invoice is corrected; decides the Voranmeldungszeitraum (§ 17 Abs. 1 UStG). */
-export const correctionReasons = [
-  {
-    id: "change",
-    label: "Der Betrag ändert sich",
-    effect:
-      "Rabatt, Rückgabe, Minderung oder die Leistung entfällt. Die Umsatzsteuer wird im Zeitraum dieser Gutschrift berichtigt.",
-  },
-  {
-    id: "replace",
-    label: "Die Rechnung war fehlerhaft und wird ersetzt",
-    effect:
-      "Du stellst danach eine neue Rechnung aus, etwa wegen einer falschen Anschrift. Gutschrift und neue Rechnung zählen im Zeitraum der ursprünglichen Leistung.",
-  },
-] as const;
-
+/** The name of a kind when only the kind is known; documentName knows more. */
 export function documentLabel(kind: string) {
   return kind === "credit-note"
-    ? "Gutschrift"
+    ? "Rechnungskorrektur"
     : kind === "corrected-invoice"
-      ? "Rechnungskorrektur"
+      ? "Berichtigte Rechnung"
       : "Rechnung";
 }
 

@@ -78,6 +78,7 @@ import {
 import { emit } from "./events";
 import { paymentMoney } from "../lib/paymentWorkflow";
 import { supplyDateOptional } from "../lib/tax";
+import { documentName, groundLabel } from "../lib/correction";
 import { applyStress, stressMode } from "./stress";
 import appVersion from "../../../version.txt?raw";
 
@@ -221,6 +222,8 @@ function summaries(): InvoiceSummary[] {
         gross,
         updatedAt: d.updatedAt,
         kind: d.kind || "invoice",
+        name: documentName(d),
+        ...(d.correctionPurpose ? { purpose: d.correctionPurpose } : {}),
         ...(d.precedingInvoiceNumber ? { precedingInvoiceNumber: d.precedingInvoiceNumber } : {}),
         ...(sent
           ? { sentAt: sent.sentAt, sentVia: "mail" }
@@ -262,6 +265,31 @@ function referencedInvoice(d: InvoiceDraft): InvoiceDraft | undefined {
 }
 
 function issue(input: InvoiceDraft): InvoiceView {
+  // "Fehler beheben": the Stornorechnung of the faulty invoice is issued first.
+  if (input.replacesInvoiceId && (input.kind || "invoice") === "invoice") {
+    const faulty = find(db.invoices, input.replacesInvoiceId, "Rechnung");
+    const done = db.invoices.some(
+      (d) =>
+        d.status !== "draft" &&
+        d.kind === "credit-note" &&
+        d.correctsInvoiceId === faulty.id &&
+        d.correctionPurpose === "replace",
+    );
+    if (!done) {
+      if (invoiceView(withNumber(clone(input))).validation.state !== "valid")
+        throw new Error(
+          "Die Rechnung lässt sich noch nicht ausstellen. Behebe zuerst die angezeigten Hinweise.",
+        );
+      const storno = creditFor(faulty, "replace");
+      storno.notes = `Storno der Rechnung ${faulty.number} vom ${germanDay(faulty.issueDate)}. Sie wird durch eine neue Rechnung ersetzt.`;
+      storno.paymentTerms = "Wird mit der neuen Rechnung verrechnet.";
+      issueOne(storno);
+    }
+  }
+  return issueOne(input);
+}
+
+function issueOne(input: InvoiceDraft): InvoiceView {
   const view = invoiceView(withNumber(clone(input)));
   if (view.validation.state !== "valid")
     throw new Error(
@@ -296,6 +324,62 @@ function issue(input: InvoiceDraft): InvoiceView {
   const result = invoiceView(stored);
   result.export = { pdfPath: `Live-Demo/${stored.number}.pdf`, xmlPath: "" };
   return result;
+}
+
+// The draft of a credit note over all of an issued invoice, as in the app.
+function creditFor(source: InvoiceDraft, purpose: string): InvoiceDraft {
+  const d = clone(source);
+  Object.assign(d, {
+    id: "",
+    number: "",
+    automaticNumber: true,
+    kind: "credit-note",
+    status: "draft",
+    issueDate: day(),
+    correctsInvoiceId: source.id,
+    precedingInvoiceNumber: source.number,
+    precedingInvoiceDate: source.issueDate,
+    paymentReference: "",
+    paymentTerms: "Erstattung oder Verrechnung nach Vereinbarung.",
+    issuerSnapshot: null,
+    issuedAt: "",
+    paidAt: "",
+    dueDate: "",
+    correctionPurpose: purpose,
+  });
+  delete d.correctionGround;
+  delete d.replacesInvoiceId;
+  delete d.quoteId;
+  delete d.recurringId;
+  // The credit note of a remainder invoice takes over no advances itself.
+  // Unchanged it cancels the invoice; the user may mark it as a cut instead.
+  if (source.finalBilling?.mode === "remainder") d.remainderEffect = "cancel";
+  else delete d.remainderEffect;
+  delete d.finalBilling;
+  return d;
+}
+
+// A new invoice to the customer of an issued one that names it (BT-25).
+function followingInvoice(source: InvoiceDraft): InvoiceDraft {
+  const d = creditFor(source, "");
+  d.kind = "invoice";
+  d.correctionPurpose = "";
+  delete d.correctsInvoiceId;
+  delete d.remainderEffect;
+  d.advancePayment = false;
+  // Same customer, same terms; the due date moves with today.
+  d.paymentTerms = source.paymentTerms;
+  if (source.dueDate && source.issueDate) {
+    const days = (Date.parse(source.dueDate) - Date.parse(source.issueDate)) / 86400000;
+    d.dueDate = days >= 0 ? new Date(Date.now() + days * 86400000).toISOString().slice(0, 10) : "";
+  }
+  delete d.markedSentAt;
+  return d;
+}
+
+function germanDay(value: string): string {
+  const [y, m, d] = value.split("-");
+  return d ? `${d}.${m}.${y}` : value;
 }
 
 function storeIssued(d: InvoiceDraft): InvoiceDraft {
@@ -573,6 +657,21 @@ function creditSettlements(): Map<string, number> {
     if (amount <= 0) continue;
     settled.set(credit.id, (settled.get(credit.id) ?? 0) + amount);
     settled.set(original.id, (settled.get(original.id) ?? 0) + amount);
+  }
+  // Like the app: a Stornorechnung of a faulty invoice passes what was paid on
+  // it to the invoice that replaces it.
+  for (const credit of credits) {
+    if (credit.correctionPurpose !== "replace") continue;
+    const replacement = db.invoices.find(
+      (d) => d.status !== "draft" && d.replacesInvoiceId === credit.correctsInvoiceId,
+    );
+    if (!replacement) continue;
+    const rest = unsettledCents("outgoing", credit.id) - (settled.get(credit.id) ?? 0);
+    const due = unsettledCents("outgoing", replacement.id) - (settled.get(replacement.id) ?? 0);
+    const amount = Math.min(rest, due);
+    if (amount <= 0) continue;
+    settled.set(credit.id, (settled.get(credit.id) ?? 0) + amount);
+    settled.set(replacement.id, (settled.get(replacement.id) ?? 0) + amount);
   }
   return settled;
 }
@@ -2206,28 +2305,53 @@ const handlers: Record<string, Handler> = {
     db.invoices = db.invoices.filter((x) => x.id !== id);
   },
   "InvoiceService.CreateCorrectionDraft": (id: string) => {
+    const d = creditFor(find(db.invoices, id, "Rechnung"), "");
+    d.notes = `Rechnungskorrektur zu Rechnung ${d.precedingInvoiceNumber} vom ${d.precedingInvoiceDate}.`;
+    return invoiceView(storeDraft(withNumber(d)));
+  },
+  // Like the app: the draft for what "Stornieren oder korrigieren" was chosen for.
+  "InvoiceService.CorrectInvoice": (id: string, purpose: string, ground: string) => {
     const source = find(db.invoices, id, "Rechnung");
-    const d = clone(source);
-    Object.assign(d, {
-      id: "",
-      number: "",
-      automaticNumber: true,
-      kind: "credit-note",
-      status: "draft",
-      issueDate: day(),
-      correctsInvoiceId: id,
-      precedingInvoiceNumber: source.number,
-      precedingInvoiceDate: source.issueDate,
-      paymentReference: "",
-      issuerSnapshot: null,
-      issuedAt: "",
-      paidAt: "",
-    });
-    // The credit note of a remainder invoice takes over no advances itself.
-    // Unchanged it cancels the invoice; the user may mark it as a cut instead.
-    if (source.finalBilling?.mode === "remainder") d.remainderEffect = "cancel";
-    else delete d.remainderEffect;
-    delete d.finalBilling;
+    const reference = `Rechnung ${source.number} vom ${germanDay(source.issueDate)}`;
+    if (purpose === "cancel" || purpose === "reduce") {
+      const d = creditFor(source, purpose);
+      if (purpose === "reduce") {
+        d.correctionGround = ground || "discount";
+        d.notes = `Rechnungskorrektur zu ${reference}: ${groundLabel(d.correctionGround)}.`;
+      } else d.notes = `Storno der ${reference}.`;
+      const b = balanceOf("outgoing", source.id);
+      const paid = cents(b.paid);
+      const open = cents(b.remaining);
+      d.paymentTerms =
+        paid > 0 && open > 0
+          ? `Wird mit dem offenen Betrag der Rechnung ${source.number} verrechnet, der Rest wird erstattet.`
+          : paid > 0
+            ? "Der Betrag wird erstattet."
+            : `Wird mit Rechnung ${source.number} verrechnet.`;
+      return invoiceView(storeDraft(withNumber(d)));
+    }
+    const d = followingInvoice(source);
+    if (purpose === "charge") {
+      d.correctionPurpose = "charge";
+      const first = source.lines?.[0];
+      d.lines = [
+        {
+          ...(first ?? {}),
+          id: newID("line"),
+          productId: "",
+          name: "",
+          description: "",
+          quantity: "1",
+          unit: "C62",
+          unitPrice: "0",
+        } as NonNullable<InvoiceDraft["lines"]>[number],
+      ];
+      d.adjustments = [];
+      d.notes = `Nachberechnung zu ${reference}.`;
+    } else if (purpose === "replace") {
+      d.replacesInvoiceId = source.id;
+      d.notes = `Ersetzt ${reference}.${source.notes ? "\n" + source.notes : ""}`;
+    } else throw new Error("Wähle, was mit der Rechnung passieren soll.");
     return invoiceView(storeDraft(withNumber(d)));
   },
   // The demo knows the advance invoices of a customer and what was paid on them.

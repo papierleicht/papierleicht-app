@@ -85,7 +85,7 @@
     white-space: nowrap;
     vertical-align: bottom;
   }
-  /* "Gutschrift zu RE-…" wraps as a whole, never inside the number. */
+  /* "Stornorechnung zu RE-…" wraps as a whole, never inside the number. */
   .entry-kind {
     white-space: nowrap;
   }

@@ -13,11 +13,11 @@
     chooseTaxTreatment,
     taxChoices,
     taxLabel,
-    documentLabel,
     paymentChoices,
     invoiceTaxDefaults,
     initializePositionTaxes,
   } from "../../lib/tax";
+  import { documentName } from "../../lib/correction";
   import AdjustmentsEditor from "./AdjustmentsEditor.svelte";
   import PaymentQRControls from "./PaymentQRControls.svelte";
   import { canHavePaymentQR } from "../../lib/paymentQR";
@@ -173,7 +173,7 @@
                 </div>{/if}{/if}
             {#if invoice && working.kind !== "invoice"}<div>
                 <dt>Beleg</dt>
-                <dd>{documentLabel(working.kind)}</dd>
+                <dd>{documentName(working)}</dd>
               </div>{/if}
             {#if working.adjustments?.length}<div>
                 <dt>Rabatte / Zuschläge</dt>

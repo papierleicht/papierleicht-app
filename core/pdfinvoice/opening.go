@@ -118,9 +118,12 @@ func title(inv *einvoice.Invoice, quote *QuoteDetails) string {
 	return "Rechnung"
 }
 
-func openingOf(inv *einvoice.Invoice, head documentHead, quote *QuoteDetails) opening {
+func openingOf(inv *einvoice.Invoice, head documentHead, quote *QuoteDetails, name string) opening {
 	o := invoiceOpening(inv, head)
 	o.Title = title(inv, quote)
+	if name != "" && quote == nil {
+		o.Title = name
+	}
 	if id := inv.Buyer.VATaxRegistration; id != "" {
 		o.RecipientNotes = append(o.RecipientNotes, "USt-IdNr.: "+id)
 	}

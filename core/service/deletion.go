@@ -198,7 +198,7 @@ func (s *InvoiceService) DeletedInvoiceHTML(id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return pdfinvoice.HTML(xml, d.IssuerSnapshot, &d.Customer, pdfinvoice.PaymentQROptions{Enabled: !d.DisablePaymentQR, HideDetails: d.HidePaymentQRDetails})
+	return pdfinvoice.HTML(xml, d.IssuerSnapshot, &d.Customer, pdfinvoice.Options{Enabled: !d.DisablePaymentQR, HideDetails: d.HidePaymentQRDetails, Title: sheetTitle(d)})
 }
 
 // DraftFromDeletedInvoice starts a new draft with the content of a deleted

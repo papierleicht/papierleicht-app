@@ -57,7 +57,7 @@ export function paymentTitle(balance: PaymentBalance): string {
   if (balance.state === "bezahlt") return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
   if (balance.state === "ausgebucht") return "Ausgebucht";
-  if (balance.state === "gutschrift-offen") return "Gutschrift fehlt";
+  if (balance.state === "gutschrift-offen") return "Rechnungskorrektur fehlt";
   if (balance.credit) return balance.direction === "incoming" ? "Erstattung offen" : "Auszuzahlen";
   if (balance.state === "überfällig")
     return balance.installments ? "Rate überfällig" : "Überfällig";
@@ -99,7 +99,7 @@ export function paymentDescription(balance: PaymentBalance): string {
   if (balance.state === "verrechnet")
     return balance.credit
       ? `${paymentMoney(balance.credited ?? 0, balance.currency)} mit ${balance.correctsNumber || "der Rechnung"} verrechnet`
-      : `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Gutschrift ausgeglichen`;
+      : `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Stornorechnung oder Rechnungskorrektur ausgeglichen`;
   if (balance.state === "ausgebucht")
     return `${paymentMoney(balance.writtenOff ?? 0, balance.currency)} als uneinbringlich ausgebucht`;
   if (balance.state === "gutschrift-offen")
