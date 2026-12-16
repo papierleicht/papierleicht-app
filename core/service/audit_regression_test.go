@@ -49,11 +49,6 @@ func TestAuditTaxAndPaymentCases(t *testing.T) {
 			d.PaymentTerms = ""
 			d.Lines[0].UnitPrice = "0"
 		}},
-		{"credit-note-no-terms", "", func(d *model.InvoiceDraft, c *model.Company) {
-			d.Kind = "credit-note"
-			d.DueDate = ""
-			d.PaymentTerms = ""
-		}},
 		{"bad-iban", "APP-IBAN", func(d *model.InvoiceDraft, c *model.Company) { c.IBAN = "not-an-iban" }},
 		{"bad-iban-checksum", "APP-IBAN", func(d *model.InvoiceDraft, c *model.Company) { c.IBAN = "DE88370400440532013000" }},
 		{"bad-seller-vat", "APP-VAT-FORMAT", func(d *model.InvoiceDraft, c *model.Company) { c.VATID = "DEabc" }},
@@ -283,5 +278,46 @@ func TestIntraCommunityDeliveryCountryOverride(t *testing.T) {
 		if inv.ShipTo == nil || inv.ShipTo.PostalAddress == nil || inv.ShipTo.PostalAddress.CountryID != expected {
 			t.Fatalf("incorrect delivery destination: %+v", inv.ShipTo)
 		}
+	}
+}
+
+// Since ZUGFeRD 2.6 the Factur-X rules warn with BR-CO-25 when payment terms
+// are missing, also on a credit note. It is issued once terms are added.
+func TestMissingPaymentTermsFindings(t *testing.T) {
+	for _, tc := range []struct{ kind, state, rule, absent string }{
+		{"credit-note", "warning", "BR-CO-25", "APP-PAYMENT-TERMS"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			s, err := NewInvoiceService(t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer s.Close()
+			d, c := testDraft(), testCompany()
+			d.Kind, d.DueDate, d.PaymentTerms = tc.kind, "", ""
+			if err = s.store.SaveCompany(c); err != nil {
+				t.Fatal(err)
+			}
+			v, err := s.ValidateInvoice(d)
+			if err != nil {
+				t.Fatal(err)
+			}
+			terms := 0
+			for _, issue := range v.Validation.Issues {
+				if issue.Field == "paymentTerms" {
+					terms++
+				}
+			}
+			if v.Validation.State != tc.state || !hasRule(v.Validation, tc.rule) || hasRule(v.Validation, tc.absent) || terms != 1 {
+				t.Fatalf("want %s with one finding %s on paymentTerms: %+v", tc.state, tc.rule, v.Validation)
+			}
+			if _, err = s.IssueInvoice(d); err == nil {
+				t.Fatal("issued without payment terms")
+			}
+			d.PaymentTerms = "Erstattung oder Verrechnung nach Vereinbarung."
+			if _, err = s.IssueInvoice(d); err != nil {
+				t.Fatalf("not issued with payment terms: %v", err)
+			}
+		})
 	}
 }

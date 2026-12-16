@@ -33,7 +33,7 @@ for result_file in sorted(fixtures.glob("*.json")):
     profile = next(p for p in ["facturx-basic", "facturx-extended", "facturx-en16931"] if name.startswith(p+"-"))
     level = profile.removeprefix("facturx-").upper()
     folder = rules / profile
-    schema = folder / f"Factur-X_1.09.2_{level}.xsd"
+    schema = next(folder.glob(f"Factur-X_*{level}.xsd"))
     sheets = [folder / f"_XSLT_{level}/FACTUR-X_{level}.xslt"]
     if schema not in schemas:
         schemas[schema] = etree.XMLSchema(etree.parse(str(schema)))
