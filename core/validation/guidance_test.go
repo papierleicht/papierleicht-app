@@ -157,3 +157,25 @@ func TestGermanShowsARepeatedFindingOnce(t *testing.T) {
 		t.Fatalf("received: got %+v", received.Issues)
 	}
 }
+
+// The user reads findings in words: no field numbers of the standard, no tax
+// category letters and no file syntax. The rule ID stays in the details.
+func TestFindingsNameNoTechnicalCodes(t *testing.T) {
+	codes := []string{"BT-", "EN 16931", "Kategorie O", "XML-Syntax"}
+	texts := map[string]string{}
+	for rule, g := range germanRules {
+		texts["issuer "+rule] = g.message
+	}
+	for rule, words := range receivedWording {
+		texts["received "+rule] = words
+	}
+	unsupported := German(model.ValidationResult{State: "unsupported", Issues: []model.ValidationIssue{{Stage: "profile", RuleID: "UNSUPPORTED", Severity: "error"}}})
+	texts["unsupported"] = unsupported.Issues[0].Message
+	for name, text := range texts {
+		for _, code := range codes {
+			if strings.Contains(text, code) {
+				t.Errorf("%s names %q: %s", name, code, text)
+			}
+		}
+	}
+}

@@ -43,7 +43,7 @@ var receivedWording = map[string]string{
 	"BR-50":    "Für die Überweisung fehlt die Kontokennung (IBAN) in der Rechnung.",
 	"BR-61":    "Für die Überweisung fehlt die Kontokennung (IBAN) in der Rechnung.",
 	"BR-CO-25": "Es fehlen Zahlungsangaben: Die Rechnung nennt weder ein Fälligkeitsdatum noch Zahlungsbedingungen.",
-	"BR-CO-26": "Die Rechnung enthält keine Verkäuferkennung (EN 16931: BT-29, BT-30 oder BT-31).",
+	"BR-CO-26": "Auf der Rechnung fehlt eine Kennung des Lieferanten, etwa USt-IdNr. oder Handelsregisternummer.",
 	// Tax categories
 	"BR-E-02":  "Für steuerbefreite Positionen fehlt eine steuerliche Kennung des Lieferanten (Steuernummer oder USt-IdNr.).",
 	"BR-E-05":  "Bei einer von Umsatzsteuer befreiten Position muss der Steuersatz 0 % betragen.",

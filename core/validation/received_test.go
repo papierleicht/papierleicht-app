@@ -1,6 +1,7 @@
 package validation
 
 import (
+	"strings"
 	"testing"
 
 	"papierleicht.de/core/einvoice"
@@ -101,6 +102,9 @@ func TestRelaxSellerIdentifierWhenTheTaxNumberIsThere(t *testing.T) {
 	}
 	if got.Validation.Issues[0].Details != finding.Details || got.Validation.Issues[0].Message == finding.Message {
 		t.Fatalf("the original stays in the details, the message explains: %+v", got.Validation.Issues[0])
+	}
+	if msg := got.Validation.Issues[0].Message; strings.Contains(msg, "BT-") || strings.Contains(msg, "§") {
+		t.Fatalf("the message speaks in words, without codes or paragraphs: %q", msg)
 	}
 	if status := ReceivedInputTax(got.Validation); !status.Allowed {
 		t.Fatalf("a supplier with a tax number counts for the Vorsteuer: %+v", status)

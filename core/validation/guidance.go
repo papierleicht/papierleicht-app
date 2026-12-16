@@ -35,7 +35,7 @@ func InputIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIssue 
 	if f, err := profile.Get(d.Profile); err != nil {
 		add("profile", err.Error())
 	} else if d.Syntax != f.Syntax {
-		add("profile", "Die XML-Syntax passt nicht zum gewählten Format. Wähle das E-Rechnungsformat noch einmal aus.")
+		add("profile", "Die Einstellung zum E-Rechnungsformat passt nicht zusammen. Wähle das Format noch einmal aus.")
 	} else if f.XRechnung {
 		if model.HasTaxCategory(d, "K") {
 			a := model.DeliveryLocation(d)
@@ -329,7 +329,7 @@ func German(result model.ValidationResult) model.ValidationResult {
 		case "DOCTYPE":
 			issue.Message = "Die XML-Datei enthält eine nicht erlaubte Dokumenttyp-Deklaration (DOCTYPE). Verwende eine Rechnungsdatei ohne diese Deklaration."
 		case "UNSUPPORTED":
-			issue.Message = "Diese Kombination aus Profil und XML-Syntax wird nicht unterstützt. Verfügbar sind ZUGFeRD/Factur-X BASIC, EN 16931 und EXTENDED sowie XRechnung 3.0 in CII oder UBL."
+			issue.Message = "Diese Art von E-Rechnung kann die App nicht lesen. Sie liest XRechnung sowie ZUGFeRD und Factur-X ab Profil BASIC."
 		case "XML", "PARSE":
 			issue.Message = "Die Datei konnte nicht als Rechnungs-XML gelesen werden. Vielleicht ist sie beschädigt oder enthält ungültiges XML."
 		case "TIMEOUT":
