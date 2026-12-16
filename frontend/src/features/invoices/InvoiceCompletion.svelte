@@ -326,7 +326,7 @@
           die Lieferung steuerfrei sein. Ob das hier zutrifft, entscheidest du.
         </p>
         <button class="secondary" disabled={busy} onclick={() => resolveField("taxTreatment")}>
-          Steuerbehandlung ansehen
+          Steuerfall ansehen
         </button>
       </aside>{/if}
     {#if openAdvancesText}<aside class="completion-hint">

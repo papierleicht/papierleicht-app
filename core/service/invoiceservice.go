@@ -234,10 +234,10 @@ func (s *InvoiceService) SaveProduct(p model.Product) (model.Product, error) {
 		return p, errors.New("Gib einen gültigen Umsatzsteuersatz ein, der nicht negativ ist.")
 	}
 	if !strings.Contains("|S|Z|E|AE|K|G|O|", "|"+p.TaxCategory+"|") {
-		return p, errors.New("Wähle eine unterstützte Steuerkategorie.")
+		return p, errors.New("Wähle einen unterstützten Steuerfall.")
 	}
 	if (p.TaxCategory == "S" && !rate.IsPositive()) || (p.TaxCategory != "S" && !rate.IsZero()) {
-		return p, errors.New("Der Umsatzsteuersatz passt nicht zur gewählten Steuerkategorie.")
+		return p, errors.New("Der Umsatzsteuersatz passt nicht zum gewählten Steuerfall.")
 	}
 	p.UnitPrice = price.String()
 	p.TaxRate = rate.String()

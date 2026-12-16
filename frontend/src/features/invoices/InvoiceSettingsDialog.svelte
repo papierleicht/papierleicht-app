@@ -246,8 +246,8 @@
               </button>
               <p class="form-help">
                 {invoice
-                  ? "Übernimmt Steuerbehandlung und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
-                  : "Übernimmt Steuerbehandlung und Hinweis in dieses Angebot."}
+                  ? "Übernimmt Steuerfall und Hinweis in diese Rechnung. Nach dem Speichern richten sich neue Rechnungen dieses Kunden wieder nach dem Profil."
+                  : "Übernimmt Steuerfall und Hinweis in dieses Angebot."}
               </p>
             </div>
             {#if working.taxTreatment === "mixed"}<p class="form-help wide-setting">

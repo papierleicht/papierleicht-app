@@ -111,7 +111,7 @@ func finishOrder(o *Order, lines []normalizedLine, expectedTax string) {
 		rate, err := boundedDecimal(adjustment.TaxRate)
 		if err != nil || rate.IsNegative() || rate.GreaterThan(decimal.NewFromInt(100)) ||
 			(adjustment.TaxCategory != "S" && adjustment.TaxCategory != "Z") {
-			review(o, "Die Steuergruppe eines Rabatts oder Zuschlags ist ungültig.")
+			review(o, "Der Steuerfall eines Rabatts oder Zuschlags ist ungültig.")
 			continue
 		}
 		if !amount.IsPositive() || (rate.IsZero() != (adjustment.TaxCategory == "Z")) {
@@ -129,7 +129,7 @@ func finishOrder(o *Order, lines []normalizedLine, expectedTax string) {
 		bases[key], taxes[key] = bases[key].Add(amount), taxes[key].Add(tax)
 		counts[key]++
 		if bases[key].IsNegative() {
-			review(o, "Die Rabatte übersteigen den Betrag ihrer Steuergruppe.")
+			review(o, "Die Rabatte sind höher als der Betrag der Positionen mit diesem Steuerfall.")
 		}
 	}
 	if len(lines) == 0 {

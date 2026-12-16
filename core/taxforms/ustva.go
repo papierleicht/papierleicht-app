@@ -224,7 +224,7 @@ func BuildVATReturn(sales []Sale, purchases []Purchase, special decimal.Decimal)
 				add("45", s.Net, s.Entry)
 			}
 		default:
-			issues.add("unsupported_sale", "Umsätze mit dieser Steuerkategorie ordnet die App keiner Kennzahl zu. Trage sie selbst ein.", s.Entry)
+			issues.add("unsupported_sale", "Umsätze mit diesem Steuerfall ordnet die App keiner Kennzahl zu. Trage sie selbst ein.", s.Entry)
 		}
 	}
 	for _, p := range purchases {

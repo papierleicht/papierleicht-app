@@ -53,7 +53,7 @@ func AdvancedIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIss
 		hasOutside = hasOutside || tax.Category == "O"
 		hasOther = hasOther || tax.Category != "O"
 		if !strings.Contains("|S|Z|E|AE|K|G|O|", "|"+tax.Category+"|") {
-			add(field+"taxTreatment", "Die Steuerkategorie wird nicht unterstützt.")
+			add(field+"taxTreatment", "Dieser Steuerfall wird nicht unterstützt.")
 		}
 		if tax.Category != "S" && tax.Category != "Z" && tax.Reason == "" && tax.Code == "" {
 			reasonField := "taxExemptionReason"
@@ -75,7 +75,7 @@ func AdvancedIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIss
 		groups[key] = groups[key].Add(q.Mul(price).Round(2))
 	}
 	if hasOutside && hasOther {
-		add("taxTreatment", "Nicht steuerbare Umsätze brauchen eine eigene Rechnung und lassen sich nicht mit anderen Steuerkategorien kombinieren.")
+		add("taxTreatment", "Nicht steuerbare Umsätze brauchen eine eigene Rechnung und lassen sich nicht mit anderen Steuerfällen kombinieren.")
 	}
 	adjusted := map[string]decimal.Decimal{}
 	for key, value := range groups {
@@ -95,7 +95,7 @@ func AdvancedIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIss
 		rate, err := decimal.NewFromString(strings.ReplaceAll(taxRate, ",", "."))
 		key := category + "|" + rate.String()
 		if _, ok := groups[key]; err != nil || !ok {
-			add(field+"taxCategory", "Wähle eine Steuergruppe aus den vorhandenen Positionen.")
+			add(field+"taxCategory", "Wähle einen Steuerfall aus den vorhandenen Positionen.")
 			continue
 		}
 		if adjustment.Charge {
@@ -107,7 +107,7 @@ func AdvancedIssues(d model.InvoiceDraft, c model.Company) []model.ValidationIss
 	if d.Kind != "corrected-invoice" {
 		for _, value := range adjusted {
 			if value.IsNegative() {
-				add("adjustments", "Die Nachlässe übersteigen den Nettobetrag ihrer Steuergruppe.")
+				add("adjustments", "Die Nachlässe sind höher als der Nettobetrag der Positionen mit diesem Steuerfall.")
 				break
 			}
 		}
