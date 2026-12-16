@@ -52,6 +52,11 @@
       "short": "Die Nummern deiner Kanzlei und deines Unternehmens bei DATEV. Beide bekommst du von der Kanzlei."
     },
     {
+      "id": "berichtigte-rechnung",
+      "term": "Berichtigte Rechnung",
+      "short": "Berichtigt falsche Angaben einer Rechnung aus einem anderen Programm, etwa die Anschrift, und verweist auf sie."
+    },
+    {
       "id": "berichtigung",
       "term": "Berichtigung",
       "short": "Eine schon abgegebene Meldung mit geänderten Zahlen neu senden."
