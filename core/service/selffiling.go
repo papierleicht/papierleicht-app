@@ -546,7 +546,7 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 		if counted.Review != "" {
 			message := "Eingangsrechnungen ohne geprüfte Rechnungsdaten oder in Fremdwährung sind in der Vorsteuer nicht eingerechnet. Entscheide im Beleg, ob und wie viel davon zählt."
 			if in.SmallBusiness {
-				message = "Eingangsrechnungen mit Steuerschuld bei dir, die nicht geprüft oder nicht in Euro sind, fehlen. Rechne sie in Euro um und trage sie selbst ein."
+				message = "Eingangsrechnungen mit Reverse Charge oder Ware aus der EU, die nicht geprüft oder nicht in Euro sind, fehlen. Rechne sie in Euro um und trage sie selbst ein."
 			}
 			issues.add("received_needs_review", message, e)
 			continue

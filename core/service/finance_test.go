@@ -167,6 +167,9 @@ func TestSmallBusinessOwesReverseChargeTax(t *testing.T) {
 	if r.OutputTax.Amount != "190.00" || r.InputTax.Amount != "0.00" || r.VATReserve.Amount != "190.00" {
 		t.Fatalf("output %s input %s reserve %s", r.OutputTax.Amount, r.InputTax.Amount, r.VATReserve.Amount)
 	}
+	if len(r.OutputTax.Entries) != 1 || r.OutputTax.Entries[0].Note != "Reverse Charge" {
+		t.Fatalf("output entries %+v", r.OutputTax.Entries)
+	}
 }
 
 func TestMarginSchemeMakesVATIncomplete(t *testing.T) {

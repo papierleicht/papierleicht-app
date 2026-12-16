@@ -1009,9 +1009,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		// intra-community acquisitions with their VAT ID (§ 13b Abs. 8 UStG).
 		_, purchases, _ := vatRecords(in)
 		for _, p := range purchases {
-			note := "Steuerschuld bei dir (Reverse Charge)"
+			note := "Reverse Charge"
 			if p.Category == "K" {
-				note = "Einkauf aus einem anderen EU-Land"
+				note = "Ware aus der EU"
 			}
 			outputEntries = append(outputEntries, FinanceEntry{Kind: p.Entry.Kind, ID: p.Entry.ID, Date: p.Entry.Date, Label: p.Entry.Label, Amount: money(taxforms.OwedTax(p)), Note: note})
 		}

@@ -740,6 +740,9 @@ func TestSmallBusinessOwesIntraCommunityAcquisitionTax(t *testing.T) {
 	if err != nil || report.OutputTax.Amount != "95.00" || report.InputTax.Amount != "0.00" {
 		t.Fatalf("report output %s input %s %v", report.OutputTax.Amount, report.InputTax.Amount, err)
 	}
+	if len(report.OutputTax.Entries) != 1 || report.OutputTax.Entries[0].Note != "Ware aus der EU" {
+		t.Fatalf("output entries %+v", report.OutputTax.Entries)
+	}
 	eur, err := s.EUR(2026)
 	if err != nil || kz(eur.EUR.Expenses, "100") != "500.00" {
 		t.Fatalf("EÜR %+v %v", eur.EUR.Expenses, err)
