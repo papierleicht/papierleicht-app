@@ -302,17 +302,8 @@
     <header>
       <div>
         <h2 id="position-title">Positionen bearbeiten</h2>
-        <p class="heading-subtitle">{quote ? "Angebotsinhalt" : "Rechnungsinhalt"}</p>
-        <p>
-          Erfasse Leistungen, Mengen und Preise an einem Ort. Netto- und Bruttopreise gelten pro
-          Einheit. Nenne in Bezeichnung und Beschreibung Art, Umfang und Inhalt der Leistung, zum
-          Beispiel „Webdesign: Relaunch Startseite, 12 Std.“. Bei E-Rechnungen muss die Leistung
-          schon in den strukturierten Daten genau genug stehen.
-        </p>
         {#if standardTax || mixedTax}<p>
-            Gibst du einen Bruttopreis ein, rechnet die App daraus den Nettopreis. Die E-Rechnung
-            rechnet vom Nettobetrag aus, deshalb kann der Gesamtbetrag um wenige Cent vom
-            Bruttopreis abweichen. Prüfe ihn in der Vorschau.
+            Netto oder brutto eingeben – den anderen Preis rechnet die App.
           </p>{/if}
       </div>
       <button
