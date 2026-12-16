@@ -15,15 +15,19 @@
   import Icon from "../../components/Icon.svelte";
   import Notice from "../../components/Notice.svelte";
   import { allocate, suggestedAmount, typedCents } from "../../lib/allocation";
-  import { dateLabel, plainDecimal } from "../../lib/format";
+  import { dateLabel, decimalInput, plainDecimal } from "../../lib/format";
   import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import {
+    SPLIT,
     hasTaxYear,
+    splitProblem,
+    suggestSplit,
     suggestTaxYear,
     suggestTreatment,
     treatmentEffect,
     treatmentKinds,
     treatmentLabels,
+    type SplitPart,
   } from "../../lib/treatments";
 
   // What a booking is for. First one thing is chosen, then only that is shown
@@ -78,6 +82,7 @@
   const untouched = $derived(money(review.remaining, currency) === amountLabel);
   const euro = $derived(currency === "EUR");
   const left = $derived(Math.abs(Math.round(Number(review.remaining) * 100)));
+  const cents = (value: number) => money(value / 100, currency);
 
   const invoiceChoice = (invoice: PaymentBalance, detail: string, sure = false): Choice => ({
     key: `${invoice.direction}:${invoice.id}`,
@@ -93,12 +98,31 @@
     sure,
   });
   const fits = (reasons?: string[] | null) => `Passt: ${reasons?.join(", ")}`;
+  const splitChoice = (detail: string, sure = false): Choice => ({
+    key: SPLIT,
+    title: "Auf mehrere aufteilen",
+    detail,
+    sure,
+  });
+  const partsLabel = (list: SplitPart[]) =>
+    list.map((p) => `${treatmentLabels[p.kind]} ${cents(typedCents(p.amount))}`).join(" · ");
+
+  // A debit of several taxes whose purpose names each with its amount.
+  const splitSuggestion = $derived(
+    euro
+      ? suggestSplit(
+          booking.data.counterparty_name ?? "",
+          booking.data.description ?? "",
+          booking.data.amount,
+          booking.data.booking_date,
+        )
+      : null,
+  );
 
   const suggested = $derived.by((): Choice[] => {
-    const treatment = suggestTreatment(
-      booking.data.counterparty_name ?? "",
-      booking.data.description ?? "",
-    );
+    const treatment = splitSuggestion
+      ? ""
+      : suggestTreatment(booking.data.counterparty_name ?? "", booking.data.description ?? "");
     return [
       // A payment entered by hand comes first: the booking is most likely
       // that very money, and assigning it to the invoice again counts it twice.
@@ -135,6 +159,14 @@
           sure: (x.reasons?.length ?? 0) > 1,
         })),
       ...(treatment && untouched ? [treatmentChoice(treatment, true)] : []),
+      ...(splitSuggestion && untouched
+        ? [
+            {
+              ...splitChoice(partsLabel(splitSuggestion), true),
+              title: "Aufteilen, wie im Verwendungszweck",
+            },
+          ]
+        : []),
     ];
   });
 
@@ -144,6 +176,7 @@
   );
   let amount = $state(untrack(() => firstAmount(chosen)));
   let note = $state("");
+  let splitParts = $state<SplitPart[]>(untrack(() => firstParts(chosen)));
   // A tax payment is for a tax year: suggested from its purpose, decided here.
   const bookedYear = $derived(Number(booking.data.booking_date.slice(0, 4)));
   let taxYear = $state(
@@ -170,10 +203,30 @@
   function firstAmount(choice: Choice | null): string {
     return choice?.invoice ? suggestedAmount(review.remaining, choice.invoice.remaining) : "";
   }
+  // The parts of the suggestion, else two empty ones for the usual case of a
+  // tax office collecting Umsatzsteuer and Einkommensteuer at once.
+  function firstParts(choice: Choice | null): SplitPart[] {
+    if (choice?.key !== SPLIT) return [];
+    if (splitSuggestion) return splitSuggestion.map((p) => ({ ...p }));
+    const year = suggestTaxYear(booking.data.description ?? "", booking.data.booking_date);
+    return [
+      { kind: "vat", amount: "", taxYear: year },
+      { kind: "tax", amount: "", taxYear: year },
+    ];
+  }
   function choose(choice: Choice) {
     chosen = choice;
     amount = firstAmount(choice);
+    splitParts = firstParts(choice);
     note = "";
+  }
+  function addPart() {
+    const rest = left - splitParts.reduce((sum, p) => sum + typedCents(p.amount), 0);
+    splitParts.push({
+      kind: "other",
+      amount: rest > 0 ? decimalInput((rest / 100).toFixed(2)) : "",
+      taxYear: bookedYear,
+    });
   }
 
   // A suggested invoice is listed above already.
@@ -195,15 +248,16 @@
     chosen?.invoice ? allocate(chosen.invoice.gross, chosen.invoice.remaining, now) : null,
   );
   const rest = $derived(left - now);
-  const cents = (value: number) => money(value / 100, currency);
   const problem = $derived(
-    !chosen?.invoice
-      ? ""
-      : !now
-        ? "Gib den Betrag ein."
-        : rest < 0
-          ? `Der Umsatz hat nur ${cents(left)}.`
-          : "",
+    chosen?.key === SPLIT
+      ? splitProblem(splitParts, left, cents)
+      : !chosen?.invoice
+        ? ""
+        : !now
+          ? "Gib den Betrag ein."
+          : rest < 0
+            ? `Der Umsatz hat nur ${cents(left)}.`
+            : "",
   );
 
   function reveal(node: HTMLElement) {
@@ -212,7 +266,23 @@
   function submit() {
     if (!chosen || problem) return;
     const id = chosen.key.slice(chosen.key.indexOf(":") + 1);
-    if (chosen.invoice) {
+    if (chosen.key === SPLIT) {
+      const list = splitParts.map((p) => ({
+        kind: p.kind,
+        amount: plainDecimal(p.amount),
+        taxYear: hasTaxYear(p.kind) ? p.taxYear : 0,
+      }));
+      onassign(
+        () => API.SetBookingSplit(booking.id, list, note),
+        `Aufgeteilt: ${splitParts
+          .map(
+            (p) =>
+              `${treatmentLabels[p.kind]} ${cents(typedCents(p.amount))}` +
+              (hasTaxYear(p.kind) ? ` für ${p.taxYear}` : ""),
+          )
+          .join(", ")}.`,
+      );
+    } else if (chosen.invoice) {
       const invoice = chosen.invoice;
       onassign(
         () =>
@@ -348,6 +418,76 @@
               </small>
             </label>
           </div>
+        {:else if chosen.key === SPLIT}
+          {#each splitParts as part, i (i)}<div class="row split-part">
+              <select
+                class="split-kind"
+                aria-label={`Einordnung Teil ${i + 1}`}
+                bind:value={part.kind}
+                data-first={i ? undefined : ""}
+                disabled={busy}
+              >
+                {#each treatmentKinds(freelance) as [kind, label] (kind)}<option value={kind}>
+                    {label}
+                  </option>{/each}
+              </select>
+              {#if hasTaxYear(part.kind)}<select
+                  class="split-year"
+                  aria-label={`Steuerjahr Teil ${i + 1}`}
+                  bind:value={part.taxYear}
+                  disabled={busy}
+                >
+                  {#each [...new Set( [...taxYears, part.taxYear] )].sort((a, b) => b - a) as y (y)}<option
+                      value={y}
+                    >
+                      für {y}
+                    </option>{/each}
+                </select>{/if}
+              <span class="amount-field">
+                <input
+                  aria-label={`Betrag Teil ${i + 1}`}
+                  bind:value={part.amount}
+                  inputmode="decimal"
+                  required
+                  disabled={busy}
+                /><span class="unit">€</span>
+              </span>
+              {#if splitParts.length > 2}<button
+                  type="button"
+                  class="remove-position"
+                  aria-label={`Teil ${i + 1} entfernen`}
+                  title="Teil entfernen"
+                  disabled={busy}
+                  onclick={() => splitParts.splice(i, 1)}
+                >
+                  <Icon name="trash" size={16} />
+                </button>{/if}
+            </div>{/each}
+          <div class="row split-status">
+            {#if splitParts.length < 12}<button
+                type="button"
+                class="text"
+                disabled={busy}
+                onclick={addPart}
+              >
+                <Icon name="plus" size={14} /> Teil hinzufügen
+              </button>{/if}
+            {#if problem && splitParts.some((p) => typedCents(p.amount))}<p
+                class="amount-note error"
+                role="alert"
+              >
+                {problem}
+              </p>
+            {:else if problem}<p class="amount-note">
+                Die Teile müssen zusammen {cents(left)} ergeben.
+              </p>
+            {:else}<p class="amount-note">Die Teile ergeben {cents(left)}.</p>{/if}
+          </div>
+          <div class="row">
+            <label class="note">
+              Notiz (optional)<input bind:value={note} maxlength="2000" disabled={busy} />
+            </label>
+          </div>
         {:else if chosen.key === "treatment:other"}
           <div class="row">
             <label class="note">
@@ -477,6 +617,19 @@
                 >
                   <span>{label}</span>
                 </button>{/each}
+              {#if euro}<button
+                  type="button"
+                  class="pick"
+                  disabled={busy}
+                  onclick={() =>
+                    choose(
+                      splitChoice(
+                        "Zum Beispiel Einkommensteuer und Umsatzsteuer in einer Abbuchung. Jeder Teil zählt, wo seine Art zählt.",
+                      ),
+                    )}
+                >
+                  <span>Auf mehrere aufteilen</span>
+                </button>{/if}
             </div>{/if}
         </div>
       </section>
@@ -528,6 +681,29 @@
   }
   .amount-note.error {
     color: var(--theme-error-text);
+  }
+  /* Kind, year and amount of a part stand in one line while there is room. */
+  /* The dialog makes every field full width; these stand next to each other. */
+  .row-list > .split-part > .split-kind {
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: 0;
+  }
+  .row-list > .split-part > .split-year {
+    flex: none;
+    width: auto;
+  }
+  .split-part > .remove-position {
+    min-width: 0;
+    margin-left: 0;
+  }
+  .split-status > .amount-note {
+    flex: 1 1 12rem;
+    margin: 0;
+    text-align: right;
+  }
+  .split-status > button {
+    margin-left: 0;
   }
   .note {
     display: grid;
