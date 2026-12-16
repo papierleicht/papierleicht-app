@@ -335,10 +335,10 @@
                 </label>
               {/if}
               <label>
-                Geschäftsprozess<input
+                Geschäftsprozess (nur wenn vorgegeben)<input
                   data-field="businessProcess"
                   bind:value={working.businessProcess}
-                  placeholder="urn:fdc:peppol.eu:2017:poacc:billing:01:1.0"
+                  placeholder="Leer lassen für den Standard der XRechnung"
                 />
               </label>
               {#if oncompany}<button type="button" class="text" disabled={busy} onclick={oncompany}>

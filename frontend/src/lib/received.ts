@@ -103,10 +103,10 @@ const attachmentTypeLabels: Record<string, string> = {
   "application/vnd.oasis.opendocument.spreadsheet": "Tabelle (ODS)",
 };
 
-/** Plain wording for the media type of an attachment; an unknown type is shown as declared. */
+/** Plain wording for the media type of an attachment; an unknown type stays a plain "Sonstige Datei". */
 export function attachmentTypeLabel(mimeType: string): string {
   if (!mimeType) return "Datei ohne Typangabe";
-  return attachmentTypeLabels[mimeType] ?? `Datei (${mimeType})`;
+  return attachmentTypeLabels[mimeType] ?? "Sonstige Datei";
 }
 
 export function fileSizeLabel(bytes: number): string {

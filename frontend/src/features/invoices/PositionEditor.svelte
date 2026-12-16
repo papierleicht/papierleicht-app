@@ -452,7 +452,7 @@
                       />
                     </label>
                     {#if line.taxTreatment === "exempt"}<label>
-                        VATEX-Code (optional)<input
+                        Befreiungscode der E-Rechnung (optional)<input
                           data-field={`lines.${index}.exemptionCode`}
                           bind:value={line.exemptionCode}
                           placeholder="z. B. VATEX-EU-132"

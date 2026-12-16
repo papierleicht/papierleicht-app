@@ -117,7 +117,7 @@ func receivedText(issue model.ValidationIssue, inv *einvoice.Invoice) string {
 			return "Das Land des Lieferanten fehlt oder ist kein zweistelliger Ländercode."
 		}
 	case "DOCTYPE":
-		return "Die XML-Datei enthält eine nicht erlaubte Dokumenttyp-Deklaration (DOCTYPE). Bitte den Lieferanten um eine Rechnungsdatei ohne diese Deklaration."
+		return "Die XML-Datei enthält am Anfang eine nicht erlaubte Zusatzangabe. Bitte den Lieferanten um eine neue Rechnungsdatei."
 	}
 	if text, ok := receivedWording[issue.RuleID]; ok {
 		return text

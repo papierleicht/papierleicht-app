@@ -127,7 +127,7 @@ test("an attachment is described by what it is and where it is", () => {
     openable: true,
   };
   assert.equal(attachmentTypeLabel("application/pdf"), "PDF");
-  assert.equal(attachmentTypeLabel("text/html"), "Datei (text/html)");
+  assert.equal(attachmentTypeLabel("text/html"), "Sonstige Datei");
   assert.equal(attachmentTypeLabel(""), "Datei ohne Typangabe");
 
   assert.equal(attachmentTitle(file), "Stundennachweis");
