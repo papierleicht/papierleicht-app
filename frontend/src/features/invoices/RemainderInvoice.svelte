@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type {
     RemainderAdvance,
@@ -142,8 +143,8 @@
     <div class="remainder-head">
       <h3 id="remainder-title">Rest abrechnen</h3>
       <p>
-        Die Restrechnung nennt nur, was nach den Anzahlungen übrig ist, und die Umsatzsteuer darauf.
-        Die Anzahlungen stehen darin nicht mehr.
+        Die <Term id="restrechnung">Restrechnung</Term> nennt nur, was nach den Anzahlungen übrig ist,
+        und die Umsatzsteuer darauf. Die Anzahlungen stehen darin nicht mehr.
       </p>
     </div>
     {#if open}

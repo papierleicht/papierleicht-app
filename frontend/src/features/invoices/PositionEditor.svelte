@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
   import type { InvoiceLine, Product } from "../../../bindings/papierleicht.de/core/model/models";
@@ -338,7 +339,7 @@
         <thead>
           <tr>
             <th>Pos.</th><th>Bezeichnung</th><th>Menge</th><th>Einheit</th><th>{netLabel}</th><th>
-              {mixedTax ? "Steuerfall / USt." : "USt."}
+              {#if mixedTax}<Term id="steuerfall">Steuerfall</Term> / USt.{:else}USt.{/if}
             </th><th>Preis brutto</th><th aria-label="Aktion"></th>
           </tr>
         </thead>

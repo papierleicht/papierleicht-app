@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import { onDestroy, untrack } from "svelte";
   import type { Product } from "../../../bindings/papierleicht.de/core/model/models";
   import FormDialog from "../../components/FormDialog.svelte";
@@ -63,7 +64,7 @@
           ausweist.
         </small>{/if}
     </label><label>
-      Steuerfall<select bind:value={product.taxCategory}>
+      <Term id="steuerfall">Steuerfall</Term><select bind:value={product.taxCategory}>
         <option value="S">Mit Umsatzsteuer</option><option value="Z">
           Nullsteuersatz (0 %)
         </option><option value="E">Von Umsatzsteuer befreit</option><option value="AE">

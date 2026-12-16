@@ -1,0 +1,160 @@
+{
+  "lexiconUrl": "https://papierleicht.de/lexikon",
+  "terms": [
+    {
+      "id": "abschreibung",
+      "term": "Abschreibung",
+      "short": "Teure Anschaffungen setzt du verteilt über die Jahre ab, in denen du sie nutzt, nicht auf einmal."
+    },
+    {
+      "id": "aufbewahrungspflicht",
+      "term": "Aufbewahrungspflicht",
+      "short": "Rechnungen und Belege bewahrst du 8 Jahre auf, Bücher und Abschlüsse 10 Jahre."
+    },
+    {
+      "id": "ausbuchen",
+      "term": "Ausbuchen",
+      "short": "Eine Forderung abschreiben, die nicht mehr bezahlt wird. Die Umsatzsteuer darauf wird berichtigt."
+    },
+    {
+      "id": "bankumsatz",
+      "term": "Bankumsatz",
+      "short": "Eine einzelne Kontobewegung, wie sie im Online-Banking steht. Nicht dasselbe wie dein Umsatz aus Verkäufen."
+    },
+    {
+      "id": "datev",
+      "term": "DATEV",
+      "short": "Die Software der meisten Steuerkanzleien. Der Export übergibt deine Buchungen in ihrem Format."
+    },
+    {
+      "id": "differenzbesteuerung",
+      "term": "Differenzbesteuerung",
+      "short": "Für Händler gebrauchter Waren: Umsatzsteuer nur auf die Marge, also Verkaufs- minus Einkaufspreis."
+    },
+    {
+      "id": "e-rechnung",
+      "term": "E-Rechnung",
+      "short": "Eine Rechnung als Datei mit Daten, die Programme lesen können. Seit 2025 müssen Unternehmen sie empfangen können."
+    },
+    {
+      "id": "elster",
+      "term": "ELSTER",
+      "short": "Das Online-Portal der Finanzverwaltung für Steuererklärungen und Meldungen."
+    },
+    {
+      "id": "euer",
+      "term": "EÜR",
+      "short": "Einnahmen-Überschuss-Rechnung: Einnahmen minus Ausgaben, gezählt, wenn das Geld fließt. So ermitteln die meisten Selbstständigen den Gewinn."
+    },
+    {
+      "id": "gewerbesteuer",
+      "term": "Gewerbesteuer",
+      "short": "Steuer der Gemeinde auf den Gewinn von Gewerbebetrieben. Freiberufler zahlen sie nicht."
+    },
+    {
+      "id": "gobd",
+      "term": "GoBD",
+      "short": "Regeln des Finanzamts für digitale Buchhaltung: vollständig, unveränderbar, nachvollziehbar und aufbewahrt."
+    },
+    {
+      "id": "gutschrift",
+      "term": "Gutschrift",
+      "short": "In papierleicht eine Korrektur, die eine Rechnung ganz oder teilweise zurücknimmt. Im Steuerrecht auch: Der Kunde rechnet für dich ab."
+    },
+    {
+      "id": "gwg",
+      "term": "Geringwertiges Wirtschaftsgut",
+      "short": "Anschaffungen bis 800 € netto darfst du im Jahr des Kaufs voll absetzen."
+    },
+    {
+      "id": "hebesatz",
+      "term": "Hebesatz",
+      "short": "Der Prozentsatz deiner Gemeinde, mit dem die Gewerbesteuer berechnet wird."
+    },
+    {
+      "id": "innergemeinschaftliche-lieferung",
+      "term": "Innergemeinschaftliche Lieferung",
+      "short": "Ware an ein Unternehmen in einem anderen EU-Land. Die Rechnung ist ohne Umsatzsteuer und nennt beide USt-IdNrn."
+    },
+    {
+      "id": "ist-versteuerung",
+      "term": "Ist-Versteuerung",
+      "short": "Die Umsatzsteuer zählt erst, wenn das Geld eingeht. Gilt nur auf Antrag beim Finanzamt."
+    },
+    {
+      "id": "kleinunternehmer",
+      "term": "Kleinunternehmer",
+      "short": "Bis 25.000 € Umsatz im Vorjahr und 100.000 € im laufenden Jahr ohne Umsatzsteuer abrechnen, dafür ohne Vorsteuerabzug."
+    },
+    {
+      "id": "leistungsdatum",
+      "term": "Leistungsdatum",
+      "short": "Wann du geliefert oder gearbeitet hast. Es gehört auf die Rechnung und bestimmt, wann die Umsatzsteuer zählt."
+    },
+    {
+      "id": "leitweg-id",
+      "term": "Leitweg-ID",
+      "short": "Die Adresse einer Behörde für E-Rechnungen. Du bekommst sie vom Auftraggeber."
+    },
+    {
+      "id": "pflichtangaben",
+      "term": "Pflichtangaben",
+      "short": "Was auf jeder Rechnung stehen muss, etwa Steuernummer, Leistungsdatum und eine fortlaufende Nummer."
+    },
+    {
+      "id": "restrechnung",
+      "term": "Restrechnung",
+      "short": "Rechnet nach Anzahlungen nur den offenen Rest ab. Eine Schlussrechnung nennt dagegen den ganzen Auftrag."
+    },
+    {
+      "id": "reverse-charge",
+      "term": "Reverse Charge",
+      "short": "Nicht du, sondern dein Kunde zahlt die Umsatzsteuer ans Finanzamt, etwa bei Leistungen an Firmen im EU-Ausland oder am Bau."
+    },
+    {
+      "id": "soll-versteuerung",
+      "term": "Soll-Versteuerung",
+      "short": "Die Umsatzsteuer zählt im Monat der Leistung, egal wann der Kunde zahlt. Das ist der Normalfall."
+    },
+    {
+      "id": "steuerfall",
+      "term": "Steuerfall",
+      "short": "Wie die Umsatzsteuer für eine Position behandelt wird: normal, ermäßigt, befreit, Reverse Charge und andere."
+    },
+    {
+      "id": "stornieren",
+      "term": "Stornieren",
+      "short": "Eine ausgestellte Rechnung aufheben. Sie bleibt erhalten, und eine Gutschrift gleicht den Betrag aus."
+    },
+    {
+      "id": "umsatzsteuer-ausweisen",
+      "term": "Umsatzsteuer ausweisen",
+      "short": "Die Steuer als eigenen Betrag auf die Rechnung schreiben. Wer sie ausweist, schuldet sie dem Finanzamt."
+    },
+    {
+      "id": "umsatzsteuer-voranmeldung",
+      "term": "Umsatzsteuer-Voranmeldung",
+      "short": "Monatliche oder vierteljährliche Meldung der Umsatzsteuer über ELSTER, fällig am 10. des Folgemonats."
+    },
+    {
+      "id": "ust-idnr",
+      "term": "USt-IdNr.",
+      "short": "Deine Nummer für Geschäfte mit Unternehmen in anderen EU-Ländern, etwa DE123456789."
+    },
+    {
+      "id": "vorsteuer",
+      "term": "Vorsteuer",
+      "short": "Die Umsatzsteuer auf deinen Einkäufen. Du ziehst sie von der Umsatzsteuer ab, die du ans Finanzamt zahlst."
+    },
+    {
+      "id": "xrechnung",
+      "term": "XRechnung",
+      "short": "Eine E-Rechnung als reine Datendatei (XML), vor allem für Behörden."
+    },
+    {
+      "id": "zugferd",
+      "term": "ZUGFeRD",
+      "short": "Ein PDF mit eingebetteten Rechnungsdaten, lesbar für Mensch und Programm. Factur-X ist dasselbe Format."
+    }
+  ]
+}

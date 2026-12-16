@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import DateField from "../../components/DateField.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
@@ -172,7 +173,10 @@
               bind:value={working.customer.address.country}
             />
           </label><label>
-            USt-IdNr.<input data-field="customer.vatId" bind:value={working.customer.vatId} />
+            <Term id="ust-idnr">USt-IdNr.</Term><input
+              data-field="customer.vatId"
+              bind:value={working.customer.vatId}
+            />
           </label>
           <button type="button" class="text" onclick={onchoose}>Anderen Kunden auswählen</button>
         {:else if part === "dates"}
@@ -192,7 +196,9 @@
             </label>{/if}
           {#if supplyDates}
             <label bind:this={dates}>
-              {advance ? "Voraussichtliches Leistungsdatum" : "Leistungsdatum"}<DateField
+              {#if advance}Voraussichtliches <Term id="leistungsdatum">
+                  Leistungsdatum
+                </Term>{:else}<Term id="leistungsdatum">Leistungsdatum</Term>{/if}<DateField
                 data-field="deliveryDate"
                 bind:value={working.deliveryDate}
                 shortcuts={[{ label: "wie Rechnungsdatum", value: working.issueDate }]}
@@ -206,12 +212,12 @@
           {/if}
           {#if kind === "invoice"}<p class="form-help wide-setting">
               {#if !supplyDateOptional(working)}
-                Das Leistungsdatum ist eine Pflichtangabe, auch wenn es dem Rechnungsdatum
-                entspricht, und steht immer auf der Rechnung. Bei mehreren Tagen gib den letzten an
-                und zusätzlich den Zeitraum.
+                Das Leistungsdatum ist eine <Term id="pflichtangaben">Pflichtangabe</Term>, auch
+                wenn es dem Rechnungsdatum entspricht, und steht immer auf der Rechnung. Bei
+                mehreren Tagen gib den letzten an und zusätzlich den Zeitraum.
               {:else if supplyDates}
-                Als Kleinunternehmer kannst du das Leistungsdatum weglassen. Was du einträgst, steht
-                auf der Rechnung.
+                Als <Term id="kleinunternehmer">Kleinunternehmer</Term> kannst du das Leistungsdatum weglassen.
+                Was du einträgst, steht auf der Rechnung.
               {:else}
                 Ein Leistungsdatum brauchst du als Kleinunternehmer nicht.
                 <button type="button" class="text" onclick={addSupplyDates}>

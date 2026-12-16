@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
+  import { taxCaseTerm } from "../../lib/glossary";
   import SettingSection from "../../components/SettingSection.svelte";
   import { dismissDialog } from "../../lib/dismissDialog";
   import { clone } from "../../lib/invoiceDraft";
@@ -51,6 +53,9 @@
     untrack(() => ({ ...clone(draft), paymentMeansCode: draft.paymentMeansCode || "" })),
   );
   const initial = untrack(() => JSON.stringify(working));
+  const caseTerm = $derived(
+    taxCaseTerm(working.taxTreatment === "mixed" ? undefined : working.taxTreatment),
+  );
   let uniformTax = $state(
     untrack(() =>
       draft.taxTreatment === "mixed"
@@ -189,7 +194,7 @@
               <span>Umsatzsteuer je Position festlegen</span>
             </label>
             <label class="wide-setting" class:tax-muted={working.taxTreatment === "mixed"}>
-              Steuerfall<select
+              <Term id="steuerfall">Steuerfall</Term><select
                 disabled={working.taxTreatment === "mixed"}
                 value={working.taxTreatment === "mixed" ? uniformTax : working.taxTreatment}
                 onchange={(event) => chooseTaxTreatment(working, event.currentTarget.value)}
@@ -227,7 +232,7 @@
                       ? "Auf dieser Rechnung festgelegt."
                       : "Auf diesem Angebot festgelegt."} Aktuelle Profilvorgabe: {taxLabel(
                   invoiceTaxDefaults(company).taxTreatment,
-                )}.
+                )}.{#if caseTerm}{" "}Mehr dazu: <Term id={caseTerm} />.{/if}
               </p>
               <button
                 type="button"
@@ -292,7 +297,7 @@
                   <PaymentQRControls bind:draft={working} {company} />
                 </div>{/if}
               <label class="wide-setting">
-                E-Rechnungsformat<select
+                <Term id="e-rechnung">E-Rechnungsformat</Term><select
                   data-field="profile"
                   bind:value={working.profile}
                   onchange={() => {
@@ -312,7 +317,7 @@
           {#if invoice && xrechnung}<div class="xrechnung-options form-grid">
               <strong>Angaben für XRechnung</strong>
               <label>
-                Käuferreferenz / Leitweg-ID<input
+                Käuferreferenz / <Term id="leitweg-id">Leitweg-ID</Term><input
                   data-field="buyerReference"
                   bind:value={working.buyerReference}
                   placeholder="Vom Empfänger mitgeteilt"

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onDestroy, untrack } from "svelte";
   import type { Customer } from "../../../bindings/papierleicht.de/core/model/models";
@@ -41,7 +42,7 @@
     <label>Name<input required bind:value={customer.name} /></label>
     <label>Ansprechpartner<input bind:value={customer.contactName} /></label>
     <label>E-Mail<input type="email" bind:value={customer.email} /></label>
-    <label>USt-IdNr.<input bind:value={customer.vatId} /></label>
+    <label><Term id="ust-idnr">USt-IdNr.</Term><input bind:value={customer.vatId} /></label>
     <label>Straße und Hausnummer<input bind:value={customer.address.street} /></label>
     <label>Adresszusatz<input bind:value={customer.address.additional} /></label>
     <label>Postleitzahl<input bind:value={customer.address.postcode} /></label>
@@ -73,7 +74,9 @@
   >
     <div class="electronic-settings">
       <label>
-        Käuferreferenz / Leitweg-ID<input bind:value={customer.buyerReference} />
+        Käuferreferenz / <Term id="leitweg-id">Leitweg-ID</Term><input
+          bind:value={customer.buyerReference}
+        />
       </label><ElectronicAddress
         bind:endpoint={customer.endpoint}
         bind:scheme={customer.endpointScheme}

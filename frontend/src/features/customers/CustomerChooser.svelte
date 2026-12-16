@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import Icon from "../../components/Icon.svelte";
   import Tabs from "../../components/Tabs.svelte";
@@ -165,7 +166,9 @@
             .join(" · ") || "USt-IdNr., Kundenreferenz, Ansprechpartner"}
         >
           <div class="form-grid cols-2">
-            <label>USt-IdNr.<input bind:value={customer.vatId} /></label><label>
+            <label>
+              <Term id="ust-idnr">USt-IdNr.</Term><input bind:value={customer.vatId} />
+            </label><label>
               Kundenreferenz<input
                 bind:value={customer.buyerReference}
                 placeholder="Vom Kunden mitgeteilte Referenz"
