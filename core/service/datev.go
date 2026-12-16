@@ -971,7 +971,13 @@ func buildDatevExport(in datevInput) datevBuild {
 		}
 		lines := []line{{"", gross}}
 		switch {
+		case store.IntraCommunityRate(x.TaxRate) && in.SmallBusiness:
+			issue("expense_acquisition_small", severityReview, "Einkäufe aus anderen EU-Ländern sind ohne Steuerschlüssel gebucht. Die Umsatzsteuer auf den Erwerb schuldest du auch als Kleinunternehmer. Deine Kanzlei bucht sie auf das Konto für Erwerb ohne Vorsteuerabzug.", entryOf(doc))
 		case in.SmallBusiness, x.TaxRate == "none", x.TaxRate == "0":
+		case store.IntraCommunityRate(x.TaxRate):
+			// BU-Schlüssel 19 and 18 book Umsatz- and Vorsteuer of an
+			// intra-community acquisition at 19 and 7 percent.
+			lines = []line{{map[int64]string{19: "19", 7: "18"}[store.IntraCommunityPercent(x.TaxRate)], gross}}
 		case store.ReverseChargeRate(x.TaxRate):
 			issue("received_reverse_charge", severityReview, "Eingangsrechnungen mit Steuerschuld des Leistungsempfängers oder innergemeinschaftlichem Erwerb sind ohne Steuerschlüssel gebucht. Deine Kanzlei ergänzt Umsatz- und Vorsteuer.", entryOf(doc))
 		case x.TaxRate == "19":
@@ -1297,7 +1303,7 @@ func buildDatevExport(in datevInput) datevBuild {
 	p.Issues = []DatevIssue{}
 	for _, code := range []string{"settings", "settings_unsaved", "settings_numbers", "settings_persons", "small_business_account", "period", "empty", "format",
 		"missing_account", "unsupported_tax", "income_without_account", "issued_without_tax", "received_unchecked", "foreign_currency", "zero_amount", "payment_without_invoice",
-		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat", "final_advance_reversed", "final_advance_reopened"} {
+		"issued_advance_open", "document_number_changed", "missing_vat_id", "margin_scheme", "received_reverse_charge", "expense_acquisition_small", "expense_asset", "expense_entertainment", "expense_without_file", "expense_not_bank", "income_not_bank", "payment_cash", "payment_cash_account", "payment_offset", "payment_offset_account", "income_payment_only", "income_without_file", "advance_booked", "issued_advance_overpaid", "payment_adjustment", "home_office_flat", "final_advance_reversed", "final_advance_reopened"} {
 		if v := issues[code]; v != nil {
 			p.Issues = append(p.Issues, *v)
 		}

@@ -6,27 +6,62 @@ export const taxRates = [
   { id: "mixed", label: "19 % und 7 % gemischt" },
   { id: "0", label: "0 % (z. B. Solaranlage)" },
   { id: "none", label: "Keine Umsatzsteuer ausgewiesen" },
-  {
-    id: "reverse-charge-eu",
-    label: "Steuerschuld bei dir – Anbieter in der EU (z. B. Google, Meta)",
-  },
-  { id: "reverse-charge", label: "Steuerschuld bei dir – Anbieter außerhalb der EU" },
 ] as const;
+
+/** Rarer cases, offered below the common rates under „Sonderfälle“. */
+export const specialTaxRates = [
+  { id: "reverse-charge-eu", label: "Reverse Charge, Anbieter EU" },
+  { id: "reverse-charge", label: "Reverse Charge, außerhalb EU" },
+  { id: "intra-community", label: "Ware aus der EU, 19 %" },
+  { id: "intra-community-7", label: "Ware aus der EU, 7 %" },
+] as const;
+
+/** Goods a supplier in another EU country delivered tax-free (§ 1a UStG). */
+export function isIntraCommunity(rate: string): boolean {
+  return rate === "intra-community" || rate === "intra-community-7";
+}
+
+/** Categories that are goods rather than services. */
+const goodsCategories = ["waren", "asset", "arbeitsmittel"];
+
+/**
+ * Whether to suggest the acquisition: goods chosen with the § 13b rate of an
+ * EU supplier, which is meant for services.
+ */
+export function suggestsIntraCommunity(category: string, rate: string): boolean {
+  return rate === "reverse-charge-eu" && goodsCategories.includes(category);
+}
+
+/** What an intra-community acquisition means for the Voranmeldung, in one line and without Kennzahlen. */
+export function intraCommunityHint(net: number, rate: string, smallBusiness: boolean): string {
+  const reduced = rate === "intra-community-7";
+  const tax = (Math.round(net * (reduced ? 7 : 19)) / 100).toLocaleString("de-DE", {
+    style: "currency",
+    currency: "EUR",
+  });
+  return smallBusiness
+    ? `Ware aus der EU ohne Umsatzsteuer, gekauft mit deiner USt-IdNr.: Die App meldet ${tax} Umsatzsteuer, die du zahlst; Vorsteuer ziehst du als Kleinunternehmer nicht ab.`
+    : `Ware aus der EU ohne Umsatzsteuer, gekauft mit deiner USt-IdNr.: Die App meldet ${tax} Umsatzsteuer und zieht denselben Betrag als Vorsteuer ab, unterm Strich 0 €.`;
+}
 
 /** Receipts without VAT whose tax the business owes itself (§ 13b UStG). */
 export function isReverseCharge(rate: string): boolean {
   return rate === "reverse-charge-eu" || rate === "reverse-charge";
 }
 
-/** What a reverse-charge receipt means for the Voranmeldung. */
-export function reverseChargeHint(net: number, smallBusiness: boolean): string {
+/** What a reverse-charge receipt means for the Voranmeldung, in one line and without Kennzahlen. */
+export function reverseChargeHint(net: number, rate: string, smallBusiness: boolean): string {
   const tax = (Math.round(net * 19) / 100).toLocaleString("de-DE", {
     style: "currency",
     currency: "EUR",
   });
+  const what =
+    rate === "reverse-charge-eu"
+      ? "Dienstleistung aus der EU (z. B. Google, Meta)"
+      : "Leistung von außerhalb der EU";
   return smallBusiness
-    ? `Mit dieser Wahl rechnet die App auch als Kleinunternehmer mit 19 % Umsatzsteuer (${tax}). Für diesen Zeitraum erscheint deshalb eine Umsatzsteuer-Voranmeldung unter „Steuern erledigen“.`
-    : `Bei Reverse Charge enthält die Rechnung keine Umsatzsteuer. Mit dieser Wahl meldet die App ${tax} in der Voranmeldung an und zieht denselben Betrag als Vorsteuer ab.`;
+    ? `${what}: Die App meldet ${tax} Umsatzsteuer, die du zahlst; Vorsteuer ziehst du als Kleinunternehmer nicht ab.`
+    : `${what}: Die App meldet ${tax} Umsatzsteuer und zieht denselben Betrag als Vorsteuer ab, unterm Strich 0 €.`;
 }
 
 export const paidOptions = [

@@ -669,3 +669,82 @@ func TestIstReportDatesIntraCommunityByDocument(t *testing.T) {
 		t.Fatalf("September %+v", r.OutputTaxRates)
 	}
 }
+
+// Goods a supplier in another member state delivered tax-free are an
+// intra-community acquisition (§ 1a UStG): Kz 89 or 93 and the same tax as
+// Vorsteuer in Kz 61, by invoice date also under Ist-Versteuerung, never the
+// § 13b fields.
+func TestIntraCommunityAcquisitionReceipt(t *testing.T) {
+	s := selfFilingService(t, "monthly")
+	if _, err := s.SaveFinanceSettings(store.FinanceSettings{TaxBasis: "ist", VATPeriod: "monthly"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, x := range []store.Expense{
+		// Paid ahead and in the following month: the tax still counts with the invoice.
+		{Date: "2026-08-20", PaidDate: "2026-09-10", Supplier: "Großhandel Luxemburg", Category: "waren", Gross: "2000.00", TaxRate: store.RateIntraCommunity, PaidWith: "bank", Advance: true},
+		{Date: "2026-08-21", PaidDate: "2026-08-21", Supplier: "Buchversand Wien", Category: "waren", Gross: "100.00", TaxRate: store.RateIntraCommunityReduced, PaidWith: "bank"},
+	} {
+		saved, err := s.SaveExpense(ExpenseUpload{Expense: x})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if saved.Advance || saved.Tax != "0.00" || saved.Net != saved.Gross {
+			t.Fatalf("saved %+v", saved)
+		}
+	}
+	v, err := s.VATReturn("2026-08")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]string{"89": "2000", "93": "100", "61": "387.00", "46": "", "47": "", "67": "", "66": ""}
+	for field, amount := range want {
+		if got := kz(v.Return.Fields, field); got != amount {
+			t.Errorf("Kz %s = %q, want %q", field, got, amount)
+		}
+	}
+	if v.Return.Payable != "0.00" {
+		t.Fatalf("payable %s", v.Return.Payable)
+	}
+	if september, err := s.VATReturn("2026-09"); err != nil || kz(september.Return.Fields, "89") != "" {
+		t.Fatalf("september %+v %v", september.Return.Fields, err)
+	}
+	eur, err := s.EUR(2026)
+	if err != nil || kz(eur.EUR.Expenses, "100") != "2100.00" || kz(eur.EUR.Expenses, "185") != "" {
+		t.Fatalf("EÜR %+v %v", eur.EUR.Expenses, err)
+	}
+}
+
+// A small business that bought with its USt-IdNr. owes the tax on the
+// acquisition but deducts none.
+func TestSmallBusinessOwesIntraCommunityAcquisitionTax(t *testing.T) {
+	s, err := NewInvoiceService(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	c := testCompany()
+	c.SmallBusiness = true
+	c.ExemptionReason = "Umsatzsteuerbefreit nach § 19 UStG"
+	if _, err = s.SaveCompany(c); err != nil {
+		t.Fatal(err)
+	}
+	x := store.Expense{Date: "2026-08-05", PaidDate: "2026-08-05", Supplier: "Großhandel Luxemburg", Category: "waren", Gross: "500.00", TaxRate: store.RateIntraCommunity, PaidWith: "bank"}
+	if _, err = s.SaveExpense(ExpenseUpload{Expense: x}); err != nil {
+		t.Fatal(err)
+	}
+	v, err := s.VATReturn("2026-Q3")
+	if err != nil || kz(v.Return.Fields, "89") != "500" || kz(v.Return.Fields, "61") != "" || v.Return.Payable != "95.00" {
+		t.Fatalf("return %+v %v", v.Return, err)
+	}
+	report, err := s.FinanceReport("2026-07-01", "2026-09-30")
+	if err != nil || report.OutputTax.Amount != "95.00" || report.InputTax.Amount != "0.00" {
+		t.Fatalf("report output %s input %s %v", report.OutputTax.Amount, report.InputTax.Amount, err)
+	}
+	if len(report.OutputTax.Entries) != 1 || report.OutputTax.Entries[0].Note != "Ware aus der EU" {
+		t.Fatalf("output entries %+v", report.OutputTax.Entries)
+	}
+	eur, err := s.EUR(2026)
+	if err != nil || kz(eur.EUR.Expenses, "100") != "500.00" {
+		t.Fatalf("EÜR %+v %v", eur.EUR.Expenses, err)
+	}
+}

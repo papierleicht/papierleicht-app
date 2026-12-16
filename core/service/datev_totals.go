@@ -142,10 +142,11 @@ func datevTotals(in datevInput, b datevBuild) DatevTotals {
 			l.credit = l.credit.Add(amount)
 		}
 	}
-	outputTax := false
+	outputTax, acquisition := false, false
 	for _, v := range b.Bookings {
 		other := map[string]string{"S": "H", "H": "S"}[v.Side]
 		post(v.Account, v.Side, v.Amount)
+		acquisition = acquisition || v.TaxKey == "19" || v.TaxKey == "18"
 		output, rate := false, 0
 		switch {
 		case v.TaxKey == "9":
@@ -211,6 +212,9 @@ func datevTotals(in datevInput, b datevBuild) DatevTotals {
 		return accountLess(a.Account, c.Account)
 	})
 	t.Debit, t.Credit = debit.StringFixed(2), credit.StringFixed(2)
+	if acquisition {
+		t.Notes = append(t.Notes, "Einkäufe aus anderen EU-Ländern tragen den Steuerschlüssel 19 oder 18. DATEV bucht dazu Umsatzsteuer und Vorsteuer in gleicher Höhe, die sich aufheben. Diese Steuerkonten fehlen hier.")
+	}
 	if outputTax && in.TaxBasis == "ist" {
 		t.Notes = append(t.Notes, "Bei Ist-Versteuerung kann DATEV die Umsatzsteuer bis zum Zahlungseingang auf einem eigenen Konto führen. Hier steht sie auf dem üblichen Umsatzsteuerkonto.")
 	}

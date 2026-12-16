@@ -2615,6 +2615,13 @@ const handlers: Record<string, Handler> = {
   "InvoiceService.ExpenseCategories": () => [
     { id: "buero", label: "Büro und Material", hint: "", zeile: "", kz: "" },
     { id: "software", label: "Software und Lizenzen", hint: "", zeile: "", kz: "" },
+    {
+      id: "waren",
+      label: "Waren & Material",
+      hint: "Einkauf zum Weiterverkauf, Material für Aufträge",
+      zeile: "27",
+      kz: "100",
+    },
     { id: "sonstige", label: "Sonstige Betriebsausgaben", hint: "", zeile: "", kz: "" },
   ],
   "InvoiceService.ReceivedCategories": () => ({}),

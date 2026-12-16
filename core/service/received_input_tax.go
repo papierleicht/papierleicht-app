@@ -224,9 +224,12 @@ func openNote(open decimal.Decimal) string {
 
 // expenseTaxDate is the day a captured receipt counts for the Vorsteuer: its date
 // or, for an advance, the day receipt and payment are both there. It stays empty
-// while an advance is unpaid.
+// while an advance is unpaid. An intra-community acquisition counts with its
+// invoice, under Ist-Versteuerung as well (§ 13 Abs. 1 Nr. 6 UStG); the receipt
+// knows no delivery date, so the latest day, the end of the month after the
+// delivery, is left to the user.
 func expenseTaxDate(x store.Expense) string {
-	if !x.Advance {
+	if !x.Advance || store.IntraCommunityRate(x.TaxRate) {
 		return x.Date
 	}
 	if x.PaidDate == "" {

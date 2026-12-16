@@ -57,7 +57,7 @@
     Gilt für eine Leistung die Steuerschuld des Empfängers – das kann etwa Werbung bei Google oder
     Meta, Software von Anbietern im Ausland oder Bauleistungen betreffen –, schuldest du die
     Umsatzsteuer auch als Kleinunternehmer (§ 13b UStG). Ob das zutrifft, prüft die App nicht.
-    Erfasse solche Rechnungen mit „Steuerschuld bei dir“; die Voranmeldung erscheint dann in deinen
+    Erfasse solche Rechnungen mit „Reverse Charge“; die Voranmeldung erscheint dann in deinen
     Aufgaben.
   </p>
 </section>

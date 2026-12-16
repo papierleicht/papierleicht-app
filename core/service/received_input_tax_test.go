@@ -167,6 +167,25 @@ func TestRemainingShareNeedsAPaymentAndARest(t *testing.T) {
 	}
 }
 
+func TestSmallBusinessReviewMessageNamesTheReceiptChoices(t *testing.T) {
+	doc := receivedFor("a", valid(), ordinaryTotals)
+	doc.Inspection.Currency = "USD"
+	in := baseInput()
+	in.SmallBusiness = true
+	in.Received = []model.ReceivedInvoice{doc}
+	in.ReceivedTax = map[string]receivedTax{"a": {Country: "LU", Rates: []taxRate{{Category: "K", Percent: d("0"), Basis: d("100"), Amount: d("0")}}}}
+	_, _, issues := vatRecords(in)
+	for _, i := range issues {
+		if i.Code == "received_needs_review" {
+			if !strings.HasPrefix(i.Message, "Eingangsrechnungen mit Reverse Charge oder Ware aus der EU,") {
+				t.Fatalf("message %q", i.Message)
+			}
+			return
+		}
+	}
+	t.Fatal("no review issue for a small business")
+}
+
 func TestForeignCurrencyStaysOutUnlessTheUserGivesAnAmount(t *testing.T) {
 	doc := receivedFor("a", valid(), ordinaryTotals)
 	doc.Inspection.Currency = "USD"

@@ -1018,9 +1018,9 @@ func buildFinanceReport(in financeInput) FinanceReport {
 		// intra-community acquisitions with their VAT ID (§ 13b Abs. 8 UStG).
 		_, purchases, _ := vatRecords(in)
 		for _, p := range purchases {
-			note := "Steuerschuld bei dir (Reverse Charge)"
+			note := "Reverse Charge"
 			if p.Category == "K" {
-				note = "Einkauf aus einem anderen EU-Land"
+				note = "Ware aus der EU"
 			}
 			outputEntries = append(outputEntries, FinanceEntry{Kind: p.Entry.Kind, ID: p.Entry.ID, Date: p.Entry.Date, Label: p.Entry.Label, Amount: money(taxforms.OwedTax(p)), Note: note})
 		}
@@ -1131,7 +1131,7 @@ func buildFinanceReport(in financeInput) FinanceReport {
 	r.OutputTax = figure("Umsatzsteuer", areaVAT, outputExplanation, outputEntries)
 	r.InputTax = figure("Vorsteuer", areaVAT, "Steuer deiner Eingangsrechnungen und erfassten Belege nach Rechnungsdatum, Anzahlungen nach Zahlung, wie die App sie vorschlägt oder du sie im Beleg festgelegt hast. Ob du sie abziehen darfst, prüft die App nicht.", inputEntries)
 	if in.SmallBusiness {
-		r.OutputTax.Explanation = "Als Kleinunternehmer (§ 19 UStG) weist du keine Umsatzsteuer aus. Hier steht nur die Steuer aus Einkäufen, die du mit „Steuerschuld bei dir“ erfasst hast, etwa Werbung oder Software von Anbietern im Ausland."
+		r.OutputTax.Explanation = "Als Kleinunternehmer (§ 19 UStG) weist du keine Umsatzsteuer aus. Hier steht nur die Steuer aus Einkäufen, die du mit „Reverse Charge“ oder „Ware aus der EU“ erfasst hast, etwa Werbung oder Software von Anbietern im Ausland oder Ware aus einem anderen EU-Land."
 		r.InputTax.Explanation = "Als Kleinunternehmer (§ 19 UStG) ziehst du keine Vorsteuer ab."
 	}
 	r.OutputTaxRates = []TaxRateLine{}

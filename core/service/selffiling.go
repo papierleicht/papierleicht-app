@@ -501,9 +501,12 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 		if !inPeriod(date, in.From, in.To) {
 			continue
 		}
-		if reverse {
+		switch {
+		case store.IntraCommunityRate(x.TaxRate):
+			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "K", Percent: decimal.NewFromInt(store.IntraCommunityPercent(x.TaxRate)), Net: net, NoInputTax: in.SmallBusiness})
+		case reverse:
 			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "AE", Net: net, EU: x.TaxRate == store.RateReverseChargeEU, NoInputTax: in.SmallBusiness})
-		} else {
+		default:
 			purchases = append(purchases, taxforms.Purchase{Entry: e, Category: "S", Net: net, Tax: tax})
 		}
 	}
@@ -543,7 +546,7 @@ func vatRecords(in financeInput) ([]taxforms.Sale, []taxforms.Purchase, []taxfor
 		if counted.Review != "" {
 			message := "Eingangsrechnungen ohne geprüfte Rechnungsdaten oder in Fremdwährung sind in der Vorsteuer nicht eingerechnet. Entscheide im Beleg, ob und wie viel davon zählt."
 			if in.SmallBusiness {
-				message = "Eingangsrechnungen mit Steuerschuld bei dir, die nicht geprüft oder nicht in Euro sind, fehlen. Rechne sie in Euro um und trage sie selbst ein."
+				message = "Eingangsrechnungen mit Reverse Charge oder Ware aus der EU, die nicht geprüft oder nicht in Euro sind, fehlen. Rechne sie in Euro um und trage sie selbst ein."
 			}
 			issues.add("received_needs_review", message, e)
 			continue
