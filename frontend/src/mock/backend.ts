@@ -665,6 +665,14 @@ function creditSettlements(): Map<string, number> {
     settled.set(credit.id, (settled.get(credit.id) ?? 0) + amount);
     settled.set(original.id, (settled.get(original.id) ?? 0) + amount);
   }
+  // Like the app: unpaid, an invoice from outside the app takes the whole
+  // credit of its correction; nothing is refunded.
+  for (const credit of db.invoices) {
+    if (credit.status === "draft" || credit.kind !== "credit-note") continue;
+    if (credit.correctsInvoiceId || !credit.setOffPreceding) continue;
+    const rest = unsettledCents("outgoing", credit.id);
+    if (rest > 0) settled.set(credit.id, rest);
+  }
   // Like the app: a Stornorechnung of a faulty invoice passes what was paid on
   // it to the invoice that replaces it.
   for (const credit of credits) {
