@@ -2,7 +2,7 @@
   import type { QuoteSummary } from "../../../bindings/papierleicht.de/core/model/models";
   import Icon from "../../components/Icon.svelte";
   import { amountLabel, dateLabel } from "../../lib/format";
-  import { quoteBadgeClass, quoteStatusLabel } from "../../lib/quotes";
+  import { quoteBadgeClass, quoteBillingLine, quoteStatusLabel } from "../../lib/quotes";
   let {
     quotes,
     onopen,
@@ -40,6 +40,7 @@
           <span class="entry-customer" title={quote.customerName || undefined}>
             {quote.customerName || "Ohne Kunde"}
           </span>
+          {#if quoteBillingLine(quote)}· {quoteBillingLine(quote)}{/if}
           · gültig bis {dateLabel(quote.validUntil)}{#if quote.mailedAt}{" · "}versendet
             {dateLabel(quote.mailedAt.slice(0, 10))}{/if}{#if quote.invoiceNumber}{" · "}Rechnung
             {quote.invoiceNumber}{:else if quote.invoiceId}{" · "}Rechnungsentwurf{/if}{#if currentId && quote.id === currentId}{" · "}<span
