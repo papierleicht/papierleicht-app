@@ -3,7 +3,7 @@
   import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount } from "svelte";
-  import { Browser, Dialogs } from "@wailsio/runtime";
+  import { Browser, Dialogs, Events } from "@wailsio/runtime";
   import * as API from "../../../bindings/papierleicht.de/core/service/auditservice";
   import type {
     AuditEntry,
@@ -105,6 +105,8 @@
     // The warning led here, so its reason shows without another click.
     if (status?.health.checkedAt && !status.health.ok) await verify();
   });
+  // A receipt or a check in the background updates the page while it is open.
+  onMount(() => Events.On("audit:health", () => void load()));
 
   async function run(work: () => Promise<void>, fallback: string) {
     if (busy) return;
