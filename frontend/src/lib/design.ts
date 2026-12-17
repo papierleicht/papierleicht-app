@@ -28,8 +28,8 @@ export const accents = [
 
 /** The typefaces of the renderer (core/pdfinvoice/fonts.go). */
 export const fonts = [
-  { id: "", label: "Standard" },
-  { id: "opensans", label: "Open Sans" },
+  { id: "", label: "Ohne Serifen" },
+  { id: "serif", label: "Mit Serifen" },
 ] as const;
 
 export const logoPositions = [
