@@ -121,7 +121,7 @@ func TestDocumentDesigns(t *testing.T) {
 		t.Fatal("the plain design uses an accent color")
 	}
 
-	design := model.DocumentDesign{Layout: model.DesignModern, Accent: "blue", HideSender: true, LogoPosition: model.LogoLeft, LogoScale: 80, Font: model.FontOpenSans}
+	design := model.DocumentDesign{Layout: model.DesignModern, Accent: "blue", HideSender: true, LogoPosition: model.LogoLeft, LogoScale: 80, Font: model.FontSerif}
 	preview(design)
 	issued, err := s.IssueInvoice(testDraft())
 	if err != nil {
@@ -151,7 +151,7 @@ func TestDocumentFont(t *testing.T) {
 			t.Fatal(err)
 		}
 		d := testDraft()
-		// A character Open Sans lacks takes the standard typeface.
+		// A character Crimson Pro lacks takes the standard typeface.
 		d.Lines[0].Description = "Kurs A → Kurs B"
 		html, err := s.InvoiceDocumentHTML(d)
 		if err != nil {
@@ -175,24 +175,33 @@ func TestDocumentFont(t *testing.T) {
 	}
 
 	html, pdf := render(model.FontStandard)
-	if strings.Contains(html, "opensans") || bytes.Contains(pdf, []byte("OpenSans")) {
-		t.Fatal("the standard typeface uses Open Sans")
+	if strings.Contains(html, "crimsonpro") || bytes.Contains(pdf, []byte("CrimsonPro")) {
+		t.Fatal("the standard typeface uses serifs")
 	}
-	html, pdf = render(model.FontOpenSans)
-	if !strings.Contains(html, "font-family: opensans, sans;") || strings.Contains(html, "font-family: sans;") {
-		t.Fatal("the preview is not set in Open Sans")
+	html, pdf = render(model.FontSerif)
+	if !strings.Contains(html, "font-family: crimsonpro, sans;") || strings.Contains(html, "font-family: sans;") {
+		t.Fatal("the preview is not set with serifs")
 	}
-	if !bytes.Contains(pdf, []byte("OpenSans-Regular")) || !bytes.Contains(pdf, []byte("OpenSans-Bold")) {
-		t.Fatal("the PDF does not embed Open Sans")
+	if !bytes.Contains(pdf, []byte("CrimsonPro-Regular")) || !bytes.Contains(pdf, []byte("CrimsonPro-Bold")) {
+		t.Fatal("the PDF does not embed Crimson Pro")
 	}
 	if !bytes.Contains(pdf, []byte("TeXGyreHeros")) {
 		t.Fatal("the arrow did not fall back to the standard typeface")
 	}
 	fonts := pdfinvoice.PreviewFonts()
-	for _, want := range []string{"font-family:'sans';font-weight:400", "font-family:'sans';font-weight:700", "font-family:'opensans';font-weight:400", "font-family:'opensans';font-weight:700"} {
+	for _, want := range []string{"font-family:'sans';font-weight:400", "font-family:'sans';font-weight:700", "font-family:'crimsonpro';font-weight:400", "font-family:'crimsonpro';font-weight:700"} {
 		if !strings.Contains(fonts, want) {
 			t.Fatalf("the preview lacks %s", want)
 		}
+	}
+
+	// Open Sans, choosable in 1.6.0, becomes the standard typeface.
+	c.Design = model.DocumentDesign{Font: "opensans"}
+	if _, err := s.SaveSettings(settings, &c); err != nil {
+		t.Fatal(err)
+	}
+	if stored, err := s.store.Company(); err != nil || stored.Design.Font != model.FontStandard {
+		t.Fatalf("Open Sans was kept: %+v, %v", stored.Design, err)
 	}
 
 	c.Design = model.DocumentDesign{Font: "Comic Sans"}

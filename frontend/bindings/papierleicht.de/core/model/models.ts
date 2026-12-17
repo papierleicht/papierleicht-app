@@ -212,7 +212,7 @@ export interface DocumentDesign {
     "logoScale"?: number;
 
     /**
-     * Font is FontStandard or FontOpenSans.
+     * Font is FontStandard, without serifs, or FontSerif.
      */
     "font"?: string;
 }
