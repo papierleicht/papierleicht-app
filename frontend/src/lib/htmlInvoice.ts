@@ -128,7 +128,7 @@ const pixelsPerPoint = 96 / 72;
  * measured against the PDF, baseline for baseline. */
 const typefaces: Record<string, { ascent: number; emBox: number; firstBaseline: number }> = {
   sans: { ascent: 1.125, emBox: 1.432, firstBaseline: 0.786 },
-  opensans: { ascent: 1.069, emBox: 1.442, firstBaseline: 0.786 },
+  crimsonpro: { ascent: 0.8765, emBox: 1.1455, firstBaseline: 0.786 },
 };
 /** The metrics of the typeface an element is set in. */
 function typeface(element: Element) {
@@ -223,6 +223,17 @@ function alignToPDF(body: HTMLElement) {
   const paragraphs = Array.from(body.querySelectorAll<HTMLElement>("[data-flow-id] [data-top]"));
   const offsets = paragraphs.map(contentOffset);
   paragraphs.forEach((paragraph, index) => move(paragraph, offsets[index]));
+  // The footer stands where the standard typeface has its baselines; another
+  // one moves its lines onto them.
+  for (const footer of Array.from(body.querySelectorAll<HTMLElement>(".pagefooter"))) {
+    const text = footer.querySelector<HTMLElement>("p, td");
+    if (!text) continue;
+    const style = body.ownerDocument.defaultView!.getComputedStyle(text);
+    const size = parseFloat(style.fontSize);
+    const baseline = ({ ascent, emBox }: { ascent: number; emBox: number }) =>
+      (parseFloat(style.lineHeight) - emBox * size) / 2 + ascent * size;
+    move(footer, baseline(typefaces.sans) - baseline(typeface(text)));
+  }
 }
 
 /** Scales the finished pages to the width of their frame and returns the height

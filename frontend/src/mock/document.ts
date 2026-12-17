@@ -374,8 +374,8 @@ function colored(css: string, c: Company) {
 /** Mirrors `styled` in core/pdfinvoice/fonts.go. */
 function styled(css: string, c: Company) {
   css = colored(css, c);
-  return c.design.font === "opensans"
-    ? css.replaceAll("font-family: sans;", "font-family: opensans, sans;")
+  return c.design.font === "serif"
+    ? css.replaceAll("font-family: sans;", "font-family: crimsonpro, sans;")
     : css;
 }
 
@@ -552,12 +552,12 @@ export function documentHTML(d: InvoiceDraft, c: Company, options: DocumentOptio
 }
 
 /** Same families as the desktop renderer: the standard one resolved to one
- * installed locally, Open Sans from the renderer's own files, loaded when a
- * preview first needs them. */
+ * installed locally, Crimson Pro from the same files htmlbag embeds, loaded
+ * when a preview first needs them. */
 export async function previewFonts() {
   const [regular, bold] = await Promise.all([
-    import("../../../core/pdfinvoice/fonts/OpenSans-Regular.ttf?inline"),
-    import("../../../core/pdfinvoice/fonts/OpenSans-Bold.ttf?inline"),
+    import("./fonts/CrimsonPro-Regular.ttf?inline"),
+    import("./fonts/CrimsonPro-Bold.ttf?inline"),
   ]);
   return [
     [
@@ -570,8 +570,8 @@ export async function previewFonts() {
       700,
       "local('Helvetica Neue Bold'), local('Helvetica Bold'), local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold')",
     ],
-    ["opensans", 400, `url(${regular.default})`],
-    ["opensans", 700, `url(${bold.default})`],
+    ["crimsonpro", 400, `url(${regular.default})`],
+    ["crimsonpro", 700, `url(${bold.default})`],
   ]
     .map(
       ([family, weight, sources]) =>

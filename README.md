@@ -109,6 +109,16 @@ du nicht.
       <br><b>Konto & Finanzen:</b> „Reicht das Geld?“ und Ergebnis je Monat, Quartal und Jahr.
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/rechnung-ohne-serifen.png"><img src="docs/screenshots/rechnung-ohne-serifen.png" alt="Rechnung RE-2026-0008 an Studio Nordlicht GmbH in einer Schrift ohne Serifen."></a>
+      <br><b>Ohne Serifen:</b> sachlich, die Standardschrift für Rechnungen, Angebote und Mahnungen.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/rechnung-mit-serifen.png"><img src="docs/screenshots/rechnung-mit-serifen.png" alt="Dieselbe Rechnung in einer Schrift mit Serifen."></a>
+      <br><b>Mit Serifen:</b> klassische Briefoptik, wählbar unter Einstellungen → Design.
+    </td>
+  </tr>
 </table>
 
 ## Lokal und offline

@@ -1,24 +1,18 @@
 package pdfinvoice
 
 import (
-	_ "embed"
 	"strings"
 
 	"github.com/boxesandglue/boxesandglue/frontend"
+	"github.com/boxesandglue/htmlbag/fonts/crimsonprobold"
+	"github.com/boxesandglue/htmlbag/fonts/crimsonproregular"
 	"papierleicht.de/core/model"
 )
 
-// Open Sans (SIL Open Font License 1.1), the static instances of
-// github.com/googlefonts/opensans at 6cbc400; license in docs/pdf-licenses.
-var (
-	//go:embed fonts/OpenSans-Regular.ttf
-	openSansRegular []byte
-	//go:embed fonts/OpenSans-Bold.ttf
-	openSansBold []byte
-)
-
 // documentFont is a typeface the documents can be set in besides the
-// standard one, TeX Gyre Heros, which htmlbag brings as "sans".
+// standard one, TeX Gyre Heros, which htmlbag brings as "sans". The family
+// must not be a generic CSS name such as "serif": the preview would take the
+// browser's own typeface for it.
 type documentFont struct {
 	id            string
 	family        string
@@ -26,8 +20,9 @@ type documentFont struct {
 	regular, bold []byte
 }
 
+// Crimson Pro is the same face htmlbag ships (SIL OFL, docs/pdf-licenses).
 var documentFonts = []documentFont{
-	{id: model.FontOpenSans, family: "opensans", name: "Open Sans", regular: openSansRegular, bold: openSansBold},
+	{id: model.FontSerif, family: "crimsonpro", name: "CrimsonPro", regular: crimsonproregular.TTF, bold: crimsonprobold.TTF},
 }
 
 // addDocumentFonts registers the choosable typefaces with the renderer. Only

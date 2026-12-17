@@ -137,7 +137,7 @@
       <ChoiceChips
         label="Schrift"
         choices={fonts}
-        selected={company.design.font === "opensans" ? "opensans" : ""}
+        selected={company.design.font === "serif" ? "serif" : ""}
         onselect={(id) => (company.design.font = id)}
       />
     </div>

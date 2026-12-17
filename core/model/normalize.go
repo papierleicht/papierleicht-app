@@ -62,7 +62,9 @@ func (d DocumentDesign) normalized() DocumentDesign {
 	if d.LogoPosition != LogoLeft && d.LogoPosition != LogoCenter {
 		d.LogoPosition = ""
 	}
-	if d.Font != FontOpenSans {
+	// Open Sans, choosable in 1.6.0 only, becomes the standard typeface;
+	// invoices issued in it keep the PDF stored when they were issued.
+	if d.Font != FontSerif {
 		d.Font = FontStandard
 	}
 	if d.LogoScale != 0 {
