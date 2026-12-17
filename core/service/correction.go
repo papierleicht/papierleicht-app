@@ -204,14 +204,14 @@ func blankLineLike(d model.InvoiceDraft) model.InvoiceLine {
 // correctable says why a credit note cannot correct this invoice, or nil.
 func (s *InvoiceService) correctable(original model.InvoiceDraft) error {
 	if original.Status == "draft" || original.Kind != "invoice" {
-		return errors.New("Eine Korrekturgutschrift kannst du nur für eine ausgestellte Rechnung erstellen.")
+		return errors.New("Stornieren oder korrigieren kannst du nur eine ausgestellte Rechnung.")
 	}
 	// A remainder invoice states only what is left, so its credit note is an
 	// ordinary one. Taken back in full, it frees the advances it took over. A final
 	// invoice deducts the advances in the document; its credit note would have to
 	// repeat them.
 	if original.FinalBilling != nil && original.FinalBilling.Mode != model.FinalModeRemainder {
-		return errors.New("Eine Schlussrechnung lässt sich noch nicht mit einer Korrekturgutschrift zurücknehmen.")
+		return errors.New("Eine Schlussrechnung lässt sich noch nicht stornieren oder korrigieren.")
 	}
 	if original.AdvancePayment {
 		links, _, err := s.store.InvoiceLinks(original.ID)
@@ -219,7 +219,7 @@ func (s *InvoiceService) correctable(original model.InvoiceDraft) error {
 			return err
 		}
 		if len(links.TakenOverBy) > 0 {
-			return fmt.Errorf("Die Anzahlungsrechnung ist in Rechnung %s enthalten. Eine Korrekturgutschrift ist nicht möglich, solange diese Rechnung gilt.", strings.Join(links.TakenOverBy, ", "))
+			return fmt.Errorf("Die Anzahlungsrechnung ist in Rechnung %s enthalten. Eine Stornorechnung oder Rechnungskorrektur ist nicht möglich, solange diese Rechnung gilt.", strings.Join(links.TakenOverBy, ", "))
 		}
 	}
 	return nil

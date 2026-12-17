@@ -811,7 +811,7 @@ func buildDatevExport(in datevInput) datevBuild {
 			bookIssued(reopened, reopened.Taxes, wholeAmount, date, "Rechnung "+doc.ReversedBy+" storniert, wieder offen: ")
 			e := entryOf(doc)
 			e.Date, e.Note = doc.ReopenedOn, doc.ReversedBy+" storniert"
-			issue("final_advance_reopened", severityReview, "Die Rechnung, die diese Anzahlungsrechnungen abgerechnet hatte, ist vollständig storniert. Ihr offener Teil ist mit dem Datum der Korrekturgutschrift wieder gegen die Anzahlungsrechnung gebucht. Prüfe die Buchungen mit deiner Kanzlei.", e)
+			issue("final_advance_reopened", severityReview, "Die Rechnung, die diese Anzahlungsrechnungen abgerechnet hatte, ist vollständig storniert. Ihr offener Teil ist mit dem Datum der Stornorechnung wieder gegen die Anzahlungsrechnung gebucht. Prüfe die Buchungen mit deiner Kanzlei.", e)
 		}
 	}
 	var advanceDocs []advanceDoc

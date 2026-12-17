@@ -237,7 +237,7 @@ func checkFinalBilling(tx *sql.Tx, self string, d model.InvoiceDraft) error {
 			return err
 		}
 		if corrections > 0 {
-			return errors.New(label + " hat eine Korrekturgutschrift und lässt sich nicht mehr abrechnen.")
+			return errors.New(label + " hat eine Stornorechnung oder Rechnungskorrektur und lässt sich nicht mehr abrechnen.")
 		}
 		writtenOff, skonto, err := liveAdjustments(tx, a.InvoiceID)
 		if err != nil {
@@ -380,7 +380,7 @@ func (s *Store) logFinalCancelled(tx *sql.Tx, credit model.InvoiceDraft, before 
 	if _, gone := cancelled[original.ID]; !gone {
 		return nil
 	}
-	return s.logFinalReleased(tx, original, "storniert", "Korrekturgutschrift "+credit.Number)
+	return s.logFinalReleased(tx, original, "storniert", "Stornorechnung "+credit.Number)
 }
 
 // keepsFinalCancelled names the final or remainder invoice that an issued credit

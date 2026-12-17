@@ -117,9 +117,8 @@
           >
             Aufbewahrungspflicht
           </Term>, <Term id="gobd">GoBD</Term>). <Term id="stornieren">Storniere</Term> sie stattdessen:
-          Die App legt dafür eine <Term id="gutschrift">Korrekturgutschrift</Term> als Entwurf an. Sie
-          verweist auf die ursprüngliche Rechnung und gleicht den Betrag aus. Danach kannst du eine neue,
-          richtige Rechnung ausstellen.
+          Die App legt dafür eine Stornorechnung als Entwurf an. Sie verweist auf die ursprüngliche Rechnung
+          und gleicht den Betrag aus. Danach kannst du eine neue, richtige Rechnung ausstellen.
         </p>
       {:else if check}
         <p>

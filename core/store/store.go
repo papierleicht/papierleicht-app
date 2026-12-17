@@ -528,7 +528,7 @@ func (s *Store) Invoices() ([]model.InvoiceSummary, error) {
 
 // readInvoiceSummaries lists every invoice and draft, newest first.
 func readInvoiceSummaries(q rowQuerier) ([]model.InvoiceSummary, error) {
-	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),''),COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice'),COALESCE(json_extract(data,'$.precedingInvoiceNumber'),''),COALESCE(json_extract(data,'$.correctionPurpose'),''),COALESCE(json_extract(data,'$.correctsInvoiceId'),''),COALESCE(json_extract(data,'$.advancePayment'),0),COALESCE(json_extract(data,'$.finalBilling.mode'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
+	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,customer_name,issue_date,status,gross,updated_at,COALESCE(NULLIF(json_extract(data,'$.customerId'),''),json_extract(data,'$.customer.id'),''),COALESCE(json_extract(data,'$.markedSentAt'),''),COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice'),COALESCE(json_extract(data,'$.precedingInvoiceNumber'),''),COALESCE(json_extract(data,'$.correctionPurpose'),''),COALESCE(json_extract(data,'$.correctsInvoiceId'),''),COALESCE(json_extract(data,'$.advancePayment'),0),COALESCE(json_extract(data,'$.finalBilling.mode'),''),COALESCE(json_extract(data,'$.quoteNumber'),'') FROM invoices ORDER BY created_at DESC,id DESC`)
 	if err != nil {
 		return nil, err
 	}
@@ -540,7 +540,7 @@ func readInvoiceSummaries(q rowQuerier) ([]model.InvoiceSummary, error) {
 		var v model.InvoiceSummary
 		var corrects, finalMode string
 		var advance bool
-		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt, &v.Kind, &v.PrecedingInvoiceNumber, &v.Purpose, &corrects, &advance, &finalMode); err != nil {
+		if err = rows.Scan(&v.ID, &v.Number, &v.CustomerName, &v.IssueDate, &v.Status, &v.Gross, &v.UpdatedAt, &v.CustomerID, &v.SentAt, &v.Kind, &v.PrecedingInvoiceNumber, &v.Purpose, &corrects, &advance, &finalMode, &v.QuoteNumber); err != nil {
 			return nil, err
 		}
 		if v.SentAt != "" {
@@ -800,7 +800,7 @@ func (s *Store) SetPaid(id string, paid bool) error {
 			return err
 		}
 		if fullyPrepaidInvoice(v, gross) {
-			return errors.New("Laut dieser Rechnung ist schon alles bezahlt, deshalb kannst du sie nicht als offen markieren. Stimmt die Zahlung nicht, korrigiere sie unter den Zahlungsdetails oder erstelle eine Korrekturgutschrift.")
+			return errors.New("Laut dieser Rechnung ist schon alles bezahlt, deshalb kannst du sie nicht als offen markieren. Stimmt die Zahlung nicht, korrigiere sie unter den Zahlungsdetails oder erstelle eine Rechnungskorrektur.")
 		}
 	}
 	if paid {

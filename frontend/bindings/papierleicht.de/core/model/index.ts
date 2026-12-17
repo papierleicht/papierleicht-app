@@ -36,6 +36,7 @@ export type {
     Product,
     PurchaseAssignment,
     Quote,
+    QuoteAdvance,
     QuoteSummary,
     QuoteView,
     ReceivedAttachment,

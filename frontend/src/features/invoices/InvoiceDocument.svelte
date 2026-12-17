@@ -268,6 +268,8 @@
       draft.precedingInvoiceNumber = value.precedingInvoiceNumber;
       draft.precedingInvoiceDate = value.precedingInvoiceDate;
       draft.correctionPurpose = value.correctionPurpose;
+      draft.setOffPreceding = value.setOffPreceding;
+      draft.paymentTerms = value.paymentTerms;
       editing = "";
       onchange();
     }}

@@ -607,6 +607,12 @@ export interface PaymentBalance {
      * CorrectsNumber is the invoice a credit note refers to, as it names it.
      */
     "correctsNumber"?: string;
+
+    /**
+     * ReplacesNumber is the faulty invoice an invoice replaces ("Fehler
+     * beheben"); what was paid on that one counts for this one.
+     */
+    "replacesNumber"?: string;
 }
 
 /**

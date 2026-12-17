@@ -128,7 +128,8 @@
     {:else}
       <p class="datev-summary">
         {preview.bookings} Buchungen aus {preview.invoices} Rechnungen, {preview.creditNotes}
-        Gutschriften, {preview.received} Eingangsrechnungen, {preview.expenses} erfassten Ausgaben{#if preview.incomes},
+        Stornorechnungen und Rechnungskorrekturen, {preview.received} Eingangsrechnungen, {preview.expenses}
+        erfassten Ausgaben{#if preview.incomes},
           {preview.incomes}
           Einnahmen und Erstattungen ohne Rechnung{/if}{#if settings.includePayments}
           {" "}und {preview.payments} Zahlungen{/if}.{#if settings.includeDocuments && preview.documents}

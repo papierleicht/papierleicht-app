@@ -388,7 +388,7 @@ export const invoices: InvoiceDraft[] = [
   ),
 ];
 
-export const counters = { invoice: 7, quote: 3 };
+export const counters = { invoice: 7, quote: 4 };
 
 function quote(
   seq: number,
@@ -440,8 +440,9 @@ export const quotes: Quote[] = [
       line("prd-web", "5", { description: "Online-Reservierung einbinden" }),
     ],
     {
-      status: "sent",
+      status: "accepted",
       sentAt: stamp(day(-6), 16),
+      decidedAt: stamp(day(-2), 11),
     },
   ),
   quote(
@@ -456,6 +457,16 @@ export const quotes: Quote[] = [
       line("prd-flyer", "3"),
     ],
     {},
+  ),
+  quote(
+    4,
+    "cus-weber",
+    -4,
+    [line("prd-web", "6", { description: "Mandantenportal, erste Ausbaustufe" })],
+    {
+      status: "sent",
+      sentAt: stamp(day(-4), 14),
+    },
   ),
 ];
 

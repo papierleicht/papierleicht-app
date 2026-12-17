@@ -134,6 +134,32 @@
   const goesOn = $derived(
     kind === "credit-note" && !!oncorrect && invoices.some((item) => item.id === reference),
   );
+  // A correction of an invoice outside the app cannot be set off by the app
+  // itself: the user says whether the customer has paid it.
+  const asksPaid = $derived(
+    kind === "credit-note" && !invoices.some((item) => item.id === reference),
+  );
+  let paid = $state<"" | "yes" | "no">(
+    untrack(() =>
+      draft.setOffPreceding
+        ? "no"
+        : draft.kind === "credit-note" && draft.status === "draft" && draft.precedingInvoiceNumber
+          ? "yes"
+          : "",
+    ),
+  );
+  // Terms the app wrote itself follow the answer; terms of the user stay.
+  const ownTerms =
+    /^(Erstattung oder Verrechnung nach Vereinbarung\.|Der Betrag wird erstattet\.|Wird mit Rechnung .* verrechnet\.)?$/;
+  function answerPaid() {
+    working.setOffPreceding = asksPaid && paid === "no";
+    if (!asksPaid || !paid || !ownTerms.test((working.paymentTerms ?? "").trim())) return;
+    const number = (working.precedingInvoiceNumber ?? "").trim();
+    working.paymentTerms =
+      paid === "no" && number
+        ? `Wird mit Rechnung ${number} verrechnet.`
+        : "Der Betrag wird erstattet.";
+  }
   function choose(id: DocumentKind) {
     applyDocumentKind(working, id);
     // A correction starts at the newest invoice; a Berichtigte Rechnung never
@@ -152,6 +178,20 @@
   $effect(() => ondirtychange(JSON.stringify(working) !== initial));
   onDestroy(() => ondirtychange(false));
 </script>
+
+{#snippet paidQuestion()}
+  <fieldset class="kind-paid" data-field="setOffPreceding">
+    <legend>Hat dein Kunde diese Rechnung schon bezahlt?</legend>
+    <label>
+      <input type="radio" name="preceding-paid" value="no" required bind:group={paid} />
+      Nein, noch nicht. Der Betrag wird mit der Rechnung verrechnet, du erstattest nichts.
+    </label>
+    <label>
+      <input type="radio" name="preceding-paid" value="yes" required bind:group={paid} />
+      Ja. Du erstattest den Betrag.
+    </label>
+  </fieldset>
+{/snippet}
 
 <dialog
   use:dismissDialog
@@ -174,6 +214,7 @@
           working.correctionPurpose = "reduce";
         if (working.kind !== "credit-note" && working.correctionPurpose !== "charge")
           working.correctionPurpose = "";
+        answerPaid();
         onsave(working);
       }
     }}
@@ -248,6 +289,7 @@
                   Danach wählst du: ganz stornieren, Betrag mindern, mehr berechnen oder Fehler
                   beheben.
                 </p>{/if}
+              {#if asksPaid}{@render paidQuestion()}{/if}
             </div>
           {/if}
         {/each}
@@ -268,6 +310,9 @@
               bind:value={working.precedingInvoiceDate}
             />
           </label>
+          {#if asksPaid && !pickFromList}<div class="wide-setting">
+              {@render paidQuestion()}
+            </div>{/if}
           <p class="form-help wide-setting">
             {#if kind === "corrected-invoice"}
               Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
@@ -310,6 +355,27 @@
   .kind-reference label {
     display: grid;
     gap: var(--ui-label-gap);
+  }
+  .kind-paid {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+  }
+  .kind-paid legend {
+    margin-bottom: 4px;
+    padding: 0;
+    color: var(--theme-muted);
+    font-size: var(--ui-label-font-size);
+    font-weight: 600;
+  }
+  .kind-paid label {
+    display: flex;
+    font-size: 13px;
+    gap: 8px;
+    align-items: baseline;
   }
   .kind-group {
     margin: 8px 0 0;

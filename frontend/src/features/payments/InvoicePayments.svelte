@@ -425,7 +425,7 @@
     {#if balance.awaitingCredit}<Notice tone="warning" role="note">
         <p>
           {money(balance.awaitingCredit, balance.currency)} hast du als Minderung erstattet. Die App mahnt
-          diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Korrekturgutschrift
+          diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Rechnungskorrektur
           ein.
         </p>
         {#snippet actions()}{#if oncorrection}<button
@@ -433,7 +433,7 @@
               disabled={busy}
               onclick={oncorrection}
             >
-              Korrekturgutschrift erstellen
+              Rechnungskorrektur erstellen
             </button>{/if}{/snippet}
       </Notice>{/if}
     {#if recording}<form
@@ -460,7 +460,7 @@
                 Nein, der Preis sinkt, etwa durch Rückgabe oder Storno<small>
                   Die App mahnt den Betrag nicht an. Eine solche <Term id="minderung">
                     Minderung
-                  </Term> berichtigst du in der Regel mit einer Korrekturgutschrift.
+                  </Term> berichtigst du in der Regel mit einer Rechnungskorrektur.
                 </small>
               </span>
             </label>

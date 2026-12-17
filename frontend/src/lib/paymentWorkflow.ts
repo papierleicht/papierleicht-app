@@ -55,6 +55,8 @@ export function paymentTitle(balance: PaymentBalance): string {
   if (refundOwed(balance) > 0)
     return balance.direction === "incoming" ? "Erstattung offen" : "Auszuzahlen";
   if (balance.state === "bezahlt") return "Bezahlt";
+  // The payment of the faulty invoice it replaces paid it.
+  if (balance.state === "verrechnet" && balance.replacesNumber) return "Bezahlt";
   if (balance.state === "verrechnet") return "Verrechnet";
   if (balance.state === "ausgebucht") return "Ausgebucht";
   if (balance.state === "gutschrift-offen") return "Rechnungskorrektur fehlt";
@@ -96,6 +98,8 @@ export function paymentDescription(balance: PaymentBalance): string {
       : Number(balance.adjusted) > 0
         ? `Davon ${paymentMoney(balance.adjusted ?? 0, balance.currency)} als Skonto abgezogen`
         : "";
+  if (balance.state === "verrechnet" && balance.replacesNumber)
+    return `${paymentMoney(balance.credited ?? 0, balance.currency)} aus der Zahlung auf ${balance.replacesNumber}`;
   if (balance.state === "verrechnet")
     return balance.credit
       ? `${paymentMoney(balance.credited ?? 0, balance.currency)} mit ${balance.correctsNumber || "der Rechnung"} verrechnet`

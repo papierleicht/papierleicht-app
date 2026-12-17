@@ -168,6 +168,8 @@ export function ConfirmIncomeProof(id: string, note: string, reason: string): $C
 /**
  * ConvertQuoteToInvoice creates an invoice draft with all positions and a
  * visible reference to the quote. The invoice is issued in the usual editor.
+ * A quote with advance invoices gets the invoice over its rest instead
+ * (QuoteRemainderDraft), so it refuses.
  */
 export function ConvertQuoteToInvoice(id: string): $CancellablePromise<model$0.InvoiceView> {
     return $Call.ByID(3836286225, id);
@@ -190,6 +192,14 @@ export function CorrectInvoice(id: string, purpose: string, ground: string): $Ca
  */
 export function CreateCorrectionDraft(id: string): $CancellablePromise<model$0.InvoiceView> {
     return $Call.ByID(3571509189, id);
+}
+
+/**
+ * CreateQuoteAdvance creates the draft of the advance invoice. It names its
+ * quote, so the quote counts it towards its billing.
+ */
+export function CreateQuoteAdvance(id: string, request: $models.QuoteAdvanceRequest): $CancellablePromise<model$0.InvoiceView> {
+    return $Call.ByID(3759198288, id, request);
 }
 
 export function DashboardSummary(): $CancellablePromise<$models.DashboardSummary> {
@@ -661,6 +671,14 @@ export function Payments(): $CancellablePromise<store$0.PaymentOverview> {
 }
 
 /**
+ * PlanQuoteAdvance works out an advance invoice over a share of an accepted
+ * quote without saving anything.
+ */
+export function PlanQuoteAdvance(id: string, request: $models.QuoteAdvanceRequest): $CancellablePromise<$models.QuoteAdvancePlan> {
+    return $Call.ByID(4294657183, id, request);
+}
+
+/**
  * PrepareCompanyLogo converts an uploaded PNG/JPEG into the stored invoice logo.
  * Nothing is persisted; the logo is saved together with the settings page.
  */
@@ -717,6 +735,23 @@ export function PurchaseDocuments(): $CancellablePromise<$models.PurchaseDocumen
  */
 export function QuoteDocumentHTML(q: model$0.Quote): $CancellablePromise<string> {
     return $Call.ByID(2451697994, q);
+}
+
+/**
+ * QuoteRemainder lists what the invoice over the rest of a partly billed quote
+ * deducts and the supply the quote states per tax group.
+ */
+export function QuoteRemainder(id: string): $CancellablePromise<$models.QuoteRemainder> {
+    return $Call.ByID(1367704481, id);
+}
+
+/**
+ * QuoteRemainderDraft creates the invoice over what the advances leave of the
+ * quote. The totals are the whole supply per tax group: the quote's, or what
+ * the user changed them to. The quote then counts as converted.
+ */
+export function QuoteRemainderDraft(id: string, totals: $models.RemainderTotal[] | null): $CancellablePromise<model$0.InvoiceView> {
+    return $Call.ByID(3085033832, id, totals);
 }
 
 /**
@@ -805,6 +840,9 @@ export function RemainderAdvances(id: string): $CancellablePromise<$models.Remai
  * the advances received their part of it and the Skonto taken on them, one line
  * per group. The draft is
  * saved and the user completes it like any other.
+ * 
+ * When all chosen advances come from the same accepted quote, the draft is that
+ * quote's invoice over the rest, as if written from the quote.
  */
 export function RemainderDraft(ids: string[] | null, totals: $models.RemainderTotal[] | null): $CancellablePromise<model$0.InvoiceView> {
     return $Call.ByID(2921111044, ids, totals);

@@ -50,6 +50,12 @@ func NormalizeCorrectionPurpose(d InvoiceDraft) (purpose, ground string) {
 	return purpose, ground
 }
 
+// SetsOffPreceding keeps the answer "not paid yet" only where it applies: a
+// credit note to an invoice that is not in the app.
+func SetsOffPreceding(d InvoiceDraft) bool {
+	return d.SetOffPreceding && d.Kind == "credit-note" && d.CorrectsInvoiceID == "" && d.PrecedingInvoiceNumber != ""
+}
+
 // LegacyPurpose names a credit note saved before purposes existed by its
 // amount: the full amount of its invoice takes it back, less lowers it.
 func LegacyPurpose(creditGross, originalGross string) string {

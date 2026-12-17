@@ -309,6 +309,15 @@ func (s *Store) ChangeQuoteStatus(id, status string) (model.Quote, error) {
 		"sent":     {"accepted", "rejected"},
 		"draft":    {"sent", "accepted", "rejected"},
 	}[status]
+	if q.Status == "accepted" {
+		advances, err := quoteAdvances(tx, id)
+		if err != nil {
+			return q, err
+		}
+		if len(advances[id]) > 0 {
+			return q, errors.New("Das Angebot hat schon eine Anzahlungsrechnung und bleibt deshalb angenommen.")
+		}
+	}
 	valid := false
 	for _, from := range allowed {
 		valid = valid || q.Status == from
@@ -343,9 +352,21 @@ func (s *Store) ChangeQuoteStatus(id, status string) (model.Quote, error) {
 	return q, tx.Commit()
 }
 
-// ConvertQuote creates the invoice draft and links it in one transaction, so
-// a repeated click can never produce a second invoice for the same quote.
+// ConvertQuote creates the invoice draft over the whole quote, or over what is
+// left after its advances, and links it in one transaction, so a repeated click
+// can never produce a second invoice for the same quote.
 func (s *Store) ConvertQuote(id string, invoice model.InvoiceDraft, gross string) (model.InvoiceDraft, error) {
+	return s.quoteInvoice(id, invoice, gross, false)
+}
+
+// AddQuoteAdvance creates the draft of an advance invoice of an accepted quote.
+// The quote stays accepted; the advance counts towards its billing through its
+// QuoteID.
+func (s *Store) AddQuoteAdvance(id string, invoice model.InvoiceDraft, gross string) (model.InvoiceDraft, error) {
+	return s.quoteInvoice(id, invoice, gross, true)
+}
+
+func (s *Store) quoteInvoice(id string, invoice model.InvoiceDraft, gross string, advance bool) (model.InvoiceDraft, error) {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return invoice, err
@@ -358,12 +379,26 @@ func (s *Store) ConvertQuote(id string, invoice model.InvoiceDraft, gross string
 	if q.Status == "converted" {
 		return invoice, errors.New("Das Angebot wurde bereits in eine Rechnung umgewandelt.")
 	}
-	if q.Status != "sent" && q.Status != "accepted" {
+	advances, err := quoteAdvances(tx, id)
+	if err != nil {
+		return invoice, err
+	}
+	switch {
+	case advance && q.Status != "accepted":
+		return invoice, errors.New("Eine Anzahlung kannst du erst anfordern, wenn dein Kunde das Angebot angenommen hat.")
+	case !advance && q.Status != "sent" && q.Status != "accepted":
 		return invoice, errors.New("Du kannst nur versendete oder angenommene Angebote in eine Rechnung umwandeln.")
+	case !advance && len(advances[id]) > 0 && invoice.FinalBilling == nil:
+		// A second invoice over the whole quote would bill the advances twice.
+		return invoice, errors.New("Das Angebot hat schon eine Anzahlung. Schreib die Restrechnung, dann zieht die App die Anzahlung ab.")
 	}
 	t := now()
 	invoice.ID, invoice.Status, invoice.CreatedAt, invoice.UpdatedAt = newID("inv"), "draft", t, t
-	invoice.QuoteID, invoice.QuoteNumber = q.ID, q.Number
+	invoice.QuoteID, invoice.QuoteNumber, invoice.AdvancePayment = q.ID, q.Number, advance
+	invoice.FinalBilling = invoice.FinalBilling.Chosen()
+	if err = model.CheckLinks(invoice); err != nil {
+		return invoice, err
+	}
 	raw, err := encode(invoice)
 	if err != nil {
 		return invoice, err
@@ -374,7 +409,12 @@ func (s *Store) ConvertQuote(id string, invoice model.InvoiceDraft, gross string
 	if q.DecidedAt == "" {
 		q.DecidedAt = t
 	}
-	q.Status, q.InvoiceID, q.ConvertedAt, q.UpdatedAt = "converted", invoice.ID, t, t
+	change := map[string]string{"status": q.Status, "advanceInvoiceId": invoice.ID}
+	if !advance {
+		q.Status, q.InvoiceID, q.ConvertedAt = "converted", invoice.ID, t
+		change = map[string]string{"status": q.Status, "invoiceId": invoice.ID}
+	}
+	q.UpdatedAt = t
 	var quoteGross string
 	if err = tx.QueryRow(`SELECT gross FROM quotes WHERE id=?`, id).Scan(&quoteGross); err != nil {
 		return invoice, err
@@ -382,10 +422,49 @@ func (s *Store) ConvertQuote(id string, invoice model.InvoiceDraft, gross string
 	if err = writeQuote(tx, q, quoteGross, `quotes.status<>'draft'`); err != nil {
 		return invoice, err
 	}
-	if err = s.logChange(tx, AuditEntry{Action: AuditChanged, Object: AuditQuote, ObjectID: q.ID, Label: "Angebot " + q.Number, After: stateJSON(map[string]string{"status": q.Status, "invoiceId": invoice.ID})}); err != nil {
+	if err = s.logChange(tx, AuditEntry{Action: AuditChanged, Object: AuditQuote, ObjectID: q.ID, Label: "Angebot " + q.Number, After: stateJSON(change)}); err != nil {
 		return invoice, err
 	}
 	return invoice, tx.Commit()
+}
+
+// QuoteAdvances lists the advance invoices made from quotes, per quote and
+// oldest first; quoteID "" lists those of every quote.
+func (s *Store) QuoteAdvances(quoteID string) (map[string][]model.QuoteAdvance, error) {
+	return quoteAdvances(s.db, quoteID)
+}
+
+// quoteAdvances leaves out an advance that credit notes took back in full: it
+// no longer bills any part of the quote. A deleted draft is gone from the table.
+func quoteAdvances(q rowsQuerier, quoteID string) (map[string][]model.QuoteAdvance, error) {
+	cancelled, err := cancelledInvoices(q)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.Query(`SELECT id,CASE WHEN status='draft' THEN '' ELSE number END,issue_date,status,gross,json_extract(data,'$.quoteId') FROM invoices
+		WHERE json_extract(data,'$.advancePayment')=1 AND COALESCE(NULLIF(json_extract(data,'$.kind'),''),'invoice')='invoice'
+			AND COALESCE(json_extract(data,'$.quoteId'),'')<>'' AND (?='' OR json_extract(data,'$.quoteId')=?)
+		ORDER BY created_at,id`, quoteID, quoteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]model.QuoteAdvance{}
+	for rows.Next() {
+		var a model.QuoteAdvance
+		var quote string
+		if err = rows.Scan(&a.ID, &a.Number, &a.IssueDate, &a.Status, &a.Gross, &quote); err != nil {
+			return nil, err
+		}
+		if _, gone := cancelled[a.ID]; gone {
+			continue
+		}
+		if a.Status != "draft" && a.Status != "paid" {
+			a.Status = "issued"
+		}
+		out[quote] = append(out[quote], a)
+	}
+	return out, rows.Err()
 }
 
 type backupQuote struct {
