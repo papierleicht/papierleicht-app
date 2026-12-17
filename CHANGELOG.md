@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.6.0](https://github.com/papierleicht/papierleicht-app/compare/v1.5.5...v1.6.0) (2026-12-17)
+
+
+### Features
+
+* **core:** count goods bought tax-free in another EU country as an acquisition ([#159](https://github.com/papierleicht/papierleicht-app/issues/159)) ([466e06f](https://github.com/papierleicht/papierleicht-app/commit/466e06f0dc01fada9d71d8f0d63c68002751f484))
+* **core:** set the documents in Open Sans when the company chooses it ([8f90560](https://github.com/papierleicht/papierleicht-app/commit/8f9056040eaa3f7f5d38cc9cd1741757bd99a71e))
+* **invoices:** cancel or correct an invoice in its own window ([#167](https://github.com/papierleicht/papierleicht-app/issues/167)) ([0ed8ea2](https://github.com/papierleicht/papierleicht-app/commit/0ed8ea27ece69defa1cfaeca271984b4d90831cf))
+* **invoices:** show only what differs in the invoice editor ([#166](https://github.com/papierleicht/papierleicht-app/issues/166)) ([21535a1](https://github.com/papierleicht/papierleicht-app/commit/21535a19d0c03236fb7982f6e2a4044f57340dbd))
+* **quotes:** bill an accepted quote with advances and a remainder ([#168](https://github.com/papierleicht/papierleicht-app/issues/168)) ([51b3dd5](https://github.com/papierleicht/papierleicht-app/commit/51b3dd5d38c6de5e71b515aca8f171b9170fa7b1))
+* **settings:** choose the typeface of the documents ([8f90560](https://github.com/papierleicht/papierleicht-app/commit/8f9056040eaa3f7f5d38cc9cd1741757bd99a71e))
+* **ui:** explain terms on hover and link them to the lexicon ([#165](https://github.com/papierleicht/papierleicht-app/issues/165)) ([5cf829b](https://github.com/papierleicht/papierleicht-app/commit/5cf829b6edd0f49626a669e0ec89bf264e4dd497))
+
+
+### Bug Fixes
+
+* **core:** a credit note that only cuts a remainder invoice keeps its advances ([#154](https://github.com/papierleicht/papierleicht-app/issues/154)) ([fde47ae](https://github.com/papierleicht/papierleicht-app/commit/fde47aec45cd26434e0b55f6f75b5fe02cc4c367))
+* **core:** split a tax office debit of several taxes ([#158](https://github.com/papierleicht/papierleicht-app/issues/158)) ([af2bc18](https://github.com/papierleicht/papierleicht-app/commit/af2bc18bae7a2307d7545eaecfea7023de76f342))
+* **core:** word findings without codes and call the tax case "Reverse Charge" ([#162](https://github.com/papierleicht/papierleicht-app/issues/162)) ([d22910a](https://github.com/papierleicht/papierleicht-app/commit/d22910ac0122d02fc04d867bd6d6a636f4f27ca0))
+* **pdf:** break a long note only where the user starts a new line ([#156](https://github.com/papierleicht/papierleicht-app/issues/156)) ([55406d3](https://github.com/papierleicht/papierleicht-app/commit/55406d392c7ae0836d52cba908e77c7e053aea54))
+* **ui:** state the rule in hints without paragraphs ([#163](https://github.com/papierleicht/papierleicht-app/issues/163)) ([6b6977d](https://github.com/papierleicht/papierleicht-app/commit/6b6977d3a2e46e65e37ff9b6e117dddd50033fb8))
+* **ui:** use one word for each thing ([#164](https://github.com/papierleicht/papierleicht-app/issues/164)) ([1facca4](https://github.com/papierleicht/papierleicht-app/commit/1facca495df6a87d765913be4c1fd80298a969a7))
+* **validation:** show missing payment terms once ([86c0d49](https://github.com/papierleicht/papierleicht-app/commit/86c0d49b2eab76240646f82445c57c6286a8f30a))
+
+
+### Dependencies
+
+* **core:** check ZUGFeRD / Factur-X with the rules of ZUGFeRD 2.6 ([86c0d49](https://github.com/papierleicht/papierleicht-app/commit/86c0d49b2eab76240646f82445c57c6286a8f30a))
+
 ## [1.5.5](https://github.com/papierleicht/papierleicht-app/compare/v1.5.4...v1.5.5) (2026-12-13)
 
 
