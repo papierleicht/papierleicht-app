@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,7 +25,13 @@ import (
 )
 
 type fakeAuditRemote struct {
-	plan    bool
+	// mu guards plan, calls and at for tests that run the loop.
+	mu   sync.Mutex
+	plan bool
+	// at, if set, is the time the server puts on its receipts.
+	at time.Time
+	// asked counts the questions for the plan.
+	asked   int
 	key     ed25519.PrivateKey
 	calls   int
 	failing bool
@@ -54,15 +61,23 @@ func (f *fakeAuditRemote) sign(t *testing.T, device string, seq int64, hash stri
 }
 
 func (f *fakeAuditRemote) HasFeature(feature string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.asked++
 	return f.plan && feature == FeatureAudit
 }
 
 func (f *fakeAuditRemote) AnchorAudit(_ context.Context, seq int64, hash string) (model.AuditReceipt, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.calls++
 	if f.failing {
 		return model.AuditReceipt{}, errors.New("offline")
 	}
 	at := time.Now().UTC()
+	if !f.at.IsZero() {
+		at = f.at.UTC()
+	}
 	token, err := signAnchor(f.key, model.AuditAnchorClaim{Subject: "u", Seq: seq, Hash: hash, At: at.Unix()})
 	return model.AuditReceipt{Receipt: token, At: at}, err
 }
@@ -616,6 +631,69 @@ func TestMissingReceiptsAreNoticedOnlyWhenTheLogMovedOn(t *testing.T) {
 	}
 	if h := a.check(); !h.Stale {
 		t.Fatalf("a week of changes without a receipt: %+v", h)
+	}
+}
+
+func TestCheckByHandAsksForTheReceiptThatIsDue(t *testing.T) {
+	a, s, remote := auditTestService(t, true)
+	seedAuditData(t, s)
+	remote.at = time.Now().Add(-10 * 24 * time.Hour)
+	a.anchor()
+	remote.at = time.Time{}
+	if _, err := s.store.LockPeriod("", "2026-03-31"); err != nil {
+		t.Fatal(err)
+	}
+	if h := a.check(); !h.Stale {
+		t.Fatalf("ten days of changes without a receipt: %+v", h)
+	}
+	calls := remote.calls
+	var heard []AuditHealth
+	a.onHealth = func(h AuditHealth) { heard = append(heard, h) }
+	if _, err := a.Verify(); err != nil {
+		t.Fatal(err)
+	}
+	if remote.calls != calls+1 {
+		t.Fatalf("the check by hand asked for no receipt: %d calls", remote.calls-calls)
+	}
+	if len(heard) == 0 || heard[len(heard)-1].Stale {
+		t.Fatalf("the warning stays after the receipt came: %+v", heard)
+	}
+}
+
+func TestWakeSendsTheReceiptRightAfterSigningIn(t *testing.T) {
+	a, s, remote := auditTestService(t, false)
+	seedAuditData(t, s)
+	a.Start(func(AuditHealth) {})
+	t.Cleanup(a.Stop)
+	// The first run asks for the plan twice (receipt and check) and finds none.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		remote.mu.Lock()
+		asked := remote.asked
+		remote.mu.Unlock()
+		if asked >= 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the loop did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	remote.mu.Lock()
+	remote.plan = true
+	remote.mu.Unlock()
+	a.Wake()
+	for {
+		remote.mu.Lock()
+		calls := remote.calls
+		remote.mu.Unlock()
+		if calls == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no receipt after signing in: %d calls", calls)
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

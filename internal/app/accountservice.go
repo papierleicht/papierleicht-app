@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -59,6 +60,9 @@ type AccountService struct {
 	manager *account.Manager
 	stop    chan struct{}
 	once    sync.Once
+	// onAudit hears every status that includes the change log receipts, so
+	// they start right after signing in.
+	onAudit func()
 }
 
 func accountConfig() (string, ed25519.PublicKey, string) {
@@ -123,6 +127,9 @@ func (s *AccountService) ServiceStartup(ctx context.Context, _ application.Servi
 	s.manager.OnChange(func(st account.Status) {
 		if app := application.Get(); app != nil {
 			app.Event.Emit("account:status", st)
+		}
+		if s.onAudit != nil && slices.Contains(st.Features, service.FeatureAudit) {
+			s.onAudit()
 		}
 	})
 	go func() {

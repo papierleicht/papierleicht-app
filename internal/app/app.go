@@ -81,6 +81,7 @@ func Run(o Options) {
 	bankingService.service.SetSubscriptionSource(accounts.manager.ProductID)
 	backups := NewBackupService(dataDir, invoices, accounts.manager, account.SystemVault{})
 	audits := service.NewAuditService(invoices, accounts.manager)
+	accounts.onAudit = audits.Wake
 	chats := NewChatService(accounts)
 	shopService := service.NewShopService(invoices, shopSystemVault{})
 	migrations := service.NewMigrationService(invoices)

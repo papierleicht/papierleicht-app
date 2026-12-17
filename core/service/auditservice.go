@@ -49,6 +49,10 @@ type AuditService struct {
 	stop     chan struct{}
 	done     chan struct{}
 	onHealth func(AuditHealth)
+	// wake asks the loop to run now instead of at its next tick.
+	wake chan struct{}
+	// anchorMu keeps the loop and a check by hand from asking twice.
+	anchorMu sync.Mutex
 
 	mu     sync.Mutex
 	health AuditHealth
@@ -69,7 +73,7 @@ type AuditHealth struct {
 }
 
 func NewAuditService(invoices *InvoiceService, remote auditRemote) *AuditService {
-	return &AuditService{invoices: invoices, remote: remote, now: time.Now, stop: make(chan struct{})}
+	return &AuditService{invoices: invoices, remote: remote, now: time.Now, stop: make(chan struct{}), wake: make(chan struct{}, 1)}
 }
 
 // FeatureAudit is the plan feature that unlocks the tools for an audit.
@@ -108,7 +112,21 @@ func (s *AuditService) anchorLoop() {
 		case <-ticker.C:
 			s.anchor()
 			s.watch()
+		case <-s.wake:
+			s.anchor()
+			s.watch()
 		}
+	}
+}
+
+// Wake runs the loop now, for example right after signing in to Plus: the
+// receipt that is due should not wait for the next tick.
+//
+//wails:ignore
+func (s *AuditService) Wake() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
 	}
 }
 
@@ -229,6 +247,8 @@ func (s *AuditService) anchor() {
 	if !s.remote.HasFeature(FeatureAudit) {
 		return
 	}
+	s.anchorMu.Lock()
+	defer s.anchorMu.Unlock()
 	st := s.invoices.store
 	if _, _, open := st.AuditView(); open {
 		return
@@ -322,8 +342,11 @@ func (s *AuditService) Status() (AuditStatus, error) {
 }
 
 // Verify checks the log, all documents and the receipts. The result replaces
-// that of the daily check, so a warning ends as soon as its cause is gone.
+// that of the daily check, so a warning ends as soon as its cause is gone. A
+// receipt that is due is asked for first: checking by hand is how somebody
+// reacts to the warning about missing receipts.
 func (s *AuditService) Verify() (store.AuditReport, error) {
+	s.anchor()
 	report, err := s.verify()
 	if err != nil {
 		return report, err
