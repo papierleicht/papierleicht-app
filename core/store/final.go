@@ -31,7 +31,7 @@ type rowsQuerier interface {
 // stays in the books with its credit notes, but it no longer holds the advances
 // it took over.
 //
-// Since 1.5.6 a credit note on a remainder invoice carries its effect, fixed when
+// Since 1.6.0 a credit note on a remainder invoice carries its effect, fixed when
 // it was issued (see creditEffect): only RemainderCancel completes a
 // cancellation, RemainderReduce never does. A credit note without an effect
 // (issued earlier, or on any other invoice) completes it once the credit notes

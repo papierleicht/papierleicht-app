@@ -113,7 +113,7 @@ func TestACreditOfTheWholeRestCancelsUnlessMarkedAsACut(t *testing.T) {
 	}
 }
 
-// A credit note issued before 1.5.6 carries no effect. It keeps what it did:
+// A credit note issued before 1.6.0 carries no effect. It keeps what it did:
 // reaching the gross, it cancelled the remainder invoice.
 func TestOlderCreditNotesKeepTheirEffect(t *testing.T) {
 	s, advance, rest, credit := cutRemainder(t, "soll", "1500.00", "")
