@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.1](https://github.com/papierleicht/papierleicht-app/compare/v1.6.0...v1.6.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **audit:** ask for the due receipt when the log is checked by hand ([2cbeb77](https://github.com/papierleicht/papierleicht-app/commit/2cbeb77e6d9c269ca5d7ed269fb3a22163dc62ba))
+* **audit:** send the change log receipt right after signing in ([2cbeb77](https://github.com/papierleicht/papierleicht-app/commit/2cbeb77e6d9c269ca5d7ed269fb3a22163dc62ba))
+* **core:** set documents with serifs in Crimson Pro instead of Open Sans ([2adb117](https://github.com/papierleicht/papierleicht-app/commit/2adb117154b483671124e1dcd3491396c8112890))
+* **settings:** choose the typeface with or without serifs ([2adb117](https://github.com/papierleicht/papierleicht-app/commit/2adb117154b483671124e1dcd3491396c8112890))
+* **settings:** update the change log page when a receipt comes ([2cbeb77](https://github.com/papierleicht/papierleicht-app/commit/2cbeb77e6d9c269ca5d7ed269fb3a22163dc62ba))
+
 ## [1.6.0](https://github.com/papierleicht/papierleicht-app/compare/v1.5.5...v1.6.0) (2026-12-17)
 
 
