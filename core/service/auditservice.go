@@ -49,6 +49,8 @@ type AuditService struct {
 	stop     chan struct{}
 	done     chan struct{}
 	onHealth func(AuditHealth)
+	// wake asks the loop to run now instead of at its next tick.
+	wake chan struct{}
 	// anchorMu keeps the loop and a check by hand from asking twice.
 	anchorMu sync.Mutex
 
@@ -71,7 +73,7 @@ type AuditHealth struct {
 }
 
 func NewAuditService(invoices *InvoiceService, remote auditRemote) *AuditService {
-	return &AuditService{invoices: invoices, remote: remote, now: time.Now, stop: make(chan struct{})}
+	return &AuditService{invoices: invoices, remote: remote, now: time.Now, stop: make(chan struct{}), wake: make(chan struct{}, 1)}
 }
 
 // FeatureAudit is the plan feature that unlocks the tools for an audit.
@@ -110,7 +112,21 @@ func (s *AuditService) anchorLoop() {
 		case <-ticker.C:
 			s.anchor()
 			s.watch()
+		case <-s.wake:
+			s.anchor()
+			s.watch()
 		}
+	}
+}
+
+// Wake runs the loop now, for example right after signing in to Plus: the
+// receipt that is due should not wait for the next tick.
+//
+//wails:ignore
+func (s *AuditService) Wake() {
+	select {
+	case s.wake <- struct{}{}:
+	default:
 	}
 }
 

@@ -660,6 +660,43 @@ func TestCheckByHandAsksForTheReceiptThatIsDue(t *testing.T) {
 	}
 }
 
+func TestWakeSendsTheReceiptRightAfterSigningIn(t *testing.T) {
+	a, s, remote := auditTestService(t, false)
+	seedAuditData(t, s)
+	a.Start(func(AuditHealth) {})
+	t.Cleanup(a.Stop)
+	// The first run asks for the plan twice (receipt and check) and finds none.
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		remote.mu.Lock()
+		asked := remote.asked
+		remote.mu.Unlock()
+		if asked >= 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the loop did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	remote.mu.Lock()
+	remote.plan = true
+	remote.mu.Unlock()
+	a.Wake()
+	for {
+		remote.mu.Lock()
+		calls := remote.calls
+		remote.mu.Unlock()
+		if calls == 1 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("no receipt after signing in: %d calls", calls)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestNoReceiptsWithoutPlanOrWhileOffline(t *testing.T) {
 	a, s, remote := auditTestService(t, false)
 	seedAuditData(t, s)
