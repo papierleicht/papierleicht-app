@@ -221,6 +221,15 @@ func (s *AuditService) compareReceipts(h AuditHealth, list []model.StoredAuditRe
 	}
 	h.Matched, h.Restored, h.Conflicts = 0, 0, 0
 	device := s.remote.DeviceID()
+	start, startedAt, err := st.AuditStart()
+	if err != nil {
+		return h, err
+	}
+	current, started := device, time.Time{}
+	if start != "" {
+		current = device + "-" + auditLogName(start)
+		started, _ = time.Parse(time.RFC3339, startedAt)
+	}
 	for _, r := range list {
 		signed, err := s.remote.CheckAuditReceipt(r.Receipt)
 		replaced := errors.Is(err, model.ErrReplacedKey)
@@ -243,8 +252,15 @@ func (s *AuditService) compareReceipts(h AuditHealth, list []model.StoredAuditRe
 				known[r.Seq] = true
 				h.Restored++
 			}
-		case r.DeviceID == device:
+		case r.DeviceID == current:
 			h.Conflicts++
+		case r.DeviceID == device:
+			// Before receipts named their log, a reset that kept the sign-in
+			// started a new log under the same name. What the server signed
+			// before this log began belongs to the earlier one.
+			if started.IsZero() || !time.Unix(signed.At, 0).Before(started) {
+				h.Conflicts++
+			}
 		}
 	}
 	h.ComparedAt = s.now().UTC().Format(time.RFC3339)
