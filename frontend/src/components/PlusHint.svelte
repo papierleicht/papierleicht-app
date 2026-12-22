@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fromApp } from "../lib/fromApp";
   import { Browser } from "@wailsio/runtime";
   import RefreshIcon from "@lucide/svelte/icons/refresh-cw";
   import ShieldIcon from "@lucide/svelte/icons/shield-check";
@@ -41,10 +42,11 @@
   });
 
   async function openInfo() {
+    const url = fromApp(PLUS_INFO_URL, "plus-hinweis", id);
     try {
-      await Browser.OpenURL(PLUS_INFO_URL);
+      await Browser.OpenURL(url);
     } catch {
-      window.open(PLUS_INFO_URL, "_blank", "noopener,noreferrer");
+      window.open(url, "_blank", "noopener,noreferrer");
     }
   }
 </script>

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Term from "../../components/Term.svelte";
+  import { fromApp } from "../../lib/fromApp";
   import { onMount, tick } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import Icon from "../../components/Icon.svelte";
@@ -225,7 +226,7 @@
       // The default page works as well.
     }
     try {
-      await Browser.OpenURL(`${manage}?tarif=support`);
+      await Browser.OpenURL(fromApp(`${manage}?tarif=support`, "einrichtung"));
     } catch {
       localError = `Die Website ließ sich nicht öffnen. Du findest den Support unter ${manage}?tarif=support.`;
     }

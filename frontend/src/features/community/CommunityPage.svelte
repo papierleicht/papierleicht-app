@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { fromApp } from "../../lib/fromApp";
   import { Browser } from "@wailsio/runtime";
   import MessagesIcon from "@lucide/svelte/icons/messages-square";
   import HandshakeIcon from "@lucide/svelte/icons/handshake";
@@ -134,7 +135,7 @@
     } catch {
       // The default page works as well.
     }
-    await openURL(`${manage}?tarif=${tier}`);
+    await openURL(fromApp(`${manage}?tarif=${tier}`, "community"));
     booked = tier;
     dialog = "";
     // Once paid, the chat opens by itself, as long as the app is signed in.

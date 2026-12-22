@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { fromApp } from "../../lib/fromApp";
   import { get } from "svelte/store";
   import { Browser } from "@wailsio/runtime";
   import * as AccountService from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/accountservice";
@@ -180,7 +181,7 @@
   // Plans are booked on the website. The app notices a new subscription by
   // itself, see watchActivation.
   function openWebsite(url = status?.manageUrl || "https://papierleicht.de/konto") {
-    void Browser.OpenURL(url);
+    void Browser.OpenURL(fromApp(url, "konto"));
     if (!signedIn) return;
     const before = get(plan);
     activationWatch?.stop();

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fromApp } from "../lib/fromApp";
   import { Browser } from "@wailsio/runtime";
   import SparklesIcon from "@lucide/svelte/icons/sparkles";
   import RocketIcon from "@lucide/svelte/icons/rocket";
@@ -86,9 +87,9 @@
 
   async function openPrivacy() {
     try {
-      await Browser.OpenURL(privacyURL);
+      await Browser.OpenURL(fromApp(privacyURL, "newsletter"));
     } catch {
-      window.open(privacyURL, "_blank", "noopener,noreferrer");
+      window.open(fromApp(privacyURL, "newsletter"), "_blank", "noopener,noreferrer");
     }
   }
 </script>

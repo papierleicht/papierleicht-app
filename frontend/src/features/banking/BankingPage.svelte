@@ -6,6 +6,7 @@
 
 <script lang="ts">
   import Term from "../../components/Term.svelte";
+  import { fromApp } from "../../lib/fromApp";
   import DateField from "../../components/DateField.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, onDestroy, tick, untrack } from "svelte";
@@ -432,7 +433,9 @@
   let activationWatch: ActivationWatch | null = null;
   async function bookPlus() {
     const status = await AccountService.Status().catch(() => null);
-    await openExternal(plusBookingUrl(status?.manageUrl ?? "", "plus", $plan.supportActive));
+    await openExternal(
+      fromApp(plusBookingUrl(status?.manageUrl ?? "", "plus", $plan.supportActive), "bank"),
+    );
     if (!status || status.state === "signed-out") return;
     activationWatch?.stop();
     activationWatch = watchActivation(async () => {
