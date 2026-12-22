@@ -36,7 +36,8 @@ const (
 
 type auditRemote interface {
 	HasFeature(string) bool
-	AnchorAudit(context.Context, int64, string) (model.AuditReceipt, error)
+	// AnchorAudit confirms a state of the log named by the second argument.
+	AnchorAudit(context.Context, string, int64, string) (model.AuditReceipt, error)
 	CheckAuditReceipt(string) (model.AuditAnchorClaim, error)
 	AuditReceipts(context.Context) ([]model.StoredAuditReceipt, error)
 	DeviceID() string
@@ -174,6 +175,15 @@ func (s *AuditService) check() AuditHealth {
 	return health
 }
 
+// auditLogName tells logs of one device apart: a reset or a restored backup
+// starts another log, whose receipts must not be held against the earlier one.
+func auditLogName(start string) string {
+	if len(start) > 16 {
+		return start[:16]
+	}
+	return start
+}
+
 // stale tells that changes are waiting for a receipt that does not come.
 func (s *AuditService) stale() bool {
 	st := s.invoices.store
@@ -268,9 +278,13 @@ func (s *AuditService) anchor() {
 			return
 		}
 	}
+	start, _, err := st.AuditStart()
+	if err != nil || start == "" {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), anchorTimeout)
 	defer cancel()
-	receipt, err := s.remote.AnchorAudit(ctx, seq, hash)
+	receipt, err := s.remote.AnchorAudit(ctx, auditLogName(start), seq, hash)
 	if err != nil {
 		return
 	}

@@ -811,13 +811,19 @@ func (m *Manager) RequestBackupDeletion(ctx context.Context) (time.Time, error) 
 	return at, m.authError(err)
 }
 
-// AnchorAudit asks the server to sign the current end of the change log.
-func (m *Manager) AnchorAudit(ctx context.Context, seq int64, hash string) (AuditReceipt, error) {
+// AnchorAudit asks the server to sign the current end of the change log. The
+// receipt is filed under this device and the log's name, so a new log on the
+// same device never collides with what the server signed for an earlier one.
+func (m *Manager) AnchorAudit(ctx context.Context, log string, seq int64, hash string) (AuditReceipt, error) {
 	token, err := m.authToken()
 	if err != nil {
 		return AuditReceipt{}, err
 	}
-	receipt, err := m.client.anchorAudit(ctx, token, m.deviceID, seq, hash)
+	device := m.deviceID
+	if log != "" {
+		device += "-" + log
+	}
+	receipt, err := m.client.anchorAudit(ctx, token, device, seq, hash)
 	return receipt, m.authError(err)
 }
 

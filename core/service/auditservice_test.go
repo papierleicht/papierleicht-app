@@ -38,6 +38,8 @@ type fakeAuditRemote struct {
 	// replaced is the key from before a key change.
 	replaced ed25519.PrivateKey
 	list     []model.StoredAuditReceipt
+	// log is the name the last confirmed state was filed under.
+	log string
 }
 
 const auditTestDevice = "dieses-geraet-aaaaaaaa"
@@ -67,10 +69,11 @@ func (f *fakeAuditRemote) HasFeature(feature string) bool {
 	return f.plan && feature == FeatureAudit
 }
 
-func (f *fakeAuditRemote) AnchorAudit(_ context.Context, seq int64, hash string) (model.AuditReceipt, error) {
+func (f *fakeAuditRemote) AnchorAudit(_ context.Context, log string, seq int64, hash string) (model.AuditReceipt, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
+	f.log = log
 	if f.failing {
 		return model.AuditReceipt{}, errors.New("offline")
 	}
@@ -881,5 +884,18 @@ func TestAReceiptEndsTheWarning(t *testing.T) {
 	a.anchor()
 	if heard.Stale {
 		t.Fatal("the warning stays")
+	}
+}
+
+func TestReceiptsNameTheLog(t *testing.T) {
+	a, s, remote := auditTestService(t, true)
+	seedAuditData(t, s)
+	start, _, err := s.store.AuditStart()
+	if err != nil || start == "" {
+		t.Fatalf("start: %q %v", start, err)
+	}
+	a.anchor()
+	if remote.log != auditLogName(start) || len(remote.log) != 16 {
+		t.Fatalf("filed under %q, want the log's name", remote.log)
 	}
 }

@@ -241,6 +241,16 @@ func (s *Store) AuditHead() (int64, string, error) {
 	return seq, hash, err
 }
 
+// AuditStart returns the first entry of the log: its hash names the log, and
+// its time tells which receipts came before the log existed.
+func (s *Store) AuditStart() (hash, at string, err error) {
+	err = s.db.QueryRow("SELECT hash,at FROM audit_log ORDER BY seq LIMIT 1").Scan(&hash, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", nil
+	}
+	return hash, at, err
+}
+
 // AddAuditAnchor keeps a server receipt. A receipt never replaces an older one.
 func (s *Store) AddAuditAnchor(a AuditAnchor) error {
 	_, err := s.db.Exec("INSERT OR IGNORE INTO audit_anchors(seq,hash,at,receipt) VALUES(?,?,?,?)", a.Seq, a.Hash, a.At, a.Receipt)
