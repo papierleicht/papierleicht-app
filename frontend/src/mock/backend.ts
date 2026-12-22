@@ -3838,6 +3838,7 @@ const handlers: Record<string, Handler> = {
 
   // UsageService: the demo counts nothing.
   "UsageService.RecordArea": () => {},
+  "UsageService.RecordHint": () => {},
   // UpdateService: the demo always shows the published version.
   "UpdateService.Status": () => ({ currentVersion: appVersion.trim(), updateAvailable: false }),
   "UpdateService.Check": () => ({ currentVersion: appVersion.trim(), updateAvailable: false }),

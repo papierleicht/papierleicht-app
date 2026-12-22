@@ -14,8 +14,10 @@ import (
 	"time"
 )
 
-// Recorder counts which areas and functions of the app are used, when the
-// user agreed to help improve the software ("Bei der Verbesserung helfen").
+// Recorder counts which areas and functions of the app are used, which terms
+// people open an explanation for and which hints of the invoice check they
+// see, when the user agreed to help improve the software ("Bei der
+// Verbesserung helfen").
 // It keeps one counter per event and day in a file in the data folder and
 // sends the finished days to the update server, without any identifier.
 // Turning the setting off deletes what was not sent yet.
@@ -43,8 +45,14 @@ const DetailsFileName = "nutzungsdetails.json"
 // server accepts no older days either.
 const keepDays = 30
 
-// eventPattern is "bereich:<area>" or "funktion:<function>".
-var eventPattern = regexp.MustCompile(`^(bereich|funktion):[a-z0-9_]{1,40}$`)
+// eventPattern is "bereich:<area>", "funktion:<function>", "begriff:<term>"
+// (an explanation opened), "pruefregel:<rule>" (a hint of the check of an own
+// invoice) or "pruefregel_empfang:<rule>" (of a received one).
+var eventPattern = regexp.MustCompile(`^(bereich|funktion|begriff|pruefregel|pruefregel_empfang):[a-z0-9_-]{1,60}$`)
+
+// maxEventsPerDay bounds the different events of a day, so a report stays
+// within what the server takes; further new events that day are not counted.
+const maxEventsPerDay = 200
 
 type details struct {
 	Days map[string]map[string]int `json:"days"`
@@ -81,6 +89,9 @@ func (r *Recorder) Record(event string) {
 	day := r.now().Format(time.DateOnly)
 	if d.Days[day] == nil {
 		d.Days[day] = map[string]int{}
+	}
+	if _, known := d.Days[day][event]; !known && len(d.Days[day]) >= maxEventsPerDay {
+		return
 	}
 	d.Days[day][event]++
 	r.prune(d)

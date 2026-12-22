@@ -4,6 +4,7 @@
   import { tick } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { glossaryTerm, lexiconUrl, tipPosition } from "../lib/glossary";
+  import { recordHint } from "../lib/usageHints";
 
   // A term the app explains where it stands: a short explanation on hover,
   // focus or tap, and a link to its page in the lexicon on papierleicht.de.
@@ -21,6 +22,9 @@
   let tip = $state<HTMLSpanElement>();
   let position = $state({ left: 0, top: 0 });
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // An explanation counts as read once it stayed open a moment, not when the
+  // mouse only passed over the word.
+  let reading: ReturnType<typeof setTimeout> | undefined;
 
   // The popover API puts the tip into the top layer, above dialogs and outside
   // containers that clip; without it the tip is a fixed box all the same.
@@ -30,6 +34,8 @@
     clearTimeout(timer);
     if (open || !entry) return;
     open = true;
+    clearTimeout(reading);
+    reading = setTimeout(() => recordHint("begriff", id), 800);
     await tick();
     if (!tip) return;
     if (topLayer) tip.showPopover();
@@ -43,6 +49,7 @@
 
   function hide() {
     clearTimeout(timer);
+    clearTimeout(reading);
     if (tip && topLayer && tip.matches(":popover-open")) tip.hidePopover();
     open = false;
     pinned = false;

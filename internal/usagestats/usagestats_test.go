@@ -3,6 +3,7 @@ package usagestats
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -238,5 +239,27 @@ func TestRecorderForgetDeletesAtOnce(t *testing.T) {
 	}
 	if err := r.Forget(); err != nil {
 		t.Fatalf("second forget: %v", err)
+	}
+}
+
+func TestRecorderCountsTermsAndRulesAndBoundsADay(t *testing.T) {
+	clock := time.Date(2026, 12, 22, 10, 0, 0, 0, time.Local)
+	r := &Recorder{File: filepath.Join(t.TempDir(), DetailsFileName), Enabled: func() bool { return true }, Now: func() time.Time { return clock }}
+	r.Record("begriff:reverse-charge")
+	r.Record("pruefregel:br-de-15")
+	r.Record("pruefregel_empfang:peppol-en16931-r001")
+	r.Record("begriff:Max Mustermann") // ignored
+	r.Record("kunde:mustermann")       // ignored
+	day := r.load().Days["2026-12-22"]
+	if len(day) != 3 || day["begriff:reverse-charge"] != 1 || day["pruefregel:br-de-15"] != 1 {
+		t.Fatalf("counted %+v", day)
+	}
+	for i := 0; i < maxEventsPerDay+10; i++ {
+		r.Record(fmt.Sprintf("begriff:term-%d", i))
+	}
+	r.Record("begriff:reverse-charge")
+	day = r.load().Days["2026-12-22"]
+	if len(day) != maxEventsPerDay || day["begriff:reverse-charge"] != 2 {
+		t.Fatalf("a day holds %d events, known event counted %d times", len(day), day["begriff:reverse-charge"])
 	}
 }

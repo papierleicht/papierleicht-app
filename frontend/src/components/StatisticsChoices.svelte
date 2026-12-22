@@ -15,8 +15,9 @@
     <span>
       <strong>Bei der Verbesserung helfen</strong>
       <span class="statistics-help">
-        Die App zählt ohne Kennung, welche Bereiche und Funktionen du nutzt, und schickt einmal am
-        Tag nur diese Summen. Deine Rechnungen, Kunden und Beträge verlassen dein Gerät nie.
+        Die App zählt ohne Kennung, welche Bereiche und Funktionen du nutzt, welche Begriffe du dir
+        erklären lässt und welche Prüfhinweise erscheinen, und schickt einmal am Tag nur diese
+        Summen. Deine Rechnungen, Kunden und Beträge verlassen dein Gerät nie.
       </span>
     </span>
   </label>
