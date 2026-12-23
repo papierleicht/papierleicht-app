@@ -1,5 +1,6 @@
 <script lang="ts">
   import Term from "./components/Term.svelte";
+  import { fromApp } from "./lib/fromApp";
   import CopyIcon from "@lucide/svelte/icons/copy";
   import { onMount, tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
@@ -461,7 +462,7 @@
   }
   async function openPapierleichtWebsite() {
     try {
-      await Browser.OpenURL("https://papierleicht.de");
+      await Browser.OpenURL(fromApp("https://papierleicht.de", "menue"));
     } catch {
       error = "Die Website ließ sich nicht öffnen: https://papierleicht.de";
     }

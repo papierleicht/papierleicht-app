@@ -1,5 +1,6 @@
 <script lang="ts">
   import { Browser } from "@wailsio/runtime";
+  import { fromApp } from "../../lib/fromApp";
   import LandmarkIcon from "@lucide/svelte/icons/landmark";
   import CheckList from "../../components/CheckList.svelte";
   import SecurityMeter from "../../components/SecurityMeter.svelte";
@@ -25,7 +26,7 @@
     }
     const url = `${manage}?tarif=${tier}`;
     try {
-      await Browser.OpenURL(url);
+      await Browser.OpenURL(fromApp(url, "einrichtung"));
       booked = tier;
     } catch {
       error = `Die Website ließ sich nicht öffnen. Du findest die Buchung unter ${url}.`;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import { fromApp } from "../lib/fromApp";
   import { Browser } from "@wailsio/runtime";
   import CheckList from "./CheckList.svelte";
   import Notice from "./Notice.svelte";
@@ -143,9 +144,9 @@
 
   async function openPrivacy() {
     try {
-      await Browser.OpenURL(newsletterPrivacyURL);
+      await Browser.OpenURL(fromApp(newsletterPrivacyURL, "probemonat"));
     } catch {
-      window.open(newsletterPrivacyURL, "_blank", "noopener,noreferrer");
+      window.open(fromApp(newsletterPrivacyURL, "probemonat"), "_blank", "noopener,noreferrer");
     }
   }
 

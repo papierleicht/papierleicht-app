@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { fromApp } from "../lib/fromApp";
   import { tick } from "svelte";
   import { Browser } from "@wailsio/runtime";
   import { glossaryTerm, lexiconUrl, tipPosition } from "../lib/glossary";
@@ -89,7 +90,7 @@
 
   async function openLexicon(event: MouseEvent) {
     event.preventDefault();
-    const url = lexiconUrl(id);
+    const url = fromApp(lexiconUrl(id), "begriff", id);
     try {
       await Browser.OpenURL(url);
     } catch {
