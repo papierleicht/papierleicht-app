@@ -132,6 +132,13 @@ export interface InstallLocation {
      * TargetExists is true when MoveApp would replace an app already there.
      */
     "targetExists": boolean;
+
+    /**
+     * Package is "deb" or "rpm" when the system's package manager installed
+     * the app on Linux. Updates then install through it, after the system
+     * asked for the administrator password.
+     */
+    "package"?: string;
 }
 
 /**
@@ -181,6 +188,12 @@ export interface UpdateProgress {
     "written": number;
     "total": number;
     "message"?: string;
+
+    /**
+     * Download is the package to install by hand after a failed update of
+     * an app the package manager installed.
+     */
+    "download"?: string;
 }
 
 export interface UpdateStatus {

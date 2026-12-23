@@ -44,6 +44,9 @@ type UpdateProgress struct {
 	Written int64  `json:"written"`
 	Total   int64  `json:"total"`
 	Message string `json:"message,omitempty"`
+	// Download is the package to install by hand after a failed update of
+	// an app the package manager installed.
+	Download string `json:"download,omitempty"`
 }
 
 // VersionNotes are the German release notes of one version, as Markdown.
@@ -65,6 +68,8 @@ type UpdateService struct {
 	store   *store.Store
 	// notes holds the release notes the app ships with, <version>.md.
 	notes fs.FS
+	// system updates an app the package manager installed; nil otherwise.
+	system *systemInstall
 
 	mu       sync.Mutex
 	progress UpdateProgress
@@ -158,6 +163,9 @@ func (s *UpdateService) onUpdaterEvent(name string, data any) {
 // it; Restart then starts it. The call returns when the update is ready.
 func (s *UpdateService) Install() error {
 	s.setProgress(func(p *UpdateProgress) { *p = UpdateProgress{Phase: "downloading"} })
+	if s.system != nil {
+		return s.installSystemPackage()
+	}
 	ctx := context.Background()
 	// Ask again first: the release, its signature and its download address
 	// are then those of now, also when the dialog stood open for a while or
@@ -186,6 +194,9 @@ func (s *UpdateService) Install() error {
 
 // Restart ends the app and starts the installed update.
 func (s *UpdateService) Restart() error {
+	if s.system != nil {
+		return s.restartSystemPackage()
+	}
 	if err := s.updater.Restart(context.Background()); err != nil {
 		return errors.New("Die App ließ sich nicht neu starten. Beende sie und öffne sie wieder; das Update ist dann installiert.")
 	}

@@ -2828,6 +2828,7 @@
   />{/if}
 {#if updateDialogOpen}<UpdateDialog
     status={updateStatus}
+    systemPackage={installLocation.package}
     onclose={() => (updateDialogOpen = false)}
     onskipped={() => {
       updateDialogOpen = false;
