@@ -334,9 +334,10 @@ func taxPaidFor(in financeInput, kind string, year int) (decimal.Decimal, []Fina
 
 // SetBookingTaxYear says which year a payment classified as Einkommen- or
 // Gewerbesteuer is for. Without it the app goes by the purpose of the
-// payment and then by the booking date.
+// payment and then by the booking date. For Umsatzsteuer it is the year the
+// payment counts for in the EÜR; 0 leaves that to the 10-Tage-Regel again.
 func (s *InvoiceService) SetBookingTaxYear(bookingID string, year int) error {
-	if year < 2000 || year > 2100 {
+	if (year < 2000 || year > 2100) && year != 0 {
 		return errors.New("Wähle ein gültiges Steuerjahr.")
 	}
 	treatments, err := s.store.BookingTreatments()
@@ -350,8 +351,11 @@ func (s *InvoiceService) SetBookingTaxYear(bookingID string, year int) error {
 		if t.Kind == store.TreatmentSplit {
 			return errors.New("Bei einem aufgeteilten Umsatz legst du das Steuerjahr je Teil fest.")
 		}
-		if !store.TaxYearKind(t.Kind) {
+		if !store.TaxYearKind(t.Kind) && t.Kind != "vat" {
 			break
+		}
+		if year == 0 && t.Kind != "vat" {
+			return errors.New("Wähle ein gültiges Steuerjahr.")
 		}
 		t.TaxYear = year
 		return s.store.SaveBookingTreatment(t)

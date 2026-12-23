@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
 	"papierleicht.de/core/taxforms"
@@ -353,16 +354,60 @@ func TestSmallBusinessFilesReverseChargePeriods(t *testing.T) {
 }
 
 func TestTenDayRule(t *testing.T) {
-	if !inYearWithTenDays("2027-01-08", 2026, true) || inYearWithTenDays("2026-01-08", 2026, true) || !inYearWithTenDays("2026-06-01", 2026, true) || inYearWithTenDays("2027-01-11", 2026, true) {
-		t.Fatal("10-day rule")
-	}
-	if inYearWithTenDays("2027-01-08", 2026, false) || !inYearWithTenDays("2026-01-08", 2026, false) {
-		t.Fatal("without a return due on 10 January payments count by date")
-	}
 	// With Dauerfristverlängerung the fourth quarter is due in February
 	// (BFH X R 2/21); monthly filers then pay November on 10 January.
 	if tenDayRuleApplies("quarterly", true) || !tenDayRuleApplies("quarterly", false) || !tenDayRuleApplies("monthly", true) || tenDayRuleApplies("yearly", false) {
 		t.Fatal("ten-day rule must follow the due date")
+	}
+	pay := func(date, purpose, kind string, cents int64) PaymentBooking {
+		b := booking("b", date, cents)
+		b.Data.Description, b.Data.Type = purpose, kind
+		return b
+	}
+	share := func(b PaymentBooking, year int) bookingShare {
+		return bookingShare{Kind: "vat", Amount: decimal.NewFromInt(b.Data.Amount).Shift(-2), TaxYear: year}
+	}
+	cases := []struct {
+		name, date, purpose, kind, frequency string
+		extension                            bool
+		cents                                int64
+		taxYear                              int
+		year                                 int
+		ask                                  bool
+	}{
+		{"in the ten days", "2027-01-08", "", "", "quarterly", false, -184_000, 0, 2026, false},
+		{"Sunday 10 January stays the day", "2027-01-11", "Überweisung", "", "quarterly", false, -184_000, 0, 2027, false},
+		{"unclear on Monday", "2027-01-11", "Finanzkasse 123/456/78910", "", "quarterly", false, -184_000, 0, 2027, true},
+		{"transfer named as such", "2027-01-11", "UMS.ST 4VJ.26", "Überweisung", "quarterly", false, -184_000, 0, 2027, false},
+		{"unclear with period", "2027-01-11", "UMS.ST 4VJ.26", "", "quarterly", false, -184_000, 0, 2027, true},
+		{"Lastschrift on Monday counts on the due date", "2027-01-11", "STEUERNR 123/456/78910 UMS.ST 12.26 Gläubiger-ID DE12ZZZ00000012345", "", "monthly", false, -184_000, 0, 2026, false},
+		{"Lastschrift from the bank type", "2027-01-12", "STEUERNR 123/456/78910 UMS.ST 4VJ.26", "SEPA-Basislastschrift", "quarterly", false, -184_000, 0, 2026, false},
+		{"Lastschrift without period, settings decide", "2027-01-11", "Finanzkasse Mandatsreferenz 4711", "", "monthly", false, -184_000, 0, 2026, false},
+		{"Lastschrift too late", "2027-01-25", "UMS.ST 12.26 Lastschrift", "", "monthly", false, -184_000, 0, 2027, false},
+		{"late payment for October", "2027-01-05", "UMS.ST 10.26", "", "monthly", false, -50_000, 0, 2027, false},
+		{"December early despite extension", "2027-01-08", "USt 12/2026", "", "monthly", true, -50_000, 0, 2027, false},
+		{"November with extension", "2027-01-08", "USt 11/2026", "", "monthly", true, -50_000, 0, 2026, false},
+		{"fourth quarter with extension", "2027-01-08", "USt IV/26", "", "quarterly", true, -50_000, 0, 2027, false},
+		{"Q4 paid before New Year", "2026-12-28", "USt Q4 2026", "", "quarterly", false, -50_000, 0, 2026, false},
+		{"refund in the ten days", "2027-01-07", "", "", "quarterly", false, 30_000, 0, 2026, false},
+		{"no Voranmeldung due on 10 January", "2027-01-08", "", "", "quarterly", true, -50_000, 0, 2027, false},
+		{"user decides", "2027-01-11", "Überweisung", "", "quarterly", false, -184_000, 2026, 2026, false},
+		{"ordinary date", "2026-06-01", "", "", "quarterly", false, -50_000, 0, 2026, false},
+	}
+	for _, c := range cases {
+		b := pay(c.date, c.purpose, c.kind, c.cents)
+		year, _, ask := vatYear(b, share(b, c.taxYear), c.frequency, c.extension)
+		if year != c.year || ask != c.ask {
+			t.Errorf("%s: year %d ask %v, want %d %v", c.name, year, ask, c.year, c.ask)
+		}
+	}
+	for text, want := range map[string]vatPeriod{"UMS.ST 12.26": {year: 2026, month: 12}, "USt 11/2026": {year: 2026, month: 11}, "UMS.ST 4VJ.26": {year: 2026, quarter: 4}, "USt IV/26": {year: 2026, quarter: 4}, "Umsatzsteuer 4. Quartal 2026": {year: 2026, quarter: 4}, "UST Q1 2027": {year: 2027, quarter: 1}, "EINK.ST 4VJ.27 480,00EUR UMS.ST DEZ.26 236,55EUR": {year: 2026, month: 12}, "Umsatzsteuer Dezember 2026": {year: 2026, month: 12}, "UMS.ST MRZ.26": {year: 2026, month: 3}} {
+		if got, ok := namedVATPeriod(text); !ok || got != want {
+			t.Errorf("%q: %+v %v", text, got, ok)
+		}
+	}
+	if _, ok := namedVATPeriod("EINK.ST 4VJ.26"); ok {
+		t.Error("Einkommensteuer is no VAT period")
 	}
 }
 
@@ -399,6 +444,34 @@ func TestEURWarnsAboutGapsAndNotesTenDayRule(t *testing.T) {
 	in.Settings.VATExtension = true
 	if _, vat, _, _, _, _ = s.eurRecords(in, 2026); len(vat) != 0 {
 		t.Fatalf("ten-day rule applied despite extension: %+v", vat)
+	}
+	// A Lastschrift booked on Monday 11 January counts on its due date; a
+	// payment the app cannot place alone is named before the transfer to ELSTER.
+	in.Settings.VATExtension = false
+	debit := booking("debit", "2027-01-11", -184_000)
+	debit.Data.Description = "UMS.ST 4VJ.26 SEPA-Basislastschrift"
+	unsure := booking("unsure", "2027-01-12", -7_000)
+	in.Bookings = []PaymentBooking{debit, unsure}
+	in.Treatments = map[string]store.BookingTreatment{"debit": {BookingID: "debit", Kind: "vat"}, "unsure": {BookingID: "unsure", Kind: "vat"}}
+	_, vat, _, _, issues, _ = s.eurRecords(in, 2026)
+	if len(vat) != 1 || vat[0].Entry.ID != "debit" || vat[0].Entry.Note != "Lastschrift, fällig am 10.01.: zählt für 2026" {
+		t.Fatalf("Lastschrift: %+v", vat)
+	}
+	asked := false
+	for _, i := range issues {
+		asked = asked || (i.Code == "vat_direct_debit" && len(i.Entries) == 1 && i.Entries[0].ID == "unsure")
+	}
+	if !asked {
+		t.Fatalf("an unclear payment must be named: %+v", issues)
+	}
+	in.Treatments["unsure"] = store.BookingTreatment{BookingID: "unsure", Kind: "vat", TaxYear: 2026}
+	if _, vat, _, _, issues, _ = s.eurRecords(in, 2026); len(vat) != 2 {
+		t.Fatalf("the chosen year counts: %+v", vat)
+	}
+	for _, i := range issues {
+		if i.Code == "vat_direct_debit" {
+			t.Fatalf("a decided payment is not asked again: %+v", i)
+		}
 	}
 }
 

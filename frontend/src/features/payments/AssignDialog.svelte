@@ -205,6 +205,11 @@
   const chosenKind = $derived(
     chosen?.key.startsWith("treatment:") ? chosen.key.slice("treatment:".length) : "",
   );
+  // Umsatzsteuer booked early in January may belong to the year before (10-Tage-Regel).
+  // The app decides that itself; a Lastschrift booked after the 10th only the user knows.
+  const january = $derived(booking.data.booking_date.slice(5) <= "01-20");
+  const januaryVAT = $derived(chosenKind === "vat" && january);
+  let vatYear = $state(0);
   let query = $state("");
   let open = $state<"" | "invoices" | "treatments">("");
 
@@ -218,7 +223,7 @@
     if (splitSuggestion) return splitSuggestion.map((p) => ({ ...p }));
     const year = suggestTaxYear(booking.data.description ?? "", booking.data.booking_date);
     return [
-      { kind: "vat", amount: "", taxYear: year },
+      { kind: "vat", amount: "", taxYear: 0 },
       { kind: "tax", amount: "", taxYear: year },
     ];
   }
@@ -278,7 +283,7 @@
       const list = splitParts.map((p) => ({
         kind: p.kind,
         amount: plainDecimal(p.amount),
-        taxYear: hasTaxYear(p.kind) ? p.taxYear : 0,
+        taxYear: hasTaxYear(p.kind) || (p.kind === "vat" && january) ? p.taxYear : 0,
       }));
       onassign(
         () => API.SetBookingSplit(booking.id, list, note),
@@ -286,7 +291,9 @@
           .map(
             (p) =>
               `${treatmentLabels[p.kind]} ${cents(typedCents(p.amount))}` +
-              (hasTaxYear(p.kind) ? ` für ${p.taxYear}` : ""),
+              (hasTaxYear(p.kind) || (p.kind === "vat" && january && p.taxYear)
+                ? ` für ${p.taxYear}`
+                : ""),
           )
           .join(", ")}.`,
       );
@@ -309,10 +316,13 @@
         async () => {
           await API.SetBookingTreatment(booking.id, id, note);
           if (hasTaxYear(id)) await API.SetBookingTaxYear(booking.id, taxYear);
+          else if (januaryVAT && vatYear) await API.SetBookingTaxYear(booking.id, vatYear);
         },
         hasTaxYear(id)
           ? `Eingeordnet: ${treatmentLabels[id]}, für ${taxYear}.`
-          : `Eingeordnet: ${treatmentLabels[id]}.`,
+          : januaryVAT && vatYear
+            ? `Eingeordnet: ${treatmentLabels[id]}, zählt für ${vatYear}.`
+            : `Eingeordnet: ${treatmentLabels[id]}.`,
       );
     else if (chosen.key.startsWith("recorded:"))
       onassign(
@@ -428,6 +438,21 @@
               </small>
             </label>
           </div>
+        {:else if januaryVAT}
+          <div class="row">
+            <label class="note">
+              Zählt in der EÜR für
+              <select bind:value={vatYear} data-first disabled={busy}>
+                <option value={0}>nach der 10-Tage-Regel</option>
+                <option value={bookedYear - 1}>{bookedYear - 1}</option>
+                <option value={bookedYear}>{bookedYear}</option>
+              </select>
+              <small>
+                Per Lastschrift eingezogen und am 10. Januar fällig? Dann zählt sie für {bookedYear -
+                  1}, auch wenn sie später abgebucht wurde.
+              </small>
+            </label>
+          </div>
         {:else if chosen.key === SPLIT}
           {#each splitParts as part, i (i)}<div class="row split-part">
               <select
@@ -452,6 +477,15 @@
                     >
                       für {y}
                     </option>{/each}
+                </select>{:else if part.kind === "vat" && january}<select
+                  class="split-year"
+                  aria-label={`EÜR-Jahr Teil ${i + 1}`}
+                  bind:value={part.taxYear}
+                  disabled={busy}
+                >
+                  <option value={0}>10-Tage-Regel</option>
+                  <option value={bookedYear - 1}>für {bookedYear - 1}</option>
+                  <option value={bookedYear}>für {bookedYear}</option>
                 </select>{/if}
               <span class="amount-field">
                 <input
@@ -702,6 +736,8 @@
   .row-list > .split-part > .split-year {
     flex: none;
     width: auto;
+    /* Fits "10-Tage-Regel", so the year of every part lines up. */
+    min-width: 8.5rem;
   }
   .split-part > .remove-position {
     min-width: 0;

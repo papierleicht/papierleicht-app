@@ -22,6 +22,8 @@ type BookingTreatment struct {
 	Note      string `json:"note"`
 	// TaxYear is the year a payment of Einkommen- or Gewerbesteuer is for,
 	// when the user said so; 0 leaves it to the purpose and the booking date.
+	// For Umsatzsteuer ("vat") it is the year the payment counts for in the
+	// EÜR, when the user decided it (a Lastschrift after 10 January).
 	TaxYear int `json:"taxYear,omitempty"`
 	// Parts are the shares of a split booking (Kind TreatmentSplit), else
 	// empty.
@@ -31,7 +33,8 @@ type BookingTreatment struct {
 
 // TreatmentPart is one share of a split booking. Amount is positive, in
 // euros with at most two decimals; it carries the sign of the booking.
-// TaxYear says which year a share of Einkommen- or Gewerbesteuer is for.
+// TaxYear says which year a share of Einkommen- or Gewerbesteuer is for, and
+// for Umsatzsteuer the EÜR year the user chose (0: by the 10-Tage-Regel).
 type TreatmentPart struct {
 	Kind    string `json:"kind"`
 	Amount  string `json:"amount"`
@@ -50,6 +53,9 @@ func treatmentKind(kind string) bool {
 // TaxYearKind reports a kind whose payments are for a tax year.
 func TaxYearKind(kind string) bool { return kind == "tax" || kind == "tradetax" }
 
+// keepsYear reports a kind that may carry a year the user chose.
+func keepsYear(kind string) bool { return TaxYearKind(kind) || kind == "vat" }
+
 // checkParts validates the parts of a split booking on their own; whether
 // they add up to the booking is for the caller, who knows its amount.
 func checkParts(parts []TreatmentPart) error {
@@ -67,7 +73,8 @@ func checkParts(parts []TreatmentPart) error {
 		}
 		p.Amount = amount.StringFixed(2)
 		switch {
-		case !TaxYearKind(p.Kind):
+		case p.Kind == "vat" && p.TaxYear == 0:
+		case !keepsYear(p.Kind):
 			p.TaxYear = 0
 		case p.TaxYear < 2000 || p.TaxYear > 2100:
 			return errors.New("Wähle für jeden Steuerteil ein gültiges Steuerjahr.")
@@ -112,7 +119,7 @@ func (s *Store) SaveBookingTreatment(t BookingTreatment) error {
 	if len(t.Note) > 2000 || strings.TrimSpace(t.BookingID) == "" {
 		return errors.New("Gib den Umsatz und eine gültige Notiz an.")
 	}
-	if !TaxYearKind(t.Kind) {
+	if !keepsYear(t.Kind) {
 		t.TaxYear = 0
 	}
 	tx, err := s.db.Begin()

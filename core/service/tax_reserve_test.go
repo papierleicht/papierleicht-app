@@ -199,6 +199,38 @@ func TestSettleTaxYearAndChooseThePaymentYear(t *testing.T) {
 	if treatments, _ = s.store.BookingTreatments(); treatments[0].TaxYear != 0 || treatments[1].TaxYear != 0 {
 		t.Fatalf("year kept: %+v", treatments)
 	}
+	// An Umsatzsteuer payment keeps the EÜR year the user chose; 0 hands it
+	// back to the 10-Tage-Regel.
+	if err = s.SetBookingTreatment(by["Finanzamt"], "vat", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetBookingTaxYear(by["Finanzamt"], 2025); err != nil {
+		t.Fatal(err)
+	}
+	year := func() int {
+		list, _ := s.store.BookingTreatments()
+		for _, x := range list {
+			if x.BookingID == by["Finanzamt"] {
+				return x.TaxYear
+			}
+		}
+		return -1
+	}
+	if year() != 2025 {
+		t.Fatalf("VAT year not kept: %d", year())
+	}
+	if err = s.SetBookingTaxYear(by["Finanzamt"], 0); err != nil || year() != 0 {
+		t.Fatalf("VAT year not reset: %d %v", year(), err)
+	}
+	if err = s.SetBookingTreatment(by["Finanzamt"], "tax", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.SetBookingTaxYear(by["Finanzamt"], 0); err == nil {
+		t.Fatal("a tax payment needs a year")
+	}
+	if err = s.SetBookingTreatment(by["Finanzamt"], "private", ""); err != nil {
+		t.Fatal(err)
+	}
 
 	if err = s.SetTaxYearSettled("income", 2025, true); err != nil {
 		t.Fatal(err)

@@ -112,6 +112,8 @@ func TestSetBookingSplit(t *testing.T) {
 	if err = s.SetBookingSplit(id, []store.TreatmentPart{part("tax", "2.910", 2026), part("vat", "1284.57", 0)}, ""); err == nil || !strings.Contains(err.Error(), "1.287,48 €") {
 		t.Fatalf("the error names the sum: %v", err)
 	}
+	// An Umsatzsteuer part keeps the EÜR year the user chose (a Lastschrift
+	// booked after 10 January); 0 leaves it to the 10-Tage-Regel.
 	if err = s.SetBookingSplit(id, []store.TreatmentPart{part("tax", "2910", 2026), part("vat", " 1284.57 ", 2026)}, "Sammelabbuchung"); err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +123,7 @@ func TestSetBookingSplit(t *testing.T) {
 	}
 	got := treatments[0]
 	if got.Kind != store.TreatmentSplit || got.Note != "Sammelabbuchung" || len(got.Parts) != 2 ||
-		got.Parts[0] != part("tax", "2910.00", 2026) || got.Parts[1] != part("vat", "1284.57", 0) {
+		got.Parts[0] != part("tax", "2910.00", 2026) || got.Parts[1] != part("vat", "1284.57", 2026) {
 		t.Fatalf("saved %+v", got)
 	}
 	// The year of a split booking belongs to its parts.
