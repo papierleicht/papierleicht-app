@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"log"
+	"regexp"
 	"slices"
 	"sync"
 	"time"
@@ -43,6 +44,15 @@ func forgetUsage() {
 	}
 }
 
+// usageHintKinds are what the frontend may report besides areas: an
+// explanation of a term opened, and a hint of the invoice check shown for an
+// own or a received document. The id is the term or the rule, never content.
+var usageHintKinds = []string{"begriff", "pruefregel", "pruefregel_empfang"}
+
+// usageHintID is the term of the glossary or the rule of the check, written
+// in lower case with hyphens.
+var usageHintID = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,59}$`)
+
 // usageAreas are the menu areas the frontend may report.
 var usageAreas = []string{"dashboard", "invoices", "received", "shops", "finance", "taxes", "customers", "products", "community", "settings"}
 
@@ -61,6 +71,14 @@ type UsageService struct {
 func (s *UsageService) RecordArea(area string) {
 	if slices.Contains(usageAreas, area) {
 		s.recorder.Record("bereich:" + area)
+	}
+}
+
+// RecordHint counts one explanation of a term opened ("begriff") or one hint
+// of the invoice check shown ("pruefregel", "pruefregel_empfang").
+func (s *UsageService) RecordHint(kind, id string) {
+	if slices.Contains(usageHintKinds, kind) && usageHintID.MatchString(id) {
+		s.recorder.Record(kind + ":" + id)
 	}
 }
 

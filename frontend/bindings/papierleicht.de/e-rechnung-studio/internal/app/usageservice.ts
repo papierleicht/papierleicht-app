@@ -17,3 +17,11 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 export function RecordArea(area: string): $CancellablePromise<void> {
     return $Call.ByID(3272161180, area);
 }
+
+/**
+ * RecordHint counts one explanation of a term opened ("begriff") or one hint
+ * of the invoice check shown ("pruefregel", "pruefregel_empfang").
+ */
+export function RecordHint(kind: string, id: string): $CancellablePromise<void> {
+    return $Call.ByID(3076527744, kind, id);
+}

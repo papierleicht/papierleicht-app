@@ -36,18 +36,23 @@ func TestSavingSettingsOffForgetsUsageCounters(t *testing.T) {
 	}
 	(&UsageService{recorder: usage}).RecordArea("invoices")
 	(&UsageService{recorder: usage}).RecordArea("nicht-im-menue")
+	(&UsageService{recorder: usage}).RecordHint("begriff", "reverse-charge")
+	(&UsageService{recorder: usage}).RecordHint("pruefregel", "br-de-15")
+	(&UsageService{recorder: usage}).RecordHint("pruefregel_empfang", "br-co-10")
+	(&UsageService{recorder: usage}).RecordHint("kunde", "mustermann")
+	(&UsageService{recorder: usage}).RecordHint("begriff", "Max Mustermann")
 	recordUse("rechnung_pdf")
 	raw, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"bereich:invoices":1`, `"funktion:rechnung_pdf":1`} {
+	for _, want := range []string{`"bereich:invoices":1`, `"funktion:rechnung_pdf":1`, `"begriff:reverse-charge":1`, `"pruefregel:br-de-15":1`, `"pruefregel_empfang:br-co-10":1`} {
 		if !strings.Contains(string(raw), want) {
 			t.Fatalf("counters %s miss %s", raw, want)
 		}
 	}
-	if strings.Contains(string(raw), "nicht-im-menue") {
-		t.Fatalf("unknown area counted: %s", raw)
+	if strings.Contains(string(raw), "nicht-im-menue") || strings.Contains(string(raw), "ustermann") {
+		t.Fatalf("unknown area or hint counted: %s", raw)
 	}
 
 	helping = false

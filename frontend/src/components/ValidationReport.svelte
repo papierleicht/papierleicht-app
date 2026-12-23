@@ -3,6 +3,7 @@
   import Icon from "./Icon.svelte";
   import type { ValidationResult } from "../../bindings/papierleicht.de/core/model/models";
   import { issueClassLabels } from "../lib/received";
+  import { recordHint, ruleKey } from "../lib/usageHints";
   let {
     result,
     pending = false,
@@ -30,6 +31,18 @@
     incomplete: "Die Rechnungsdaten sind unvollständig",
     unsupported: "Keine bestätigte E-Rechnung",
   };
+  // Each rule counts once per report, however often the document is checked
+  // again while it is edited.
+  const counted = new Set<string>();
+  $effect(() => {
+    if (pending || !result?.issues) return;
+    for (const issue of result.issues) {
+      const rule = ruleKey(issue.ruleId);
+      if (!rule || counted.has(rule)) continue;
+      counted.add(rule);
+      recordHint(received ? "pruefregel_empfang" : "pruefregel", rule);
+    }
+  });
   const heading = $derived(
     pending
       ? "Deine Änderungen werden geprüft …"
