@@ -1131,19 +1131,8 @@ func tenDayRuleApplies(frequency string, extension bool) bool {
 	return frequency == "monthly" || (frequency == "quarterly" && !extension)
 }
 
-// inYearWithTenDays places an Umsatzsteuer payment or refund in a year; with
-// the ten-day rule the first ten days of January count for the earlier year.
-func inYearWithTenDays(date string, year int, tenDays bool) bool {
-	if tenDays {
-		switch {
-		case date >= fmt.Sprintf("%d-01-01", year) && date <= fmt.Sprintf("%d-01-10", year):
-			return false
-		case date >= fmt.Sprintf("%d-01-01", year+1) && date <= fmt.Sprintf("%d-01-10", year+1):
-			return true
-		}
-	}
-	return strings.HasPrefix(date, strconv.Itoa(year)+"-")
-}
+// vatDirectDebitMessage asks about a payment the app cannot place alone.
+const vatDirectDebitMessage = "Diese Zahlungen ans Finanzamt sind zwischen dem 11. und 20. Januar gebucht. Hat das Finanzamt sie per Lastschrift eingezogen und waren sie am 10. Januar fällig, zählen sie fürs Vorjahr, sonst für das Jahr der Buchung. Hebe dazu die Einordnung des Bankumsatzes auf und wähle das Jahr beim Einordnen."
 
 // effectiveVATPeriod is how often the Voranmeldung is due. A small business
 // files only for periods in which it owes tax as a recipient; the calendar
@@ -1342,17 +1331,24 @@ func eurRecordsOf(in financeInput, year int) ([]taxforms.Income, []taxforms.VATM
 			income = append(income, taxforms.Income{Entry: e, Category: incomeCategory(part.Rate), Net: part.Net, Tax: part.Tax, Asset: x.Kind == store.IncomeAsset})
 		}
 	}
-	tenDays := tenDayRuleApplies(effectiveVATPeriod(in.Settings, in.SmallBusiness), in.Settings.VATExtension)
+	frequency, extension := effectiveVATPeriod(in.Settings, in.SmallBusiness), in.Settings.VATExtension
 	yearPrefix := strconv.Itoa(year) + "-"
 	for _, b := range in.Bookings {
 		date := b.Data.BookingDate
-		if b.Data.Currency != "EUR" || !inYearWithTenDays(date, year, tenDays) {
+		if b.Data.Currency != "EUR" || yearOf(date) < year || yearOf(date) > year+1 {
 			continue
 		}
 		for _, x := range sharesOf(b, in.Treatments[b.ID], "vat") {
+			counted, why, ask := vatYear(b, x, frequency, extension)
 			e := taxforms.Entry{Kind: "booking", ID: b.ID, Date: date, Label: firstNonEmpty(b.Data.CounterpartyName, b.Data.Description, "Finanzamt"), Note: shareNote(x, b)}
-			if !strings.HasPrefix(date, yearPrefix) {
-				e.Note = strings.TrimPrefix(e.Note+", 10-Tage-Regel: zählt für "+strconv.Itoa(year), ", ")
+			if ask {
+				issues.add("vat_direct_debit", vatDirectDebitMessage, e)
+			}
+			if counted != year {
+				continue
+			}
+			if why != "" {
+				e.Note = strings.TrimPrefix(e.Note+", "+why, ", ")
 			}
 			vat = append(vat, taxforms.VATMovement{Entry: e, Amount: x.Amount})
 		}
