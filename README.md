@@ -185,8 +185,9 @@ Veröffentlichte Desktop-Pakete stehen unter
 [Releases](https://github.com/papierleicht/papierleicht-app/releases). Die
 Release-Pipeline baut macOS (ein Disk-Image `papierleicht-macos.dmg` für alle
 Macs, dazu das App-Bundle als ZIP je Architektur für die Updates in der App),
-Windows (die ausführbare Datei, ohne Archiv) und Linux (AppImage), jeweils für
-Intel/AMD (`amd64`) und ARM (`arm64`). Die Lizenztexte der Drittanbieter stehen
+Windows (die ausführbare Datei, ohne Archiv) und Linux (AppImage sowie Pakete
+für Debian/Ubuntu und Fedora), jeweils für Intel/AMD (`amd64`) und ARM
+(`arm64`). Die Lizenztexte der Drittanbieter stehen
 in der App unter „Über“ und liegen jedem Release als `third-party-licenses.zip`
 bei. Ein vorhandener Quellstand oder ein CI-Build bedeutet noch keine
 freigegebene Version.
@@ -198,7 +199,14 @@ die Windows-Pakete sind noch nicht signiert, deshalb warnt SmartScreen beim
 ersten Start. Das Linux-AppImage wird auf Ubuntu 24.04 gebaut und läuft auf
 Distributionen mit vergleichbar aktueller glibc (zum Beispiel Ubuntu 24.04,
 Debian 13 oder Fedora 40 und neuer); vor dem ersten Start mit `chmod +x`
-ausführbar machen.
+ausführbar machen. Die Pakete nutzen GTK 4 und WebKitGTK 6.0 des Systems:
+
+```sh
+sudo apt install ./papierleicht_amd64.deb      # Debian 13, Ubuntu 24.04 und neuer
+sudo dnf install ./papierleicht.x86_64.rpm     # Fedora
+```
+
+Für ARM heißen sie `papierleicht_arm64.deb` und `papierleicht.aarch64.rpm`.
 
 Updates installiert die App nur, wenn die Signatur des Pakets (`<Paket>.sig`,
 Ed25519) zum öffentlichen Schlüssel in der App passt; der private Schlüssel

@@ -36,11 +36,14 @@ test("counts installers of published releases across all pages", () => {
         assets: [
           asset("papierleicht-windows-amd64.exe", 11),
           asset("papierleicht-windows-amd64.exe.sig", 400),
+          asset("papierleicht_amd64.deb", 13),
+          asset("papierleicht_amd64.deb.sig", 400),
+          asset("papierleicht.aarch64.rpm", 17),
         ],
       },
     ],
   ];
-  assert.equal(countInstallerDownloads(pages), 81);
+  assert.equal(countInstallerDownloads(pages), 111);
   assert.equal(countInstallerDownloads([]), 0);
 });
 
