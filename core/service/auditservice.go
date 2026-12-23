@@ -36,7 +36,8 @@ const (
 
 type auditRemote interface {
 	HasFeature(string) bool
-	AnchorAudit(context.Context, int64, string) (model.AuditReceipt, error)
+	// AnchorAudit confirms a state of the log named by the second argument.
+	AnchorAudit(context.Context, string, int64, string) (model.AuditReceipt, error)
 	CheckAuditReceipt(string) (model.AuditAnchorClaim, error)
 	AuditReceipts(context.Context) ([]model.StoredAuditReceipt, error)
 	DeviceID() string
@@ -174,6 +175,15 @@ func (s *AuditService) check() AuditHealth {
 	return health
 }
 
+// auditLogName tells logs of one device apart: a reset or a restored backup
+// starts another log, whose receipts must not be held against the earlier one.
+func auditLogName(start string) string {
+	if len(start) > 16 {
+		return start[:16]
+	}
+	return start
+}
+
 // stale tells that changes are waiting for a receipt that does not come.
 func (s *AuditService) stale() bool {
 	st := s.invoices.store
@@ -211,6 +221,15 @@ func (s *AuditService) compareReceipts(h AuditHealth, list []model.StoredAuditRe
 	}
 	h.Matched, h.Restored, h.Conflicts = 0, 0, 0
 	device := s.remote.DeviceID()
+	start, startedAt, err := st.AuditStart()
+	if err != nil {
+		return h, err
+	}
+	current, started := device, time.Time{}
+	if start != "" {
+		current = device + "-" + auditLogName(start)
+		started, _ = time.Parse(time.RFC3339, startedAt)
+	}
 	for _, r := range list {
 		signed, err := s.remote.CheckAuditReceipt(r.Receipt)
 		replaced := errors.Is(err, model.ErrReplacedKey)
@@ -233,8 +252,15 @@ func (s *AuditService) compareReceipts(h AuditHealth, list []model.StoredAuditRe
 				known[r.Seq] = true
 				h.Restored++
 			}
-		case r.DeviceID == device:
+		case r.DeviceID == current:
 			h.Conflicts++
+		case r.DeviceID == device:
+			// Before receipts named their log, a reset that kept the sign-in
+			// started a new log under the same name. What the server signed
+			// before this log began belongs to the earlier one.
+			if started.IsZero() || !time.Unix(signed.At, 0).Before(started) {
+				h.Conflicts++
+			}
 		}
 	}
 	h.ComparedAt = s.now().UTC().Format(time.RFC3339)
@@ -268,9 +294,13 @@ func (s *AuditService) anchor() {
 			return
 		}
 	}
+	start, _, err := st.AuditStart()
+	if err != nil || start == "" {
+		return
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), anchorTimeout)
 	defer cancel()
-	receipt, err := s.remote.AnchorAudit(ctx, seq, hash)
+	receipt, err := s.remote.AnchorAudit(ctx, auditLogName(start), seq, hash)
 	if err != nil {
 		return
 	}

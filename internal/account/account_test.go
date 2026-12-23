@@ -70,6 +70,8 @@ type fakeServer struct {
 	trialStatus int
 	trialEnd    time.Time
 	trialBody   map[string]any
+	// anchoredAs is the name the last confirmed state was filed under.
+	anchoredAs string
 }
 
 func newFake(t *testing.T) (*fakeServer, ed25519.PublicKey) {
@@ -156,6 +158,13 @@ func (f *fakeServer) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"items": []map[string]any{{"deviceId": "geraet", "seq": 3, "hash": "abc", "at": f.now, "receipt": "r"}}})
+	case r.URL.Path == "/api/audit/anchors" && r.Method == "POST":
+		if !authed {
+			writeJSON(w, 401, map[string]string{"message": "unauthorized"})
+			return
+		}
+		f.anchoredAs = body["deviceId"]
+		writeJSON(w, 200, map[string]any{"receipt": "r", "at": f.now})
 	case r.URL.Path == "/api/collections/devices/records" && r.Method == "GET":
 		items := []map[string]string{}
 		for id, dev := range f.devices {
@@ -556,5 +565,20 @@ func TestServerListOfReceiptsNeedsSignIn(t *testing.T) {
 	list, err := m.AuditReceipts(ctx)
 	if err != nil || len(list) != 1 || list[0].Seq != 3 || list[0].DeviceID != "geraet" {
 		t.Fatalf("list: %+v %v", list, err)
+	}
+}
+
+func TestReceiptsAreFiledUnderTheLog(t *testing.T) {
+	f, pub := newFake(t)
+	m := newManager(t, f.srv.URL, pub, &memVault{m: map[string]string{}}, t.TempDir(), &clock{t: f.now})
+	if _, err := signIn(t, m); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.AnchorAudit(context.Background(), "0123456789abcdef", 4, "abc"); err != nil {
+		t.Fatal(err)
+	}
+	want := m.DeviceID() + "-0123456789abcdef"
+	if f.anchoredAs != want || !deviceIDPattern.MatchString(want) {
+		t.Fatalf("filed as %q, want %q", f.anchoredAs, want)
 	}
 }

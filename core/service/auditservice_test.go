@@ -38,6 +38,8 @@ type fakeAuditRemote struct {
 	// replaced is the key from before a key change.
 	replaced ed25519.PrivateKey
 	list     []model.StoredAuditReceipt
+	// log is the name the last confirmed state was filed under.
+	log string
 }
 
 const auditTestDevice = "dieses-geraet-aaaaaaaa"
@@ -53,11 +55,16 @@ func (f *fakeAuditRemote) AuditReceipts(context.Context) ([]model.StoredAuditRec
 
 func (f *fakeAuditRemote) sign(t *testing.T, device string, seq int64, hash string) model.StoredAuditReceipt {
 	t.Helper()
-	token, err := signAnchor(f.key, model.AuditAnchorClaim{Subject: "u", Seq: seq, Hash: hash, At: time.Now().Unix()})
+	return f.signAt(t, time.Now(), device, seq, hash)
+}
+
+func (f *fakeAuditRemote) signAt(t *testing.T, at time.Time, device string, seq int64, hash string) model.StoredAuditReceipt {
+	t.Helper()
+	token, err := signAnchor(f.key, model.AuditAnchorClaim{Subject: "u", Seq: seq, Hash: hash, At: at.Unix()})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return model.StoredAuditReceipt{DeviceID: device, Seq: seq, Hash: hash, At: time.Now().UTC(), Receipt: token}
+	return model.StoredAuditReceipt{DeviceID: device, Seq: seq, Hash: hash, At: at.UTC(), Receipt: token}
 }
 
 func (f *fakeAuditRemote) HasFeature(feature string) bool {
@@ -67,10 +74,11 @@ func (f *fakeAuditRemote) HasFeature(feature string) bool {
 	return f.plan && feature == FeatureAudit
 }
 
-func (f *fakeAuditRemote) AnchorAudit(_ context.Context, seq int64, hash string) (model.AuditReceipt, error) {
+func (f *fakeAuditRemote) AnchorAudit(_ context.Context, log string, seq int64, hash string) (model.AuditReceipt, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
+	f.log = log
 	if f.failing {
 		return model.AuditReceipt{}, errors.New("offline")
 	}
@@ -881,5 +889,62 @@ func TestAReceiptEndsTheWarning(t *testing.T) {
 	a.anchor()
 	if heard.Stale {
 		t.Fatal("the warning stays")
+	}
+}
+
+func TestReceiptsNameTheLog(t *testing.T) {
+	a, s, remote := auditTestService(t, true)
+	seedAuditData(t, s)
+	start, _, err := s.store.AuditStart()
+	if err != nil || start == "" {
+		t.Fatalf("start: %q %v", start, err)
+	}
+	a.anchor()
+	if remote.log != auditLogName(start) || len(remote.log) != 16 {
+		t.Fatalf("filed under %q, want the log's name", remote.log)
+	}
+}
+
+func TestAResetStartsALogOfItsOwn(t *testing.T) {
+	a, s, remote := auditTestService(t, true)
+	seedAuditData(t, s)
+	start, at, err := s.store.AuditStart()
+	if err != nil || start == "" {
+		t.Fatalf("start: %q %v", start, err)
+	}
+	seq, head, err := s.store.AuditHead()
+	if err != nil {
+		t.Fatal(err)
+	}
+	began, err := time.Parse(time.RFC3339, at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := auditTestDevice + "-" + auditLogName(start)
+	earlier := began.Add(-time.Hour)
+
+	// What the server signed for the log before a reset, back when receipts
+	// carried only the device's name, belongs to that log.
+	remote.list = []model.StoredAuditReceipt{
+		remote.sign(t, current, seq, head),
+		remote.signAt(t, earlier, auditTestDevice, 1, checksumHex("altes Protokoll")),
+		remote.signAt(t, earlier, auditTestDevice, seq+40, checksumHex("altes Protokoll")),
+		remote.signAt(t, earlier, auditTestDevice+"-"+checksumHex("altes Protokoll")[:16], 1, checksumHex("altes Protokoll")),
+	}
+	if h := a.check(); !h.OK || h.Conflicts != 0 || h.Matched != 1 {
+		t.Fatalf("earlier log: %+v", h)
+	}
+
+	// After the log began, a state under the device's old name that does not
+	// match is still a changed log.
+	remote.list = append(remote.list, remote.signAt(t, began.Add(time.Minute), auditTestDevice, 1, checksumHex("geändert")))
+	if h := a.check(); h.Conflicts != 1 {
+		t.Fatalf("legacy name after the start: %+v", h)
+	}
+
+	// And so is any state under this log's own name.
+	remote.list = []model.StoredAuditReceipt{remote.signAt(t, earlier, current, 1, checksumHex("geändert"))}
+	if h := a.check(); h.Conflicts != 1 {
+		t.Fatalf("own name: %+v", h)
 	}
 }
