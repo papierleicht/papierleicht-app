@@ -200,14 +200,28 @@ jobs:
           wails3 task windows:build ARCH=${{ matrix.arch }}
           mkdir -p release-assets
           cp bin/papierleicht.exe release-assets/papierleicht-windows-${{ matrix.arch }}.exe
-      - name: Build Linux AppImage
+      - name: Build Linux AppImage, DEB and RPM
         if: matrix.platform == 'linux'
         env:
           APPIMAGE_EXTRACT_AND_RUN: 1
+          # nfpm.yaml takes the package architecture from GOARCH.
+          GOARCH: ${{ matrix.arch }}
         run: |
           wails3 task linux:create:appimage ARCH=${{ matrix.arch }}
           mkdir -p release-assets
           mv bin/*.AppImage release-assets/papierleicht-linux-${{ matrix.arch }}.AppImage
+          # The packages hold the same program as the AppImage. Their names
+          # leave out "linux" and the version: the updater of an AppImage
+          # picks the first package with "linux" and its architecture in the
+          # name, and latest/download/<name> stays one address per package.
+          wails3 task linux:generate:deb
+          wails3 task linux:generate:rpm
+          case "${{ matrix.arch }}" in
+            amd64) rpm_arch=x86_64 ;;
+            arm64) rpm_arch=aarch64 ;;
+          esac
+          mv bin/papierleicht.deb release-assets/papierleicht_${{ matrix.arch }}.deb
+          mv bin/papierleicht.rpm release-assets/papierleicht.$rpm_arch.rpm
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
@@ -256,7 +270,9 @@ jobs:
             echo 'Configure the repository secret UPDATE_SIGNING_KEY: the private key that release-sign keygen wrote.' >&2
             exit 1
           fi
-          set -- release-assets/papierleicht-*
+          # papierleicht_<arch>.deb and papierleicht.<arch>.rpm included: the
+          # app installed from them updates itself with those packages.
+          set -- release-assets/papierleicht[-_.]*
           go run ./cmd/release-sign sign "$@"
           go run ./cmd/release-sign verify "$@"
       - name: Generate checksums

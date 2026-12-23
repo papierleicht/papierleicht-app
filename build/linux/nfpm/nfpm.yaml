@@ -9,7 +9,7 @@ platform: "linux"
 version: "1.6.1" # x-release-please-version
 section: "default"
 priority: "extra"
-maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
+maintainer: "papierleicht <kontakt@papierleicht.de>"
 description: "Offline electronic invoicing for German businesses"
 vendor: "papierleicht"
 homepage: "https://papierleicht.de"
@@ -18,7 +18,7 @@ release: "1"
 
 contents:
   - src: "./bin/papierleicht"
-    dst: "/usr/local/bin/papierleicht"
+    dst: "/usr/bin/papierleicht"
   - src: "./build/appicon.png"
     dst: "/usr/share/icons/hicolor/128x128/apps/papierleicht.png"
   - src: "./build/linux/papierleicht.desktop"
