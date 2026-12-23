@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.6.2](https://github.com/papierleicht/papierleicht-app/compare/v1.6.1...v1.6.2) (2026-12-23)
+
+
+### Features
+
+* **links:** mark links to the website as coming from the app ([#178](https://github.com/papierleicht/papierleicht-app/issues/178)) ([35f711b](https://github.com/papierleicht/papierleicht-app/commit/35f711b2090bb9d6feee52fde7e6ef81ce5a7eab))
+* **linux:** install updates of a DEB or RPM through the package manager ([9ccb8c1](https://github.com/papierleicht/papierleicht-app/commit/9ccb8c19865b444d8f935e5c96a4c44fe313bc0d))
+* **linux:** offer DEB and RPM packages with each release ([#182](https://github.com/papierleicht/papierleicht-app/issues/182)) ([608559d](https://github.com/papierleicht/papierleicht-app/commit/608559d6631f885f2fe231a4907b803f378f1560))
+* **statistics:** count opened explanations and hints of the check ([#179](https://github.com/papierleicht/papierleicht-app/issues/179)) ([ca422af](https://github.com/papierleicht/papierleicht-app/commit/ca422af0adc3bfc3c54794749b4608da55de01d7))
+* **updates:** say when the system asks for the password ([9ccb8c1](https://github.com/papierleicht/papierleicht-app/commit/9ccb8c19865b444d8f935e5c96a4c44fe313bc0d))
+
+
+### Bug Fixes
+
+* **audit:** file change log receipts under the log they confirm ([7d7354f](https://github.com/papierleicht/papierleicht-app/commit/7d7354f9c6dee01555d0052ebb2f35f16987191d))
+* **audit:** leave receipts of an earlier log out of the comparison ([7d7354f](https://github.com/papierleicht/papierleicht-app/commit/7d7354f9c6dee01555d0052ebb2f35f16987191d))
+* **eur:** count Umsatzsteuer around New Year by its due date ([#185](https://github.com/papierleicht/papierleicht-app/issues/185)) ([ba355cd](https://github.com/papierleicht/papierleicht-app/commit/ba355cd31ed231a920d409078bec40437ae1aaef))
+
+
+### docs
+
+* **updates:** release notes for 1.6.2 ([#184](https://github.com/papierleicht/papierleicht-app/issues/184)) ([063e8bc](https://github.com/papierleicht/papierleicht-app/commit/063e8bc5cf5041e805e1a247dc7fa8090f957dcb))
+
 ## [1.6.1](https://github.com/papierleicht/papierleicht-app/compare/v1.6.0...v1.6.1) (2026-12-17)
 
 
