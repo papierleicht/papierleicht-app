@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
+  import { Browser } from "@wailsio/runtime";
   import FormDialog from "../../components/FormDialog.svelte";
   import ReleaseNotes from "./ReleaseNotes.svelte";
   import * as UpdateAPI from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/updateservice";
@@ -10,10 +11,13 @@
   import { serviceErrorMessage } from "../../lib/errors";
   let {
     status,
+    systemPackage = "",
     onclose,
     onskipped,
   }: {
     status: UpdateStatus;
+    /** "deb" or "rpm" when the package manager installed the app (Linux). */
+    systemPackage?: string;
     onclose: () => void;
     /** The customer skipped this version. */
     onskipped: () => void;
@@ -34,7 +38,9 @@
     progress.phase === "verifying"
       ? "Die Signatur wird geprüft …"
       : progress.phase === "installing"
-        ? "Das Update wird vorbereitet …"
+        ? systemPackage
+          ? "Dein System fragt nach deinem Passwort und installiert das Update …"
+          : "Das Update wird vorbereitet …"
         : progress.total > 0
           ? `Wird heruntergeladen: ${megabytes(progress.written)} von ${megabytes(progress.total)} MB`
           : "Wird heruntergeladen …",
@@ -57,8 +63,18 @@
     } catch (cause) {
       error = serviceErrorMessage(cause, "Das Update ließ sich nicht installieren.");
       step = "failed";
+      // The package to install by hand, when the package manager could not.
+      if (systemPackage) progress = await UpdateAPI.Progress().catch(() => progress);
     } finally {
       clearInterval(timer);
+    }
+  }
+
+  async function openDownload() {
+    try {
+      await Browser.OpenURL(progress.download ?? "");
+    } catch (cause) {
+      error = serviceErrorMessage(cause, "Der Browser ließ sich nicht öffnen.");
     }
   }
 
@@ -84,7 +100,7 @@
 <FormDialog
   title={step === "ready" ? "Update bereit" : `Version ${status.availableVersion} ist da`}
   description={step === "offer"
-    ? `Du hast Version ${status.currentVersion}. Deine Daten bleiben beim Update unverändert.`
+    ? `Du hast Version ${status.currentVersion}. Deine Daten bleiben beim Update unverändert.${systemPackage ? " Zum Installieren fragt dein System nach deinem Passwort." : ""}`
     : ""}
   busy={step === "working"}
   {error}
@@ -123,6 +139,9 @@
       <button type="button" class="primary" onclick={install}>Jetzt aktualisieren</button>
     {:else if step === "failed"}
       <button type="button" class="secondary" onclick={onclose}>Schließen</button>
+      {#if progress.download}
+        <button type="button" class="secondary" onclick={openDownload}>Paket herunterladen</button>
+      {/if}
       <button type="button" class="primary" onclick={install}>Erneut versuchen</button>
     {:else if step === "ready"}
       <button type="button" class="secondary" onclick={onclose}>Später neu starten</button>

@@ -195,7 +195,13 @@
             nach einer neuen Version, solange sie geöffnet ist und Internet hat. Verfügbare Updates
             siehst du unten in der Seitenleiste. Die Installation startest du selbst.
           </p>
-          {#if !installLocation.canUpdate || installLocation.suggestMove}
+          {#if installLocation.package}
+            <p class="update-result" role="status">
+              papierleicht ist als Paket (.{installLocation.package}) installiert. Updates
+              installiert die App über deine Paketverwaltung; dein System fragt dabei nach deinem
+              Passwort.
+            </p>
+          {:else if !installLocation.canUpdate || installLocation.suggestMove}
             <p class="update-result" class:error={!installLocation.canUpdate} role="status">
               {installProblemText(installLocation.problem ?? "")}
               <button type="button" class="text" onclick={onmoveapp}>

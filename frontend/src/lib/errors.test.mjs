@@ -12,6 +12,10 @@ test("actionable service errors remain visible", () => {
     "Gib eine Bezeichnung ein.",
     "Wähle dein Konto aus.",
     "Bitte gib eine Bezeichnung ein.",
+    // Updates of the Linux packages (internal/app/system_package.go).
+    "Das Update braucht dein Passwort. Versuche es noch einmal oder lade das Paket herunter und installiere es selbst.",
+    "Dein System fragt hier nicht nach dem Passwort für Updates. Lade das Paket herunter und installiere es mit deiner Softwareverwaltung.",
+    "Die Paketverwaltung hat das Update nicht installiert. Lade das Paket herunter und installiere es selbst.",
   ]) {
     const error = new Error(text);
     assert.equal(serviceErrorMessage(error, "fallback"), text);
