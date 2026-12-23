@@ -92,8 +92,8 @@ schema headers. Sources and test scope are recorded in `profile-test-matrix.md`.
 
 ## Go PDF renderer
 
-PDF/A-3b rendering uses boxesandglue v0.2.105, htmlbag v0.0.106 (which includes
-the former csshtml) and baseline-pdf v1.1.34. Their notices and those of the PDF
+PDF/A-3b rendering uses boxesandglue v0.2.109, htmlbag v0.0.111 (which includes
+the former csshtml) and baseline-pdf v1.1.37. Their notices and those of the PDF
 dependencies are copied to `docs/pdf-licenses/` and included in the macOS bundle.
 Embedded fonts are TeX Gyre Heros (GUST Font License), Crimson Pro (SIL OFL),
 and CamingoCode (CC BY-ND 3.0), supplied by htmlbag; documents chosen with
@@ -162,7 +162,7 @@ Sources checked on 2026-09-14:
   `github.com/BergerAPI/go-fints`, baseline commit
   `503f38cc3a8e406a165c093726df77c18d31d5fe`. Its MIT notice is retained in
   `third_party/go-fints/LICENSE` and the offline license catalog.
-- `github.com/zalando/go-keyring` v0.2.8 provides the native credential-store
+- `github.com/zalando/go-keyring` v0.2.9 provides the native credential-store
   adapter. Its license and that of the Windows credential adapter are included
   in the offline catalog.
   The same adapter stores the SMTP password for e-mail sending; SMTP and MIME
