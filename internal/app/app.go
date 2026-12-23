@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -166,11 +167,18 @@ func Run(o Options) {
 		}
 		server, marks = u, usageMarks
 	}
-	providers, err := updateProviders(server, setup.repository, marks)
+	// An app of the package manager updates with the package of its format.
+	pkg, exe := systemPackage()
+	var matcher github.AssetMatcher
+	if pkg != "" {
+		matcher = packageAsset(pkg, runtime.GOARCH)
+	}
+	providers, err := updateProviders(server, setup.repository, marks, matcher)
 	if err != nil {
 		log.Fatal(err)
 	}
 	providers = accepting(providers, setup.accept)
+	updates.system = newSystemInstall(pkg, exe, providers, setup.updateKey, setup.repository)
 	if err = app.Updater.Init(updater.Config{
 		CurrentVersion: currentVersion,
 		Providers:      providers,
@@ -260,21 +268,23 @@ func Run(o Options) {
 
 // updateProviders are the sources of updates in the order the updater asks
 // them: papierleicht's server, when one is set, then GitHub itself. transport
-// carries the requests to the server.
-func updateProviders(server *url.URL, repository string, transport http.RoundTripper) ([]updater.Provider, error) {
+// carries the requests to the server; matcher picks the package, nil the one
+// for this system and architecture.
+func updateProviders(server *url.URL, repository string, transport http.RoundTripper, matcher github.AssetMatcher) ([]updater.Provider, error) {
 	var providers []updater.Provider
 	if server != nil {
 		viaServer, err := github.New(github.Config{
-			Repository: repository,
-			BaseURL:    server.String() + "/api/updates/github",
-			HTTPClient: &http.Client{Timeout: 30 * time.Second, Transport: transport},
+			Repository:   repository,
+			BaseURL:      server.String() + "/api/updates/github",
+			HTTPClient:   &http.Client{Timeout: 30 * time.Second, Transport: transport},
+			AssetMatcher: matcher,
 		})
 		if err != nil {
 			return nil, err
 		}
 		providers = append(providers, &updatesign.Provider{Inner: viaServer, Repository: repository, BaseURL: server.String() + "/api/updates/files", Label: "papierleicht"})
 	}
-	releases, err := github.New(github.Config{Repository: repository, BaseURL: updateAPIURL})
+	releases, err := github.New(github.Config{Repository: repository, BaseURL: updateAPIURL, AssetMatcher: matcher})
 	if err != nil {
 		return nil, err
 	}

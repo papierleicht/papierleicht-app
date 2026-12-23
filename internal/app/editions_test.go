@@ -265,7 +265,7 @@ func TestEmptyOptionsKeepTheAppsSettings(t *testing.T) {
 
 func TestUpdatesAskTheServerFirstThenGitHub(t *testing.T) {
 	server, _ := url.Parse("https://updates.example.org")
-	providers, err := updateProviders(server, "beispiel/programm", nil)
+	providers, err := updateProviders(server, "beispiel/programm", nil, nil)
 	if err != nil || len(providers) != 2 {
 		t.Fatalf("providers %v %v", providers, err)
 	}
@@ -276,7 +276,7 @@ func TestUpdatesAskTheServerFirstThenGitHub(t *testing.T) {
 	if second.Label != "" || second.Repository != "beispiel/programm" || second.BaseURL != updateFilesURL {
 		t.Fatalf("GitHub provider %+v", second)
 	}
-	if providers, err = updateProviders(nil, releaseRepository, nil); err != nil || len(providers) != 1 || providers[0].(*updatesign.Provider).Repository != releaseRepository {
+	if providers, err = updateProviders(nil, releaseRepository, nil, nil); err != nil || len(providers) != 1 || providers[0].(*updatesign.Provider).Repository != releaseRepository {
 		t.Fatalf("without a server %v %v", providers, err)
 	}
 }

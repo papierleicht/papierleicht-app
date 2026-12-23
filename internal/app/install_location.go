@@ -39,10 +39,17 @@ type InstallLocation struct {
 	Target string `json:"target,omitempty"`
 	// TargetExists is true when MoveApp would replace an app already there.
 	TargetExists bool `json:"targetExists"`
+	// Package is "deb" or "rpm" when the system's package manager installed
+	// the app on Linux. Updates then install through it, after the system
+	// asked for the administrator password.
+	Package string `json:"package,omitempty"`
 }
 
 // Location reports whether updates can replace the app where it runs.
 func (s *UpdateService) Location() InstallLocation {
+	if s.system != nil {
+		return InstallLocation{CanUpdate: true, Package: s.system.format, Current: s.system.exe}
+	}
 	current, ok := runningApp()
 	if !ok || currentVersion == "dev" {
 		// Development builds and unpackaged binaries are not updated.
