@@ -207,6 +207,9 @@ sudo dnf install ./papierleicht.x86_64.rpm     # Fedora
 ```
 
 Für ARM heißen sie `papierleicht_arm64.deb` und `papierleicht.aarch64.rpm`.
+Eine so installierte App holt Updates ebenfalls selbst: Sie lädt das Paket der
+neuen Version, prüft seine Signatur und übergibt es der Paketverwaltung; das
+System fragt dabei nach dem Passwort.
 
 Updates installiert die App nur, wenn die Signatur des Pakets (`<Paket>.sig`,
 Ed25519) zum öffentlichen Schlüssel in der App passt; der private Schlüssel
