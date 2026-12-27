@@ -290,14 +290,14 @@
   use:dismissDialog
   aria-labelledby="position-title"
   bind:this={dialog}
-  class="position-dialog"
+  class="app-dialog"
   oncancel={(event) => {
     event.preventDefault();
     oncancel();
   }}
 >
   <form
-    class="modal position-editor"
+    class="modal form-dialog position-editor"
     onsubmit={(event) => {
       event.preventDefault();
       submit();
@@ -307,7 +307,7 @@
     <header>
       <div>
         <h2 id="position-title">Positionen bearbeiten</h2>
-        {#if standardTax || mixedTax}<p>
+        {#if standardTax || mixedTax}<p class="heading-subtitle">
             Netto oder brutto eingeben – den anderen Preis rechnet die App.
           </p>{/if}
       </div>
@@ -632,9 +632,11 @@
         </Notice>
       </div>{/if}
     <footer>
-      <span class="footer-spacer"></span><button class="secondary" type="button" onclick={oncancel}>
-        Abbrechen
-      </button><button class="primary">Positionen übernehmen</button>
+      <button class="secondary" type="button" onclick={oncancel}> Abbrechen </button><button
+        class="primary"
+      >
+        Positionen übernehmen
+      </button>
     </footer>
   </form>
 </dialog>

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Term from "../../components/Term.svelte";
-  import { dismissDialog } from "../../lib/dismissDialog";
   import { onDestroy, onMount, tick, untrack } from "svelte";
+  import FormDialog from "../../components/FormDialog.svelte";
   import Icon from "../../components/Icon.svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
@@ -24,7 +24,6 @@
     ondirtychange: (dirty: boolean) => void;
     oncancel: () => void;
   } = $props();
-  let dialog: HTMLDialogElement;
   let numbering = $state<InvoiceNumbering | null>(null),
     choice = $state(""),
     own = $state(untrack(() => (draft.automaticNumber ? "" : draft.number))),
@@ -49,7 +48,6 @@
     ).slice(0, 4),
   );
   onMount(async () => {
-    dialog.showModal();
     try {
       numbering = await API.InvoiceNumberOptions($state.snapshot(draft) as InvoiceDraft);
       choice = numberChoice(numbering);
@@ -144,164 +142,135 @@
   }
 </script>
 
-<dialog
-  use:dismissDialog
-  aria-labelledby="invoice-number-title"
-  bind:this={dialog}
-  class="invoice-settings-dialog"
-  oncancel={(event) => {
-    event.preventDefault();
-    oncancel();
-  }}
+<FormDialog
+  title="Rechnungsnummer"
+  busy={saving}
+  {error}
+  onclose={oncancel}
+  onsubmit={() => void save()}
 >
-  <form
-    class="modal page-settings invoice-number-dialog"
-    onsubmit={(event) => {
-      event.preventDefault();
-      void save();
-    }}
-    aria-labelledby="invoice-number-title"
-  >
-    <header>
-      <h2 id="invoice-number-title">Rechnungsnummer</h2>
-      <button
-        type="button"
-        aria-label="Schließen"
-        class="dialog-close"
-        title="Schließen (Esc)"
-        onclick={oncancel}
-      >
-        <Icon name="close" />
-      </button>
-    </header>
-    <div class="page-settings-body">
-      <p class="form-help">
-        Jede Nummer darf nur einmal vorkommen. Mehrere <Term id="nummernkreis">Nummernkreise</Term>,
-        etwa je Kunde, sind erlaubt, solange jede Rechnung eindeutig einem Kreis zugeordnet ist.
-        Endgültig vergeben wird die Nummer beim Ausstellen.
-      </p>
-      {#if !numbering && !error}<p role="status" class="form-help">
-          Nummernkreise werden geladen …
-        </p>{/if}
-      {#if numbering}
-        <div class="choice-rows" role="radiogroup" aria-label="Rechnungsnummer wählen">
-          {#each numbering.options ?? [] as option (option.value + option.kind)}
-            <label class="choice-row" class:selected={choice === option.value}>
-              <input type="radio" name="number-choice" value={option.value} bind:group={choice} />
-              <span class="choice-row-text">
-                <strong>{numberSeriesTitle(option)}</strong>
-                <small>
-                  Nummernkreis {option.pattern} · {option.last
-                    ? `zuletzt ${option.last.number}${option.last.deleted ? " (gelöscht)" : ""} am ${dateLabel(option.last.issueDate)}`
-                    : "noch keine Rechnung"}
-                </small>
-              </span>
-              <span class="choice-row-value">{option.next}</span>
-            </label>
-          {/each}
-          <label class="choice-row" class:selected={manual}>
-            <input type="radio" name="number-choice" value="manual" bind:group={choice} />
+  <div class="dialog-stack">
+    <p class="form-help">
+      Jede Nummer darf nur einmal vorkommen. Mehrere <Term id="nummernkreis">Nummernkreise</Term>,
+      etwa je Kunde, sind erlaubt, solange jede Rechnung eindeutig einem Kreis zugeordnet ist.
+      Endgültig vergeben wird die Nummer beim Ausstellen.
+    </p>
+    {#if !numbering && !error}<p role="status" class="form-help">
+        Nummernkreise werden geladen …
+      </p>{/if}
+    {#if numbering}
+      <div class="choice-rows" role="radiogroup" aria-label="Rechnungsnummer wählen">
+        {#each numbering.options ?? [] as option (option.value + option.kind)}
+          <label class="choice-row" class:selected={choice === option.value}>
+            <input type="radio" name="number-choice" value={option.value} bind:group={choice} />
             <span class="choice-row-text">
-              <strong>Eigene Nummer</strong>
+              <strong>{numberSeriesTitle(option)}</strong>
               <small>
-                Zum Beispiel, um die Nummern aus deinem bisherigen Programm fortzusetzen.
+                Nummernkreis {option.pattern} · {option.last
+                  ? `zuletzt ${option.last.number}${option.last.deleted ? " (gelöscht)" : ""} am ${dateLabel(option.last.issueDate)}`
+                  : "noch keine Rechnung"}
               </small>
             </span>
+            <span class="choice-row-value">{option.next}</span>
           </label>
-        </div>
-        {#if manual}
-          <div class="own-number">
-            <label for="own-invoice-number">Rechnungsnummer</label>
-            <input
-              bind:this={ownInput}
-              id="own-invoice-number"
-              data-field="number"
-              bind:value={own}
-              maxlength="36"
-              autocomplete="off"
-              spellcheck="false"
-              placeholder={numbering.options?.[0]?.next}
-              aria-invalid={check && check.state !== "ok" ? "true" : undefined}
-              aria-describedby="own-number-status"
-              oninput={scheduleCheck}
-            />
-            <p id="own-number-status" class="number-status {check?.state ?? ''}" role="status">
-              {#if checking}Wird geprüft …{:else if check}<Icon
-                  name={check.state === "ok" ? "check" : "close"}
-                  size={14}
-                />
-                {check.message}{:else}Buchstaben ohne Umlaute, Ziffern und „-“, „/“, „_“, „.“, „:“,
-                „+“, höchstens 36 Zeichen.{/if}
-            </p>
-            {#if check && !checking}
-              {#each check.hints ?? [] as hint}<p class="number-hint">{hint}</p>{/each}
-            {/if}
-            {#if suggestions.length}
-              <div class="number-suggestions">
-                <span>Freie Nummern:</span>
-                {#each suggestions as suggestion}<button
-                    type="button"
-                    class="suggestion"
-                    onclick={() => useSuggestion(suggestion)}
-                  >
-                    {suggestion}
-                  </button>{/each}
-              </div>
-            {/if}
-            {#if canContinue && check}
-              <div class="continue-series">
-                <label class="checkbox-row">
-                  <input type="checkbox" bind:checked={continueSeries} />
-                  <span>
-                    Ab {check.number} fortlaufend weiterzählen
-                    <small>Nummernkreis {check.pattern}</small>
-                  </span>
-                </label>
-                {#if continueSeries}
-                  <div class="continue-scope" role="radiogroup" aria-label="Weiterzählen für">
-                    {#if draft.customerId}<label>
-                        <input type="radio" value="customer" bind:group={scope} />
-                        <span>
-                          Nur für {draft.customer.name || "diesen Kunden"}<small>
-                            Eigener Nummernkreis für diesen Kunden. Andere Kunden bleiben beim
-                            Standard.
-                          </small>
-                        </span>
-                      </label>{/if}
-                    <label>
-                      <input type="radio" value="standard" bind:group={scope} />
+        {/each}
+        <label class="choice-row" class:selected={manual}>
+          <input type="radio" name="number-choice" value="manual" bind:group={choice} />
+          <span class="choice-row-text">
+            <strong>Eigene Nummer</strong>
+            <small>
+              Zum Beispiel, um die Nummern aus deinem bisherigen Programm fortzusetzen.
+            </small>
+          </span>
+        </label>
+      </div>
+      {#if manual}
+        <div class="own-number">
+          <label for="own-invoice-number">Rechnungsnummer</label>
+          <input
+            bind:this={ownInput}
+            id="own-invoice-number"
+            data-field="number"
+            bind:value={own}
+            maxlength="36"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder={numbering.options?.[0]?.next}
+            aria-invalid={check && check.state !== "ok" ? "true" : undefined}
+            aria-describedby="own-number-status"
+            oninput={scheduleCheck}
+          />
+          <p id="own-number-status" class="number-status {check?.state ?? ''}" role="status">
+            {#if checking}Wird geprüft …{:else if check}<Icon
+                name={check.state === "ok" ? "check" : "close"}
+                size={14}
+              />
+              {check.message}{:else}Buchstaben ohne Umlaute, Ziffern und „-“, „/“, „_“, „.“, „:“,
+              „+“, höchstens 36 Zeichen.{/if}
+          </p>
+          {#if check && !checking}
+            {#each check.hints ?? [] as hint}<p class="number-hint">{hint}</p>{/each}
+          {/if}
+          {#if suggestions.length}
+            <div class="number-suggestions">
+              <span>Freie Nummern:</span>
+              {#each suggestions as suggestion}<button
+                  type="button"
+                  class="suggestion"
+                  onclick={() => useSuggestion(suggestion)}
+                >
+                  {suggestion}
+                </button>{/each}
+            </div>
+          {/if}
+          {#if canContinue && check}
+            <div class="continue-series">
+              <label class="checkbox-row">
+                <input type="checkbox" bind:checked={continueSeries} />
+                <span>
+                  Ab {check.number} fortlaufend weiterzählen
+                  <small>Nummernkreis {check.pattern}</small>
+                </span>
+              </label>
+              {#if continueSeries}
+                <div class="continue-scope" role="radiogroup" aria-label="Weiterzählen für">
+                  {#if draft.customerId}<label>
+                      <input type="radio" value="customer" bind:group={scope} />
                       <span>
-                        Für alle neuen Rechnungen<small>
-                          Wird dein Standard-Nummernkreis. Ändern kannst du ihn in den Einstellungen
-                          unter „Rechnung“.
+                        Nur für {draft.customer.name || "diesen Kunden"}<small>
+                          Eigener Nummernkreis für diesen Kunden. Andere Kunden bleiben beim
+                          Standard.
                         </small>
                       </span>
-                    </label>
-                  </div>
-                {/if}
-              </div>
-            {/if}
-          </div>
-        {/if}
+                    </label>{/if}
+                  <label>
+                    <input type="radio" value="standard" bind:group={scope} />
+                    <span>
+                      Für alle neuen Rechnungen<small>
+                        Wird dein Standard-Nummernkreis. Ändern kannst du ihn in den Einstellungen
+                        unter „Rechnung“.
+                      </small>
+                    </span>
+                  </label>
+                </div>
+              {/if}
+            </div>
+          {/if}
+        </div>
       {/if}
-      {#if error}<p class="export-error" role="alert">{error}</p>{/if}
-    </div>
-    <footer>
-      <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
-        class="primary"
-        disabled={!numbering || saving || (manual && (checking || check?.state !== "ok"))}
-      >
-        {saving ? "Wird übernommen …" : "Übernehmen"}
-      </button>
-    </footer>
-  </form>
-</dialog>
+    {/if}
+  </div>
+  {#snippet footer()}
+    <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
+      class="primary"
+      disabled={!numbering || saving || (manual && (checking || check?.state !== "ok"))}
+    >
+      {saving ? "Wird übernommen …" : "Übernehmen"}
+    </button>
+  {/snippet}
+</FormDialog>
 
 <style>
-  .invoice-number-dialog .page-settings-body {
-    display: grid;
-    gap: 14px;
-  }
   .continue-series small {
     display: block;
     color: var(--theme-muted);

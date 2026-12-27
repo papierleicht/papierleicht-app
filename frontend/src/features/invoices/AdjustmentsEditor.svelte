@@ -79,7 +79,7 @@
             placeholder="0,00"
           />
         </label>
-        <label class="wide-setting">
+        <label class="full-width">
           Steuerfall<select
             data-field={`adjustments.${index}.taxCategory`}
             value={`${adjustment.taxCategory}|${Number(adjustment.taxRate.replace(",", "."))}`}

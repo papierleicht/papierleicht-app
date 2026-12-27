@@ -103,11 +103,6 @@ summary:focus-visible {
   padding: 0;
   border: 0;
 }
-.page-settings-body {
-  min-width: 0;
-  margin: 0;
-  border: 0;
-}
 .position-error {
   margin: 0;
   border-radius: 0;
@@ -484,6 +479,7 @@ summary:focus-visible {
   min-width: 0;
 }
 /* Help belongs to the field above it. */
+.dialog-fields .form-grid > .form-help,
 .dialog-fields-2 > .form-help {
   margin: -8px 0 0;
   overflow-wrap: anywhere;

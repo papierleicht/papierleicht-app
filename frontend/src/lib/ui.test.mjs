@@ -61,12 +61,8 @@ test("each page saves with one button in its own header, not in the window toolb
 });
 
 test("shared and specialized modal dialogs keep actions in a footer", () => {
-  for (const name of [
-    "components/FormDialog",
-    "features/invoices/InvoiceSettingsDialog",
-    "features/invoices/InvoiceFieldsDialog",
-    "features/invoices/PositionEditor",
-  ]) {
+  // Only the position editor builds its own: a toolbar and a scrolling table.
+  for (const name of ["components/FormDialog", "features/invoices/PositionEditor"]) {
     const text = source(`${name}.svelte`);
     assert.match(text, /<dialog/);
     assert.match(text, /<header>/);
@@ -74,6 +70,8 @@ test("shared and specialized modal dialogs keep actions in a footer", () => {
     assert.match(text, /oncancel=/);
   }
   for (const name of [
+    "features/invoices/InvoiceSettingsDialog",
+    "features/invoices/InvoiceFieldsDialog",
     "features/customers/CustomerDialog",
     "features/products/ProductDialog",
     "features/received/ReceivedImportDialog",
