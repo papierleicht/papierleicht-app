@@ -1,56 +1,8 @@
-.editor-guide,
-.setup-note {
-  max-width: var(--document-width);
-  margin: 0 auto 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-.editor-guide strong,
-.setup-note strong {
-  color: var(--theme-text);
-  font-size: 14px;
-}
-.editor-guide p,
-.setup-note p,
 .settings-help {
   color: var(--theme-muted);
   font-size: 13px;
   line-height: 1.6;
   margin: 6px 0 0;
-}
-.guide-actions {
-  flex-shrink: 0;
-  display: grid;
-  gap: 8px;
-  text-align: right;
-}
-.guide-actions span {
-  font-size: 12px;
-  color: var(--theme-text);
-}
-.setup-note {
-  background: var(--theme-warning-bg);
-  border: 1px solid var(--theme-warning-border);
-  padding: 18px;
-  border-radius: 10px;
-}
-.setup-note button {
-  flex-shrink: 0;
-}
-.document-edit-link {
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--theme-accent);
-  font-size: 11px;
-  text-decoration: underline;
-}
-.unit-picker {
-  font-size: 8px;
-  padding: 1mm 0;
 }
 [data-field][aria-invalid="true"] {
   border-bottom: 1px solid var(--theme-error-border);
@@ -82,14 +34,10 @@
     serif;
   margin: 0 0 12px;
 }
-.empty-state p,
-.empty-list {
+.empty-state p {
   color: var(--theme-muted);
   font-size: 14px;
   line-height: 1.6;
-}
-.empty-list {
-  padding: 16px 0;
 }
 .invoice-completion > .guidance-report {
   margin: 0 24px 16px;
@@ -210,177 +158,11 @@
   color: inherit;
   margin-top: 10px;
 }
-@media screen and (max-width: 1200px) {
-  .editor-guide {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-  .guide-actions {
-    display: flex;
-    gap: 20px;
-  }
-}
 @media print {
   [data-field][aria-invalid="true"] {
     border-color: transparent;
     background: transparent;
   }
-}
-
-.document-options {
-  flex-wrap: wrap;
-  max-width: var(--document-width);
-  margin: 0 auto 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--theme-border);
-  border-radius: 10px;
-  background: var(--theme-surface-muted);
-}
-
-.document-options label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--theme-muted);
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.document-options select {
-  border: 1px solid var(--theme-input-border);
-  border-radius: 7px;
-  background: var(--theme-input);
-  padding: 8px 12px;
-  color: var(--theme-text);
-}
-
-.document-options .format-label {
-  margin-left: auto;
-  color: var(--theme-muted);
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.invoice-advanced-settings {
-  position: relative;
-  margin-left: auto;
-}
-
-.invoice-advanced-settings > summary {
-  list-style: none;
-  cursor: pointer;
-  border: 1px solid var(--theme-border);
-  border-radius: 7px;
-  background: var(--theme-surface);
-  padding: 8px 30px 8px 12px;
-  color: var(--theme-text);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-  position: relative;
-}
-
-.invoice-advanced-settings > summary::-webkit-details-marker {
-  display: none;
-}
-.invoice-advanced-settings > summary::after {
-  content: "›";
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%) rotate(90deg);
-  color: var(--theme-muted);
-  transition: transform 160ms ease;
-}
-.invoice-advanced-settings[open] > summary::after {
-  transform: translateY(-50%) rotate(-90deg);
-}
-
-.invoice-advanced-menu {
-  position: absolute;
-  z-index: 12;
-  top: calc(100% + 8px);
-  right: 0;
-  width: min(390px, calc(100vw - 64px));
-  max-height: min(620px, 52vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  gap: 14px;
-  padding: 18px;
-  border: 1px solid var(--theme-border);
-  border-radius: 11px;
-  background: var(--theme-surface);
-  box-shadow:
-    0 14px 40px var(--theme-shadow),
-    0 2px 8px var(--theme-shadow);
-}
-
-.invoice-advanced-menu header {
-  display: grid;
-  gap: 3px;
-}
-.invoice-advanced-menu header strong {
-  color: var(--theme-text);
-  font-size: 13px;
-}
-.invoice-advanced-menu header span {
-  color: var(--theme-muted);
-  font-size: 11px;
-  font-weight: 400;
-}
-.document-options .invoice-advanced-menu label {
-  display: grid;
-  gap: 6px;
-  align-items: initial;
-}
-.document-options .invoice-advanced-menu select {
-  width: 100%;
-}
-.invoice-format-info {
-  display: grid;
-  gap: 3px;
-  padding-top: 12px;
-  border-top: 1px solid var(--theme-border);
-}
-.invoice-format-info span {
-  color: var(--theme-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.invoice-format-info strong {
-  color: var(--theme-text);
-  font-size: 12px;
-}
-.invoice-format-info small {
-  color: var(--theme-muted);
-  font-size: 11px;
-}
-.format-help {
-  margin: 0;
-  color: var(--theme-muted);
-  font-size: 12px;
-  line-height: 1.5;
-  font-weight: 400;
-}
-.format-help-disclosure {
-  margin-top: 8px;
-}
-.format-help-disclosure > summary {
-  cursor: pointer;
-  color: var(--theme-accent);
-  font-size: 12px;
-  font-weight: 500;
-}
-.format-help-disclosure > p {
-  margin-top: 10px;
 }
 .xrechnung-options {
   display: grid;
@@ -407,8 +189,6 @@
   width: 100%;
   min-width: 0;
 }
-.invoice-advanced-menu input,
-.invoice-advanced-menu select,
 .electronic-settings input,
 .electronic-settings select {
   color-scheme: var(--theme-scheme);
@@ -420,7 +200,6 @@
   min-height: 32px;
   font-size: 12px;
 }
-.invoice-advanced-menu input:focus,
 .electronic-settings input:focus {
   outline: 2px solid var(--theme-focus);
   outline-offset: 1px;
@@ -480,144 +259,12 @@
   background: var(--theme-paper-mat);
 }
 
-.wysiwyg-sheet {
-  width: 210mm;
-  min-height: 297mm;
-  margin: 0 auto;
-  padding: 17mm 17mm 14mm;
-  display: flex;
-  flex-direction: column;
-  background: var(--paper-white);
-  box-shadow: 0 3px 16px var(--paper-shadow);
-  color: var(--paper-text);
-  font-family: Inter, "Segoe UI", sans-serif;
-  font-size: 10pt;
-}
-
-.invoice-head {
-  display: flex;
-  justify-content: space-between;
-  min-height: 35mm;
-  padding-bottom: 8mm;
-  border-bottom: 3px solid var(--paper-accent);
-}
-
-.invoice-head h1 {
-  margin: 3mm 0 2mm;
-  color: var(--paper-text);
-  font:
-    700 24pt Georgia,
-    serif;
-}
-
-.invoice-head p,
-.recipient-block p {
-  margin: 0;
-  line-height: 1.55;
-}
-
 .document-kind {
   color: var(--paper-accent);
   font-size: 8pt;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-}
-
-.invoice-identity {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4mm;
-}
-
-.invoice-identity strong {
-  color: var(--paper-text);
-  font-size: 13pt;
-}
-
-.document-status {
-  padding: 1.5mm 3mm;
-  border-radius: 10mm;
-  background: var(--paper-surface);
-  color: var(--paper-muted);
-  font-size: 7pt;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.editable-block {
-  position: relative;
-  border: 1px solid transparent;
-  border-radius: 2mm;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-
-.editable-block:hover,
-.editable-block:focus-within {
-  border-color: var(--paper-accent-soft);
-  background: var(--paper-surface);
-}
-
-.recipient-block {
-  width: 98mm;
-  min-height: 49mm;
-  margin: 18mm 0 8mm;
-  padding: 3mm;
-}
-
-.recipient-block small {
-  display: block;
-  margin-bottom: 5mm;
-  padding-bottom: 1mm;
-  border-bottom: 0.2mm solid var(--paper-border);
-  color: var(--paper-muted);
-  font-size: 7pt;
-}
-
-.field-caption {
-  position: absolute;
-  top: -7mm;
-  left: 0;
-  color: var(--paper-muted);
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.customer-picker {
-  position: absolute;
-  top: -9mm;
-  left: 32mm;
-  width: 58mm !important;
-  font-size: 8pt;
-}
-
-.document-input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  border-bottom: 0.2mm solid transparent;
-  border-radius: 0;
-  outline: 0;
-  background: transparent;
-  color: inherit;
-  padding: 1mm;
-}
-
-.document-input:hover,
-.document-input:focus {
-  border-bottom-color: var(--paper-accent);
-  background: var(--paper-surface);
-}
-
-.document-input:disabled {
-  opacity: 1;
-  color: inherit;
-  -webkit-text-fill-color: currentColor;
 }
 
 .recipient-name {
@@ -627,52 +274,12 @@
     serif;
 }
 
-.inline-address {
-  display: grid;
-  grid-template-columns: 20mm 1fr 14mm;
-}
-
 .invoice-meta {
   display: grid;
   grid-template-columns: 1fr 68mm;
   gap: 10mm;
   margin-bottom: 8mm;
   padding: 3mm;
-}
-
-.invoice-title h2 {
-  margin: 0 0 2mm;
-  color: var(--paper-text);
-  font:
-    700 16pt Georgia,
-    serif;
-}
-
-.buyer-reference {
-  font-size: 8pt;
-}
-
-.date-grid {
-  display: grid;
-  gap: 1mm;
-}
-
-.date-grid label,
-.payment-copy label {
-  color: var(--paper-muted);
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.date-grid label {
-  display: grid;
-  grid-template-columns: 28mm 1fr;
-  align-items: center;
-}
-
-.date-grid input {
-  font-size: 8pt;
 }
 
 .positions {
@@ -725,22 +332,8 @@
   width: 27mm;
 }
 
-.positions .row-action {
-  width: 8mm;
-}
-
 .numeric {
   text-align: right !important;
-}
-
-.description-cell {
-  position: relative;
-}
-
-.product-picker {
-  margin-bottom: 1mm;
-  color: var(--paper-muted);
-  font-size: 7pt;
 }
 
 .line-name {
@@ -759,81 +352,11 @@
   font-weight: 700;
 }
 
-.effective-tax {
-  display: block;
-  padding: 1mm;
-  text-align: right;
-}
-
-.row-action button,
-.add-position {
-  border: 0;
-  background: transparent;
-  color: var(--paper-error);
-}
-
-.add-position {
-  margin-top: 2mm;
-  color: var(--paper-accent);
-  font-weight: 700;
-}
-
 .document-bottom {
   display: grid;
   grid-template-columns: 1fr 67mm;
   gap: 12mm;
   margin-top: 8mm;
-}
-
-.payment-copy {
-  padding: 3mm;
-}
-
-.payment-copy label {
-  display: block;
-  margin-bottom: 3mm;
-}
-
-.payment-copy textarea {
-  min-height: 10mm;
-  margin-top: 1mm;
-  resize: vertical;
-  font-size: 8pt;
-  text-transform: none;
-}
-
-.tax-exemption {
-  margin: 3mm 0 0;
-  padding: 2mm;
-  border-left: 0.6mm solid var(--paper-accent);
-  color: var(--paper-muted);
-  font-size: 8pt;
-}
-
-.document-totals div {
-  display: flex;
-  justify-content: space-between;
-  padding: 2mm 1mm;
-}
-
-.document-totals .grand {
-  margin-top: 1mm;
-  padding-top: 3mm;
-  border-top: 0.6mm solid var(--paper-text);
-  color: var(--paper-text);
-  font-size: 12pt;
-}
-
-.invoice-footer {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7mm;
-  margin-top: auto;
-  padding-top: 3mm;
-  border-top: 0.2mm solid var(--paper-border);
-  color: var(--paper-muted);
-  font-size: 7pt;
-  line-height: 1.5;
 }
 
 .invoice-completion {
@@ -897,10 +420,6 @@
   line-height: 1.5;
 }
 
-.validation-report {
-  margin: 0 24px 16px;
-}
-
 .completion-actions {
   display: flex;
   flex-wrap: wrap;
@@ -914,22 +433,19 @@
 
 .draft-actions,
 .document-actions,
-.issue-action,
-.payment-action {
+.issue-action {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.issue-action,
-.payment-action {
+.issue-action {
   justify-content: flex-end;
   margin-left: auto;
 }
 
-.issue-action span,
-.payment-action span {
+.issue-action span {
   max-width: 300px;
   color: var(--theme-muted);
   font-size: 12px;
@@ -1001,7 +517,6 @@
 
   .sidebar,
   .topbar,
-  .document-options,
   .invoice-completion,
   .recent,
   .toast,
@@ -1026,31 +541,6 @@
     grid-column: auto !important;
   }
 
-  .wysiwyg-sheet {
-    width: 210mm;
-    min-height: 297mm;
-    margin: 0;
-    box-shadow: none;
-  }
-
-  .editable-block,
-  .editable-block:hover,
-  .editable-block:focus-within {
-    border-color: transparent;
-    background: transparent;
-  }
-
-  .document-input,
-  .document-input:hover,
-  .document-input:focus {
-    border-color: transparent;
-    background: transparent;
-  }
-
-  .document-input::placeholder {
-    color: transparent;
-  }
-
   @page {
     size: A4;
     margin: 0;
@@ -1066,9 +556,6 @@
   }
   .topbar {
     gap: var(--space-4);
-  }
-  .document-options label {
-    flex-shrink: 0;
   }
   .settings .form-grid > .settings-help {
     grid-column: 1 / -1;
@@ -1096,13 +583,6 @@
   .cards {
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   }
-  .entity-card .avatar {
-    flex-shrink: 0;
-  }
-  .entity-card > div {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
   .modal {
     max-width: calc(100vw - 48px);
     max-height: calc(100vh - 48px);
@@ -1127,94 +607,9 @@
   .document-stage {
     padding: 16px;
   }
-  .editor-guide {
-    flex-direction: row;
-    gap: 16px;
-  }
-  .editor-guide p {
-    max-width: 480px;
-  }
-  .guide-actions {
-    display: grid;
-    gap: 8px;
-  }
-}
-
-.period-action {
-  justify-self: start;
-  margin: 0;
-  padding: 2px 0;
-  font-weight: 400;
-}
-
-.date-control {
-  position: relative;
-  display: block;
-  min-width: 0;
-}
-@media print {
-  .date-grid label.date-unset {
-    display: none;
-  }
 }
 
 /* Issued documents share the paper grid but render as readable text. */
-.wysiwyg-sheet.readonly .editable-block:hover,
-.wysiwyg-sheet.readonly .editable-block:focus-within {
-  border-color: transparent;
-  background: transparent;
-}
-.readonly .invoice-head {
-  gap: 8mm;
-}
-.readonly .invoice-head > div:first-child {
-  min-width: 0;
-}
-.readonly .invoice-head h1 {
-  overflow-wrap: anywhere;
-}
-.readonly .invoice-identity {
-  flex-shrink: 0;
-}
-.readonly .recipient-copy {
-  display: grid;
-  gap: 1mm;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.recipient-copy > strong {
-  color: var(--paper-text);
-  font:
-    700 13pt Georgia,
-    serif;
-}
-.recipient-tax,
-.reference-copy {
-  font-size: 8pt;
-}
-.reference-copy {
-  margin: 2mm 0 0;
-  overflow-wrap: anywhere;
-}
-.readonly-date {
-  display: grid;
-  grid-template-columns: 28mm 1fr;
-  gap: 2mm;
-  align-items: baseline;
-  padding: 1mm 0;
-}
-.readonly-date > span,
-.payment-text > strong {
-  color: var(--paper-muted);
-  font-size: 7pt;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-.readonly-date time {
-  font-size: 9pt;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
 .readonly .positions {
   padding: 2mm 0;
 }
@@ -1231,74 +626,8 @@
   display: block;
   overflow-wrap: anywhere;
 }
-.description-copy {
-  margin: 1mm 0 0;
-  color: var(--paper-muted);
-  font-size: 8pt;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.unit-copy {
-  display: block;
-  font-size: 8pt;
-  color: var(--paper-muted);
-}
-.payment-text {
-  margin-bottom: 3mm;
-}
-.payment-text p {
-  margin: 1mm 0 0;
-  font-size: 9pt;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.readonly .payment-copy {
-  padding: 0;
-}
 .readonly .document-bottom {
   margin-bottom: 10mm;
-}
-.readonly .tax-exemption {
-  margin-top: 0;
-}
-.readonly .invoice-footer {
-  grid-template-columns: repeat(auto-fit, minmax(40mm, 1fr));
-}
-.readonly .invoice-footer > span {
-  overflow-wrap: anywhere;
-}
-.issued-overview {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  max-width: var(--document-width);
-  margin: 0 auto 16px;
-  padding: 16px 24px;
-  border: 1px solid var(--theme-border);
-  border-radius: 12px;
-  background: var(--theme-surface);
-}
-.issued-overview > div:first-child {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-.issued-overview strong {
-  font-size: 14px;
-  color: var(--theme-text);
-  overflow-wrap: anywhere;
-}
-.issued-overview > div > span:not(.badge) {
-  font-size: 12px;
-  color: var(--theme-muted);
-}
-.issued-overview-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-shrink: 0;
 }
 .issued-downloads {
   display: grid;
@@ -1315,11 +644,6 @@
   font-size: 12px;
   line-height: 1.6;
 }
-.issued-downloads .print-guidance {
-  padding: 12px 16px;
-  background: var(--theme-surface);
-  border-radius: 8px;
-}
 /* Sending outside the app is noted so the invoice cannot be deleted by mistake. */
 .sent-mark {
   display: flex;
@@ -1334,44 +658,4 @@
 }
 .sent-mark button {
   flex-shrink: 0;
-}
-.issued-payment {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 24px;
-  background: var(--theme-surface-muted);
-  border-top: 1px solid var(--theme-border);
-}
-.issued-payment > div {
-  display: grid;
-  gap: 4px;
-}
-.issued-payment span {
-  color: var(--theme-muted);
-  font-size: 12px;
-}
-.issued-payment .payment-caption {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-.issued-payment strong {
-  color: var(--theme-text);
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.readonly-date .country-copy {
-  color: inherit;
-  font-size: 9pt;
-  font-weight: 400;
-  text-align: right;
-}
-.table-list > button {
-  column-gap: 16px;
-}
-.table-list .badge {
-  justify-self: end;
 }

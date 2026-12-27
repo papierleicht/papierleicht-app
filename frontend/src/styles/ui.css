@@ -27,14 +27,14 @@
     line-height: 1.25;
     letter-spacing: -0.4px;
   }
-  :is(.workspace, .modal, .welcome-page) h2:not(:where(.wysiwyg-sheet *, .pdf-sheet *)) {
+  :is(.workspace, .modal, .welcome-page) h2 {
     font-family: inherit;
     font-size: var(--ui-section-title-size);
     font-weight: 650;
     line-height: 1.35;
     letter-spacing: normal;
   }
-  :is(.workspace, .modal, .welcome-page) h3:not(:where(.wysiwyg-sheet *, .pdf-sheet *)) {
+  :is(.workspace, .modal, .welcome-page) h3 {
     font-family: inherit;
     font-size: var(--ui-subsection-title-size);
     font-weight: 600;
@@ -97,14 +97,11 @@
     .catalog-results,
     .position-table-wrap,
     .editor,
-    .paper-wrap,
-    .invoice-advanced-menu,
     .inspection .guidance-report,
     .error-notice
   ) {
     scrollbar-gutter: stable;
   }
-  .table-list > button:last-child,
   .catalog-results > button:last-child {
     border-bottom: 0;
   }
@@ -300,8 +297,10 @@
 }
 
 @media screen {
-  :is(.workspace, .modal, .welcome-page)
-    :is(input, select, textarea):not(.document-input):not(
+  /* :root keeps these ahead of a component's own fields. */
+  :root
+    :is(.workspace, .modal, .welcome-page)
+    :is(input, select, textarea):not(
       :where(
         [type="checkbox"],
         [type="radio"],
@@ -327,8 +326,9 @@
     text-transform: none;
     box-shadow: none;
   }
-  :is(.workspace, .modal, .welcome-page)
-    :is(input, select):not(.document-input):not(
+  :root
+    :is(.workspace, .modal, .welcome-page)
+    :is(input, select):not(
       :where(
         [type="checkbox"],
         [type="radio"],
@@ -342,7 +342,7 @@
     ) {
     height: var(--ui-control-height);
   }
-  :is(.workspace, .modal, .welcome-page) textarea:not(.document-input) {
+  :root :is(.workspace, .modal, .welcome-page) textarea {
     min-height: 72px;
     resize: vertical;
   }
@@ -350,17 +350,15 @@
     padding-right: 24px;
   }
   /* Choices show their ring for the keyboard only (:focus-visible above). */
-  :is(.workspace, .modal, .welcome-page)
-    :is(input, select, textarea):not(.document-input):not(
-      :where([type="checkbox"], [type="radio"])
-    ):focus {
+  :root
+    :is(.workspace, .modal, .welcome-page)
+    :is(input, select, textarea):not(:where([type="checkbox"], [type="radio"])):focus {
     border-color: var(--theme-focus);
     box-shadow: none;
     outline: 2px solid var(--theme-focus);
     outline-offset: 2px;
   }
-  :is(.workspace, .modal, .welcome-page)
-    :is(input, select, textarea):not(.document-input):disabled {
+  :root :is(.workspace, .modal, .welcome-page) :is(input, select, textarea):disabled {
     background: var(--theme-surface-muted);
     color: var(--theme-muted);
     cursor: not-allowed;
@@ -503,15 +501,6 @@
   .settings .backup .actions {
     gap: 8px;
   }
-  .app-shell .entity-card {
-    padding: var(--ui-card-padding);
-    align-items: flex-start;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-  .app-shell .entity-card .avatar {
-    flex-shrink: 0;
-  }
   .invoice-entry-amount,
   .money {
     font-variant-numeric: tabular-nums;
@@ -529,8 +518,7 @@
 
 /* Imported identifiers and filenames can be long strings without word boundaries. */
 @media screen {
-  :is(.workspace, .modal, .welcome-page)
-    :is(h1, h2, h3, .heading-subtitle):not(:where(.wysiwyg-sheet *, .pdf-sheet *)) {
+  :is(.workspace, .modal, .welcome-page) :is(h1, h2, h3, .heading-subtitle) {
     overflow-wrap: anywhere;
   }
   .modal > header > div {

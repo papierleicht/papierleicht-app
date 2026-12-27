@@ -34,10 +34,6 @@
 .issued-downloads .export-error {
   color: var(--theme-error-text);
 }
-.issued-downloads .print-guidance {
-  background: var(--theme-info-bg);
-  color: var(--theme-info-text);
-}
 .export-result {
   background: transparent;
 }
@@ -141,8 +137,7 @@ dialog {
   }
   .invoice-settings-dialog::backdrop,
   .position-dialog::backdrop,
-  .app-dialog::backdrop,
-  .modal-backdrop {
+  .app-dialog::backdrop {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -161,17 +156,12 @@ dialog {
   .secondary:hover:not(:disabled) {
     background: var(--theme-hover);
   }
-  .pdf-sheet,
-  .wysiwyg-sheet {
-    color-scheme: light;
-  }
   /* In dark mode the page and the muted surface share one colour: dialogs need an
      edge, a footer on their own surface and a backdrop that actually dims. */
   :root[data-theme="dark"] :is(.app-dialog, .invoice-settings-dialog, .position-dialog) {
     border: 1px solid var(--theme-border);
   }
-  :root[data-theme="dark"] :is(.app-dialog, .invoice-settings-dialog, .position-dialog)::backdrop,
-  :root[data-theme="dark"] .modal-backdrop {
+  :root[data-theme="dark"] :is(.app-dialog, .invoice-settings-dialog, .position-dialog)::backdrop {
     background: color-mix(in srgb, black 60%, transparent);
   }
   :root[data-theme="dark"]

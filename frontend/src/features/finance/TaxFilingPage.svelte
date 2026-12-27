@@ -18,14 +18,11 @@
   let {
     initialTask = "",
     year = $bindable(new Date().getFullYear()),
-    onchanged = async () => {},
   }: {
     /** A task to open, e.g. "zm:2026-Q3"; a bare period like "2026-Q3" is a Voranmeldung. */
     initialTask?: string;
     /** The year shown; the running year lists what is open now, others list everything. */
     year?: number;
-    /** Runs after a filing note changed, so tiles and figures around follow. */
-    onchanged?: () => Promise<void>;
   } = $props();
   const today = localToday();
   const thisYear = new Date().getFullYear();
@@ -80,9 +77,6 @@
     void year;
     void load();
   });
-  async function changed() {
-    await Promise.all([load(), onchanged()]);
-  }
 </script>
 
 <div class="tax-page">
@@ -96,11 +90,11 @@
     {#if task}
       <button class="text back" data-back onclick={() => (selected = "")}>← Alle Steuern</button>
       {#if task.kind === "zm"}
-        <ZMTask periodId={task.periodId} setup={overview.setup} onchanged={changed} />
+        <ZMTask periodId={task.periodId} setup={overview.setup} onchanged={load} />
       {:else if task.kind === "annual"}
-        <AnnualTask year={Number(task.periodId)} setup={overview.setup} onchanged={changed} />
+        <AnnualTask year={Number(task.periodId)} setup={overview.setup} onchanged={load} />
       {:else}
-        <VATTask periodId={task.periodId} setup={overview.setup} onchanged={changed} />
+        <VATTask periodId={task.periodId} setup={overview.setup} onchanged={load} />
       {/if}
     {:else}
       {#if overview.smallBusiness}<SmallBusinessCard status={overview.smallBusiness} />{/if}
@@ -111,7 +105,7 @@
         {current}
         {nextVAT}
         onopen={(id) => (selected = id)}
-        onchanged={changed}
+        onchanged={load}
       />
       <Slot name="taxes.year.notes" props={{ year }} />
       <section class="tax-card" aria-labelledby="tax-tasks-title">

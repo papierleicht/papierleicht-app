@@ -9,7 +9,6 @@
     archive = null,
     bookingId = "",
     picked = $bindable(null),
-    disabled = false,
     onfile,
     onarchive,
     onlater,
@@ -20,7 +19,6 @@
     archive?: "outgoing" | "incoming" | null;
     bookingId?: string;
     picked?: LegacyMatch | null;
-    disabled?: boolean;
     onfile: (file: File) => void;
     onarchive: (match: LegacyMatch) => void;
     onlater: () => void;
@@ -43,18 +41,11 @@
   type="file"
   aria-label="Beleg auswählen"
   {accept}
-  {disabled}
   onchange={changed}
 />
 <section aria-label="Beleg">
   <div class="row-list">
-    <button
-      type="button"
-      class="row row-choice"
-      data-first
-      {disabled}
-      onclick={() => input?.click()}
-    >
+    <button type="button" class="row row-choice" data-first onclick={() => input?.click()}>
       <span class="row-text">
         <strong>Datei auswählen</strong><small>
           PDF, Foto oder E-Mail. Was die App darin lesen kann, trägt sie ein.
@@ -66,7 +57,6 @@
         class="row row-choice"
         class:open
         aria-expanded={open}
-        {disabled}
         onclick={() => (open = !open)}
       >
         <span class="row-text">
@@ -75,15 +65,15 @@
       </button>
       {#if open}<div class="row">
           <div class="row-body picker">
-            <LegacyPicker side={archive} {bookingId} bind:picked {disabled} onpick={onarchive} />
+            <LegacyPicker side={archive} {bookingId} bind:picked onpick={onarchive} />
           </div>
         </div>{/if}{/if}
-    <button type="button" class="row row-choice" {disabled} onclick={onlater}>
+    <button type="button" class="row row-choice" onclick={onlater}>
       <span class="row-text">
         <strong>Ohne Datei</strong><small>Angaben eintippen, Beleg später ergänzen</small>
       </span>
     </button>
-    <button type="button" class="row row-choice" {disabled} onclick={onself}>
+    <button type="button" class="row row-choice" onclick={onself}>
       <span class="row-text">
         <strong>Kein Beleg vorhanden</strong><small>
           Die Buchung selbst gilt dann als Eigenbeleg

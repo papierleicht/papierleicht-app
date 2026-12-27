@@ -1043,16 +1043,13 @@
     {#if !overview.productSource}
       <section class="bank-panel">
         <h2>Bankabruf freischalten</h2>
-        <p>
-          Mit Plus rufst du Umsätze per FinTS ab. Bereits abgerufene Umsätze und der CSV-Import
-          bleiben auch ohne Plus verfügbar.
-        </p>
-        {#if !configuring}<PlusHint
-            id="bank-setup"
-            topic="fints"
-            dismissible={false}
-            text="Mit Plus ist der Bankabruf ohne eigene Kennung freigeschaltet. PIN und TAN bleiben auf deinem Rechner."
-          />{/if}
+        <p>Bereits abgerufene Umsätze und der CSV-Import bleiben auch ohne Plus verfügbar.</p>
+        <PlusHint
+          id="bank-setup"
+          topic="fints"
+          dismissible={false}
+          text="Mit Plus rufst du Umsätze direkt bei deiner Bank ab, ohne eigene Kennung. PIN und TAN bleiben auf deinem Rechner."
+        />
         <SettingSection
           title="Eigene FinTS-Produktkennung"
           action="Eintragen"

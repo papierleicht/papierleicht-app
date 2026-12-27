@@ -62,19 +62,5 @@ export function createInvoiceActions(options: Options) {
       options.issuing(false);
     }
   }
-  async function changePaid(paid: boolean) {
-    const id = options.state().draft?.id;
-    if (!id) return;
-    const ok = await run(async () => {
-      await api.SetPaid(id, paid);
-      return true;
-    });
-    if (!ok) return;
-    const result = await run(() => api.OpenInvoice(id));
-    if (!result) return;
-    options.accept(result);
-    options.message(paid ? "Rechnung als bezahlt markiert" : "Rechnung wieder als offen markiert");
-    await run(options.refresh);
-  }
-  return { saveDraft, issue, changePaid };
+  return { saveDraft, issue };
 }

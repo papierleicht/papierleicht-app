@@ -13,13 +13,11 @@
     entries,
     value,
     label,
-    searchable = entries.length > 5,
     onchoose,
   }: {
     entries: ProviderEntry[];
     value: string;
     label: string;
-    searchable?: boolean;
     onchoose: (id: string) => void;
   } = $props();
   let search = $state("");
@@ -33,7 +31,7 @@
 </script>
 
 <div class="provider-list">
-  {#if searchable}
+  {#if entries.length > 5}
     <label class="provider-search">
       <span class="visually-hidden">{label} suchen</span>
       <Icon name="search" size={16} />

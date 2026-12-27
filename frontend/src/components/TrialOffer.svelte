@@ -25,7 +25,6 @@
     source,
     busy = $bindable(false),
     action = $bindable(null),
-    inlineAction = true,
     prominent = false,
     agreed = false,
     onstatus = () => {},
@@ -38,10 +37,9 @@
     source: "app-onboarding" | "app-settings";
     /** True while a request runs, so a dialog around it stays open. */
     busy?: boolean;
-    /** The next step as a button, null once there is none. A dialog shows it
-        in its footer and sets inlineAction to false. */
+    /** The next step, null once there is none, so a dialog around the offer can
+        run it on Enter. */
     action?: { label: string; disabled: boolean; run: () => void } | null;
-    inlineAction?: boolean;
     /** The short form for a window about something else: the address and one
         large button first, without the list of what Plus brings. */
     prominent?: boolean;
@@ -183,7 +181,7 @@
 </script>
 
 {#snippet nextButton()}
-  {#if inlineAction && next}<button
+  {#if next}<button
       type="button"
       class="primary"
       class:trial-big={prominent}
@@ -298,7 +296,7 @@
           Andere E-Mail
         </button>
       </div>
-    {:else if inlineAction}
+    {:else}
       <div class="trial-row">{@render nextButton()}</div>
     {/if}
   {/if}

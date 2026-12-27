@@ -247,12 +247,6 @@ body {
     margin: calc(12px - var(--ui-section-gap, 24px)) 0 var(--ui-section-gap, 24px);
   }
 }
-.toolbar-back {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
 .app-shell .topbar {
   align-items: center;
   /* Header controls (e.g. the finance period) must not move the content below. */
@@ -267,11 +261,6 @@ body {
   color: var(--theme-text);
   letter-spacing: -0.6px;
   overflow-wrap: anywhere;
-}
-.app-shell .kicker {
-  color: var(--theme-muted);
-  font-size: 10px;
-  letter-spacing: 0.08em;
 }
 .app-shell button.primary {
   background: var(--theme-primary);
@@ -428,10 +417,6 @@ body {
   background: var(--theme-success-bg);
   color: var(--theme-success-text);
 }
-.show-all {
-  margin-top: 20px;
-  padding: 0;
-}
 /* Quiet entry to the log of deleted invoices below the invoice list. */
 .deleted-log-link {
   display: flex;
@@ -485,46 +470,19 @@ body {
   margin: 6px 0 0;
   overflow-wrap: anywhere;
 }
-.customer-edit-note {
-  color: var(--theme-muted);
-  font-size: 12px;
-  line-height: 1.6;
-  margin: 0 0 20px;
-}
-.app-shell .entity-card {
-  background: var(--theme-surface);
-  border-color: var(--theme-border);
-  padding: 18px;
-}
-.app-shell .entity-card strong {
-  color: var(--theme-text);
-  font-size: 14px;
-}
 .app-shell .avatar {
   background: var(--theme-surface-muted);
   color: var(--theme-muted);
 }
 .app-shell .empty-state,
 .app-shell .panel,
-.app-shell .invoice-completion,
-.app-shell .issued-overview,
-.app-shell .document-options {
+.app-shell .invoice-completion {
   background: var(--theme-surface);
   border-color: var(--theme-border);
   box-shadow: none;
 }
-.app-shell .completion-actions,
-.app-shell .issued-payment {
+.app-shell .completion-actions {
   background: var(--theme-surface-muted);
-}
-.app-shell .invoice-steps {
-  margin-top: 0;
-}
-.app-shell .editor-guide strong {
-  color: var(--theme-text);
-}
-.app-shell .editor-guide p {
-  font-size: 12px;
 }
 .app-shell button:focus-visible {
   outline: 3px solid var(--theme-focus);
@@ -592,57 +550,8 @@ body {
     opacity 200ms ease,
     visibility 0s 260ms;
 }
-.position-toolbar {
-  max-width: var(--document-width);
-  margin: 0 auto 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
-}
-.position-toolbar > div {
-  display: grid;
-  gap: 4px;
-}
-.position-toolbar strong {
-  font-size: 13px;
-  color: var(--theme-text);
-}
-.position-toolbar span {
-  font-size: 12px;
-  color: var(--theme-muted);
-}
-.position-toolbar button {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 .positions td {
   font-variant-numeric: tabular-nums;
-}
-.positions-interactive {
-  position: relative;
-  cursor: pointer;
-}
-.positions-interactive:hover,
-.positions-interactive:focus-within {
-  border-color: var(--paper-accent-soft);
-  background: var(--paper-hover);
-  outline: none;
-}
-.positions-edit-trigger {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  border: 0;
-  border-radius: inherit;
-  background: transparent;
-  color: var(--paper-accent);
-}
-.positions-edit-trigger:focus-visible {
-  outline: 2px solid var(--paper-accent);
-  outline-offset: 2px;
 }
 .position-editor {
   display: flex;
@@ -656,7 +565,7 @@ body {
   margin: 0;
   border-bottom: 1px solid var(--theme-border);
 }
-.position-editor > header p:not(.kicker) {
+.position-editor > header p {
   margin: 5px 0 0;
   color: var(--theme-muted);
   font-size: 12px;
@@ -1018,9 +927,6 @@ body {
 }
 .page-settings > header > button {
   color: var(--theme-muted);
-}
-.page-settings .format-help-disclosure {
-  margin-top: 16px;
 }
 .page-settings .xrechnung-options {
   margin-top: 20px;

@@ -104,14 +104,8 @@ func (s *InvoiceService) dueReminders(today string) ([]store.ReminderProposal, e
 	return out, nil
 }
 
-// PrepareReminder builds the reminder for one invoice without recording it.
-// Level 0 uses the proposed level. This is the hand-off point for sending.
-//
-//wails:ignore
-func (s *InvoiceService) PrepareReminder(id string, level int) (PreparedReminder, error) {
-	return s.prepareReminder(id, level, reminderToday())
-}
-
+// prepareReminder builds the reminder for one invoice without recording it.
+// Level 0 uses the proposed level.
 func (s *InvoiceService) prepareReminder(id string, level int, today string) (PreparedReminder, error) {
 	p, err := s.store.InvoiceReminderProposal(id, today)
 	if err != nil {
@@ -126,16 +120,8 @@ func (s *InvoiceService) prepareReminder(id string, level int, today string) (Pr
 	return s.composeReminder(id, level, p, true)
 }
 
-// RecordReminder appends a prepared reminder to the immutable history after
+// recordReminder appends a prepared reminder to the immutable history after
 // it was handed over through the given channel (store.ReminderChannel*).
-//
-//wails:ignore
-func (s *InvoiceService) RecordReminder(prepared PreparedReminder, channel string) (store.Reminder, error) {
-	reminderMu.Lock()
-	defer reminderMu.Unlock()
-	return s.recordReminder(prepared, channel, reminderToday())
-}
-
 func (s *InvoiceService) recordReminder(prepared PreparedReminder, channel, today string) (store.Reminder, error) {
 	if prepared.Date != today {
 		return store.Reminder{}, errors.New("Die Erinnerung wurde an einem anderen Tag vorbereitet. Erstelle sie noch einmal neu.")

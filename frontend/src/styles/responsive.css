@@ -4,23 +4,11 @@
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   }
   .workspace > *,
-  .pdf-pages,
-  .pdf-sheet,
-  .invoice-pdf,
-  .form-grid > *,
-  .entity-card > *,
-  .table-list > button > * {
+  .form-grid > * {
     min-width: 0;
-  }
-  .pdf-pages {
-    grid-template-columns: minmax(0, 1fr);
   }
   .cards {
     grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  }
-  .entity-card {
-    overflow-wrap: anywhere;
-    white-space: normal;
   }
   .topbar,
   .actions,
@@ -50,7 +38,6 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .dialog-description,
   .export-folder-footer,
   .customer-summary,
   .settings-help,
@@ -82,8 +69,7 @@
     gap: 8px;
     padding: 14px 12px;
   }
-  .invoice-entry > *,
-  .table-list > button {
+  .invoice-entry > * {
     overflow-wrap: anywhere;
     white-space: normal;
   }
@@ -92,9 +78,6 @@
   .invoice-entry > .invoice-entry-date {
     overflow-wrap: normal;
     white-space: nowrap;
-  }
-  .table-list > button {
-    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   }
   .customer-summary {
     grid-template-columns: repeat(2, minmax(0, 1fr));

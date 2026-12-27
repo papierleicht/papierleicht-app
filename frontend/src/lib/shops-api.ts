@@ -7,7 +7,6 @@ import type {
 } from "../../bindings/papierleicht.de/core/shops/models";
 
 export type ShopConnection = Connection;
-export type ShopCredentials = Credentials;
 export type ShopOrder = Order;
 export type ShopOverview = Omit<Overview, "connections" | "orders"> & {
   connections: Connection[];

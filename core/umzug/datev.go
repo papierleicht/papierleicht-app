@@ -5,7 +5,6 @@ import (
 	"encoding/csv"
 	"errors"
 	"io"
-	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -93,19 +92,6 @@ func ReadDatev(data []byte) (DatevFile, error) {
 	return f, nil
 }
 
-// Label names the file for the archive, e.g. "DATEV-Buchungsstapel 01.01.2025 – 31.12.2025".
-func (f DatevFile) Label() string {
-	name := map[int]string{datevBookings: "Buchungsstapel", datevPartners: "Debitoren/Kreditoren", 20: "Kontenbeschriftungen", 46: "Zahlungsbedingungen", 48: "Diverse Adressen", 65: "Wiederkehrende Buchungen"}[f.Category]
-	if name == "" {
-		name = f.Name
-	}
-	label := "DATEV-" + name
-	if from, to := isoDay(f.From), isoDay(f.To); from != "" && to != "" {
-		label += " " + germanDay(from) + " – " + germanDay(to)
-	}
-	return label
-}
-
 func isoDay(yyyymmdd string) string {
 	if len(yyyymmdd) < 8 {
 		return ""
@@ -115,8 +101,6 @@ func isoDay(yyyymmdd string) string {
 	}
 	return yyyymmdd[:4] + "-" + yyyymmdd[4:6] + "-" + yyyymmdd[6:8]
 }
-
-func germanDay(iso string) string { return iso[8:10] + "." + iso[5:7] + "." + iso[:4] }
 
 // debitor tells whether a personal account is a customer (Debitor). With
 // general ledger accounts of length L, customers use L+1 digits starting with
@@ -231,10 +215,4 @@ func (f DatevFile) partnerNames() map[string]string {
 		}
 	}
 	return out
-}
-
-// isDatevName is a cheap test before reading a CSV.
-func isDatevName(name string) bool {
-	base := strings.ToUpper(path.Base(name))
-	return strings.HasPrefix(base, "EXTF_") || strings.HasPrefix(base, "DTVF_")
 }

@@ -4,11 +4,7 @@
   import { amountLabel } from "../../lib/format";
 
   // plain drops the card frame where the figure sits inside another panel.
-  let {
-    figure,
-    emphasis = false,
-    plain = false,
-  }: { figure: FinanceFigure; emphasis?: boolean; plain?: boolean } = $props();
+  let { figure, plain = false }: { figure: FinanceFigure; plain?: boolean } = $props();
   const entries = $derived(figure.entries ?? []);
   // The entries open in a dialog with room for them, instead of a scrolling
   // list inside the card.
@@ -16,7 +12,7 @@
   const countLabel = $derived(`${entries.length} ${entries.length === 1 ? "Eintrag" : "Einträge"}`);
 </script>
 
-<article class="figure" class:emphasis class:plain class:incomplete={figure.incomplete}>
+<article class="figure" class:plain class:incomplete={figure.incomplete}>
   <header>
     <h3>{figure.label}</h3>
     {#if figure.incomplete}<span class="flag" title="Es fehlen Daten, siehe offene Punkte">
@@ -56,9 +52,6 @@
     padding: 0;
     background: none;
     border: 0;
-  }
-  .figure.emphasis {
-    border-color: var(--theme-accent);
   }
   .figure.incomplete {
     border-style: dashed;
