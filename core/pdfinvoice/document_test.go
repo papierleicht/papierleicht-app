@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/boxesandglue/boxesandglue/backend/bag"
 	"github.com/boxesandglue/boxesandglue/backend/document"
 	"github.com/boxesandglue/boxesandglue/backend/node"
 	"papierleicht.de/core/invoicelogo"
@@ -410,6 +411,31 @@ func TestDocumentLongParagraphFlowsOverPages(t *testing.T) {
 func TestDocumentTextKeepsLineBreaksOfEveryKind(t *testing.T) {
 	if got := cleanText("a b c\r\nd\re\tf\x00g\xffh"); got != "a\nb\nc\nd\ne fgh" {
 		t.Fatalf("%q", got)
+	}
+}
+
+// In a group the box stood above its text, and the text touched it.
+func TestBoxStandsBesideItsTextInAGroup(t *testing.T) {
+	company, text := documentCompany(t, false), Plain("Ich stimme ausdrücklich zu.")
+	height := func(name string, blocks ...Block) bag.ScaledPoint {
+		var total bag.ScaledPoint
+		inspectDocumentPages = func(pages []*document.Page) {
+			total = 0
+			for _, obj := range pages[0].Objects {
+				if obj.Vlist != nil {
+					total += obj.Vlist.Height + obj.Vlist.Depth
+				}
+			}
+		}
+		defer func() { inspectDocumentPages = nil }()
+		if _, err := RenderDocument(company, Document{Title: name, Blocks: blocks}); err != nil {
+			t.Fatal(err)
+		}
+		return total
+	}
+	box, paragraph := height("Vertrag", Together{Checkbox{Text: text}}), height("Vertrag", Together{Paragraph{Text: text}})
+	if box-paragraph >= bag.MustSP("4mm") {
+		t.Errorf("a group with a box is %s high, with the text alone %s: the box takes a line of its own", box, paragraph)
 	}
 }
 
