@@ -1,6 +1,5 @@
 import type { Reminder, ReminderProposal } from "../../bindings/papierleicht.de/core/store/models";
-import { dateLabel } from "./format.ts";
-import { paymentMoney } from "./paymentWorkflow.ts";
+import { dateLabel, amountLabel } from "./format.ts";
 
 export const reminderPlaceholders = [
   ["{kunde}", "Kundenname"],
@@ -21,13 +20,13 @@ export function reminderChannelLabel(channel: string): string {
 
 /** One line for a recorded reminder in the invoice history. */
 export function reminderHistoryLine(reminder: Reminder): string {
-  return `${reminder.title} · ${dateLabel(reminder.date)} · ${paymentMoney(reminder.total, reminder.currency)} · ${reminderChannelLabel(reminder.channel)}`;
+  return `${reminder.title} · ${dateLabel(reminder.date)} · ${amountLabel(reminder.total, reminder.currency)} · ${reminderChannelLabel(reminder.channel)}`;
 }
 
 /** Explains what is open and since when, distinguishing installment plans. */
 export function reminderBasisLine(p: ReminderProposal): string {
   const what = p.installment ? "Fällige Raten" : "Offen";
-  return `${what}: ${paymentMoney(p.amount, p.currency)} · fällig seit ${dateLabel(p.dueSince)} (${p.daysOverdue} ${p.daysOverdue === 1 ? "Tag" : "Tage"})`;
+  return `${what}: ${amountLabel(p.amount, p.currency)} · fällig seit ${dateLabel(p.dueSince)} (${p.daysOverdue} ${p.daysOverdue === 1 ? "Tag" : "Tage"})`;
 }
 
 /** When the proposed level is due; empty once all levels are used. */

@@ -5,8 +5,7 @@
   import ReceivedPDFPreview from "./ReceivedPDFPreview.svelte";
   import InputTaxNotice from "../../components/InputTaxNotice.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
-  import { dateLabel } from "../../lib/format";
-  import { paymentMoney } from "../../lib/paymentWorkflow";
+  import { dateLabel, amountLabel } from "../../lib/format";
   let {
     filename,
     encoded,
@@ -79,7 +78,7 @@
           <dt>Gesamtbetrag</dt>
           <dd>
             {preview.inspection.totals.gross
-              ? paymentMoney(preview.inspection.totals.gross, preview.inspection.currency || "EUR")
+              ? amountLabel(preview.inspection.totals.gross, preview.inspection.currency || "EUR")
               : "—"}
           </dd>
         </div>

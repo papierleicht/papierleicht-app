@@ -28,7 +28,7 @@
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
   import { confirmationLine } from "../../lib/securityLevel";
-  import { dateLabel, localToday } from "../../lib/format";
+  import { dateLabel, localToday, sizeLabel } from "../../lib/format";
   import AuditDataView from "./AuditDataView.svelte";
 
   let {
@@ -409,7 +409,7 @@
       <div class="audit-message" role="status">
         <p>
           <strong>Export erstellt:</strong>
-          {exported.files} Dokumente, {Math.ceil(exported.bytes / 1024 / 1024)} MB.
+          {exported.files} Dokumente, {sizeLabel(exported.bytes)}.
         </p>
         <p class="audit-path">{exported.path}</p>
         <p>

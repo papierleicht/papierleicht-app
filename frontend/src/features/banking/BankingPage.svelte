@@ -67,6 +67,7 @@
     DashboardSummary,
     PaymentBooking,
   } from "../../../bindings/papierleicht.de/core/service/models";
+  import { minorAmountLabel } from "../../lib/format";
 
   let {
     onchanged = async () => {},
@@ -296,17 +297,6 @@
       : "";
   });
 
-  function money(value: number, currency: string): string {
-    if (!Number.isSafeInteger(value)) return "Betrag außerhalb des sicheren Zahlenbereichs";
-    try {
-      const formatter = new Intl.NumberFormat("de-DE", { style: "currency", currency });
-      return formatter.format(
-        value / 10 ** (formatter.resolvedOptions().maximumFractionDigits ?? 2),
-      );
-    } catch {
-      return `${value} ${currency} (kleinste Einheit)`;
-    }
-  }
   // Bookings waiting for an assignment, as reported by the reconciliation below.
   // Until it reports, the overview's count by the same rule stands in.
   let pendingCount = $state<number | null>(
@@ -466,7 +456,7 @@
   }
   function accountTurnover(id: string, currency: string): string {
     return incomingTotals(bookingsByAccount[id] ?? [], currency || "EUR")
-      .map(([code, amount]) => money(amount, code))
+      .map(([code, amount]) => minorAmountLabel(amount, code))
       .join(" · ");
   }
   function showError(e: unknown) {
@@ -1177,7 +1167,7 @@
         <small>
           {account?.lastSync
             ? `Zuletzt abgerufen: ${day(account.lastSync)}`
-            : "Noch keine Umsätze abgerufen"}{#if account?.balance}{" · "}Kontostand laut Bank: {money(
+            : "Noch keine Umsätze abgerufen"}{#if account?.balance}{" · "}Kontostand laut Bank: {minorAmountLabel(
               account.balance.booked.amount,
               account.balance.booked.currency,
             )} (Stand {day(account.balance.booked.date)}){/if}
@@ -1240,7 +1230,7 @@
                       {row.data.description || row.data.bank_reference || "Ohne Verwendungszweck"}
                     </span>
                   </td><td class="amount" class:positive={row.data.amount > 0}>
-                    {money(row.data.amount, row.data.currency)}
+                    {minorAmountLabel(row.data.amount, row.data.currency)}
                   </td><td>
                     {#if assignedInvoice(row.id)}<small>
                         {assignedInvoice(row.id)!.number}

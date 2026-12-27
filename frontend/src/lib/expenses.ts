@@ -1,5 +1,5 @@
 /** UI helpers for receipts and tax forms. Go stores the authoritative values. */
-import { plainDecimal } from "./format.ts";
+import { plainDecimal, amountLabel } from "./format.ts";
 
 export const taxRates = [
   { id: "19", label: "19 % Umsatzsteuer" },
@@ -36,10 +36,7 @@ export function suggestsIntraCommunity(category: string, rate: string): boolean 
 /** What an intra-community acquisition means for the Voranmeldung, in one line and without Kennzahlen. */
 export function intraCommunityHint(net: number, rate: string, smallBusiness: boolean): string {
   const reduced = rate === "intra-community-7";
-  const tax = (Math.round(net * (reduced ? 7 : 19)) / 100).toLocaleString("de-DE", {
-    style: "currency",
-    currency: "EUR",
-  });
+  const tax = amountLabel(Math.round(net * (reduced ? 7 : 19)) / 100);
   return smallBusiness
     ? `Ware aus der EU ohne Umsatzsteuer, gekauft mit deiner USt-IdNr.: Die App meldet ${tax} Umsatzsteuer, die du zahlst; Vorsteuer ziehst du als Kleinunternehmer nicht ab.`
     : `Ware aus der EU ohne Umsatzsteuer, gekauft mit deiner USt-IdNr.: Die App meldet ${tax} Umsatzsteuer und zieht denselben Betrag als Vorsteuer ab, unterm Strich 0 €.`;
@@ -52,10 +49,7 @@ export function isReverseCharge(rate: string): boolean {
 
 /** What a reverse-charge receipt means for the Voranmeldung, in one line and without Kennzahlen. */
 export function reverseChargeHint(net: number, rate: string, smallBusiness: boolean): string {
-  const tax = (Math.round(net * 19) / 100).toLocaleString("de-DE", {
-    style: "currency",
-    currency: "EUR",
-  });
+  const tax = amountLabel(Math.round(net * 19) / 100);
   const what =
     rate === "reverse-charge-eu"
       ? "Dienstleistung aus der EU (z. B. Google, Meta)"
@@ -173,7 +167,7 @@ export function assetTreatment(net: number, years: number): string {
   if (!years) return "Wähle, wie lange du es nutzt. Danach richtet sich die Abschreibung.";
   if (years === 1) return "In der App wird der Betrag im Jahr des Kaufs voll abgeschrieben.";
   const perYear = net / years;
-  return `Die App schreibt über ${years} Jahre ab, etwa ${perYear.toLocaleString("de-DE", { style: "currency", currency: "EUR" })} pro Jahr (im ersten Jahr anteilig ab dem Kaufmonat).`;
+  return `Die App schreibt über ${years} Jahre ab, etwa ${amountLabel(perYear)} pro Jahr (im ersten Jahr anteilig ab dem Kaufmonat).`;
 }
 
 export const attachmentTypes: Record<string, string> = {

@@ -8,7 +8,6 @@ import {
   countsForInputTax,
   documentKindLabel,
   encodeInvoiceFile,
-  fileSizeLabel,
   inputTaxChoiceLabel,
   inspectionLabel,
   issueClassLabels,
@@ -105,13 +104,6 @@ test("the user's decision replaces the app's suggestion", () => {
     receiptSubtitle(item({ mode: "full" })),
     "RE-1 · XML · Fehler gefunden · Vorsteuer von dir festgelegt",
   );
-});
-
-test("sizes are shown in whole KB below 1 MB and in MB with one decimal above", () => {
-  assert.equal(fileSizeLabel(10), "1 KB");
-  assert.equal(fileSizeLabel(48 * 1024), "48 KB");
-  assert.equal(fileSizeLabel(1024 * 1024 - 1), "1024 KB");
-  assert.equal(fileSizeLabel(Math.round(1.5 * 1024 * 1024)), "1,5 MB");
 });
 
 test("an attachment is described by what it is and where it is", () => {

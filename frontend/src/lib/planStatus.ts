@@ -144,14 +144,6 @@ export function formatPlanDate(iso: string): string {
   return date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-/** Size of a backup or of the storage it uses. */
-export function formatBackupSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
-  return `${(bytes / 1024 / 1024 / 1024).toFixed(1).replace(".", ",")} GB`;
-}
-
 /** Keep the German headline of a service error, drop technical suffixes. */
 export function accountErrorMessage(error: unknown, fallback: string): string {
   const detail = (error instanceof Error ? error.message : String(error ?? "")).trim();

@@ -2,8 +2,7 @@
   import { Dialogs } from "@wailsio/runtime";
   import { serviceErrorMessage } from "../../lib/errors";
   import { isFileDialogCancellation } from "../../lib/fileDialog";
-  import { dateLabel } from "../../lib/format";
-  import { paymentMoney } from "../../lib/paymentWorkflow";
+  import { dateLabel, amountLabel } from "../../lib/format";
   import { suggestFromLegacy } from "../../lib/readDocument";
   import {
     directionLabels,
@@ -62,10 +61,6 @@
     }, 200);
     return () => clearTimeout(timer);
   });
-
-  function money(value: string, currency: string) {
-    return value ? paymentMoney(value, currency || "EUR") : "—";
-  }
 
   // Plain files do not say whether they prove an income or an expense. What
   // invoice data say stays; the user's own choice can change.
@@ -220,9 +215,9 @@
                 <td>{directionLabels[y.direction] ?? y.direction}</td>
                 <td class="num">{y.count}</td>
                 <td class="num">{y.structured}</td>
-                <td class="num">{y.structured ? money(y.net, "EUR") : "—"}</td>
-                <td class="num">{y.structured ? money(y.tax, "EUR") : "—"}</td>
-                <td class="num">{y.structured ? money(y.gross, "EUR") : "—"}</td>
+                <td class="num">{y.structured ? amountLabel(y.net, "EUR") : "—"}</td>
+                <td class="num">{y.structured ? amountLabel(y.tax, "EUR") : "—"}</td>
+                <td class="num">{y.structured ? amountLabel(y.gross, "EUR") : "—"}</td>
               </tr>
             {/each}
           </tbody>
@@ -327,7 +322,9 @@
               </div>
               <span class="archive-partner" title={doc.partner}>{doc.partner || "—"}</span>
               <span class="archive-amount">
-                {(doc.basis || doc.eInvoice) && doc.gross ? money(doc.gross, doc.currency) : ""}
+                {(doc.basis || doc.eInvoice) && doc.gross
+                  ? amountLabel(doc.gross, doc.currency)
+                  : ""}
               </span>
               <div class="archive-actions">
                 {#if sortable(doc)}<select

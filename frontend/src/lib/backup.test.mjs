@@ -10,7 +10,6 @@ import {
   keyGroupsEntered,
   recoveryKeyLines,
 } from "./backup.ts";
-import { formatBackupSize } from "./planStatus.ts";
 
 const now = new Date("2026-10-30T12:00:00Z");
 const ok = {
@@ -70,18 +69,12 @@ test("progress reads as a sentence", () => {
       doneBytes: 3 * 2 ** 20,
       totalBytes: 2 * 2 ** 30,
     }),
-    "Sicherung läuft: 2 von 40 Dokumenten (3,0 MB von 2,0 GB)",
+    "Sicherung läuft: 2 von 40 Dokumenten (3 MB von 2 GB)",
   );
   assert.equal(
     progressLabel({ phase: "verify", done: 1, total: 1, doneBytes: 0, totalBytes: 0 }),
     "Prüfung läuft: 1 von 1 Dokument",
   );
-});
-
-test("sizes reach gigabytes", () => {
-  assert.equal(formatBackupSize(512), "512 B");
-  assert.equal(formatBackupSize(5 << 20), "5,0 MB");
-  assert.equal(formatBackupSize(25 * 2 ** 30), "25,0 GB");
 });
 
 test("storage warns before it is full", () => {

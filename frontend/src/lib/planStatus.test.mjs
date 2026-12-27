@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   accountErrorMessage,
-  formatBackupSize,
   formatPlanDate,
   planFromStatus,
   planLevel,
@@ -91,7 +90,7 @@ test("the free month is named with its end and never without a verified plan", (
   assert.equal(planLabel(planFromStatus({ ...base, state: "plus" })), "Plus aktiv");
 });
 
-test("labels, dates and sizes are German", () => {
+test("labels and dates are German", () => {
   assert.equal(
     planLabel({ state: "plus-backup", taxActive: false, backupActive: true }),
     "Plus mit Backup aktiv",
@@ -106,8 +105,6 @@ test("labels, dates and sizes are German", () => {
   );
   assert.equal(formatPlanDate("2026-11-09T12:00:00Z"), "09.11.2026");
   assert.equal(formatPlanDate(""), "");
-  assert.equal(formatBackupSize(512), "512 B");
-  assert.equal(formatBackupSize(3 * 1024 * 1024 + 300000), "3,3 MB");
 });
 
 test("service errors keep the German headline", () => {

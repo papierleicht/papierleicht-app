@@ -7,8 +7,7 @@
   import type { DeletedInvoice } from "../../../bindings/papierleicht.de/core/store/models";
   import type { Company, InvoiceDraft } from "../../../bindings/papierleicht.de/core/model/models";
   import { serviceErrorMessage } from "../../lib/errors";
-  import { amountLabel, dateLabel } from "../../lib/format";
-  import { sentAtLabel } from "../../lib/mail";
+  import { amountLabel, dateLabel, dateTimeLabel } from "../../lib/format";
   import { documentLabel } from "../../lib/tax";
   let {
     company,
@@ -49,7 +48,7 @@
       </div>
       <div>
         <dt>Gelöscht</dt>
-        <dd>{sentAtLabel(selected.deletedAt)}</dd>
+        <dd>{dateTimeLabel(selected.deletedAt)}</dd>
       </div>
       <div>
         <dt>Betrag</dt>

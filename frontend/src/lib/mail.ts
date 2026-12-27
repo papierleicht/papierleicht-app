@@ -76,18 +76,6 @@ export function portForSecurity(security: string, port: number): number {
   return port;
 }
 
-export function fileSizeLabel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
-}
-
-export function sentAtLabel(value: string): string {
-  const date = new Date(value);
-  if (!value || Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
-}
-
 /** Placeholders that are not in the allowed list, e.g. ["{Nummer}"]. */
 export function unknownPlaceholders(text: string, allowed: string[]): string[] {
   const unknown: string[] = [];

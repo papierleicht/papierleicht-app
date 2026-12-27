@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PeriodKind } from "../../lib/financePeriod";
+  import { monthNames } from "../../lib/format";
 
   // Month, quarter or year. It sits next to the figures it changes, not in the
   // page head: balances and open items are valued today and do not follow it.
@@ -11,9 +12,6 @@
   }: { kind?: PeriodKind; year?: number; index?: number } = $props();
 
   const years = Array.from({ length: 6 }, (_, i) => today.getFullYear() - i);
-  const monthNames = Array.from({ length: 12 }, (_, i) =>
-    new Date(2026, i, 1).toLocaleDateString("de-DE", { month: "long" }),
-  );
 
   function changeKind(next: PeriodKind) {
     kind = next;

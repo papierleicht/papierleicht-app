@@ -24,14 +24,13 @@
     offsetTotal,
     type PaymentWay,
     paymentDescription,
-    paymentMoney as money,
     paymentTitle,
     paymentWayLabel,
     paymentWays,
     refundOwed,
     settledState,
   } from "../../lib/paymentWorkflow";
-  import { dateLabel, decimalInput, localToday, plainDecimal } from "../../lib/format";
+  import { dateLabel, decimalInput, localToday, plainDecimal, amountLabel } from "../../lib/format";
   import { shiftDate } from "../../lib/dateInput";
   import { serviceErrorMessage } from "../../lib/errors";
   import Slot from "../../editions/Slot.svelte";
@@ -407,11 +406,11 @@
     {#if parts.total}<AmountBar
         {parts}
         label="Bezahlter Teil der Rechnung"
-        left={`${money((parts.done + parts.now + parts.over) / 100, balance.currency)} von ${money(parts.total / 100, balance.currency)}${offset ? `, davon ${money(offset, balance.currency)} verrechnet` : ""}${balance.adjusted ? `, davon ${money(balance.adjusted, balance.currency)} ohne Zahlung ausgeglichen` : ""}`}
+        left={`${amountLabel((parts.done + parts.now + parts.over) / 100, balance.currency)} von ${amountLabel(parts.total / 100, balance.currency)}${offset ? `, davon ${amountLabel(offset, balance.currency)} verrechnet` : ""}${balance.adjusted ? `, davon ${amountLabel(balance.adjusted, balance.currency)} ohne Zahlung ausgeglichen` : ""}`}
         right={parts.over
-          ? `${money(parts.over / 100, balance.currency)} zu viel`
+          ? `${amountLabel(parts.over / 100, balance.currency)} zu viel`
           : parts.open
-            ? `${money(parts.open / 100, balance.currency)} offen`
+            ? `${amountLabel(parts.open / 100, balance.currency)} offen`
             : balance.state === "ausgebucht"
               ? "ausgebucht"
               : "vollständig bezahlt"}
@@ -424,8 +423,8 @@
       </Notice>{/if}
     {#if balance.awaitingCredit}<Notice tone="warning" role="note">
         <p>
-          {money(balance.awaitingCredit, balance.currency)} hast du als Minderung erstattet. Die App mahnt
-          diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Rechnungskorrektur
+          {amountLabel(balance.awaitingCredit, balance.currency)} hast du als Minderung erstattet. Die
+          App mahnt diesen Betrag nicht an. In die Umsatzsteuer geht die Minderung erst mit einer Rechnungskorrektur
           ein.
         </p>
         {#snippet actions()}{#if oncorrection}<button
@@ -615,7 +614,7 @@
       >
         <h4>Ratenzahlung vereinbaren</h4>
         <p>
-          Der aktuelle Restbetrag von {money(balance.remaining, balance.currency)} wird auf monatliche
+          Der aktuelle Restbetrag von {amountLabel(balance.remaining, balance.currency)} wird auf monatliche
           Raten verteilt. Die Rechnung selbst ändert sich nicht.
         </p>
         <div class="fields">
@@ -655,7 +654,7 @@
       {#if proposed}<div class="plan">
           <h4>Vorschau der Vereinbarung</h4>
           {#each proposed.rates ?? [] as r}<p>
-              {dateLabel(r.date)} · {money(plainDecimal(r.amount), balance.currency)}
+              {dateLabel(r.date)} · {amountLabel(plainDecimal(r.amount), balance.currency)}
             </p>{/each}
           <SettingSection
             title="Raten einzeln anpassen"
@@ -717,7 +716,7 @@
     {#if entries.length}<ul class="payment-history" aria-label="Erfasste Zahlungen">
         {#each entries as p}<li>
             <span class="payment-entry">
-              <strong>{money(p.amount, p.currency)}</strong> · {dateLabel(p.date)}<small>
+              <strong>{amountLabel(p.amount, p.currency)}</strong> · {dateLabel(p.date)}<small>
                 {#if isAdjustment(p)}{p.method === "discount"
                     ? "Skonto"
                     : "Ausgebucht, keine Zahlung"}{p.reason === defaultSkontoReason
@@ -786,7 +785,7 @@
     {#if plan?.active}<div class="plan">
         <h4>Vereinbarte Raten</h4>
         {#each plan.rates ?? [] as r}<p>
-            {dateLabel(r.date)} · {money(r.amount, plan.currency)}
+            {dateLabel(r.date)} · {amountLabel(r.amount, plan.currency)}
           </p>{/each}{#if plan.note}<p>{plan.note}</p>{/if}
       </div>{/if}
   {:else if loading}<p class="hint" role="status">

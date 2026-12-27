@@ -2,11 +2,8 @@ import type {
   PaymentBalance,
   PaymentMethod,
 } from "../../bindings/papierleicht.de/core/store/models";
-import { dateLabel, statusLabel } from "./format.ts";
+import { amountLabel, dateLabel, statusLabel } from "./format.ts";
 
-export function paymentMoney(amount: string | number, currency = "EUR"): string {
-  return new Intl.NumberFormat("de-DE", { style: "currency", currency }).format(Number(amount));
-}
 /** Banks export UTF-8 or Windows-1252; only valid UTF-8 is read as such. */
 export function decodeCSV(data: ArrayBuffer): string {
   try {
@@ -86,33 +83,33 @@ export function invoiceBadge(
 export function paymentDescription(balance: PaymentBalance): string {
   if (balance.absorbedBy)
     return missingOnAbsorbed(balance) > 0
-      ? `Rechnung ${balance.absorbedBy} nennt ${paymentMoney(balance.gross, balance.currency)} als erhalten, davon fehlen ${paymentMoney(missingOnAbsorbed(balance), balance.currency)}. Erfasse die aufgehobene Zahlung neu.`
+      ? `Rechnung ${balance.absorbedBy} nennt ${amountLabel(balance.gross, balance.currency)} als erhalten, davon fehlen ${amountLabel(missingOnAbsorbed(balance), balance.currency)}. Erfasse die aufgehobene Zahlung neu.`
       : `Was noch offen war, ist Teil der Rechnung ${balance.absorbedBy}. Zahlungen erfasst du dort.`;
   if (balance.planNeedsReview)
     return "Eine frühere Zahlung hat sich geändert. Aktualisiere die Vereinbarung.";
   if (refundOwed(balance) > 0)
-    return `${paymentMoney(balance.overpaid, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
+    return `${amountLabel(balance.overpaid, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
   if (balance.state === "bezahlt")
     return Number(balance.overpaid) > 0
-      ? `Überzahlung: ${paymentMoney(balance.overpaid, balance.currency)}`
+      ? `Überzahlung: ${amountLabel(balance.overpaid, balance.currency)}`
       : Number(balance.adjusted) > 0
-        ? `Davon ${paymentMoney(balance.adjusted ?? 0, balance.currency)} als Skonto abgezogen`
+        ? `Davon ${amountLabel(balance.adjusted ?? 0, balance.currency)} als Skonto abgezogen`
         : "";
   if (balance.state === "verrechnet" && balance.replacesNumber)
-    return `${paymentMoney(balance.credited ?? 0, balance.currency)} aus der Zahlung auf ${balance.replacesNumber}`;
+    return `${amountLabel(balance.credited ?? 0, balance.currency)} aus der Zahlung auf ${balance.replacesNumber}`;
   if (balance.state === "verrechnet")
     return balance.credit
-      ? `${paymentMoney(balance.credited ?? 0, balance.currency)} mit ${balance.correctsNumber || "der Rechnung"} verrechnet`
-      : `${paymentMoney(balance.credited ?? 0, balance.currency)} mit Stornorechnung oder Rechnungskorrektur ausgeglichen`;
+      ? `${amountLabel(balance.credited ?? 0, balance.currency)} mit ${balance.correctsNumber || "der Rechnung"} verrechnet`
+      : `${amountLabel(balance.credited ?? 0, balance.currency)} mit Stornorechnung oder Rechnungskorrektur ausgeglichen`;
   if (balance.state === "ausgebucht")
-    return `${paymentMoney(balance.writtenOff ?? 0, balance.currency)} als uneinbringlich ausgebucht`;
+    return `${amountLabel(balance.writtenOff ?? 0, balance.currency)} als uneinbringlich ausgebucht`;
   if (balance.state === "gutschrift-offen")
-    return `${paymentMoney(balance.awaitingCredit ?? 0, balance.currency)} erstattet`;
+    return `${amountLabel(balance.awaitingCredit ?? 0, balance.currency)} erstattet`;
   if (balance.credit)
-    return `${paymentMoney(balance.remaining, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
+    return `${amountLabel(balance.remaining, balance.currency)} ${balance.direction === "incoming" ? "vom Lieferanten" : "an den Kunden"}`;
   if (balance.installments && balance.nextDate)
-    return `${paymentMoney(balance.nextAmount, balance.currency)} ${balance.state === "überfällig" ? "fällig seit" : "am"} ${dateLabel(balance.nextDate)}`;
-  return `${paymentMoney(collectable(balance), balance.currency)} offen`;
+    return `${amountLabel(balance.nextAmount, balance.currency)} ${balance.state === "überfällig" ? "fällig seit" : "am"} ${dateLabel(balance.nextDate)}`;
+  return `${amountLabel(collectable(balance), balance.currency)} offen`;
 }
 
 /** Payment means code (BT-81) of cash. */

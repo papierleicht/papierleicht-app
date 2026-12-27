@@ -1,7 +1,6 @@
 <script lang="ts">
   import FormDialog from "../../components/FormDialog.svelte";
-  import { dateLabel } from "../../lib/format";
-  import { paymentMoney } from "../../lib/paymentWorkflow";
+  import { dateLabel, amountLabel } from "../../lib/format";
   import { directionLabels, kindLabel, type FilePreview } from "../../lib/migration-api";
   let {
     preview,
@@ -23,9 +22,6 @@
   const shown = $derived(preview.items.slice(0, 300));
   let showSkipped = $state(false);
   let side = $state("");
-  function money(value: string, currency: string) {
-    return value ? paymentMoney(value, currency || "EUR") : "—";
-  }
 </script>
 
 <FormDialog
@@ -67,7 +63,7 @@
                   </small>{/if}
               </td>
               <td class="move-partner" title={item.partner}>{item.partner || "—"}</td>
-              <td class="move-amount">{money(item.gross, item.currency)}</td>
+              <td class="move-amount">{amountLabel(item.gross, item.currency)}</td>
             </tr>
           {/each}
         </tbody>

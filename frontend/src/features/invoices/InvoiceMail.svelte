@@ -5,7 +5,7 @@
   import type { LogEntry } from "../../../bindings/papierleicht.de/core/mail/models";
   import InvoiceMailDialog from "./InvoiceMailDialog.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
-  import { sentAtLabel } from "../../lib/mail";
+  import { dateTimeLabel } from "../../lib/format";
   let {
     invoiceId,
     busy = false,
@@ -63,7 +63,7 @@
       <MailIcon size={16} aria-hidden="true" /> Per E-Mail senden …
     </button>
     {#if lastSent}<span class="badge mail-sent" role="status">
-        Versendet {sentAtLabel(lastSent.sentAt)}
+        Versendet {dateTimeLabel(lastSent.sentAt)}
       </span>{/if}
   </div>
   {#if error}<p class="export-error" role="alert">{error}</p>{/if}
@@ -78,7 +78,7 @@
       <ul>
         {#each log as entry (entry.id)}
           <li class:failed={entry.status !== "sent"}>
-            <strong>{sentAtLabel(entry.sentAt)}</strong> ·
+            <strong>{dateTimeLabel(entry.sentAt)}</strong> ·
             {entry.status === "sent" ? "Versendet" : "Fehlgeschlagen"} an {(entry.to ?? []).join(
               ", ",
             )}{#if entry.cc?.length}, Kopie {entry.cc.join(", ")}{/if}

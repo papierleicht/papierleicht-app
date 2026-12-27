@@ -11,7 +11,6 @@
     ReceivedInvoice,
     ReceivedPreview,
   } from "../../../bindings/papierleicht.de/core/model/models";
-  import { paymentMoney } from "../../lib/paymentWorkflow";
   import InvoicePayments from "../payments/InvoicePayments.svelte";
   import PaymentStatus from "../payments/PaymentStatus.svelte";
   import type {
@@ -585,7 +584,7 @@
           <dt>Gesamtbetrag</dt>
           <dd>
             {selected.inspection.totals.gross || linked?.gross
-              ? paymentMoney(
+              ? amountLabel(
                   selected.inspection.totals.gross || linked!.gross,
                   selected.inspection.currency || "EUR",
                 )
@@ -607,7 +606,7 @@
           <div>
             <dt>Bereits gezahlt (abgezogen)</dt>
             <dd>
-              {paymentMoney(
+              {amountLabel(
                 selected.inspection.totals.prepaid,
                 selected.inspection.currency || "EUR",
               )}
@@ -616,7 +615,7 @@
           <div>
             <dt>Zu zahlen</dt>
             <dd>
-              {paymentMoney(selected.inspection.totals.due, selected.inspection.currency || "EUR")}
+              {amountLabel(selected.inspection.totals.due, selected.inspection.currency || "EUR")}
             </dd>
           </div>
         {/if}
@@ -762,7 +761,7 @@
               )}"
               meta={dateLabel(date)}
               amount={item.inspection.totals.gross
-                ? paymentMoney(item.inspection.totals.gross, item.inspection.currency || "EUR")
+                ? amountLabel(item.inspection.totals.gross, item.inspection.currency || "EUR")
                 : expense
                   ? amountLabel(expense.gross)
                   : ""}

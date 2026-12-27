@@ -17,7 +17,6 @@
   import { amountLabel, dateLabel, localToday } from "../../lib/format";
   import { isIntraCommunity, normalizeAmount } from "../../lib/expenses";
   import { encodeInvoiceFile } from "../../lib/received";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import {
     fromSupplier,
     incomeAccept,
@@ -387,7 +386,7 @@
 <FormDialog
   title={supplier ? "Erstattung erfassen" : "Einnahme erfassen"}
   description={booking && review
-    ? `${dateLabel(booking.data.booking_date)} · ${money(review.remaining, "EUR")} · ${booking.data.counterparty_name || "Bankumsatz"}`
+    ? `${dateLabel(booking.data.booking_date)} · ${amountLabel(review.remaining, "EUR")} · ${booking.data.counterparty_name || "Bankumsatz"}`
     : "Für Geld ohne Rechnung aus dieser App. Zahlungen auf deine Rechnungen erfasst du bei der Rechnung."}
   {busy}
   {error}
@@ -597,7 +596,7 @@
       >
         <ul>
           {#each similar as x (x.id)}<li>
-              {x.number} · {incomeKindLabel(x.kind)} · {x.partner} · {money(x.gross, "EUR")}
+              {x.number} · {incomeKindLabel(x.kind)} · {x.partner} · {amountLabel(x.gross, "EUR")}
             </li>{/each}
         </ul>
         <p>Doppelt erfasst zählt sie zweimal. Ist es eine andere, speichere trotzdem.</p>

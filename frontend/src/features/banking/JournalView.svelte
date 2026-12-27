@@ -16,14 +16,13 @@
   import { cached, remember } from "../../lib/cache";
   import { serviceErrorMessage } from "../../lib/errors";
   import { fromSupplier } from "../../lib/incomes";
-  import { amountLabel, dateLabel, localToday } from "../../lib/format";
+  import { amountLabel, dateLabel, localToday, monthNames } from "../../lib/format";
   import {
     saveBookingOrder,
     savedBookingOrder,
     sortByDate,
     type BookingOrder,
   } from "../../lib/bankAccounts";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import {
     filterJournal,
     isTask,
@@ -94,10 +93,7 @@
 
   let since = $state(cached<number>("journal:since") ?? thisYear);
   const years = $derived(journalYears(thisYear, Math.min(since, year)));
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    id: String(i + 1).padStart(2, "0"),
-    label: new Date(2026, i, 1).toLocaleDateString("de-DE", { month: "long" }),
-  }));
+  const months = monthNames.map((label, i) => ({ id: String(i + 1).padStart(2, "0"), label }));
   const period = $derived(
     month
       ? {
@@ -309,7 +305,7 @@
             .filter(Boolean)
             .join(" · ")}
           meta={dateLabel(row.date)}
-          amount={money(row.amount, row.currency)}
+          amount={amountLabel(row.amount, row.currency)}
           tooltip={row.kind === "open" ? "Bankumsatz prüfen und zuordnen" : "Eintrag öffnen"}
           onclick={() => void open(row)}
         >
@@ -336,7 +332,7 @@
     title="Auf {split.parts?.length} Rechnungen aufgeteilt"
     description={[
       dateLabel(split.date),
-      money(split.amount, split.currency),
+      amountLabel(split.amount, split.currency),
       shortAccount(split.account),
     ]
       .filter(Boolean)
@@ -349,7 +345,7 @@
           <div class="row-text">
             <strong>{part.number || "Rechnung"}</strong>
             <small>
-              {[part.partner, money(part.amount, split.currency)].filter(Boolean).join(" · ")}
+              {[part.partner, amountLabel(part.amount, split.currency)].filter(Boolean).join(" · ")}
             </small>
           </div>
           <button

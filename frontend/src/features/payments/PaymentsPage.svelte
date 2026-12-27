@@ -20,9 +20,8 @@
   import type { Expense } from "../../../bindings/papierleicht.de/core/store/models";
   import type { Category } from "../../../bindings/papierleicht.de/core/taxforms/models";
   import { splitSummary, treatmentLabel } from "../../lib/treatments";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import { fromSupplier } from "../../lib/incomes";
-  import { dateLabel } from "../../lib/format";
+  import { dateLabel, amountLabel, minorAmountLabel } from "../../lib/format";
   import { serviceErrorMessage } from "../../lib/errors";
   import { cached, remember } from "../../lib/cache";
   import { reviewHint, type JournalHint } from "../../lib/journal";
@@ -154,7 +153,7 @@
     for (const r of pending) {
       // Partly assigned, only the rest is listed.
       const whole = bookingMoney(r.booking);
-      const rest = money(r.remaining, r.booking.data.currency) !== whole;
+      const rest = amountLabel(r.remaining, r.booking.data.currency) !== whole;
       hints[r.booking.id] = { ...reviewHint(r), note: rest ? `Rest von ${whole}` : "" };
     }
     onpendingchange(pending.length, hints);
@@ -177,11 +176,7 @@
         ((b.direction === "outgoing") !== b.credit) === !active?.remaining.startsWith("-"),
     ) ?? [],
   );
-  const scale = (currency: string) =>
-    new Intl.NumberFormat("de-DE", { style: "currency", currency }).resolvedOptions()
-      .maximumFractionDigits ?? 2;
-  const bookingMoney = (b: PaymentBooking) =>
-    money(b.data.amount / 10 ** scale(b.data.currency), b.data.currency);
+  const bookingMoney = (b: PaymentBooking) => minorAmountLabel(b.data.amount, b.data.currency);
   // The result on screen may be older than the booking that is to be opened.
   let refreshing = $state(true);
   async function refresh() {
