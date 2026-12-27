@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.6.3](https://github.com/papierleicht/papierleicht-app/compare/v1.6.2...v1.6.3) (2026-12-27)
+
+
+### Bug Fixes
+
+* **amounts:** read 1.500 as one thousand five hundred everywhere ([#187](https://github.com/papierleicht/papierleicht-app/issues/187)) ([1b8fe12](https://github.com/papierleicht/papierleicht-app/commit/1b8fe129496e7f9f793c6d0806ac4d2f2d321289))
+* **banking:** bank directory valid through 2027-03-07 ([2f77f78](https://github.com/papierleicht/papierleicht-app/commit/2f77f780d07b92bcafcb4ecf8f40057548c0d1db))
+* **migration:** describe the way from invoiz through WISO MeinBüro ([2f77f78](https://github.com/papierleicht/papierleicht-app/commit/2f77f780d07b92bcafcb4ecf8f40057548c0d1db))
+* **pdf:** set a box to tick beside its text in a group ([#192](https://github.com/papierleicht/papierleicht-app/issues/192)) ([7b77f59](https://github.com/papierleicht/papierleicht-app/commit/7b77f590196a3a11fe306955e34b3670d7937d36))
+* **tax:** say that the app estimates income and trade tax for the reserve ([2f77f78](https://github.com/papierleicht/papierleicht-app/commit/2f77f780d07b92bcafcb4ecf8f40057548c0d1db))
+
 ## [1.6.2](https://github.com/papierleicht/papierleicht-app/compare/v1.6.1...v1.6.2) (2026-12-23)
 
 
