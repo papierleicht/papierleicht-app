@@ -107,12 +107,6 @@ func CheckLinks(d InvoiceDraft) error {
 	return nil
 }
 
-// LinksTo reports whether the invoice or one of its lines points to the
-// record, the purchase sources included.
-func (d InvoiceDraft) LinksTo(kind, id string) bool {
-	return len(d.LinkedLines(kind, id)) > 0 || linksTo(d.Links, kind, id)
-}
-
 // LinkedLines lists the IDs of the lines that point to the record, by their
 // links or their purchase source.
 func (d InvoiceDraft) LinkedLines(kind, id string) []string {

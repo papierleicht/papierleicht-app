@@ -8,14 +8,12 @@
     email = "",
     field = "",
     followEmail = false,
-    onchange = () => {},
   }: {
     endpoint: string;
     scheme: string;
     email?: string;
     field?: string;
     followEmail?: boolean;
-    onchange?: () => void;
   } = $props();
 
   // The sender's electronic address follows the contact e-mail until another
@@ -39,16 +37,11 @@
     <Term id="elektronische-adresse">Elektronische Adresse</Term><input
       data-field={field ? field + ".endpoint" : undefined}
       bind:value={endpoint}
-      {onchange}
       placeholder="z. B. E-Mail-Adresse oder Leitweg-ID"
     />
   </label>
   <label>
-    Adressart<select
-      data-field={field ? field + ".endpointScheme" : undefined}
-      bind:value={scheme}
-      {onchange}
-    >
+    Adressart<select data-field={field ? field + ".endpointScheme" : undefined} bind:value={scheme}>
       <option value="">Auswählen …</option>
       <option value="EM">E-Mail</option>
       <option value="0204">Leitweg-ID</option>
@@ -65,7 +58,6 @@
       onclick={() => {
         endpoint = email;
         scheme = "EM";
-        onchange();
       }}
     >
       Kontakt-E-Mail übernehmen

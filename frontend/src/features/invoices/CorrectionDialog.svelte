@@ -16,7 +16,6 @@
     current = "",
     currentGround = "",
     busy = false,
-    error = "",
     onchoose,
     onclose,
   }: {
@@ -28,7 +27,6 @@
     current?: CorrectionPurpose | "";
     currentGround?: string;
     busy?: boolean;
-    error?: string;
     onchoose: (purpose: CorrectionPurpose, ground: string) => void;
     onclose: () => void;
   } = $props();
@@ -75,7 +73,6 @@
   description={`${customer} · ${dateLabel(invoice.issueDate)} · ${amountLabel(balance?.gross ?? "0")} · ${payState}`}
   size="wide"
   {busy}
-  {error}
   {onclose}
   onsubmit={changing ? () => onchoose(current as CorrectionPurpose, ground) : undefined}
 >

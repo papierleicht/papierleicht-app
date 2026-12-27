@@ -446,11 +446,3 @@ func (inv *Invoice) ProfileLevel() int {
 	}
 	return 0 // Unknown
 }
-
-// MeetsProfileLevel checks if the invoice meets or exceeds a minimum profile level.
-// This replaces the old Profile enum comparison (inv.Profile >= targetProfile).
-//
-// Example: inv.MeetsProfileLevel(3) returns true if profile is Basic, EN16931, Extended, or XRechnung
-func (inv *Invoice) MeetsProfileLevel(minLevel int) bool {
-	return inv.ProfileLevel() >= minLevel
-}

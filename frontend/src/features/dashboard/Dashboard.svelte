@@ -36,8 +36,6 @@
     invoices,
     balances = [],
     loadSummary,
-    loadReminders = async () => (await DueReminders()) ?? [],
-    loadDeadlines = async () => (await TaxDeadlines()) ?? [],
     ontaxes = () => {},
     onopeninvoices,
     onaccount = () => {},
@@ -50,11 +48,9 @@
     invoices: InvoiceSummary[];
     balances?: PaymentBalance[];
     loadSummary: () => Promise<DashboardSummary>;
-    loadReminders?: () => Promise<ReminderProposal[]>;
     oncreate: () => unknown;
     onopen: (invoice: InvoiceSummary) => unknown;
     onnavigate: (target: DashboardTarget) => unknown;
-    loadDeadlines?: () => Promise<TaxDeadline[]>;
     /** Opens a tax task under Steuern, e.g. "vat:2026-Q3" or "annual:2025". */
     ontaxes?: (task: string) => unknown;
     /** The open customer payments tile leads to the filtered invoice list. */
@@ -97,12 +93,13 @@
     const version = ++loadVersion;
     loadError = false;
     // Reminders are an addition; a failure there must not hide the overview.
-    void loadReminders().then(
-      (result) => version === loadVersion && (reminders = remember("dashboard:reminders", result)),
+    void DueReminders().then(
+      (result) =>
+        version === loadVersion && (reminders = remember("dashboard:reminders", result ?? [])),
       () => version === loadVersion && (reminders = []),
     );
-    void loadDeadlines().then(
-      (result) => version === loadVersion && (deadlines = remember("tax:deadlines", result)),
+    void TaxDeadlines().then(
+      (result) => version === loadVersion && (deadlines = remember("tax:deadlines", result ?? [])),
       () => version === loadVersion && (deadlines = []),
     );
     try {

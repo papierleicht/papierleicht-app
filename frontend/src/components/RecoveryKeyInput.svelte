@@ -6,8 +6,7 @@
     value = $bindable(""),
     label,
     expected = "",
-    disabled = false,
-  }: { value?: string; label: string; expected?: string; disabled?: boolean } = $props();
+  }: { value?: string; label: string; expected?: string } = $props();
 
   const groups = $derived(keyGroupsEntered(value));
   const complete = $derived(groups === KEY_GROUPS);
@@ -23,7 +22,6 @@
     autocapitalize="characters"
     spellcheck="false"
     placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
-    {disabled}
     {value}
     oninput={(event) => {
       const field = event.currentTarget;

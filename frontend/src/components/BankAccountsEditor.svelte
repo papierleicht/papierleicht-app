@@ -6,7 +6,7 @@
   import type { Company } from "../../bindings/papierleicht.de/core/model/models";
   // Primary account (company.iban/bic/bankName) plus additional accounts, shown as
   // cards with the bank logo when the IBAN is recognised.
-  let { company = $bindable(), field = "company" }: { company: Company; field?: string } = $props();
+  let { company = $bindable() }: { company: Company } = $props();
   function setPrimaryIBAN(iban: string) {
     company.iban = iban;
     const bank = lookupGermanBank(iban);
@@ -43,7 +43,7 @@
     <div class="form-grid cols-2">
       <label class="full-width">
         IBAN<input
-          data-field={`${field}.iban`}
+          data-field="company.iban"
           value={company.iban}
           placeholder="DE00 0000 0000 0000 0000 00"
           oninput={(event) => setPrimaryIBAN(event.currentTarget.value)}
@@ -51,13 +51,13 @@
       </label>
       <label>
         Bank<input
-          data-field={`${field}.bankName`}
+          data-field="company.bankName"
           bind:value={company.bankName}
           placeholder="Automatisch"
         />
       </label>
       <label>
-        BIC<input data-field={`${field}.bic`} bind:value={company.bic} placeholder="Automatisch" />
+        BIC<input data-field="company.bic" bind:value={company.bic} placeholder="Automatisch" />
       </label>
     </div>
   </article>
@@ -89,7 +89,7 @@
       <div class="form-grid cols-2">
         <label class="full-width">
           IBAN<input
-            data-field={`${field}.additionalAccounts.${index}.iban`}
+            data-field={`company.additionalAccounts.${index}.iban`}
             value={account.iban}
             oninput={(event) => setAdditionalIBAN(index, event.currentTarget.value)}
           />
@@ -97,7 +97,7 @@
         <label>Kontoinhaber / Bezeichnung<input bind:value={account.name} /></label>
         <label>
           BIC<input
-            data-field={`${field}.additionalAccounts.${index}.bic`}
+            data-field={`company.additionalAccounts.${index}.bic`}
             bind:value={account.bic}
           />
         </label>

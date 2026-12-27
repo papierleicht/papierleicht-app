@@ -129,8 +129,6 @@ func draftSeries(q numberReader, d model.InvoiceDraft) (string, error) {
 	return d.NumberSeries, nil
 }
 
-func (s *Store) DraftSeries(d model.InvoiceDraft) (string, error) { return draftSeries(s.db, d) }
-
 // counterName keeps the historical counters of the original RE-JJJJ series.
 func counterName(p model.SeriesParts) string {
 	year := strings.TrimSuffix(strings.TrimPrefix(p.Prefix, "RE-"), "-")
