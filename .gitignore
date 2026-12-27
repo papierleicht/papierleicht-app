@@ -2,6 +2,7 @@
 bin
 frontend/dist
 frontend/dist-demo
+frontend/dist-example
 /e-rechnung-studio
 /e-rechnung-studio.exe
 /papierleicht
