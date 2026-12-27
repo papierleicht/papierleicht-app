@@ -37,7 +37,11 @@
   {busy}
   {error}
   {onclose}
-  onsubmit={onsave}
+  onsubmit={() => {
+    // Enter saves without leaving the field.
+    product.unitPrice = typedPrice(product.unitPrice);
+    onsave();
+  }}
 >
   <div class="form-grid cols-2">
     <label>Bezeichnung<input required bind:value={product.name} /></label><label>

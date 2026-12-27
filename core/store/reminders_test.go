@@ -83,7 +83,7 @@ func TestReminderLevelsWaitingTimesAndHintAmounts(t *testing.T) {
 		func(v *ReminderSettings) { v.Levels[0].Text = " " },
 		func(v *ReminderSettings) { v.Levels[2].PaymentDays = 0 },
 		func(v *ReminderSettings) { v.Levels[1].Fee = "-1" },
-		func(v *ReminderSettings) { v.Levels[1].Fee = "1.234" },
+		func(v *ReminderSettings) { v.Levels[1].Fee = "1,234" },
 		func(v *ReminderSettings) { v.InterestRate = "31" },
 	} {
 		v := DefaultReminderSettings()

@@ -163,9 +163,9 @@ func (s *Store) SaveFinanceSettings(f FinanceSettings) (FinanceSettings, error) 
 	default:
 		return f, errors.New("Wähle Gewerbe oder freiberuflich.")
 	}
-	f.SpecialPrepayment = strings.TrimSpace(strings.ReplaceAll(f.SpecialPrepayment, ",", "."))
+	f.SpecialPrepayment = strings.TrimSpace(f.SpecialPrepayment)
 	if f.SpecialPrepayment != "" {
-		p, err := decimal.NewFromString(f.SpecialPrepayment)
+		p, err := model.ParseAmount(f.SpecialPrepayment)
 		if err != nil || p.IsNegative() || !p.Equal(p.Round(2)) {
 			return f, errors.New("Gib die Sondervorauszahlung als Betrag ein.")
 		}

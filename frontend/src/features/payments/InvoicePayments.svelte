@@ -605,7 +605,11 @@
         onsubmit={(e) => {
           e.preventDefault();
           void perform(async () => {
-            proposed = await API.PreviewInstallments(invoiceID, plainDecimal(rate), first);
+            const plan = await API.PreviewInstallments(invoiceID, plainDecimal(rate), first);
+            proposed = {
+              ...plan,
+              rates: plan.rates?.map((r) => ({ ...r, amount: decimalInput(r.amount) })) ?? [],
+            };
           }, false);
         }}
       >
@@ -651,7 +655,7 @@
       {#if proposed}<div class="plan">
           <h4>Vorschau der Vereinbarung</h4>
           {#each proposed.rates ?? [] as r}<p>
-              {dateLabel(r.date)} · {money(r.amount, balance.currency)}
+              {dateLabel(r.date)} · {money(plainDecimal(r.amount), balance.currency)}
             </p>{/each}
           <SettingSection
             title="Raten einzeln anpassen"

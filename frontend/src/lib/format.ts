@@ -1,4 +1,6 @@
 /** German display formatting. These helpers never calculate invoice totals. */
+import { typedPrice } from "./priceInput.ts";
+
 const euroFormatter = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
 
 export function amountLabel(value: string | number): string {
@@ -23,9 +25,14 @@ export function statusLabel(status: string): string {
   return labels[status] ?? status;
 }
 
-/** A typed German amount as the plain decimal the services expect: 1.234,50 → 1234.50. */
+/**
+ * A typed German amount as the plain decimal the services expect: 1.234,50 →
+ * 1234.50, 1.500 → 1500, 12.5 → 12.5. Every field for an amount reads it here.
+ */
 export function plainDecimal(value: string): string {
-  const text = value.trim();
+  const typed = value.trim();
+  const sign = /^[-−]/.test(typed) ? "-" : "";
+  const text = sign + typedPrice(typed.slice(sign.length));
   return text.includes(",") ? text.replaceAll(".", "").replace(",", ".") : text;
 }
 /** A stored decimal for an input field: 1234.50 → 1234,50. */

@@ -1,4 +1,5 @@
 /** UI helpers for receipts and tax forms. Go stores the authoritative values. */
+import { plainDecimal } from "./format.ts";
 
 export const taxRates = [
   { id: "19", label: "19 % Umsatzsteuer" },
@@ -119,10 +120,8 @@ export function yearsLabel(years: number): string {
 }
 
 function parseAmount(value: string): number {
-  const text = String(value).trim();
-  // "1.190,00" uses dots for thousands; "10.70" uses a dot as decimal separator.
-  const normalized = text.includes(",") ? text.replace(/\./g, "").replace(",", ".") : text;
-  const amount = Number(normalized);
+  const text = plainDecimal(String(value));
+  const amount = Number(text);
   return text && Number.isFinite(amount) ? amount : NaN;
 }
 
