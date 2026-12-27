@@ -19,6 +19,7 @@
   } from "../../lib/tax";
   import { documentName } from "../../lib/correction";
   import AdjustmentsEditor from "./AdjustmentsEditor.svelte";
+  import { typedPrice } from "../../lib/priceInput";
   import PaymentQRControls from "./PaymentQRControls.svelte";
   import { canHavePaymentQR } from "../../lib/paymentQR";
 
@@ -134,6 +135,8 @@
     class="modal page-settings"
     onsubmit={(event) => {
       event.preventDefault();
+      // Enter saves without leaving the field.
+      working.adjustments?.forEach((a) => (a.amount = typedPrice(a.amount)));
       onsave(working);
     }}
     aria-labelledby="page-settings-title"

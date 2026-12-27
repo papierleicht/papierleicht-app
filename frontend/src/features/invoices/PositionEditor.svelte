@@ -215,6 +215,10 @@
       if (rounded) setGrossPrice(line, rounded);
     }
   }
+  function finishPurchasePrice(line: InvoiceLine) {
+    const rounded = roundPrice(typedPrice(line.purchasePrice ?? ""));
+    if (rounded) line.purchasePrice = rounded;
+  }
   // The same columns with and without Umsatzsteuer, so nothing moves when a small
   // business grows out of § 19 UStG.
   const netLabel = $derived(
@@ -262,6 +266,7 @@
     working.forEach((line) => {
       finishNetPrice(line);
       finishGrossPrice(line);
+      finishPurchasePrice(line);
     });
     onsave(working.map(withCleanAttributes), charges ? taxTreatment : undefined);
   }
@@ -410,10 +415,7 @@
                             inputmode="decimal"
                             bind:value={line.purchasePrice}
                             placeholder="für die Steuer auf die Marge"
-                            onblur={() => {
-                              const rounded = roundPrice(typedPrice(line.purchasePrice ?? ""));
-                              if (rounded) line.purchasePrice = rounded;
-                            }}
+                            onblur={() => finishPurchasePrice(line)}
                           /><span>€</span>
                         </span>
                       </label>

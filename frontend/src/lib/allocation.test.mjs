@@ -28,6 +28,7 @@ test("the first amount fits the booking and the invoice", () => {
 
 test("typed amounts are read the German way", () => {
   assert.equal(typedCents("1.234,50"), 123450);
+  assert.equal(typedCents("1.500"), 150000);
   assert.equal(typedCents("12.5"), 1250);
   assert.equal(typedCents(""), 0);
   assert.equal(typedCents("abc"), 0);

@@ -170,14 +170,10 @@ func NormalizeReminderSettings(v ReminderSettings) (ReminderSettings, error) {
 }
 
 func hintAmount(value, limit string) (decimal.Decimal, error) {
-	value = strings.ReplaceAll(strings.TrimSpace(value), ",", ".")
-	if value == "" {
+	if strings.TrimSpace(value) == "" {
 		return decimal.Zero, nil
 	}
-	if len(value) > 32 || strings.ContainsAny(value, "eE") {
-		return decimal.Zero, errors.New("invalid")
-	}
-	d, err := decimal.NewFromString(value)
+	d, err := model.ParseAmount(value)
 	if err != nil || d.IsNegative() || !d.Equal(d.Round(2)) || d.GreaterThan(decimal.RequireFromString(limit)) {
 		return decimal.Zero, errors.New("invalid")
 	}

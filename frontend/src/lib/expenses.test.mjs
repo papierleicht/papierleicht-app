@@ -32,6 +32,9 @@ test("gross amounts split like the Go side", () => {
   assert.equal(splitGross("", "19"), null);
   assert.equal(splitGross("-3", "19"), null);
   assert.equal(normalizeAmount("1.190,5"), "1190.50");
+  assert.equal(normalizeAmount("1.500"), "1500.00");
+  assert.equal(normalizeAmount("12.5"), "12.50");
+  assert.deepEqual(splitGross("1.190", "19"), { net: 1000, tax: 190 });
   assert.equal(normalizeAmount("abc"), "");
 });
 

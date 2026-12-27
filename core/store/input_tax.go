@@ -6,7 +6,6 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
 )
 
@@ -24,7 +23,7 @@ func normalizeInputTaxChoice(c model.InputTaxChoice) (model.InputTaxChoice, erro
 	case model.InputTaxFull, model.InputTaxNone, model.InputTaxOnPayment:
 		c.Amount = ""
 	case model.InputTaxAmount:
-		amount, err := decimal.NewFromString(strings.ReplaceAll(strings.TrimSpace(c.Amount), ",", "."))
+		amount, err := model.ParseAmount(c.Amount)
 		if err != nil || amount.IsNegative() {
 			return c, errors.New("Gib die Vorsteuer als Betrag ab 0 Euro an, zum Beispiel 94,20.")
 		}

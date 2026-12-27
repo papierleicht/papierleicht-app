@@ -30,7 +30,9 @@
   let error = $state("");
 
   const groups = $derived(plan?.groups ?? []);
-  const value = $derived(plainDecimal(mode === "percent" ? percent : amount));
+  const value = $derived(
+    mode === "percent" ? percent.trim().replace(",", ".") : plainDecimal(amount),
+  );
   const taxed = (category: string) => category === "S";
   const rateLabel = (rate: string) => rate.replace(".", ",");
   const share = $derived(
