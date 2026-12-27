@@ -172,9 +172,8 @@ const documentCSS = `
 .doc-notice { border: 0.4mm solid #397e6b; padding: 3mm 4mm 1mm; margin: 1mm 0 4mm; page-break-inside: avoid; }
 .doc-notice .doc-text { margin: 0 0 2mm; }
 .doc-check { margin: 0 0 2mm; }
-.doc-check td { padding: 0; }
-.doc-box { width: 3.4mm; height: 3.4mm; border: 0.3mm solid #293f3a; margin: 0.2mm 0 0; }
-.doc-check .doc-text { margin: 0; }
+.doc-box { width: 3.4mm; height: 3.4mm; border: 0.3mm solid #293f3a; margin: 0; float: left; }
+.doc-check .doc-text { margin: 0 0 0 6.8mm; padding: 0.5mm 0 0; }
 .doc-signatures { margin: 6mm 0 4mm; page-break-inside: avoid; }
 .doc-signatures td { padding: 0; }
 .doc-sign-space { height: 13mm; }
@@ -183,7 +182,7 @@ const documentCSS = `
 .doc-break { page-break-before: always; }
 .doc-keep { page-break-inside: avoid; }
 .doc-group { width: 100%; margin: 0; }
-.doc-group .doc-check, .doc-group .doc-signatures { width: 100%; }
+.doc-group .doc-signatures { width: 100%; }
 .doc-group > tbody > tr > td, .doc-group td.doc-group-cell { padding: 0; }
 `
 
