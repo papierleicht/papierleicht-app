@@ -7,7 +7,6 @@ import (
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
-	"papierleicht.de/core/taxforms"
 )
 
 // bookingShare is what a classified bank booking, or one part of a split
@@ -72,7 +71,7 @@ func shareNote(x bookingShare, b PaymentBooking) string {
 }
 
 // germanMoney writes a positive amount as "4.194,57".
-func germanMoney(v decimal.Decimal) string { return taxforms.FormatGerman(v.StringFixed(2), true) }
+func germanMoney(v decimal.Decimal) string { return model.FormatAmount(v, 2) }
 
 // SetBookingSplit classifies a bank booking in several parts, e.g. a debit of
 // the tax office that collects Einkommensteuer and Umsatzsteuer at once. The

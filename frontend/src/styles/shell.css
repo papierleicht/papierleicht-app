@@ -553,22 +553,8 @@ body {
 .positions td {
   font-variant-numeric: tabular-nums;
 }
-.position-editor {
-  display: flex;
-  flex-direction: column;
-  width: min(1040px, calc(100vw - 48px));
-  padding: 0;
-  overflow: hidden !important;
-}
-.position-editor > header {
-  padding: 22px 24px 18px;
-  margin: 0;
-  border-bottom: 1px solid var(--theme-border);
-}
-.position-editor > header p {
-  margin: 5px 0 0;
-  color: var(--theme-muted);
-  font-size: 12px;
+.modal.form-dialog.position-editor {
+  width: 1040px;
 }
 .footer-spacer {
   flex: 1;
@@ -791,11 +777,6 @@ body {
   background: var(--theme-error-bg);
   color: var(--theme-error-text);
 }
-.position-editor > footer {
-  padding: 16px 24px;
-  border-top: 1px solid var(--theme-border);
-  background: var(--theme-surface-muted);
-}
 .export-result {
   overflow-wrap: anywhere;
   color: var(--theme-success-text) !important;
@@ -806,23 +787,6 @@ body {
   .app-shell.sidebar-collapsed .sidebar {
     transition: none;
   }
-}
-
-.position-dialog {
-  border: 0;
-  padding: 0;
-  border-radius: 13px;
-  background: transparent;
-  max-width: calc(100vw - 48px);
-  max-height: calc(100vh - 48px);
-  box-shadow: 0 20px 80px var(--theme-shadow);
-}
-.position-dialog::backdrop {
-  background: var(--theme-backdrop);
-  backdrop-filter: blur(3px);
-}
-.position-dialog .modal {
-  max-height: calc(100vh - 48px);
 }
 
 .positions .line-total {
@@ -866,76 +830,6 @@ body {
 }
 [data-field] {
   scroll-margin-top: 76px;
-}
-.invoice-settings-dialog {
-  border: 0;
-  padding: 0;
-  border-radius: 13px;
-  color: inherit;
-  box-shadow: 0 24px 80px var(--theme-shadow);
-  max-width: calc(100vw - 48px);
-}
-.invoice-settings-dialog::backdrop {
-  background: var(--theme-backdrop);
-  backdrop-filter: blur(3px);
-}
-.modal.page-settings {
-  width: 580px;
-  padding: 0;
-  max-height: calc(100vh - 64px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.page-settings > header {
-  flex: 0 0 auto;
-  padding: 20px 24px 16px;
-  margin: 0;
-  gap: 20px;
-  border-bottom: 1px solid var(--theme-border);
-}
-.page-settings > header p {
-  margin: 7px 0 0;
-  font-size: 12px;
-  color: var(--theme-muted);
-  line-height: 1.5;
-}
-.page-settings-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 20px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.page-settings .form-grid {
-  margin: 0;
-  gap: 16px;
-}
-.page-settings .wide-setting {
-  grid-column: 1 / -1;
-}
-.page-settings .form-grid label {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 12px;
-  color: var(--theme-muted);
-}
-.page-settings .form-grid select {
-  font-size: 13px;
-  min-height: 34px;
-  color-scheme: var(--theme-scheme);
-}
-.page-settings > header > button {
-  color: var(--theme-muted);
-}
-.page-settings .xrechnung-options {
-  margin-top: 20px;
-}
-.page-settings > footer {
-  flex: 0 0 auto;
-  padding: 14px 24px;
-  border-top: 1px solid var(--theme-border);
-  background: var(--theme-surface-muted);
 }
 .dialog-error,
 .export-error {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/shopspring/decimal"
 
+	"papierleicht.de/core/model"
 	"papierleicht.de/core/vatid"
 )
 
@@ -232,9 +233,9 @@ func normalizeIncome(x *Income, validCategory func(string) bool) error {
 		x.Country, x.VATID = "", ""
 	case x.FromSupplier() || x.Kind == IncomeAsset:
 		return errors.New("Wähle aus, wie viel Umsatzsteuer enthalten ist.")
-	case len(x.Country) != 2 || x.Country == "DE" || x.TaxRate == RateEU != otherEU(x.Country):
+	case len(x.Country) != 2 || x.Country == "DE" || x.TaxRate == RateEU != vatid.OtherMember(x.Country):
 		return errors.New("Gib das Land des Kunden als zwei Buchstaben an, zum Beispiel IE für Irland. Es muss zur gewählten Steuer passen.")
-	case x.TaxRate == RateEU && (!vatid.Valid(x.VATID) || !otherEU(x.VATID[:2])):
+	case x.TaxRate == RateEU && (!vatid.Valid(x.VATID) || !vatid.OtherMember(x.VATID[:2])):
 		return errors.New("Gib die USt-IdNr. des Kunden mit dem Länderkürzel und im Aufbau seines Landes an, zum Beispiel IE1234567A. Griechenland beginnt mit EL. Sie gehört in die Zusammenfassende Meldung.")
 	}
 	if x.TaxRate == RateAbroad {
@@ -387,7 +388,7 @@ func (s *Store) LinkIncomeBooking(id, bookingID, date, amount string, taxFollows
 			return x, err
 		}
 		if why := lockedBy(rules, x.CreatedAt, x.Date, x.TaxDate, date); why != "" {
-			return x, fmt.Errorf("Der Bankumsatz ist vom %s, die Einnahme vom %s. %s Storniere die Einnahme und erfasse den Bankumsatz.", germanDay(date), germanDay(x.Date), why)
+			return x, fmt.Errorf("Der Bankumsatz ist vom %s, die Einnahme vom %s. %s Storniere die Einnahme und erfasse den Bankumsatz.", model.FormatDay(date), model.FormatDay(x.Date), why)
 		}
 	}
 	x.BookingID, x.BookingAmount, x.PaidWith = bookingID, amount, PaidBank

@@ -3,8 +3,7 @@
   import FormDialog from "../../components/FormDialog.svelte";
   import InputTaxNotice from "../../components/InputTaxNotice.svelte";
   import ValidationReport from "../../components/ValidationReport.svelte";
-  import { dateLabel } from "../../lib/format";
-  import { paymentMoney } from "../../lib/paymentWorkflow";
+  import { dateLabel, amountLabel } from "../../lib/format";
   let { inspection, onclose }: { inspection: ImportInspection; onclose: () => void } = $props();
 </script>
 
@@ -21,7 +20,7 @@
     </span><span>Syntax<strong>{inspection.syntax || "Unbekannt"}</strong></span><span>
       Gesamt<strong>
         {inspection.totals.gross
-          ? paymentMoney(inspection.totals.gross, inspection.currency || "EUR")
+          ? amountLabel(inspection.totals.gross, inspection.currency || "EUR")
           : "—"}
       </strong>
     </span>

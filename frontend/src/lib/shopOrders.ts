@@ -62,17 +62,6 @@ export function shopOrderReviewReason(order: {
   return order.reviewReason || order.conversionError || "";
 }
 
-export function shopMoney(gross: string, currency: string): string {
-  if (!/^-?\d+(?:\.\d+)?$/.test(gross)) return "—";
-  const amount = Number(gross);
-  if (!Number.isFinite(amount)) return "—";
-  try {
-    return new Intl.NumberFormat("de-DE", { style: "currency", currency }).format(amount);
-  } catch {
-    return `${gross} ${currency}`;
-  }
-}
-
 export function shopDate(value: string, withTime = false, sourceCalendar = false): string {
   if (!value) return "Noch nicht synchronisiert";
   const date = new Date(value);

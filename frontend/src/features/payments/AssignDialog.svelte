@@ -16,8 +16,7 @@
   import Icon from "../../components/Icon.svelte";
   import Notice from "../../components/Notice.svelte";
   import { allocate, suggestedAmount, typedCents } from "../../lib/allocation";
-  import { dateLabel, decimalInput, plainDecimal } from "../../lib/format";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
+  import { dateLabel, decimalInput, plainDecimal, amountLabel as money } from "../../lib/format";
   import {
     SPLIT,
     hasTaxYear,

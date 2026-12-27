@@ -45,7 +45,7 @@ func (s *InvoiceService) CorrectInvoice(id, purpose, ground string) (model.Invoi
 	} else if replaced != "" {
 		return model.InvoiceView{}, fmt.Errorf("Die Rechnung %s ist storniert und durch eine neue ersetzt. Korrigiere die neue Rechnung.", original.Number)
 	}
-	reference := fmt.Sprintf("Rechnung %s vom %s", original.Number, germanDay(original.IssueDate))
+	reference := fmt.Sprintf("Rechnung %s vom %s", original.Number, model.FormatMoment(original.IssueDate))
 	switch purpose {
 	case model.PurposeCancel, model.PurposeReduce:
 		draft := creditFor(original)
@@ -107,7 +107,7 @@ func (s *InvoiceService) issueReplacement(d model.InvoiceDraft) (model.InvoiceVi
 	if existing == "" {
 		cancellation := creditFor(original)
 		cancellation.CorrectionPurpose = model.PurposeReplace
-		cancellation.Notes = fmt.Sprintf("Storno der Rechnung %s vom %s. Sie wird durch eine neue Rechnung ersetzt.", original.Number, germanDay(original.IssueDate))
+		cancellation.Notes = fmt.Sprintf("Storno der Rechnung %s vom %s. Sie wird durch eine neue Rechnung ersetzt.", original.Number, model.FormatMoment(original.IssueDate))
 		cancellation.PaymentTerms = "Wird mit der neuen Rechnung verrechnet."
 		storno, err := s.issueLocked(cancellation)
 		if err != nil {

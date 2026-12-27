@@ -2,9 +2,8 @@
   import { onDestroy } from "svelte";
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { InvoiceReminderState } from "../../../bindings/papierleicht.de/core/service/models";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
   import { serviceErrorMessage } from "../../lib/errors";
-  import { dateLabel } from "../../lib/format";
+  import { dateLabel, amountLabel } from "../../lib/format";
   import { chooseReminderPath, saveReminderPDF } from "../../lib/reminderPdf";
   import DocumentMailButton from "../invoices/DocumentMailButton.svelte";
   import Notice from "../../components/Notice.svelte";
@@ -49,9 +48,9 @@
     if (!proposal) return "";
     const p = proposal;
     const extra = hasHintAmounts(p)
-      ? ` (inkl. ${money(p.fee, p.currency)} Mahngebühr und ${money(p.interest, p.currency)} Verzugszinsen als Hinweisbetrag aus deinen Einstellungen, keine Rechtsberatung)`
+      ? ` (inkl. ${amountLabel(p.fee, p.currency)} Mahngebühr und ${amountLabel(p.interest, p.currency)} Verzugszinsen als Hinweisbetrag aus deinen Einstellungen, keine Rechtsberatung)`
       : "";
-    return `Zu zahlen: ${money(p.total, p.currency)} bis ${dateLabel(p.paymentDue)}${extra}.`;
+    return `Zu zahlen: ${amountLabel(p.total, p.currency)} bis ${dateLabel(p.paymentDue)}${extra}.`;
   });
 
   async function load(id: string) {

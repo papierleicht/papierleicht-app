@@ -1,3 +1,4 @@
+import { monthNames } from "./format.ts";
 export type PeriodKind = "month" | "quarter" | "year";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -18,10 +19,6 @@ export function periodRange(
     to: `${year}-${pad(lastMonth + 1)}-${pad(lastDay)}`,
   };
 }
-
-const monthNames = Array.from({ length: 12 }, (_, i) =>
-  new Date(2026, i, 1).toLocaleDateString("de-DE", { month: "long" }),
-);
 
 /** "März 2026", "Q1 2026" or "2026". */
 export function periodLabel(kind: PeriodKind, year: number, index: number): string {

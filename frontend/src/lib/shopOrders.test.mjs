@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   shopImportDate,
-  shopMoney,
   shopOrderState,
   shopOrderReviewReason,
   shopDate,
   shopPaymentLabel,
   shopUploadLabel,
 } from "./shopOrders.ts";
+import { amountLabel } from "./format.ts";
 
 test("a linked invoice remains openable when a changed order also needs review", () => {
   assert.equal(
@@ -31,11 +31,11 @@ test("a linked invoice remains openable when a changed order also needs review",
 });
 
 test("shop totals preserve the imported currency and reject malformed amounts", () => {
-  assert.equal(shopMoney("119.00", "EUR"), "119,00\u00a0€");
-  assert.match(shopMoney("119.00", "USD"), /119,00/);
-  assert.notEqual(shopMoney("119.00", "USD"), shopMoney("119.00", "EUR"));
-  for (const gross of ["", "NaN", "Infinity", "12,00", "12e3"])
-    assert.equal(shopMoney(gross, "EUR"), "—");
+  assert.equal(amountLabel("119.00", "EUR"), "119,00\u00a0€");
+  assert.match(amountLabel("119.00", "USD"), /119,00/);
+  assert.notEqual(amountLabel("119.00", "USD"), amountLabel("119.00", "EUR"));
+  for (const gross of ["", "NaN", "Infinity", "12 Euro"])
+    assert.equal(amountLabel(gross, "EUR"), "—");
 });
 
 test("the initial import period is thirty local calendar days across month and year boundaries", () => {

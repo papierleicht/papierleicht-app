@@ -37,13 +37,6 @@ type DeletedInvoiceResult struct {
 	KeptFiles []string `json:"keptFiles"`
 }
 
-func germanDay(value string) string {
-	if t, err := time.Parse(time.RFC3339, value); err == nil {
-		return t.Local().Format("02.01.2006")
-	}
-	return germanDate(value)
-}
-
 // filedReturns names transmitted returns that cover the invoice.
 func (s *InvoiceService) filedReturns(d model.InvoiceDraft) ([]string, error) {
 	dates := []string{firstNonEmpty(d.DeliveryDate, d.PeriodEnd, d.IssueDate), d.IssueDate}
@@ -60,7 +53,7 @@ func (s *InvoiceService) filedReturns(d model.InvoiceDraft) ([]string, error) {
 		for id, f := range filings {
 			from, to, label, ok := store.FilingPeriod(id)
 			if ok && (inPeriod(dates[0], from, to) || inPeriod(dates[1], from, to)) {
-				out = append(out, fmt.Sprintf("Sie gehört zur %s %s, die du am %s als übermittelt vermerkt hast.", kind.name, label, germanDate(f.SubmittedOn)))
+				out = append(out, fmt.Sprintf("Sie gehört zur %s %s, die du am %s als übermittelt vermerkt hast.", kind.name, label, model.FormatDay(f.SubmittedOn)))
 			}
 		}
 	}
@@ -77,16 +70,16 @@ func (s *InvoiceService) filedReturns(d model.InvoiceDraft) ([]string, error) {
 func deletionBlockers(links store.InvoiceLinks, filed []string) []string {
 	out := []string{}
 	if links.MailedAt != "" {
-		out = append(out, fmt.Sprintf("Du hast sie am %s per E-Mail verschickt.", germanDay(links.MailedAt)))
+		out = append(out, fmt.Sprintf("Du hast sie am %s per E-Mail verschickt.", model.FormatMoment(links.MailedAt)))
 	}
 	if links.SuppliedOn != "" {
-		out = append(out, fmt.Sprintf("Du hast eingetragen, dass die Leistung am %s ausgeführt war.", germanDay(links.SuppliedOn)))
+		out = append(out, fmt.Sprintf("Du hast eingetragen, dass die Leistung am %s ausgeführt war.", model.FormatMoment(links.SuppliedOn)))
 	}
 	if links.MarkedSentAt != "" {
-		out = append(out, fmt.Sprintf("Sie ist seit dem %s als verschickt markiert.", germanDay(links.MarkedSentAt)))
+		out = append(out, fmt.Sprintf("Sie ist seit dem %s als verschickt markiert.", model.FormatMoment(links.MarkedSentAt)))
 	}
 	if links.ShopHeldAt != "" {
-		out = append(out, fmt.Sprintf("Sie liegt seit dem %s in deinem Shop, der sie an den Kunden geben kann.", germanDay(links.ShopHeldAt)))
+		out = append(out, fmt.Sprintf("Sie liegt seit dem %s in deinem Shop, der sie an den Kunden geben kann.", model.FormatMoment(links.ShopHeldAt)))
 	}
 	if len(links.TakenOverBy) > 0 {
 		out = append(out, fmt.Sprintf("Sie ist in Rechnung %s enthalten.", strings.Join(links.TakenOverBy, ", ")))

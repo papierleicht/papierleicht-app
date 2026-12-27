@@ -68,7 +68,7 @@ test("a split booking names its parts", () => {
       { kind: "tax", amount: "2910.00", taxYear: 2026 },
       { kind: "vat", amount: "1284.57" },
     ]),
-    "Private Steuer (z. B. Einkommensteuer) 2.910,00 € für 2026, Umsatzsteuer an oder vom Finanzamt 1.284,57 €",
+    "Private Steuer (z. B. Einkommensteuer) 2.910,00\u00a0€ für 2026, Umsatzsteuer an oder vom Finanzamt 1.284,57\u00a0€",
   );
 });
 

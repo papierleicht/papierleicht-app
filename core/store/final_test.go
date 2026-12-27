@@ -207,7 +207,7 @@ func TestARemainderInvoiceTakesOverAnAdvanceWithASkonto(t *testing.T) {
 
 func TestGermanAmount(t *testing.T) {
 	for amount, want := range map[string]string{"119": "119,00", "3570": "3.570,00", "1234567.5": "1.234.567,50", "0.4": "0,40"} {
-		if got := germanAmount(decimal.RequireFromString(amount), 2); got != want {
+		if got := model.FormatAmount(decimal.RequireFromString(amount), 2); got != want {
 			t.Errorf("%s = %q, want %q", amount, got, want)
 		}
 	}

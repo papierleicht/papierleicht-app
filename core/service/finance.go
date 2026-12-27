@@ -1357,9 +1357,9 @@ func depreciationEntries(in financeInput, assets []taxforms.Asset) []FinanceEntr
 		if !amount.IsPositive() {
 			continue
 		}
-		note := fmt.Sprintf("Anschaffung vom %s, über %d Jahre", germanDate(a.Acquired), a.Years)
+		note := fmt.Sprintf("Anschaffung vom %s, über %d Jahre", model.FormatDay(a.Acquired), a.Years)
 		if a.Immediate(in.SmallBusiness) {
-			note = "Anschaffung vom " + germanDate(a.Acquired) + ", sofort abgezogen"
+			note = "Anschaffung vom " + model.FormatDay(a.Acquired) + ", sofort abgezogen"
 		}
 		out = append(out, FinanceEntry{Kind: "depreciation", ID: a.Entry.ID, Date: until, Label: "Abschreibung " + a.Entry.Label, Amount: money(amount), Note: note})
 	}
@@ -1396,7 +1396,7 @@ func openVAT(in financeInput) []FinanceEntry {
 		if err != nil {
 			continue
 		}
-		note := "fällig " + germanDate(p.Due)
+		note := "fällig " + model.FormatDay(p.Due)
 		if p.To >= in.Today {
 			note = "läuft noch, " + note
 		}

@@ -9,7 +9,7 @@
   } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/app/models";
   import type { BackupVersion } from "../../../bindings/papierleicht.de/e-rechnung-studio/internal/account/models";
   import type { BackupEvent } from "../../../bindings/papierleicht.de/core/store/models";
-  import { accountErrorMessage, formatBackupSize, formatPlanDate } from "../../lib/planStatus";
+  import { accountErrorMessage, formatPlanDate } from "../../lib/planStatus";
   import { cached, remember } from "../../lib/cache";
   import {
     KEY_GROUPS,
@@ -23,6 +23,7 @@
   import RecoveryKeyInput from "../../components/RecoveryKeyInput.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { waitForFileDialog, isFileDialogCancellation } from "../../lib/fileDialog";
+  import { dateTimeLabel, sizeLabel } from "../../lib/format";
 
   // The state of the last visit shows right away while it reloads.
   let status = $state<CloudBackupStatus | null>(cached("backup:status") ?? null);
@@ -62,14 +63,6 @@
   );
   const loss = $derived(preview ? restoreLoss(preview.data.impact) : "");
   const keyComplete = (key: string) => keyGroupsEntered(key) === KEY_GROUPS;
-
-  function dateTime(iso: string) {
-    if (!iso) return "";
-    const d = new Date(iso);
-    return Number.isNaN(d.getTime())
-      ? ""
-      : d.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" });
-  }
 
   async function run<T>(fn: () => Promise<T>, fallback: string): Promise<T | undefined> {
     if (working) return undefined;
@@ -492,13 +485,13 @@
   {:else}
     <dl class="facts">
       <dt>Letzte Sicherung</dt>
-      <dd>{status.lastBackupAt ? dateTime(status.lastBackupAt) : "noch keine"}</dd>
+      <dd>{status.lastBackupAt ? dateTimeLabel(status.lastBackupAt) : "noch keine"}</dd>
       <dt>Letzte Prüfung</dt>
-      <dd>{status.lastVerifiedAt ? dateTime(status.lastVerifiedAt) : "noch keine"}</dd>
+      <dd>{status.lastVerifiedAt ? dateTimeLabel(status.lastVerifiedAt) : "noch keine"}</dd>
       {#if account && account.quotaBytes}
         <dt>Speicher</dt>
         <dd class:warning-text={storageFull(account.usedBytes, account.quotaBytes)}>
-          {formatBackupSize(account.usedBytes)} von {formatBackupSize(account.quotaBytes)}
+          {sizeLabel(account.usedBytes)} von {sizeLabel(account.quotaBytes)}
           {#if storageFull(account.usedBytes, account.quotaBytes)}
             · Der Speicher wird knapp. Schreib uns, bevor er voll ist.
           {/if}
@@ -510,7 +503,7 @@
       {/if}
       {#if status.lastError}
         <dt>Letzter Fehler</dt>
-        <dd class="error-text">{status.lastError} ({dateTime(status.lastErrorAt)})</dd>
+        <dd class="error-text">{status.lastError} ({dateTimeLabel(status.lastErrorAt)})</dd>
       {/if}
     </dl>
     {#if status.available}
@@ -572,14 +565,14 @@
       <div class="restore-preview" role="region" aria-label="Vorschau der Wiederherstellung">
         <h4>Diesen Stand wiederherstellen?</h4>
         <p>
-          Stand vom {dateTime(preview.data.backup.createdAt)}{preview.data.backup.deviceName
+          Stand vom {dateTimeLabel(preview.data.backup.createdAt)}{preview.data.backup.deviceName
             ? ` (${preview.data.backup.deviceName})`
             : ""}:
           {preview.data.backup.customers} Kunden, {preview.data.backup.products} Artikel, {preview
             .data.backup.invoices} Rechnungen und Entwürfe, {preview.data.backup.received} Eingangsbelege,
           {preview.data.backup.expenses} Ausgaben, insgesamt {preview.data.backup.documents.toLocaleString(
             "de-DE",
-          )} Dateien ({formatBackupSize(preview.data.backup.bytes)}).
+          )} Dateien ({sizeLabel(preview.data.backup.bytes)}).
         </p>
         {#if loss}<p class="backup-message warning">{loss}</p>{/if}
         <p class="backup-message warning">
@@ -611,7 +604,7 @@
       title="Gespeicherte Stände"
       action="Ansehen"
       summary={latestVersion
-        ? `${versions.length} ${versions.length === 1 ? "Stand" : "Stände"}, zuletzt ${dateTime(latestVersion.created)}`
+        ? `${versions.length} ${versions.length === 1 ? "Stand" : "Stände"}, zuletzt ${dateTimeLabel(latestVersion.created)}`
         : "Noch keine Sicherung vorhanden"}
     >
       {#if versions.length === 0}
@@ -621,11 +614,9 @@
           {#each versions as version (version.id)}
             <li>
               <span>
-                <strong>{dateTime(version.created)}</strong>
+                <strong>{dateTimeLabel(version.created)}</strong>
                 <small>
-                  {version.deviceName || "Unbekanntes Gerät"} · {formatBackupSize(
-                    version.logicalSize,
-                  )}
+                  {version.deviceName || "Unbekanntes Gerät"} · {sizeLabel(version.logicalSize)}
                 </small>
               </span>
               <span class="row-actions">
@@ -719,7 +710,7 @@
       title="Protokoll"
       action="Ansehen"
       summary={log.length
-        ? `${log.length} ${log.length === 1 ? "Eintrag" : "Einträge"}, zuletzt ${dateTime(log[0].at)}`
+        ? `${log.length} ${log.length === 1 ? "Eintrag" : "Einträge"}, zuletzt ${dateTimeLabel(log[0].at)}`
         : "Noch keine Prüfung oder Wiederherstellung"}
     >
       {#if log.length === 0}
@@ -728,7 +719,7 @@
         <ul class="backup-log">
           {#each log.slice(0, 50) as event (event.id)}
             <li class:failed={!event.ok}>
-              <small>{dateTime(event.at)}</small>
+              <small>{dateTimeLabel(event.at)}</small>
               <span>{event.summary}</span>
             </li>
           {/each}

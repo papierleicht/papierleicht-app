@@ -11,7 +11,6 @@
   } from "../../lib/shops-api";
   import {
     shopDate,
-    shopMoney,
     shopOrderState,
     shopUploadLabel,
     shopOrderReviewReason,
@@ -20,6 +19,7 @@
   } from "../../lib/shopOrders";
   import { serviceErrorMessage } from "../../lib/errors";
   import { cached, remember } from "../../lib/cache";
+  import { amountLabel } from "../../lib/format";
 
   let {
     connectProvider = "",
@@ -386,7 +386,7 @@
                     </small>
                   </td>
                   <td class="shop-amount">
-                    <strong>{shopMoney(order.gross, order.currency)}</strong><small>
+                    <strong>{amountLabel(order.gross, order.currency)}</strong><small>
                       {shopPaymentLabel(order)}
                     </small>
                   </td>

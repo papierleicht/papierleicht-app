@@ -1,4 +1,4 @@
-import { formatBackupSize } from "./planStatus.ts";
+import { sizeLabel } from "./format.ts";
 
 interface RestoreImpactLike {
   invoices?: string[] | null;
@@ -86,9 +86,7 @@ const phases: Record<string, string> = {
 
 export function progressLabel(p: ProgressLike): string {
   const documents = `${p.done.toLocaleString("de-DE")} von ${plural(p.total, "Dokument", "Dokumenten")}`;
-  const size = p.totalBytes
-    ? ` (${formatBackupSize(p.doneBytes)} von ${formatBackupSize(p.totalBytes)})`
-    : "";
+  const size = p.totalBytes ? ` (${sizeLabel(p.doneBytes)} von ${sizeLabel(p.totalBytes)})` : "";
   return `${phases[p.phase] ?? "Sicherung läuft"}: ${documents}${size}`;
 }
 

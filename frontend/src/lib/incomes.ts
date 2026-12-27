@@ -1,4 +1,5 @@
 /** UI helpers for incomes without an invoice. Go stores the authoritative values. */
+import { amountLabel } from "./format.ts";
 
 export type IncomeKind = "legacy" | "other" | "asset" | "refund" | "return";
 
@@ -165,10 +166,8 @@ export function overAssigned(gross: string, paid: string, amount: string): numbe
 export function overAssignedHint(gross: string, paid: string, amount: string): string {
   const over = overAssigned(gross, paid, amount);
   if (!over) return "";
-  const euro = (value: number) =>
-    value.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
   const open = Math.max(0, openOfLegacy(gross, paid) ?? 0);
   return open
-    ? `Von diesem Beleg sind nur noch ${euro(open)} offen. Du ordnest ${euro(over)} mehr zu. Prüfe, ob er der richtige ist.`
+    ? `Von diesem Beleg sind nur noch ${amountLabel(open)} offen. Du ordnest ${amountLabel(over)} mehr zu. Prüfe, ob er der richtige ist.`
     : "Dieser Beleg ist schon ganz zugeordnet. Prüfe, ob er der richtige ist, sonst zählt der Betrag doppelt.";
 }

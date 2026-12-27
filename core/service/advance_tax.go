@@ -333,7 +333,7 @@ func issuedAdvances(in financeInput) issuedAdvanceList {
 			}
 		} else if advanceDue(v, all, in) {
 			// Asks for more than the open payment, so it stands in for that hint.
-			out.Due = append(out.Due, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.Planned, Label: label, Note: "Leistungsdatum " + germanDate(v.Planned)})
+			out.Due = append(out.Due, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.Planned, Label: label, Note: "Leistungsdatum " + model.FormatDay(v.Planned)})
 		} else if open := advanceOpen(doc, all, in.Overview.Payments); open.IsPositive() && v.IssueDate <= in.To {
 			out.Open = append(out.Open, FinanceEntry{Kind: "invoice", ID: v.ID, Date: v.IssueDate, Label: label, Note: advanceOpenNote(open)})
 		}

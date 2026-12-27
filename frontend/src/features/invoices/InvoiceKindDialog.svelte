@@ -2,8 +2,7 @@
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import * as MigrationAPI from "../../../bindings/papierleicht.de/core/service/migrationservice";
   import DateField from "../../components/DateField.svelte";
-  import Icon from "../../components/Icon.svelte";
-  import { dismissDialog } from "../../lib/dismissDialog";
+  import FormDialog from "../../components/FormDialog.svelte";
   import { clone } from "../../lib/invoiceDraft";
   import {
     advanceKindHint,
@@ -42,7 +41,6 @@
     ondirtychange: (dirty: boolean) => void;
     oncancel: () => void;
   } = $props();
-  let dialog: HTMLDialogElement;
   // A draft without a reference leaves both fields out; the inputs need a text.
   let working: InvoiceDraft = $state(
     untrack(() => ({
@@ -90,13 +88,6 @@
   // Kleinunternehmer has no tax to place and gets no sentence on it.
   let basis = $state<"" | "soll" | "ist">("");
   onMount(() => {
-    dialog.showModal();
-    const field =
-      focusField === "precedingInvoiceNumber" && pickFromList ? "precedingInvoice" : focusField;
-    (
-      (field && dialog.querySelector<HTMLElement>(`[data-field="${field}"]`)) ||
-      dialog.querySelector<HTMLElement>("input[type=radio]:checked")
-    )?.focus();
     if (company.smallBusiness) return;
     API.TaxSetup().then(
       (setup) => (basis = setup.taxBasis === "ist" ? "ist" : "soll"),
@@ -175,6 +166,16 @@
   function legacyOption(item: LegacyDocument): string {
     return `${item.number}${item.date ? ` vom ${dateLabel(item.date)}` : ""}${item.gross ? ` · ${amountLabel(item.gross)}` : ""}`;
   }
+  function submit() {
+    if (goesOn) return oncorrect?.(reference);
+    // A credit note to an invoice from outside the app lowers its amount.
+    if (working.kind === "credit-note" && !working.correctionPurpose)
+      working.correctionPurpose = "reduce";
+    if (working.kind !== "credit-note" && working.correctionPurpose !== "charge")
+      working.correctionPurpose = "";
+    answerPaid();
+    onsave(working);
+  }
   $effect(() => ondirtychange(JSON.stringify(working) !== initial));
   onDestroy(() => ondirtychange(false));
 </script>
@@ -193,164 +194,122 @@
   </fieldset>
 {/snippet}
 
-<dialog
-  use:dismissDialog
-  aria-labelledby="invoice-kind-title"
-  bind:this={dialog}
-  class="invoice-settings-dialog"
-  oncancel={(event) => {
-    event.preventDefault();
-    oncancel();
-  }}
+<FormDialog
+  title="Rechnungsart"
+  focusField={focusField === "precedingInvoiceNumber" && pickFromList
+    ? "precedingInvoice"
+    : focusField}
+  onclose={oncancel}
+  onsubmit={submit}
 >
-  <form
-    class="modal page-settings invoice-kind-dialog"
-    onsubmit={(event) => {
-      event.preventDefault();
-      if (goesOn) oncorrect?.(reference);
-      else {
-        // A credit note to an invoice from outside the app lowers its amount.
-        if (working.kind === "credit-note" && !working.correctionPurpose)
-          working.correctionPurpose = "reduce";
-        if (working.kind !== "credit-note" && working.correctionPurpose !== "charge")
-          working.correctionPurpose = "";
-        answerPaid();
-        onsave(working);
-      }
-    }}
-    aria-labelledby="invoice-kind-title"
-  >
-    <header>
-      <h2 id="invoice-kind-title">Rechnungsart</h2>
-      <button
-        type="button"
-        aria-label="Schließen"
-        class="dialog-close"
-        title="Schließen (Esc)"
-        onclick={oncancel}
-      >
-        <Icon name="close" />
-      </button>
-    </header>
-    <div class="page-settings-body">
-      <div
-        class="choice-rows"
-        role="radiogroup"
-        aria-labelledby="invoice-kind-title"
-        data-field="kind"
-      >
-        {#each choices as choice (choice.id)}
-          {#if choice.id === "corrected-invoice"}<p class="kind-group">Sonderfall</p>{/if}
-          <label class="choice-row" class:selected={kind === choice.id}>
-            <input
-              type="radio"
-              name="document-kind"
-              value={choice.id}
-              checked={kind === choice.id}
-              onchange={() => choose(choice.id)}
-            />
-            <span class="choice-row-text">
-              <strong>{choice.label}</strong>
-              <small>{choice.hint}</small>
-            </span>
-          </label>
-          {#if kind === choice.id && pickFromList}
-            <div class="kind-reference">
-              <label>
-                Zu Rechnung<select
-                  data-field="precedingInvoice"
-                  value={reference}
-                  onchange={(event) => pickReference(event.currentTarget.value)}
-                >
-                  {#if kind !== "credit-note"}<option value={NONE}>Bitte wählen</option>{/if}
-                  {#if own.length && legacy.length}<optgroup label="In papierleicht">
-                      {#each own as item (item.id)}<option value={item.id}>
-                          {invoiceOption(item)}
-                        </option>{/each}
-                    </optgroup><optgroup label="Altbestand">
-                      {#each legacy as item (item.id)}<option value={LEGACY + item.id}>
-                          {legacyOption(item)}
-                        </option>{/each}
-                    </optgroup>{:else}
+  <div class="dialog-stack">
+    <div class="choice-rows" role="radiogroup" aria-label="Rechnungsart" data-field="kind">
+      {#each choices as choice (choice.id)}
+        {#if choice.id === "corrected-invoice"}<p class="kind-group">Sonderfall</p>{/if}
+        <label class="choice-row" class:selected={kind === choice.id}>
+          <input
+            type="radio"
+            name="document-kind"
+            value={choice.id}
+            checked={kind === choice.id}
+            data-first={kind === choice.id ? "" : undefined}
+            onchange={() => choose(choice.id)}
+          />
+          <span class="choice-row-text">
+            <strong>{choice.label}</strong>
+            <small>{choice.hint}</small>
+          </span>
+        </label>
+        {#if kind === choice.id && pickFromList}
+          <div class="kind-reference">
+            <label>
+              Zu Rechnung<select
+                data-field="precedingInvoice"
+                value={reference}
+                onchange={(event) => pickReference(event.currentTarget.value)}
+              >
+                {#if kind !== "credit-note"}<option value={NONE}>Bitte wählen</option>{/if}
+                {#if own.length && legacy.length}<optgroup label="In papierleicht">
                     {#each own as item (item.id)}<option value={item.id}>
                         {invoiceOption(item)}
                       </option>{/each}
+                  </optgroup><optgroup label="Altbestand">
                     {#each legacy as item (item.id)}<option value={LEGACY + item.id}>
                         {legacyOption(item)}
                       </option>{/each}
-                  {/if}
-                  <option value={OTHER}>Andere Rechnung, nicht in papierleicht …</option>
-                </select>
-              </label>
-              {#if reference === OTHER}<p class="form-help">
-                  Liegt sie noch im alten Programm? Übernimm sie unter „Umzug & Altbestand“, dann
-                  kannst du sie hier wählen.
-                </p>{:else if kind === "credit-note"}<p class="form-help">
-                  Danach wählst du: ganz stornieren, Betrag mindern, mehr berechnen oder Fehler
-                  beheben.
-                </p>{/if}
-              {#if asksPaid}{@render paidQuestion()}{/if}
-            </div>
-          {/if}
-        {/each}
-      </div>
-      {#if kind === "advance" && basis}<p class="form-help">{advanceKindHint(basis)}</p>{/if}
-      {#if refersToInvoice(kind, working) && (!pickFromList || reference === OTHER) && !goesOn}
-        <div class="form-grid cols-2">
-          <label>
-            Ursprüngliche Rechnungsnummer<input
-              data-field="precedingInvoiceNumber"
-              required={kind === "corrected-invoice"}
-              bind:value={working.precedingInvoiceNumber}
-            />
-          </label>
-          <label>
-            Ursprüngliches Rechnungsdatum<DateField
-              data-field="precedingInvoiceDate"
-              bind:value={working.precedingInvoiceDate}
-            />
-          </label>
-          {#if asksPaid && !pickFromList}<div class="wide-setting">
-              {@render paidQuestion()}
-            </div>{/if}
-          <p class="form-help wide-setting">
-            {#if kind === "corrected-invoice"}
-              Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
-              Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert erhalten.
-            {:else if kind === "credit-note"}
-              Nummer und Datum der Rechnung, die nicht in papierleicht steht. Sie bleibt
-              unverändert.
-            {:else}
-              Die Rechnung nennt diese frühere Rechnung als Bezug. Leere die Nummer, wenn sie keinen
-              hat.
-            {/if}
-          </p>
-        </div>
-      {/if}
+                  </optgroup>{:else}
+                  {#each own as item (item.id)}<option value={item.id}>
+                      {invoiceOption(item)}
+                    </option>{/each}
+                  {#each legacy as item (item.id)}<option value={LEGACY + item.id}>
+                      {legacyOption(item)}
+                    </option>{/each}
+                {/if}
+                <option value={OTHER}>Andere Rechnung, nicht in papierleicht …</option>
+              </select>
+            </label>
+            {#if reference === OTHER}<p class="form-help">
+                Liegt sie noch im alten Programm? Übernimm sie unter „Umzug & Altbestand“, dann
+                kannst du sie hier wählen.
+              </p>{:else if kind === "credit-note"}<p class="form-help">
+                Danach wählst du: ganz stornieren, Betrag mindern, mehr berechnen oder Fehler
+                beheben.
+              </p>{/if}
+            {#if asksPaid}{@render paidQuestion()}{/if}
+          </div>
+        {/if}
+      {/each}
     </div>
-    <footer>
-      <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
-        class="primary"
-      >
-        {goesOn ? "Weiter" : "Übernehmen"}
-      </button>
-    </footer>
-  </form>
-</dialog>
+    {#if kind === "advance" && basis}<p class="form-help">{advanceKindHint(basis)}</p>{/if}
+    {#if refersToInvoice(kind, working) && (!pickFromList || reference === OTHER) && !goesOn}
+      <div class="form-grid cols-2">
+        <label>
+          Ursprüngliche Rechnungsnummer<input
+            data-field="precedingInvoiceNumber"
+            required={kind === "corrected-invoice"}
+            bind:value={working.precedingInvoiceNumber}
+          />
+        </label>
+        <label>
+          Ursprüngliches Rechnungsdatum<DateField
+            data-field="precedingInvoiceDate"
+            bind:value={working.precedingInvoiceDate}
+          />
+        </label>
+        {#if asksPaid && !pickFromList}<div class="full-width">
+            {@render paidQuestion()}
+          </div>{/if}
+        <p class="form-help full-width">
+          {#if kind === "corrected-invoice"}
+            Negative Mengen mindern den ursprünglichen Betrag, positive Mengen erhöhen ihn.
+            Einzelpreise bleiben positiv. Die ursprüngliche Rechnung bleibt unverändert erhalten.
+          {:else if kind === "credit-note"}
+            Nummer und Datum der Rechnung, die nicht in papierleicht steht. Sie bleibt unverändert.
+          {:else}
+            Die Rechnung nennt diese frühere Rechnung als Bezug. Leere die Nummer, wenn sie keinen
+            hat.
+          {/if}
+        </p>
+      </div>
+    {/if}
+  </div>
+  {#snippet footer()}
+    <button type="button" class="secondary" onclick={oncancel}>Abbrechen</button><button
+      class="primary"
+    >
+      {goesOn ? "Weiter" : "Übernehmen"}
+    </button>
+  {/snippet}
+</FormDialog>
 
 <style>
-  .invoice-kind-dialog .page-settings-body {
-    display: grid;
-    gap: 14px;
-  }
-  .invoice-kind-dialog .form-help {
-    margin: 0;
-  }
   .kind-reference {
     display: grid;
     gap: 6px;
-    max-width: 30rem;
     margin: 0 0 4px 30px;
+  }
+  .kind-reference .form-help {
+    margin: 0;
   }
   .kind-reference label {
     display: grid;

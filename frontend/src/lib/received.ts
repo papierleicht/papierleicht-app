@@ -4,7 +4,7 @@ import type {
   ReceivedAttachment,
   ReceivedInvoice,
 } from "../../bindings/papierleicht.de/core/model/models";
-import { amountLabel, dateLabel } from "./format.ts";
+import { amountLabel, dateLabel, sizeLabel } from "./format.ts";
 
 /** Read binary files without UTF-8 conversion; PDF originals must remain byte-identical. */
 export async function encodeInvoiceFile(file: File): Promise<string> {
@@ -109,11 +109,6 @@ export function attachmentTypeLabel(mimeType: string): string {
   return attachmentTypeLabels[mimeType] ?? "Sonstige Datei";
 }
 
-export function fileSizeLabel(bytes: number): string {
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
-}
-
 export const attachmentTitle = (a: Pick<ReceivedAttachment, "name" | "filename" | "reference">) =>
   a.name || a.filename || a.reference || "Anhang";
 
@@ -123,7 +118,7 @@ export function attachmentSummary(a: ReceivedAttachment): string {
   if (a.kind === "file") {
     return [
       attachmentTypeLabel(a.mimeType),
-      fileSizeLabel(a.size),
+      sizeLabel(a.size),
       a.filename !== title ? a.filename : "",
     ]
       .filter(Boolean)

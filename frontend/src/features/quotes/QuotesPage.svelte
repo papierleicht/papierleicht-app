@@ -41,12 +41,11 @@
   import CustomerChooser from "../customers/CustomerChooser.svelte";
   import * as MailAPI from "../../../bindings/papierleicht.de/core/service/mailservice";
   import type { LogEntry } from "../../../bindings/papierleicht.de/core/mail/models";
-  import { sentAtLabel } from "../../lib/mail";
   import QuoteList from "./QuoteList.svelte";
   import QuoteAdvanceDialog from "./QuoteAdvanceDialog.svelte";
   import QuoteRemainderDialog from "./QuoteRemainderDialog.svelte";
   import { clone, isBlankLine, newCustomer, newLine } from "../../lib/invoiceDraft";
-  import { amountLabel, dateLabel } from "../../lib/format";
+  import { amountLabel, dateLabel, dateTimeLabel } from "../../lib/format";
   import {
     advanceStateLabel,
     advanceTitle,
@@ -709,7 +708,7 @@
             onsettings={onmailsettings}
           />{/if}
         {#if lastMailed}<small class="quote-mailed" role="status">
-            Versendet {sentAtLabel(lastMailed.sentAt)} an {(lastMailed.to ?? []).join(", ")}
+            Versendet {dateTimeLabel(lastMailed.sentAt)} an {(lastMailed.to ?? []).join(", ")}
           </small>{/if}
       </div>
       <div class="issue-action">

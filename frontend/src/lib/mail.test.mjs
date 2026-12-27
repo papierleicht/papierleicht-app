@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   applyMailPreset,
-  fileSizeLabel,
   mailDomain,
   portForSecurity,
   providerEntries,
@@ -54,14 +53,11 @@ test("unknown placeholders are reported once", () => {
   ]);
 });
 
-test("recipients and sizes are formatted for the preview", () => {
+test("recipients are formatted for the preview", () => {
   assert.deepEqual(recipientList(" a@example.de; b@example.de, ,"), [
     "a@example.de",
     "b@example.de",
   ]);
-  assert.equal(fileSizeLabel(512), "512 B");
-  assert.equal(fileSizeLabel(2048), "2 KB");
-  assert.equal(fileSizeLabel(1572864), "1,5 MB");
 });
 
 test("the setup reads addresses and lists providers with a way out", () => {

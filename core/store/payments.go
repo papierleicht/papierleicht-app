@@ -287,11 +287,11 @@ const paymentKey = "payment-ledger-v1"
 func paymentLabel(p Payment) string {
 	switch p.Method {
 	case model.PaymentDiscount:
-		return fmt.Sprintf("Skonto %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
+		return fmt.Sprintf("Skonto %s %s vom %s", p.Amount, p.Currency, model.FormatDay(p.Date))
 	case model.PaymentWriteOff:
-		return fmt.Sprintf("Ausbuchung %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
+		return fmt.Sprintf("Ausbuchung %s %s vom %s", p.Amount, p.Currency, model.FormatDay(p.Date))
 	}
-	return fmt.Sprintf("Zahlung %s %s vom %s", p.Amount, p.Currency, germanDay(p.Date))
+	return fmt.Sprintf("Zahlung %s %s vom %s", p.Amount, p.Currency, model.FormatDay(p.Date))
 }
 
 func readPayments(q interface{ QueryRow(string, ...any) *sql.Row }) ([]Payment, error) {
@@ -889,7 +889,7 @@ func (s *Store) addPayment(tx *sql.Tx, p Payment) (Payment, error) {
 		case !missing.IsPositive() || !amount.IsPositive():
 			return p, fmt.Errorf("Die Anzahlungsrechnung %s ist in Rechnung %s enthalten. Erfasse die Zahlung bei dieser Rechnung.", target.Number, target.AbsorbedBy)
 		case amount.GreaterThan(missing):
-			return p, fmt.Errorf("Die Anzahlungsrechnung %s kann noch %s %s aufnehmen. So viel fehlt von dem, was Rechnung %s als erhalten nennt. Was darüber hinausgeht, erfasst du bei dieser Rechnung.", target.Number, germanAmount(missing, scale), p.Currency, target.AbsorbedBy)
+			return p, fmt.Errorf("Die Anzahlungsrechnung %s kann noch %s %s aufnehmen. So viel fehlt von dem, was Rechnung %s als erhalten nennt. Was darüber hinausgeht, erfasst du bei dieser Rechnung.", target.Number, model.FormatAmount(missing, scale), p.Currency, target.AbsorbedBy)
 		}
 	}
 	if IsAdjustment(p) {
@@ -1092,21 +1092,4 @@ func settleCreditNotes(tx *sql.Tx) error {
 		}
 	}
 	return nil
-}
-
-// germanAmount writes an amount that is not negative the way the window shows
-// it: 3570 with two places becomes "3.570,00".
-func germanAmount(d decimal.Decimal, places int32) string {
-	whole, cents, _ := strings.Cut(d.StringFixed(places), ".")
-	var out []byte
-	for i := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			out = append(out, '.')
-		}
-		out = append(out, whole[i])
-	}
-	if cents == "" {
-		return string(out)
-	}
-	return string(out) + "," + cents
 }

@@ -93,7 +93,6 @@
      width stable when results, validation messages, or expanded fields grow. */
   :is(
     .dialog-body,
-    .page-settings-body,
     .catalog-results,
     .position-table-wrap,
     .editor,
@@ -201,16 +200,16 @@
     border-color: var(--theme-input-border);
     cursor: not-allowed;
   }
-  :is(.app-dialog, .invoice-settings-dialog, .position-dialog) {
+  .app-dialog {
     max-width: calc(100vw - 32px);
     max-height: calc(100dvh - 32px);
     border-radius: 10px;
   }
-  :is(.modal.form-dialog, .modal.page-settings, .modal.position-editor) {
+  .modal.form-dialog {
     max-height: calc(100dvh - 48px);
     border-radius: 10px;
   }
-  :is(.modal.form-dialog, .modal.page-settings, .modal.position-editor) > header {
+  .modal.form-dialog > header {
     padding: 16px 20px;
     margin: 0;
     gap: 16px;
@@ -225,7 +224,7 @@
     line-height: 1.35;
     color: var(--theme-text);
   }
-  :is(.modal.form-dialog, .modal.page-settings, .modal.position-editor) > footer {
+  .modal.form-dialog > footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -248,7 +247,7 @@
   .modal > footer > .danger-text:first-child {
     margin-right: auto;
   }
-  .modal :is(.dialog-body, .page-settings-body) {
+  .modal .dialog-body {
     min-height: 0;
     padding: 20px;
     overflow-y: auto;
@@ -373,15 +372,7 @@
       .electronic-address label,
       .license-search,
       label
-    ):not(
-      :where(
-        .wysiwyg-sheet *,
-        .pdf-sheet *,
-        .tax-choice *,
-        :has(input[type="checkbox"]),
-        :has(input[type="radio"])
-      )
-    ) {
+    ):not(:where(:has(input[type="checkbox"]), :has(input[type="radio"]))) {
     color: var(--theme-muted);
     font-size: var(--ui-label-font-size);
     font-weight: 600;

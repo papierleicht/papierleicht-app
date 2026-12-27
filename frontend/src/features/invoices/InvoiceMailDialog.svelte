@@ -3,12 +3,8 @@
   import FormDialog from "../../components/FormDialog.svelte";
   import Notice from "../../components/Notice.svelte";
   import { serviceErrorMessage } from "../../lib/errors";
-  import {
-    fileSizeLabel,
-    recipientList,
-    type MailDraftView,
-    type MailFields,
-  } from "../../lib/mail";
+  import { recipientList, type MailDraftView, type MailFields } from "../../lib/mail";
+  import { sizeLabel } from "../../lib/format";
   let {
     title,
     prepared,
@@ -165,7 +161,7 @@
         <dt>Anhänge</dt>
         <dd>
           <ul>
-            {#each attachments as file}<li>{file.filename} ({fileSizeLabel(file.size)})</li>{/each}
+            {#each attachments as file}<li>{file.filename} ({sizeLabel(file.size)})</li>{/each}
           </ul>
         </dd>
       </dl>

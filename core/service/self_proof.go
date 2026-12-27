@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+	"papierleicht.de/core/model"
 	"papierleicht.de/core/pdfinvoice"
 	"papierleicht.de/core/store"
 	"papierleicht.de/core/taxforms"
@@ -27,8 +28,8 @@ func (s *InvoiceService) expenseProofPDF(x store.Expense) ([]byte, error) {
 		{Label: "Empfänger", Value: x.Supplier},
 		{Label: "Betrag", Value: euroAmount(x.Gross)},
 		{Label: "Umsatzsteuer", Value: proofTax(x.Tax)},
-		{Label: "Datum", Value: germanDate(x.Date)},
-		{Label: "Bezahlt am", Value: germanDate(x.PaidDate)},
+		{Label: "Datum", Value: model.FormatDay(x.Date)},
+		{Label: "Bezahlt am", Value: model.FormatDay(x.PaidDate)},
 		{Label: "Bezahlt", Value: expensePaidNotes[x.PaidWith]},
 		{Label: "Nummer", Value: x.DocumentNumber},
 		{Label: "Warum es keinen Beleg gibt", Value: x.ProofReason},
@@ -42,7 +43,7 @@ func (s *InvoiceService) incomeProofPDF(x store.Income) ([]byte, error) {
 		{Label: "Von", Value: x.Partner},
 		{Label: "Betrag", Value: euroAmount(x.Gross)},
 		{Label: "Umsatzsteuer", Value: proofTax(x.Tax)},
-		{Label: "Geldeingang am", Value: germanDate(x.Date)},
+		{Label: "Geldeingang am", Value: model.FormatDay(x.Date)},
 		{Label: "Erhalten", Value: incomePaidNotes[x.Way()]},
 		{Label: "Nummer", Value: x.DocumentNumber},
 		{Label: "Warum es keinen Beleg gibt", Value: x.ProofReason},

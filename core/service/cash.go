@@ -8,6 +8,7 @@ import (
 
 	"github.com/shopspring/decimal"
 	"papierleicht.de/core/extension"
+	"papierleicht.de/core/model"
 )
 
 // Money outside the bank accounts, such as a cash box, comes from modules
@@ -104,7 +105,7 @@ func cashNote(h extension.CashHolding) string {
 		parts = append(parts, note)
 	}
 	if h.Counted != "" && validDay(h.Counted) {
-		parts = append(parts, "zuletzt gezählt am "+germanDate(h.Counted))
+		parts = append(parts, "zuletzt gezählt am "+model.FormatDay(h.Counted))
 	}
 	return strings.Join(parts, ", ")
 }

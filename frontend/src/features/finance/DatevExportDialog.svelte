@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { monthNames } from "../../lib/format";
   import Term from "../../components/Term.svelte";
   import SettingSection from "../../components/SettingSection.svelte";
   import { onMount, tick } from "svelte";
@@ -27,9 +28,6 @@
   let showSettings = $state(false);
   let categories = $state<Category[]>([]);
 
-  const months = Array.from({ length: 12 }, (_, i) =>
-    new Date(2026, i, 1).toLocaleDateString("de-DE", { month: "long" }),
-  );
   const blocking = $derived((preview?.issues ?? []).filter((i) => i.severity === "blocking"));
   const listed = $derived((preview?.issues ?? []).filter((i) => i.severity !== "blocking"));
 
@@ -247,7 +245,7 @@
           </label>
           <label>
             Wirtschaftsjahr beginnt im<select bind:value={settings.fiscalYearStartMonth}>
-              {#each months as name, i}<option value={i + 1}>{name}</option>{/each}
+              {#each monthNames as name, i}<option value={i + 1}>{name}</option>{/each}
             </select>
           </label>
           <label>

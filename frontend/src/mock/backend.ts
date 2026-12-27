@@ -81,11 +81,11 @@ import {
   parseAmount,
 } from "./money";
 import { emit } from "./events";
-import { paymentMoney } from "../lib/paymentWorkflow";
 import { supplyDateOptional } from "../lib/tax";
 import { documentName, groundLabel } from "../lib/correction";
 import { applyStress, stressMode } from "./stress";
 import appVersion from "../../../version.txt?raw";
+import { amountLabel } from "../lib/format";
 
 const db = structuredClone({
   settings: {
@@ -562,7 +562,7 @@ function cashLimit(direction: string, id: string, extra?: Payment) {
 /** The notice of CashLimit and ExpenseCashLimit, worded for the documents. */
 function cashNotice(scope: string, received: boolean, total: number, date: string, id: string) {
   const ban = date >= "2027-07-10";
-  const amount = paymentMoney(fixed(total));
+  const amount = amountLabel(fixed(total));
   const way = received ? "bar erhalten" : "bar geleistet";
   const day = date.split("-").reverse().join(".");
   const general = ban

@@ -28,9 +28,8 @@
   import ReceiptTextIcon from "@lucide/svelte/icons/receipt-text";
   import TrashIcon from "@lucide/svelte/icons/trash";
   import { invoiceFormats } from "../../lib/formats";
-  import { amountLabel, dateLabel } from "../../lib/format";
+  import { amountLabel, dateLabel, dateTimeLabel } from "../../lib/format";
   import { chargesAsSmallBusiness, reverseChargeHint } from "../../lib/taxReview";
-  import { sentAtLabel } from "../../lib/mail";
   import { documentName, draftPurpose } from "../../lib/correction";
   import Slot from "../../editions/Slot.svelte";
   let {
@@ -431,7 +430,7 @@
         {#if draft.markedSentAt}
           <div class="sent-mark">
             <p role="status">
-              <Icon name="check" size={15} /> Als verschickt markiert am {sentAtLabel(
+              <Icon name="check" size={15} /> Als verschickt markiert am {dateTimeLabel(
                 draft.markedSentAt,
               )}.
             </p>

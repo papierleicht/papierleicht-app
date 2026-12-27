@@ -8,7 +8,6 @@ import (
 	"html/template"
 	"os"
 	"strings"
-	"time"
 
 	"papierleicht.de/core/gdpdu"
 	"papierleicht.de/core/model"
@@ -83,14 +82,6 @@ func (s *AuditService) SaveProcedureProfile(p store.ProcedureProfile) error {
 	return s.invoices.store.SaveProcedureProfile(p)
 }
 
-func germanStamp(stamp string) string {
-	t, err := time.Parse(time.RFC3339, stamp)
-	if err != nil {
-		return stamp
-	}
-	return t.Local().Format("02.01.2006")
-}
-
 func (s *AuditService) procedureBody(version int) (string, error) {
 	st := s.invoices.store
 	company, err := st.Company()
@@ -113,7 +104,7 @@ func (s *AuditService) procedureBody(version int) (string, error) {
 		return "", err
 	}
 	for _, e := range programs {
-		data.Programs = append(data.Programs, procedureProgram{e.ObjectID, germanStamp(e.At)})
+		data.Programs = append(data.Programs, procedureProgram{e.ObjectID, model.FormatMoment(e.At)})
 	}
 	if len(data.Programs) == 0 {
 		data.Programs = []procedureProgram{{Version, data.Date}}
@@ -136,7 +127,7 @@ func (s *AuditService) procedureBody(version int) (string, error) {
 	}
 	for i := len(history) - 1; i >= 0; i-- {
 		v := history[i]
-		data.History = append(data.History, procedureHistory{v.Version, germanStamp(v.At), v.AppVersion})
+		data.History = append(data.History, procedureHistory{v.Version, model.FormatMoment(v.At), v.AppVersion})
 	}
 	var out bytes.Buffer
 	if err = procedureTemplate.Execute(&out, data); err != nil {
@@ -198,10 +189,10 @@ func (s *AuditService) receiptReport(from, to string) ([]byte, error) {
 		LogOK                                                           bool
 		Problems, Count, Replaced, Matched, Conflicts                   int
 	}{Company: company.Name, From: gdpdu.Day(from), To: gdpdu.Day(to), Created: s.now().Format("02.01.2006 15:04"), Program: Version,
-		First: germanStamp(rows[0][2]), Last: germanStamp(rows[len(rows)-1][2]), Key: AnchorPublicKey, Retired: retiredKeysOf(rows), Replaced: s.replacedReceipts(rows),
+		First: model.FormatMoment(rows[0][2]), Last: model.FormatMoment(rows[len(rows)-1][2]), Key: AnchorPublicKey, Retired: retiredKeysOf(rows), Replaced: s.replacedReceipts(rows),
 		LogOK: health.OK, Problems: health.Problems, Count: len(rows), Matched: health.Matched, Conflicts: health.Conflicts}
 	if health.ComparedAt != "" {
-		data.Compared = germanStamp(health.ComparedAt)
+		data.Compared = model.FormatMoment(health.ComparedAt)
 	}
 	var out bytes.Buffer
 	if err := auditReportTemplate.Execute(&out, data); err != nil {

@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { FinanceYear } from "../../../bindings/papierleicht.de/core/service/models";
-  import { amountLabel } from "../../lib/format";
+  import { amountLabel, monthNames } from "../../lib/format";
 
   // Income and expenses of every month on one zero line: income points up,
   // expenses point down, so a month's height above and below compares at a
@@ -27,9 +27,6 @@
     "Nov",
     "Dez",
   ];
-  const longNames = Array.from({ length: 12 }, (_, i) =>
-    new Date(2026, i, 1).toLocaleDateString("de-DE", { month: "long" }),
-  );
   let hovered = $state<number | null>(null);
 
   const num = (value: string) => Number(value) || 0;
@@ -95,7 +92,7 @@
   const signed = (v: number) => (v > 0 ? "+" : "") + amountLabel(v);
   const shown = $derived(hovered === null ? null : months[hovered]);
   const incompleteMonths = $derived(
-    months.filter((m) => m.incomplete).map((m) => longNames[m.month - 1]),
+    months.filter((m) => m.incomplete).map((m) => monthNames[m.month - 1]),
   );
   const anyVAT = $derived(months.some((m) => m.vatValue > 0));
 </script>
@@ -103,7 +100,7 @@
 <div class="year-bars">
   <div class="readout" aria-live="polite">
     <span class="readout-title">
-      {shown ? `${longNames[shown.month - 1]} ${data.year}` : `Summe ${data.year}`}
+      {shown ? `${monthNames[shown.month - 1]} ${data.year}` : `Summe ${data.year}`}
     </span>
     <span class="readout-item">
       <span class="key in" aria-hidden="true"></span>Einnahmen
@@ -155,7 +152,7 @@
           role="button"
           tabindex={m.future ? -1 : 0}
           aria-disabled={m.future}
-          aria-label="{longNames[i]} {data.year}: Einnahmen {amountLabel(
+          aria-label="{monthNames[i]} {data.year}: Einnahmen {amountLabel(
             m.inValue,
           )}, Ausgaben {amountLabel(m.outValue)}, Ergebnis {signed(m.resultValue)}"
           onclick={() => !m.future && onselect?.(i)}

@@ -2,8 +2,7 @@
   import * as API from "../../../bindings/papierleicht.de/core/service/invoiceservice";
   import type { LegacyMatch } from "../../../bindings/papierleicht.de/core/service/models";
   import { serviceErrorMessage } from "../../lib/errors";
-  import { dateLabel } from "../../lib/format";
-  import { paymentMoney as money } from "../../lib/paymentWorkflow";
+  import { dateLabel, amountLabel } from "../../lib/format";
 
   // A document of the legacy archive as the proof of an income or an expense.
   // Only documents of that side and unsorted ones are offered.
@@ -57,8 +56,8 @@
   const details = (match: LegacyMatch) =>
     [
       match.document.date ? dateLabel(match.document.date) : "",
-      match.document.gross ? money(match.document.gross, "EUR") : "",
-      Number(match.paid) > 0 ? `schon zugeordnet ${money(match.paid, "EUR")}` : "",
+      match.document.gross ? amountLabel(match.document.gross, "EUR") : "",
+      Number(match.paid) > 0 ? `schon zugeordnet ${amountLabel(match.paid, "EUR")}` : "",
       match.reasons?.length ? `Passend: ${match.reasons.join(", ")}` : "",
       match.document.direction ? "" : "noch nicht sortiert",
     ]

@@ -1,6 +1,7 @@
 /** Bookings without an invoice: what they are and what the app suggests. */
 
 import { typedCents } from "./allocation.ts";
+import { amountLabel } from "./format.ts";
 
 export const treatmentLabels: Record<string, string> = {
   vat: "Umsatzsteuer an oder vom Finanzamt",
@@ -129,7 +130,7 @@ export function splitSummary(parts: { kind: string; amount: string; taxYear?: nu
   return parts
     .map(
       (p) =>
-        `${treatmentLabels[p.kind] ?? p.kind} ${Number(p.amount).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €` +
+        `${treatmentLabels[p.kind] ?? p.kind} ${amountLabel(p.amount)}` +
         (p.taxYear ? ` für ${p.taxYear}` : ""),
     )
     .join(", ");
