@@ -7,24 +7,6 @@
   font-size: 13px;
   line-height: 1.5;
 }
-.correction-reason {
-  display: grid;
-  gap: 8px;
-  padding: 0 24px 16px;
-  background: var(--theme-info-bg);
-  color: var(--theme-info-text);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.correction-reason label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  cursor: pointer;
-}
-.correction-reason label span {
-  display: grid;
-}
 .app-icon {
   flex-shrink: 0;
   vertical-align: middle;
@@ -108,12 +90,6 @@ summary:focus-visible {
   padding: 20px 24px;
   overflow-y: auto;
   overscroll-behavior: contain;
-}
-.dialog-description {
-  margin: 0 0 20px;
-  color: var(--theme-muted);
-  font-size: 12px;
-  line-height: 1.5;
 }
 .dialog-fields {
   min-width: 0;
@@ -227,14 +203,6 @@ summary:focus-visible {
   justify-content: space-between;
   margin-bottom: 10px;
 }
-.position-tax-details > td {
-  background: var(--theme-surface-muted);
-  padding-top: 0;
-}
-.position-tax-details .form-grid {
-  padding: 8px 0;
-  gap: 10px;
-}
 .invoice-settings-summary {
   margin: 16px 0 0;
   display: grid;
@@ -266,26 +234,6 @@ summary:focus-visible {
 .company-tax-settings select {
   width: 100%;
   min-height: 36px;
-}
-.active-tax-setting {
-  display: grid;
-  gap: 4px;
-  max-width: 560px;
-  padding: 11px 12px;
-  border: 1px solid var(--theme-focus);
-  border-radius: 8px;
-  background: var(--theme-selected);
-}
-.active-tax-setting span {
-  color: var(--theme-muted);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.active-tax-setting strong {
-  color: var(--theme-text);
-  font-size: 13px;
 }
 /* A setting shown with its current value and a visible way to change it,
    instead of a form behind a disclosure. */

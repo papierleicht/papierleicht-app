@@ -3,10 +3,6 @@
   margin: 0 auto;
   padding: 32px 24px;
 }
-.table-list > button,
-.entity-card {
-  color: var(--theme-text);
-}
 .welcome-brand {
   display: flex;
   align-items: center;
@@ -31,36 +27,6 @@
   line-height: 1.6;
   color: var(--theme-muted);
   margin: 0;
-}
-.setup-progress {
-  display: flex;
-  padding: 0;
-  margin: 24px 0;
-  list-style: none;
-  gap: 16px;
-  color: var(--theme-muted);
-  font-size: 13px;
-}
-.setup-progress li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.setup-progress b {
-  width: 26px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--theme-surface-muted);
-}
-.setup-progress [aria-current] {
-  color: var(--theme-text);
-  font-weight: 700;
-}
-.setup-progress [aria-current] b {
-  background: var(--theme-primary);
-  color: var(--theme-on-primary);
 }
 .setup-form {
   background: var(--theme-surface-muted);
@@ -98,61 +64,11 @@
 .form-grid .full-width {
   grid-column: 1 / -1;
 }
-.tax-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.tax-choice label {
-  padding: 16px;
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  border: 1px solid var(--theme-border);
-  border-radius: 9px;
-  cursor: pointer;
-  background: var(--theme-surface);
-}
-.tax-choice label:has(input:checked) {
-  border-color: var(--theme-focus);
-  background: var(--theme-selected);
-}
-.tax-choice input {
-  min-height: 0;
-  margin: 3px 0 0;
-  accent-color: var(--theme-accent);
-}
-.tax-choice strong {
-  display: block;
-  font-size: 13px;
-  color: var(--theme-text);
-}
-.tax-choice small {
-  display: block;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--theme-muted);
-  margin-top: 5px;
-}
 .form-help {
   color: var(--theme-muted);
   font-size: 12px;
   line-height: 1.5;
   margin: 14px 0;
-}
-.optional-setup {
-  border-top: 1px solid var(--theme-border);
-  margin-top: 8px;
-  padding-top: 16px;
-}
-.optional-setup > h3 {
-  margin: 0 0 6px;
-  font-size: 14px;
-  color: var(--theme-text);
-  font-weight: 600;
-}
-.optional-setup .form-grid {
-  margin-top: 20px;
 }
 .setup-form > footer {
   border-top: 1px solid var(--theme-border);
@@ -186,25 +102,6 @@
 .remember-customer input {
   min-height: 0;
   accent-color: var(--theme-accent);
-}
-.invoice-steps {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  max-width: var(--document-width);
-  margin: 0 auto 16px;
-  color: var(--theme-text);
-  font-size: 13px;
-}
-.invoice-steps button {
-  border: 1px solid var(--theme-border);
-  border-radius: 20px;
-  background: var(--theme-surface-muted);
-  padding: 8px 12px;
-  color: var(--theme-text);
-}
-.invoice-steps span {
-  font-weight: 700;
 }
 .setup-form button:focus-visible {
   outline: 2px solid var(--theme-focus);
