@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"papierleicht.de/core/model"
 )
 
 // Festschreibung: a period the user closed, or whose return was transmitted,
@@ -100,7 +102,7 @@ func lockRules(q rowQuerier) ([]lockRule, error) {
 	}
 	rules := []lockRule{}
 	for _, l := range locks {
-		rules = append(rules, lockRule{l.From, l.To, l.At, fmt.Sprintf("Du hast den Zeitraum bis %s festgeschrieben.", germanDay(l.To))})
+		rules = append(rules, lockRule{l.From, l.To, l.At, fmt.Sprintf("Du hast den Zeitraum bis %s festgeschrieben.", model.FormatDay(l.To))})
 	}
 	for _, kind := range []struct{ prefix, name string }{{FilingVAT, "Umsatzsteuer-Voranmeldung"}, {FilingAnnual, "Jahreserklärung"}} {
 		rows, err := q.Query("SELECT key,value FROM settings WHERE key LIKE ?", kind.prefix+"%")
@@ -131,14 +133,6 @@ func lockRules(q rowQuerier) ([]lockRule, error) {
 	return rules, nil
 }
 
-func germanDay(date string) string {
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
-		return date
-	}
-	return t.Format("02.01.2006")
-}
-
 // lockedBy names why something with these dates may no longer change. A record
 // made after the closing stays open until the next one.
 func lockedBy(rules []lockRule, createdAt string, dates ...string) string {
@@ -163,7 +157,7 @@ func (s *Store) ClosedByHand(createdAt string, dates ...string) (string, error) 
 	}
 	rules := []lockRule{}
 	for _, l := range locks {
-		rules = append(rules, lockRule{l.From, l.To, l.At, fmt.Sprintf("Du hast den Zeitraum bis %s festgeschrieben.", germanDay(l.To))})
+		rules = append(rules, lockRule{l.From, l.To, l.At, fmt.Sprintf("Du hast den Zeitraum bis %s festgeschrieben.", model.FormatDay(l.To))})
 	}
 	return lockedBy(rules, createdAt, dates...), nil
 }

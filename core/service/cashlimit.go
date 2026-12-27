@@ -178,9 +178,9 @@ func cashNoticeText(n CashNotice, scope string) (title, message, general string)
 	total := germanAmount(n.Total, "EUR")
 	title, general = CashRuleText(n.Rule)
 	if n.Rule == CashRuleBan {
-		message = fmt.Sprintf("%s hast du %s %s, mehr als 10.000 € ab der Zahlung vom %s. %s", capitalize(scope), total, way, germanDay(n.Date), general)
+		message = fmt.Sprintf("%s hast du %s %s, mehr als 10.000 € ab der Zahlung vom %s. %s", capitalize(scope), total, way, model.FormatMoment(n.Date), general)
 	} else {
-		message = fmt.Sprintf("%s hast du %s %s, die Schwelle von 10.000 € ist mit der Zahlung vom %s erreicht. %s", capitalize(scope), total, way, germanDay(n.Date), general)
+		message = fmt.Sprintf("%s hast du %s %s, die Schwelle von 10.000 € ist mit der Zahlung vom %s erreicht. %s", capitalize(scope), total, way, model.FormatMoment(n.Date), general)
 	}
 	return title, message, general
 }

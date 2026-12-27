@@ -186,32 +186,13 @@ func reminderFileName(title, number string) string {
 	return name + ".pdf"
 }
 
-func reminderDate(v string) string {
-	t, err := time.Parse(time.DateOnly, v)
-	if err != nil {
-		return v
-	}
-	return t.Format("02.01.2006")
-}
-
 func reminderMoney(v, currency string) string {
 	d, err := decimal.NewFromString(v)
 	if err != nil {
 		return v + " " + currency
 	}
 	scale, _ := model.CurrencyScale(currency)
-	text := d.StringFixed(scale)
-	whole, fraction, _ := strings.Cut(strings.TrimPrefix(text, "-"), ".")
-	for i := len(whole) - 3; i > 0; i -= 3 {
-		whole = whole[:i] + "." + whole[i:]
-	}
-	if fraction != "" {
-		whole += "," + fraction
-	}
-	if d.IsNegative() {
-		whole = "-" + whole
-	}
-	return whole + " " + currency
+	return model.FormatAmount(d, scale) + " " + currency
 }
 
 // composeReminder fills the configured texts and optionally renders the PDF.
@@ -243,9 +224,9 @@ func (s *InvoiceService) composeReminder(id string, level int, p store.ReminderP
 	l := cfg.Levels[level-1]
 	values := map[string]string{
 		"{kunde}": d.Customer.Name, "{firma}": issuer.Name, "{rechnungsnummer}": d.Number,
-		"{rechnungsdatum}": reminderDate(d.IssueDate), "{faelligkeit}": reminderDate(p.DueSince), "{fälligkeit}": reminderDate(p.DueSince),
+		"{rechnungsdatum}": model.FormatDay(d.IssueDate), "{faelligkeit}": model.FormatDay(p.DueSince), "{fälligkeit}": model.FormatDay(p.DueSince),
 		"{betrag}": reminderMoney(p.Total, p.Currency), "{offen}": reminderMoney(p.Amount, p.Currency),
-		"{frist}": reminderDate(p.PaymentDue), "{stufe}": l.Title,
+		"{frist}": model.FormatDay(p.PaymentDue), "{stufe}": l.Title,
 	}
 	fill := func(text string) string {
 		return reminderPlaceholder.ReplaceAllStringFunc(text, func(key string) string {

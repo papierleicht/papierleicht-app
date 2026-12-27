@@ -311,7 +311,7 @@ func (s *InvoiceService) VATReturn(periodID string) (VATReturnView, error) {
 			if payableChanged(f, view.Return.Payable) {
 				changed := taxforms.Issue{Code: "changed_after_filing", Entries: []taxforms.Entry{}, Message: fmt.Sprintf(
 					"Seit der Übermittlung am %s hat sich das Ergebnis geändert: übermittelt %s €, jetzt %s €. Prüfe die geänderten Belege und gib bei Bedarf eine berichtigte Voranmeldung ab.",
-					germanDate(f.SubmittedOn), taxforms.FormatGerman(f.Payable, true), taxforms.FormatGerman(view.Return.Payable, true))}
+					model.FormatDay(f.SubmittedOn), taxforms.FormatGerman(f.Payable, true), taxforms.FormatGerman(view.Return.Payable, true))}
 				view.Return.Issues = append([]taxforms.Issue{changed}, view.Return.Issues...)
 			}
 		}
@@ -719,7 +719,7 @@ func (s *InvoiceService) EUR(year int) (EURView, error) {
 		if view.Changed {
 			view.EUR.Issues = append([]taxforms.Issue{{Code: "changed_after_filing", Entries: []taxforms.Entry{}, Message: fmt.Sprintf(
 				"Seit der Übermittlung am %s hat sich der Gewinn geändert: übermittelt %s €, jetzt %s €. Prüfe die geänderten Belege. War die übermittelte Erklärung falsch, meldest du das dem Finanzamt.",
-				germanDate(f.SubmittedOn), taxforms.FormatGerman(f.Payable, true), taxforms.FormatGerman(r.Profit, true))}}, view.EUR.Issues...)
+				model.FormatDay(f.SubmittedOn), taxforms.FormatGerman(f.Payable, true), taxforms.FormatGerman(r.Profit, true))}}, view.EUR.Issues...)
 		}
 	}
 	return view, nil
@@ -1038,7 +1038,7 @@ func (s *InvoiceService) ZMReturn(periodID string) (ZMReturnView, error) {
 				if payableChanged(f, view.Report.Total) {
 					view.Report.Issues = append([]taxforms.Issue{{Code: "changed_after_filing", Entries: []taxforms.Entry{}, Message: fmt.Sprintf(
 						"Seit der Übermittlung am %s hat sich die Summe geändert: übermittelt %s €, jetzt %s €. Prüfe die Änderung. War die Meldung falsch, ist sie innerhalb eines Monats zu berichtigen.",
-						germanDate(f.SubmittedOn), taxforms.FormatGerman(f.Payable, false), taxforms.FormatGerman(view.Report.Total, false))}}, view.Report.Issues...)
+						model.FormatDay(f.SubmittedOn), taxforms.FormatGerman(f.Payable, false), taxforms.FormatGerman(view.Report.Total, false))}}, view.Report.Issues...)
 				}
 			}
 		}

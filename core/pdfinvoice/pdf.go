@@ -7,14 +7,15 @@ import (
 	"fmt"
 	"html/template"
 	"os"
-	"papierleicht.de/core/invoicexml"
-	"papierleicht.de/core/model"
-	"papierleicht.de/core/profile"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 	"unicode"
+
+	"papierleicht.de/core/invoicexml"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/profile"
 
 	pdf "github.com/boxesandglue/baseline-pdf"
 	"github.com/boxesandglue/boxesandglue/backend/document"
@@ -80,7 +81,7 @@ func isRemainder(inv *einvoice.Invoice) bool {
 var invoiceTemplate = template.Must(template.New("pdf-invoice").Funcs(template.FuncMap{
 	"iban": displayIBAN,
 	"price": func(v decimal.Decimal) string {
-		return germanNumber(v, max(int32(2), -v.Exponent()))
+		return model.FormatAmount(v, max(int32(2), -v.Exponent()))
 	},
 	"money":  germanMoney,
 	"number": func(v decimal.Decimal) string { return strings.ReplaceAll(v.String(), ".", ",") },
@@ -645,16 +646,4 @@ func presentationInvoice(xml []byte, issuer *model.Company, buyer *model.Custome
 }
 
 // germanMoney writes an amount as printed on a German invoice: 1.234,50.
-func germanMoney(v decimal.Decimal) string { return germanNumber(v, 2) }
-
-func germanNumber(v decimal.Decimal, places int32) string {
-	whole, cents, _ := strings.Cut(v.Abs().StringFixed(places), ".")
-	for i := len(whole) - 3; i > 0; i -= 3 {
-		whole = whole[:i] + "." + whole[i:]
-	}
-	sign := ""
-	if v.IsNegative() {
-		sign = "-"
-	}
-	return sign + whole + "," + cents
-}
+func germanMoney(v decimal.Decimal) string { return model.FormatAmount(v, 2) }

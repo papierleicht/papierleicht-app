@@ -4,6 +4,8 @@ import (
 	"sort"
 
 	"github.com/shopspring/decimal"
+	"papierleicht.de/core/model"
+	"papierleicht.de/core/vatid"
 )
 
 // Entry is one record behind a form value; it mirrors the finance report.
@@ -94,10 +96,8 @@ type VATReturn struct {
 	Issues  []Issue `json:"issues"`
 }
 
-var euCountries = map[string]bool{"AT": true, "BE": true, "BG": true, "CY": true, "CZ": true, "DK": true, "EE": true, "ES": true, "FI": true, "FR": true, "GR": true, "EL": true, "HR": true, "HU": true, "IE": true, "IT": true, "LT": true, "LU": true, "LV": true, "MT": true, "NL": true, "PL": true, "PT": true, "RO": true, "SE": true, "SI": true, "SK": true}
-
 // OtherEU reports a member state other than Germany.
-func OtherEU(country string) bool { return euCountries[country] }
+func OtherEU(country string) bool { return vatid.OtherMember(country) }
 
 type fieldDef struct {
 	zeile, kz, label string
@@ -295,28 +295,8 @@ func FormatGerman(value string, cents bool) string {
 	if err != nil {
 		return value
 	}
-	places := int32(0)
 	if cents {
-		places = 2
+		return model.FormatAmount(d, 2)
 	}
-	s := d.Abs().StringFixed(places)
-	whole, frac := s, ""
-	if cents {
-		whole, frac = s[:len(s)-3], s[len(s)-2:]
-	}
-	var out []byte
-	for i := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			out = append(out, '.')
-		}
-		out = append(out, whole[i])
-	}
-	if cents {
-		out = append(out, ',')
-		out = append(out, frac...)
-	}
-	if d.IsNegative() {
-		return "-" + string(out)
-	}
-	return string(out)
+	return model.FormatAmount(d, 0)
 }

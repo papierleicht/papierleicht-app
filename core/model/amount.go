@@ -4,6 +4,7 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/shopspring/decimal"
 )
@@ -62,4 +63,37 @@ func ParseAmount(s string) (decimal.Decimal, error) {
 		amount = amount.Neg()
 	}
 	return amount, nil
+}
+
+// FormatAmount writes an amount the German way: 1234.5 with two places is
+// "1.234,50". Every amount in documents and messages is written here.
+func FormatAmount(d decimal.Decimal, places int32) string {
+	whole, fraction, _ := strings.Cut(d.Abs().StringFixed(places), ".")
+	for i := len(whole) - 3; i > 0; i -= 3 {
+		whole = whole[:i] + "." + whole[i:]
+	}
+	if fraction != "" {
+		whole += "," + fraction
+	}
+	if d.IsNegative() {
+		return "-" + whole
+	}
+	return whole
+}
+
+// FormatDay writes a stored day (2026-12-27) as 27.12.2026. Anything else
+// stays as it is.
+func FormatDay(value string) string {
+	if t, err := time.Parse(time.DateOnly, value); err == nil {
+		return t.Format("02.01.2006")
+	}
+	return value
+}
+
+// FormatMoment writes the local day of a stored moment, or of a plain day.
+func FormatMoment(value string) string {
+	if t, err := time.Parse(time.RFC3339, value); err == nil {
+		return t.Local().Format("02.01.2006")
+	}
+	return FormatDay(value)
 }

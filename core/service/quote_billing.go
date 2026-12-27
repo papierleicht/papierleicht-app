@@ -202,7 +202,7 @@ func (s *InvoiceService) quoteAdvance(id string, request QuoteAdvanceRequest) (Q
 		}
 	}
 
-	description := fmt.Sprintf("Anzahlung %sgemäß Angebot %s vom %s", label, q.Number, germanDate(q.Document.IssueDate))
+	description := fmt.Sprintf("Anzahlung %sgemäß Angebot %s vom %s", label, q.Number, model.FormatDay(q.Document.IssueDate))
 	d := advanceDraftOf(q)
 	for i, g := range groups {
 		if !nets[i].IsPositive() {
@@ -468,7 +468,7 @@ func (s *InvoiceService) quoteRemainderInvoice(q model.Quote, draft model.Invoic
 			}
 		}
 	}
-	draft.Notes = fmt.Sprintf("Gemäß Angebot %s vom %s.", q.Number, germanDate(q.Document.IssueDate))
+	draft.Notes = fmt.Sprintf("Gemäß Angebot %s vom %s.", q.Number, model.FormatDay(q.Document.IssueDate))
 	view, err := s.view(draft, false)
 	if err != nil {
 		return view, err

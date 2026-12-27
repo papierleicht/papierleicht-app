@@ -1,6 +1,10 @@
 package model
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/shopspring/decimal"
+)
 
 func TestParseAmount(t *testing.T) {
 	for in, want := range map[string]string{
@@ -17,5 +21,31 @@ func TestParseAmount(t *testing.T) {
 		if got, err := ParseAmount(in); err == nil {
 			t.Errorf("ParseAmount(%q) = %s, want an error", in, got)
 		}
+	}
+}
+
+func TestFormatAmount(t *testing.T) {
+	for _, c := range []struct {
+		value  string
+		places int32
+		want   string
+	}{
+		{"1234.5", 2, "1.234,50"}, {"-1234567.891", 2, "-1.234.567,89"}, {"0", 2, "0,00"},
+		{"999", 0, "999"}, {"-1000", 0, "-1.000"}, {"0.125", 3, "0,125"},
+	} {
+		if got := FormatAmount(decimal.RequireFromString(c.value), c.places); got != c.want {
+			t.Errorf("FormatAmount(%s, %d) = %q, want %q", c.value, c.places, got, c.want)
+		}
+	}
+}
+
+func TestFormatDay(t *testing.T) {
+	for value, want := range map[string]string{"2026-12-27": "27.12.2026", "": "", "Dezember": "Dezember"} {
+		if got := FormatDay(value); got != want {
+			t.Errorf("FormatDay(%q) = %q, want %q", value, got, want)
+		}
+	}
+	if got := FormatMoment("2026-12-27T12:00:00Z"); got != "27.12.2026" {
+		t.Errorf("FormatMoment = %q", got)
 	}
 }

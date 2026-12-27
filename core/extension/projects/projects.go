@@ -541,5 +541,5 @@ func Overview(q extension.Querier, projectID string, date time.Time, draft bool)
 }
 
 func euro(v decimal.Decimal) string {
-	return strings.ReplaceAll(v.StringFixed(2), ".", ",") + " €"
+	return model.FormatAmount(v, 2) + " €"
 }

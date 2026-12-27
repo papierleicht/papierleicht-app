@@ -176,7 +176,7 @@ func (s *InvoiceService) CheckInvoiceNumber(d model.InvoiceDraft, number string)
 			if use.Deleted {
 				check.Message = "Die Nummer gehörte zu einer gelöschten Rechnung. Sie bleibt gesperrt, damit jede Nummer einmalig ist."
 			} else {
-				check.Message = fmt.Sprintf("Die Nummer ist schon vergeben: Rechnung an %s vom %s.", fallbackText(use.CustomerName, "einen Kunden"), germanDate(use.IssueDate))
+				check.Message = fmt.Sprintf("Die Nummer ist schon vergeben: Rechnung an %s vom %s.", fallbackText(use.CustomerName, "einen Kunden"), model.FormatDay(use.IssueDate))
 			}
 		}
 	}

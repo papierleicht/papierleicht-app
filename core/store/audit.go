@@ -781,7 +781,7 @@ func (s *Store) verifyOnce(check AnchorCheck) (AuditReport, error) {
 	}
 	report.Anchors = len(anchors)
 	for _, a := range anchors {
-		label := "Nachweis vom " + germanDay(a.At[:min(10, len(a.At))])
+		label := "Nachweis vom " + model.FormatDay(a.At[:min(10, len(a.At))])
 		if a.Seq < 1 || a.Seq > int64(len(entries)) || entries[a.Seq-1].Hash != a.Hash {
 			report.Problems = append(report.Problems, AuditProblem{ProblemReceipt, "anchor", fmt.Sprint(a.Seq), label, "Das Protokoll passt nicht mehr zu diesem Nachweis des Servers."})
 			continue

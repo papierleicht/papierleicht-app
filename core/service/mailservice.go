@@ -171,24 +171,11 @@ func germanAmount(value, currency string) string {
 	if err != nil {
 		return value
 	}
-	fixed := amount.Abs().StringFixed(2)
-	whole, fraction, _ := strings.Cut(fixed, ".")
-	var grouped strings.Builder
-	for i, digit := range whole {
-		if i > 0 && (len(whole)-i)%3 == 0 {
-			grouped.WriteByte('.')
-		}
-		grouped.WriteRune(digit)
-	}
-	sign := ""
-	if amount.IsNegative() {
-		sign = "-"
-	}
 	symbol := strings.ToUpper(strings.TrimSpace(currency))
 	if symbol == "" || symbol == "EUR" {
 		symbol = "€"
 	}
-	return sign + grouped.String() + "," + fraction + " " + symbol
+	return model.FormatAmount(amount, 2) + " " + symbol
 }
 
 func (s *MailService) invoiceAttachments(d model.InvoiceDraft, includePDF bool) ([]mail.Attachment, error) {

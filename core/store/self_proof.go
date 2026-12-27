@@ -21,7 +21,3 @@ func checkSelfProof(self bool, reason *string, note string) error {
 	}
 	return nil
 }
-
-var euMembers = map[string]bool{"AT": true, "BE": true, "BG": true, "CY": true, "CZ": true, "DK": true, "EE": true, "ES": true, "FI": true, "FR": true, "GR": true, "EL": true, "HR": true, "HU": true, "IE": true, "IT": true, "LT": true, "LU": true, "LV": true, "MT": true, "NL": true, "PL": true, "PT": true, "RO": true, "SE": true, "SI": true, "SK": true}
-
-func otherEU(country string) bool { return euMembers[country] }

@@ -18,6 +18,7 @@ import (
 	"papierleicht.de/core/model"
 	"papierleicht.de/core/store"
 	"papierleicht.de/core/taxforms"
+	"papierleicht.de/core/vatid"
 )
 
 // The DATEV export hands the tax advisor a Buchungsstapel of the period's
@@ -473,9 +474,6 @@ func normalizeVATID(v string) string {
 	return strings.ToUpper(strings.NewReplacer(" ", "", ".", "", "-", "").Replace(strings.TrimSpace(v)))
 }
 
-// EU member states by ISO code (Greece also as EL, Northern Ireland as XI).
-var euCountries = map[string]bool{"AT": true, "BE": true, "BG": true, "CY": true, "CZ": true, "DE": true, "DK": true, "EE": true, "EL": true, "ES": true, "FI": true, "FR": true, "GR": true, "HR": true, "HU": true, "IE": true, "IT": true, "LT": true, "LU": true, "LV": true, "MT": true, "NL": true, "PL": true, "PT": true, "RO": true, "SE": true, "SI": true, "SK": true, "XI": true}
-
 // revenueCase names the tax case of one tax group of an issued invoice and
 // the account configured for it. ok is false for cases without a mapping.
 func revenueCase(t datevTax, doc datevDoc, r datev.RevenueAccounts) (label, account string, ok bool) {
@@ -506,7 +504,7 @@ func revenueCase(t datevTax, doc datevDoc, r datev.RevenueAccounts) (label, acco
 		switch {
 		case doc.Country == "" || doc.Country == "DE":
 			return "Reverse Charge, Kunde im Inland", r.ReverseCharge, true
-		case euCountries[doc.Country]:
+		case doc.Country == "XI" || vatid.OtherMember(doc.Country):
 			return "Reverse Charge, Kunde im EU-Ausland", r.ReverseChargeEU, true
 		}
 		// A service for a business outside the EU is not taxable in Germany.
@@ -865,9 +863,9 @@ func buildDatevExport(in datevInput) datevBuild {
 			date, _ := time.Parse(time.DateOnly, part.Date)
 			bookIssued(doc, followPayment, part.of, date, "Anzahlung ")
 			e := entryOf(doc)
-			e.Date, e.Note = part.Date, "Zahlung vom "+germanDate(part.Date)
+			e.Date, e.Note = part.Date, "Zahlung vom "+model.FormatDay(part.Date)
 			if part.Supplied {
-				e.Note = "Leistung vom " + germanDate(part.Date)
+				e.Note = "Leistung vom " + model.FormatDay(part.Date)
 			}
 			issue("advance_booked", severityReview, "Diese Anzahlungsrechnungen sind mit dem Zahlungsdatum und dem bezahlten Anteil, nach der Leistung mit dem Rest, auf dem Erlöskonto gebucht, passend zur Voranmeldung. Ob ein Konto für erhaltene Anzahlungen besser passt, entscheidet deine Kanzlei.", e)
 		}

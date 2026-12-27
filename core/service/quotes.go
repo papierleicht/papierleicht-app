@@ -123,7 +123,7 @@ func (s *InvoiceService) ConvertQuoteToInvoice(id string) (model.InvoiceView, er
 		days = *d.Customer.PaymentTermDays
 	}
 	d.DueDate = time.Now().AddDate(0, 0, days).Format(time.DateOnly)
-	d.Notes = fmt.Sprintf("Gemäß Angebot %s vom %s.", q.Number, germanDate(q.Document.IssueDate))
+	d.Notes = fmt.Sprintf("Gemäß Angebot %s vom %s.", q.Number, model.FormatDay(q.Document.IssueDate))
 	d.Lines = append([]model.InvoiceLine(nil), q.Document.Lines...)
 	d.Adjustments = append([]model.InvoiceAdjustment(nil), q.Document.Adjustments...)
 	view, err := s.view(d, false)
@@ -329,11 +329,4 @@ func quoteInvoiceDraft(q model.Quote) model.InvoiceDraft {
 func quoteDetails(q model.Quote) pdfinvoice.QuoteDetails {
 	validUntil, _ := time.Parse(time.DateOnly, q.ValidUntil)
 	return pdfinvoice.QuoteDetails{ValidUntil: validUntil}
-}
-
-func germanDate(value string) string {
-	if date, err := time.Parse(time.DateOnly, value); err == nil {
-		return date.Format("02.01.2006")
-	}
-	return value
 }
