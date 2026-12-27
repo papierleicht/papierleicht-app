@@ -1,6 +1,6 @@
 ## Vorher wissen
 
-- **DATEV Mittelstand Faktura wird zum 31.12.2026 eingestellt.** Sichere deine Daten jetzt, auch wenn du erst später umziehst.
+- **DATEV Mittelstand Faktura endet am 31.12.2026.** Sichere deine Daten vorher, auch wenn du erst später umziehst.
 - Betroffen sind laut DATEV DATEV Mittelstand Faktura (Art.-Nr. 93600) und DATEV Mittelstand Faktura ITU (Art.-Nr. 93500). Varianten mit Rechnungswesen sind nicht betroffen. Als Nachfolger nennt DATEV „DATEV Auftragswesen next“.
 - Zum 31.12.2026 endet laut DATEV auch der Vertrag zu Unternehmen online. Ab dem 01.01.2027 hast du dann keinen Zugriff mehr auf Belege online, Bank online, Kassenbuch online, Auswertungen online und weitere Teile von Unternehmen online.
 - Willst du Unternehmen online kostenpflichtig weiter nutzen, musst du dich laut DATEV **vorher** per E-Mail an mittelstand-faktura@service.datev.de melden und deine Beraternummer angeben.

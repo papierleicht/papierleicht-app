@@ -3,9 +3,9 @@
   "name": "invoiz",
   "vendor": "Buhl Data Service",
   "kind": "cloud",
-  "summary": "invoiz wird zum 30.11.2026 eingestellt. Sichere deine Rechnungen vorher als PDF.",
+  "summary": "invoiz ist abgeschaltet. Deine Daten liegen laut Anbieter jetzt in WISO MeinBüro, dort exportierst du sie.",
   "deadline": "2026-11-30",
   "ways": ["files", "customers", "products"],
-  "checked": "nach den Angaben auf invoiz.de, Stand 18.11.2026",
-  "sources": ["https://www.invoiz.de/", "https://www.meinbuero.de/wechsel-von-invoiz/"]
+  "checked": "nach den Angaben auf meinbuero.de, Stand 27.12.2026",
+  "sources": ["https://www.meinbuero.de/wechsel-von-invoiz/", "https://handbuch.meinbuero.de/mb/steuerberaterexport"]
 }

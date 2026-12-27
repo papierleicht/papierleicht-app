@@ -3,7 +3,7 @@
   "name": "DATEV Mittelstand Faktura",
   "vendor": "DATEV eG",
   "kind": "desktop",
-  "summary": "DATEV Mittelstand Faktura wird zum 31.12.2026 eingestellt, deshalb sicherst du Stammdaten und Dokumente vorher.",
+  "summary": "DATEV Mittelstand Faktura endet am 31.12.2026. Stammdaten und Dokumente sicherst du vorher.",
   "deadline": "2026-12-31",
   "ways": ["files", "customers", "products"],
   "checked": "nach den DATEV-Hilfedokumenten 1038526, 9259119, 9258450 und 1006714 und der Kündigungsmitteilung von DATEV, Stand 18.11.2026",
