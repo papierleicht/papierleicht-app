@@ -164,8 +164,8 @@
         <ul>
           <li>
             {overview.setup.activity === "freelance"
-              ? "Einkommensteuer selbst: Dafür fehlen der App deine persönlichen Angaben. Die Beträge stehen in deinem Bescheid."
-              : "Einkommen- und Gewerbesteuer selbst: Dafür fehlen der App deine persönlichen Angaben und der Hebesatz deiner Gemeinde. Die Beträge stehen in deinen Bescheiden."}
+              ? "Einkommensteuer selbst: Die App schätzt sie nur für deine Rücklage. Was du zahlst, steht in deinem Bescheid."
+              : "Einkommen- und Gewerbesteuer selbst: Die App schätzt sie nur für deine Rücklage. Was du zahlst, steht in deinen Bescheiden."}
           </li>
           <li>Lohnsteuer für Angestellte: Die Anmeldung übernimmt dein Lohnprogramm.</li>
           <li>
