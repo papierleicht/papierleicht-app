@@ -4,9 +4,9 @@ go 1.27.0
 
 require (
 	github.com/beevik/etree v1.8.1
-	github.com/boxesandglue/baseline-pdf v1.1.37
-	github.com/boxesandglue/boxesandglue v0.2.109
-	github.com/boxesandglue/htmlbag v0.0.111
+	github.com/boxesandglue/baseline-pdf v1.1.38
+	github.com/boxesandglue/boxesandglue v0.2.111
+	github.com/boxesandglue/htmlbag v0.0.113
 	github.com/google/uuid v1.6.0
 	github.com/papierleicht/go-e-rechnung-validator v0.3.1
 	github.com/shopspring/decimal v1.6.0

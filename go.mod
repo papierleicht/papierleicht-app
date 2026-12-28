@@ -7,10 +7,10 @@ require (
 	github.com/andybalholm/brotli v1.2.8 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/beevik/etree v1.8.1 // indirect
-	github.com/boxesandglue/baseline-pdf v1.1.37 // indirect
-	github.com/boxesandglue/boxesandglue v0.2.109 // indirect
+	github.com/boxesandglue/baseline-pdf v1.1.38 // indirect
+	github.com/boxesandglue/boxesandglue v0.2.111 // indirect
 	github.com/boxesandglue/gofpdi v1.0.26 // indirect
-	github.com/boxesandglue/htmlbag v0.0.111 // indirect
+	github.com/boxesandglue/htmlbag v0.0.113 // indirect
 	github.com/boxesandglue/svgreader v0.0.10 // indirect
 	github.com/boxesandglue/textshape v0.0.23 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
